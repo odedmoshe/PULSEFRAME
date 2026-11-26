@@ -2,7 +2,7 @@
  * Pure arithmetic of the drawing mode (wave 8 ink, W3): pointer positions to INK_UNIT, one stroke's capture, the pen-up step
  * (simplify, split, place in time) and the add_ink call of a session. No DOM: tested in inkMath.test.ts.
  */
-import { INK_COORD_MAX, INK_GAP_CAP_MS, INK_UNIT, INK_WIDTHS, InkNotBuiltError, MAX_POINT_GAP_MS, MAX_RAW_STROKE_POINTS, MAX_STROKE_POINTS, simplifyInkStroke, type InkBrush, type InkPlay, type InkPoints, type InkStrokeIn, type OpCall } from '@pulseframe/core';
+import { applyTransaction, INK_COORD_MAX, INK_GAP_CAP_MS, INK_UNIT, INK_WIDTHS, MAX_POINT_GAP_MS, MAX_RAW_STROKE_POINTS, MAX_STROKE_POINTS, simplifyInkStroke, type InkBrush, type InkPlay, type InkPoints, type InkStrokeIn, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import type { RationalTime } from '@pulseframe/time';
 
 export interface Rect { left: number; top: number; width: number; height: number }
@@ -44,20 +44,16 @@ export class StrokeCapture {
 export interface SessionEnd { at: number; lastT: number; stamp: number }
 export const sessionEnd = (s: InkStrokeIn[], stamp: number): SessionEnd | null => { const l = s[s.length - 1]; return l ? { at: l.at, lastT: l.t[l.t.length - 1]!, stamp } : null; };
 
-/** simplifyInkStroke (core, once per stroke); a build where it is not written yet keeps the raw points (they are under MAX_STROKE_POINTS by the split below). */
-export function simplifyOrRaw(p: InkPoints): InkPoints {
-  try { return simplifyInkStroke(p); } catch (e) { if (e instanceof InkNotBuiltError) return p; throw e; }
-}
 
 export interface Style { brush: InkBrush; color: string; width: number }
 /**
- * The pen-up step: simplify once, split a stroke over MAX_STROKE_POINTS into pieces that share their joining point, and place the
+ * The pen-up step: simplify once (core simplifyInkStroke), split a stroke over MAX_STROKE_POINTS into pieces that share their joining point, and place the
  * first piece in time: at = the previous stroke's at + its last t + the pause between the two, the pause capped at INK_GAP_CAP_MS (a
  * running sum of integers). A continuation (the raw cap reached with the pen still down) has no pause.
  */
 export function finishStroke(raw: InkPoints, style: Style, prev: SessionEnd | null, firstStamp: number, continues = false): { strokes: InkStrokeIn[]; split: boolean } | null {
   if (raw.x.length === 0) return null;
-  const p = simplifyOrRaw(raw);
+  const p = simplifyInkStroke(raw); // core's, once per stroke at pen-up (inkSimplify.ts); add_ink never simplifies
   const gap = continues || !prev ? 0 : Math.max(0, Math.min(INK_GAP_CAP_MS, Math.round(firstStamp - prev.stamp)));
   const at0 = prev ? prev.at + prev.lastT + gap : 0;
   const n = p.x.length, out: InkStrokeIn[] = [];
@@ -73,4 +69,16 @@ export function finishStroke(raw: InkPoints, style: Style, prev: SessionEnd | nu
 /** The add_ink call of a session: one transaction, one undo. */
 export function addInkCall(strokes: InkStrokeIn[], start: RationalTime, play: InkPlay): OpCall {
   return { op: 'add_ink', args: { start, strokes, play } };
+}
+
+/**
+ * The session GHOST (ink-verify C2): the session's strokes applied to a copy of the document as add_ink with play 'all', so the stage
+ * shows the whole drawing after each pen-up (never the first frame of a draw-on). Never stored. Throws the op's refusal.
+ */
+export function ghostDocument(doc: ProjectDocument, strokes: InkStrokeIn[], start: RationalTime): ProjectDocument {
+  return applyTransaction(doc, [addInkCall(strokes, start, 'all')], { idSeed: 'ink_', actor: 'ink-preview' }).doc;
+}
+/** «סיום»: exactly ONE commit, of add_ink with play 'drawn' (one transaction, one undo). */
+export function commitSession<R>(commit: (ops: OpCall[], label: string) => R, strokes: InkStrokeIn[], start: RationalTime): R {
+  return commit([addInkCall(strokes, start, 'drawn')], 'Add drawing');
 }

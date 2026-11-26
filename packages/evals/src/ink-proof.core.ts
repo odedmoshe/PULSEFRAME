@@ -48,19 +48,19 @@ export function inkDocHolding(points: number, base: ProjectDocument = project())
   return doc;
 }
 
-/** One call per INK_REFUSALS row, at cap + 1 where the row is a cap, and the values its English sentence is made of. */
+/** One call per INK_REFUSALS row, at cap + 1 where the row is a cap, and the values its English sentence is made of (strokes counted from 1; details.stroke stays zero-based). */
 export function inkRefusalCases(): Record<keyof typeof INK_REFUSALS, { doc: ProjectDocument; ops: OpCall[]; values: unknown[] }> {
   const empty = project();
   const withInk = tx(empty, [add([inkStroke()]), { op: 'add_text', args: { text: 'כותרת', start: f(200), duration: f(30) } }]);
   const inkId = withInk.results[0]!.output!.clipId as string, titleId = withInk.results[1]!.output!.clipId as string;
   return {
-    lengths: { doc: empty, ops: [add([inkStroke(), inkStroke(3, { y: [0, 0] })])], values: [1] },
-    time: { doc: empty, ops: [add([inkStroke(3, { t: [0, 5, 4] })])], values: [0] },
-    gap: { doc: empty, ops: [add([inkStroke(2, { t: [0, MAX_POINT_GAP_MS + 1] })])], values: [0, MAX_POINT_GAP_MS + 1] },
-    coord: { doc: empty, ops: [add([inkStroke(2, { y: [0, -(INK_COORD_MAX + 1)] })])], values: [0, INK_COORD_MAX + 1] },
+    lengths: { doc: empty, ops: [add([inkStroke(), inkStroke(3, { y: [0, 0] })])], values: [2] },
+    time: { doc: empty, ops: [add([inkStroke(3, { t: [0, 5, 4] })])], values: [1] },
+    gap: { doc: empty, ops: [add([inkStroke(2, { t: [0, MAX_POINT_GAP_MS + 1] })])], values: [1, MAX_POINT_GAP_MS + 1] },
+    coord: { doc: empty, ops: [add([inkStroke(2, { y: [0, -(INK_COORD_MAX + 1)] })])], values: [1, INK_COORD_MAX + 1] },
     span: { doc: empty, ops: [add([inkStroke(2, { x: [-16_384, 16_384] })])], values: [INK_COORD_MAX + 1] },
-    long: { doc: empty, ops: [add([inkStroke(2, { at: MAX_DRAW_MS, t: [0, 1] })])], values: [0, MAX_DRAW_MS + 1] },
-    strokeTooLong: { doc: empty, ops: [add([inkStroke(MAX_STROKE_POINTS + 1)])], values: [0, MAX_STROKE_POINTS + 1] },
+    long: { doc: empty, ops: [add([inkStroke(2, { at: MAX_DRAW_MS, t: [0, 1] })])], values: [1, MAX_DRAW_MS + 1] },
+    strokeTooLong: { doc: empty, ops: [add([inkStroke(MAX_STROKE_POINTS + 1)])], values: [1, MAX_STROKE_POINTS + 1] },
     tooManyStrokes: { doc: empty, ops: [add(Array.from({ length: MAX_CLIP_STROKES + 1 }, () => inkStroke(1)))], values: [MAX_CLIP_STROKES + 1] },
     tooLarge: { doc: empty, ops: [add([...Array.from({ length: 4 }, () => inkStroke(MAX_STROKE_POINTS)), inkStroke(1)])], values: [MAX_CLIP_POINTS + 1] },
     documentFull: { doc: inkDocHolding(MAX_DOC_POINTS), ops: [add([inkStroke(1)], f(5000))], values: [MAX_DOC_POINTS, 1] },

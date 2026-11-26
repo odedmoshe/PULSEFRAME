@@ -185,3 +185,24 @@ describe('fuzz: all editing operations, five frame rates', () => {
     if (SEEDS >= 40) expect(never).toEqual([]);
   });
 });
+
+describe('fuzz: the drawing generator', () => {
+  it('most random add_ink calls are accepted: stroke times are a running sum, so only the deliberately bad strokes are refused', () => {
+    let accepted = 0, refused = 0, timeRefusals = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const fz = createFuzz(seed);
+      let n = 0;
+      const ctx = (internal = false) => ({ idSeed: `gi${seed}_${n++}_`, actor: 'fuzz', allowInternal: internal });
+      let doc = applyTransaction(createProject({ id: 'prj_gi', name: 'gi', width: 640, height: 360, frameRate: fz.rate }), fz.importOps, ctx(true)).doc;
+      doc = applyTransaction(doc, fz.setup(doc), ctx()).doc;
+      for (let i = 0; i < 30; i++) {
+        const call = fz.genInk(doc);
+        if (call.op !== 'add_ink') continue;
+        try { doc = applyTransaction(doc, [call], ctx()).doc; accepted++; } catch (e) { refused++; if (e instanceof OpError && (e.details as { ink?: string } | undefined)?.ink === 'time') timeRefusals++; }
+      }
+    }
+    console.log(`genInk add_ink over 10 seeds: ${accepted} accepted, ${refused} refused (${timeRefusals} for times)`);
+    expect(accepted).toBeGreaterThan(refused);
+    expect(timeRefusals).toBeLessThan((accepted + refused) / 5);
+  });
+});

@@ -7,7 +7,7 @@
  * - InkMode (beside CanvasHandles, App.tsx): pointer capture over the canvas (the first pointer only; a pen takes over from a touch),
  *   coalesced events, each point rounded once to INK_UNIT from the frame centre (inkMath.toUnits); t = round(timeStamp − the stroke's
  *   first timeStamp), never accumulated; the pause to the previous stroke capped at INK_GAP_CAP_MS; at pen-up core simplifyInkStroke once
- *   (a build where it is not written yet keeps the raw points); a stroke over MAX_STROKE_POINTS continues as a new stroke
+ *   per stroke (inkMath.finishStroke); a stroke over MAX_STROKE_POINTS continues as a new stroke
  *   (status «הקו היה ארוך…»); raw points are capped at MAX_RAW_STROKE_POINTS and the stroke continues from its last point.
  * - The wet stroke is drawn on the `wet` canvas while the pen is down; at pen-up it is cleared and the GHOST shows the session: the
  *   session's strokes applied to a copy of the document as add_ink with play 'all' (the whole drawing, never the first frame of a
@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PencilLine } from 'lucide-react';
-import { applyTransaction, type InkBrush, type InkStrokeIn } from '@pulseframe/core';
+import type { InkBrush, InkStrokeIn } from '@pulseframe/core';
 import { translateRefusal } from '@pulseframe/i18n';
 import type { RationalTime } from '@pulseframe/time';
 import { Button } from '../../ds/index.ts';
@@ -30,7 +30,7 @@ import { INK_TESTIDS as ID } from './ink.testids.ts';
 import { inkT } from './ink.strings.ts';
 import type { InkKeyAction } from './inkKeys.ts';
 import { handleInkKey } from './inkKeyHandler.ts';
-import { addInkCall, finishStroke, fromUnits, sessionEnd, StrokeCapture, toUnits, widthOf, type SessionEnd, type Style } from './inkMath.ts';
+import { commitSession, finishStroke, ghostDocument, fromUnits, sessionEnd, StrokeCapture, toUnits, widthOf, type SessionEnd, type Style } from './inkMath.ts';
 import { inkSession, useInkOn } from './inkSession.ts';
 import { InkToolbar } from './InkToolbar.tsx';
 import './ink.css';
@@ -132,8 +132,7 @@ export function InkMode({ canvas }: { canvas: HTMLCanvasElement | null }) {
     const doc = editor.doc;
     if (!list.length || !doc || !L.current.start) { if (L.current.ghost) { editor.showGhost(null); L.current.ghost = false; } setFallback(false); return true; }
     try {
-      const r = applyTransaction(doc, [addInkCall(list, L.current.start, 'all')], { idSeed: 'ink_', actor: 'ink-preview' });
-      editor.showGhost(r.doc); L.current.ghost = true; setFallback(false);
+      editor.showGhost(ghostDocument(doc, list, L.current.start)); L.current.ghost = true; setFallback(false);
       return true;
     } catch (e) {
       setFallback(true);
@@ -163,7 +162,7 @@ export function InkMode({ canvas }: { canvas: HTMLCanvasElement | null }) {
     if (l.busy) return;
     if (!l.strokes.length || !l.start) { exit(); return; }
     L.current.busy = true; setBusy(true); say(l.T('saving'));
-    const r = await editor.commit([addInkCall(l.strokes, l.start, 'drawn')], 'Add drawing');
+    const r = await commitSession((ops, label) => editor.commit(ops, label), l.strokes, l.start);
     if (r) {
       // saved: the committed drawing replaces the ghost; the stage says how to watch it, and nothing seeks
       exit();

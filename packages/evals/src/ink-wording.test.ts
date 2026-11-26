@@ -70,18 +70,10 @@ const add = (strokes: InkStrokeIn[], start = f(0)): OpCall => ({ op: 'add_ink', 
 const refusal = (doc: ProjectDocument, ops: OpCall[]): OpError => { try { tx(doc, ops); } catch (e) { if (e instanceof OpError) return e; throw e; } throw new Error('accepted'); };
 const holding = inkDocHolding;
 const provoke = inkRefusalCases;
-/**
- * Rows the op's own argument schema answers first (pre-pass defect, reported to the lead): AddInkArgsSchema caps `strokes` at
- * MAX_CLIP_STROKES and InkStrokeInSchema caps x, y, t at MAX_STROKE_POINTS, so zod refuses 201 strokes and a 2 001-point stroke
- * with a generic invalid_args before add_ink's apply can say which cap. These rows are expected to fail (it.fails) until the
- * schema leaves those two caps to the op; the test then passes and the marker must be removed.
- */
-const SHADOWED = new Set<keyof typeof INK_REFUSALS>(['strokeTooLong', 'tooManyStrokes']);
-
 describe('ink wording through the real op', () => {
   const cases = provoke();
   for (const key of Object.keys(INK_REFUSALS) as (keyof typeof INK_REFUSALS)[]) {
-    (SHADOWED.has(key) ? it.fails : it)(`${key}: the op refuses with the row's code, English and next step, and its Hebrew`, () => {
+    it(`${key}: the op refuses with the row's code, English and next step, and its Hebrew`, () => {
       const { doc, ops, values } = cases[key];
       const e = refusal(doc, ops);
       const row = INK_REFUSALS[key] as { code: string; message: (...a: unknown[]) => string; hint: string };
@@ -94,6 +86,23 @@ describe('ink wording through the real op', () => {
       expect(he).toBe(own[1](own[0].exec(e.message)!));
     });
   }
+  it('the wording counts strokes from 1 in English and Hebrew; details keep the zero-based index (lead decision, wave 8)', () => {
+    const e = refusal(project(), [add([inkStroke(3, { t: [0, 5, 4] })])]);
+    expect(e.message).toBe('ink stroke 1: t must start at 0 and never go back');
+    expect(translateRefusal('he', e.message)).toMatch(/^בקו 1 /);
+    expect((e.details as { stroke?: number }).stroke).toBe(0);
+    const second = refusal(project(), [add([inkStroke(), inkStroke(3, { y: [0, 0] })])]);
+    expect(second.message).toBe('ink stroke 2: x, y and t have different lengths');
+    expect((second.details as { stroke?: number }).stroke).toBe(1);
+  });
+  it('the argument schema protects parsing only: a stroke of more than ten times the cap, or ten times the strokes, is refused before the op', () => {
+    const big = refusal(project(), [add([stroke(10 * MAX_STROKE_POINTS + 1)])]);
+    expect((big.details as { ink?: string } | undefined)?.ink).toBeUndefined();
+    expect(big.code).toBe('invalid_args');
+    const many = refusal(project(), [add(Array.from({ length: 10 * MAX_CLIP_STROKES + 1 }, () => stroke(1)))]);
+    expect((many.details as { ink?: string } | undefined)?.ink).toBeUndefined();
+    expect((refusal(project(), [add([stroke(10 * MAX_STROKE_POINTS)])]).details as { ink?: string }).ink).toBe('strokeTooLong');
+  });
   it('the cap inputs themselves are accepted: 2 000 points a stroke, 200 strokes, 8 000 points a drawing, the document at 24 000', () => {
     expect(() => tx(project(), [add([stroke(MAX_STROKE_POINTS)])])).not.toThrow();
     expect(() => tx(project(), [add(Array.from({ length: MAX_CLIP_STROKES }, () => stroke(1)))])).not.toThrow();

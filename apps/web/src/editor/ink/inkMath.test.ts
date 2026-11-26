@@ -1,8 +1,8 @@
 /** The arithmetic of the drawing mode (inkMath.ts): rounding once, times that never go back, the pen-up step, the session's add_ink. */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { applyTransaction, createProject, INK_GAP_CAP_MS, INK_UNIT, INK_WIDTHS, isDrawnClip, isInkPayload, MAX_RAW_STROKE_POINTS, MAX_STROKE_POINTS, unpackInkPoints, type DrawnClip, type InkStrokeIn } from '@pulseframe/core';
-import { addInkCall, finishStroke, sessionEnd, StrokeCapture, toUnits, widthOf } from './inkMath.ts';
+import { applyTransaction, createProject, inkDrawnMs, inkStrokeProgress, INK_GAP_CAP_MS, simplifyInkStroke, INK_UNIT, INK_WIDTHS, isDrawnClip, isInkPayload, MAX_RAW_STROKE_POINTS, MAX_STROKE_POINTS, unpackInkPoints, type DrawnClip, type InkStrokeIn, type OpCall } from '@pulseframe/core';
+import { addInkCall, commitSession, finishStroke, ghostDocument, sessionEnd, StrokeCapture, toUnits, widthOf } from './inkMath.ts';
 
 const style = { brush: 'marker', color: '#ffcc00', width: 80 } as const;
 const rect = { left: 100, top: 50, width: 1600, height: 900 };
@@ -55,12 +55,20 @@ describe('finishStroke', () => {
   });
   it('splits a stroke over MAX_STROKE_POINTS into pieces that share their joining point and keep the clock', () => {
     const n = MAX_STROKE_POINTS * 2 + 50;
-    const r = finishStroke(pts(n), style, null, 0)!;
+    // a zigzag far beyond the simplification tolerance, so the real simplifyInkStroke keeps every point and the stroke must split
+    const zig = { x: Array.from({ length: n }, (_, i) => i * 3), y: Array.from({ length: n }, (_, i) => (i % 2) * 500), t: Array.from({ length: n }, (_, i) => i * 4) };
+    const r = finishStroke(zig, style, null, 0)!;
     expect(r.split).toBe(true);
     for (const s of r.strokes) { expect(s.x.length).toBeLessThanOrEqual(MAX_STROKE_POINTS); expect(s.t[0]).toBe(0); }
     const [a, b] = r.strokes as [InkStrokeIn, InkStrokeIn];
     expect(b.x[0]).toBe(a.x[a.x.length - 1]);
     expect(b.at).toBe(a.at + a.t[a.t.length - 1]!);
+  });
+  it('simplifies with core\'s simplifyInkStroke: 50 points on a line keep their two ends (the not-built fallback is gone)', () => {
+    const raw = { x: Array.from({ length: 50 }, (_, i) => i * 100), y: Array.from({ length: 50 }, () => 0), t: Array.from({ length: 50 }, (_, i) => i * 8) };
+    const s = finishStroke(raw, style, null, 0)!.strokes[0]!;
+    expect([s.x, s.y, s.t]).toEqual([[0, 4900], [0, 0], [0, 392]]);
+    expect({ x: s.x, y: s.y, t: s.t }).toEqual(simplifyInkStroke(raw));
   });
   it('an empty stroke is nothing', () => { expect(finishStroke({ x: [], y: [], t: [] }, style, null, 0)).toBeNull(); });
 });
@@ -86,4 +94,29 @@ describe('the session as add_ink', () => {
     }
   });
   it('the width steps are core\'s', () => { expect([0, 1, 2].map((s) => widthOf('neon', s as 0 | 1 | 2))).toEqual([...INK_WIDTHS.neon]); });
+  it('the session ghost: every stroke is whole on the stage from the playhead frame on (play all, C2), where the stored draw-on shows a frame\'s worth', () => {
+    const start = T.frameTime(3, R);
+    const drawnAt = (d: ReturnType<typeof doc>) => {
+      const c = d.sequences[d.mainSequenceId]!.tracks.flatMap((t) => t.clips).find((x): x is DrawnClip => isDrawnClip(x) && isInkPayload(x.drawn))!;
+      const p = c.drawn; if (!isInkPayload(p)) throw new Error('not ink');
+      const ms = inkDrawnMs(p, T.ZERO, R); // the playhead frame = the clip's local frame 0
+      return p.strokes.map((s) => inkStrokeProgress(s.at, unpackInkPoints(s.pts).t, ms).points === s.n);
+    };
+    expect(drawnAt(ghostDocument(doc(), session, start))).toEqual([true, true, true]);
+    expect(drawnAt(applyTransaction(doc(), [addInkCall(session, start, 'drawn')], { idSeed: 'k_', actor: 't' }).doc)).not.toEqual([true, true, true]);
+    const d0 = doc(), before = JSON.stringify(d0);
+    ghostDocument(d0, session, start);
+    expect(JSON.stringify(d0)).toBe(before); // the ghost is a copy: the document itself is untouched
+  });
+  it('«Done»: exactly one commit, of add_ink with play drawn and the session\'s strokes; applied, it adds one drawing', () => {
+    const calls: [OpCall[], string][] = [];
+    commitSession((ops, label) => { calls.push([ops, label]); return null; }, session, T.frameTime(3, R));
+    expect(calls).toHaveLength(1);
+    const [ops] = calls[0]!;
+    expect(ops.map((o) => o.op)).toEqual(['add_ink']);
+    expect((ops[0]!.args as { play: string; strokes: unknown[] }).play).toBe('drawn');
+    expect((ops[0]!.args as { strokes: unknown[] }).strokes).toEqual(session);
+    const r = applyTransaction(doc(), ops, { idSeed: 'c_', actor: 't' });
+    expect(r.doc.sequences[r.doc.mainSequenceId]!.tracks.flatMap((t) => t.clips).filter(isDrawnClip)).toHaveLength(1);
+  });
 });
