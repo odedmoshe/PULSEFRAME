@@ -52,13 +52,19 @@ describe('the clips offered', () => {
 });
 describe('honest lines', () => {
   it('look or effect: no preview and same steps; no adapter only when known absent; light for a light* effect; absolute for any ticked part', () => {
-    expect(honestLines(lesson, ['speed', 'effect'], true)).toEqual({ lookNoPreview: true, lookNoAdapter: false, sameSteps: true, absolute: true, light: true });
+    expect(honestLines(lesson, ['speed', 'effect'], true)).toEqual({ lookNoPreview: true, lookNoAdapter: false, sameSteps: true, absolute: true, light: true, speedApprox: false });
     expect(honestLines(lesson, ['speed', 'effect'], false).lookNoAdapter).toBe(true);
     expect(honestLines(lesson, ['speed', 'effect'], null).lookNoAdapter).toBe(false);
-    expect(honestLines(lesson, ['speed', 'gain'], false)).toEqual({ lookNoPreview: false, lookNoAdapter: false, sameSteps: false, absolute: true, light: false });
+    expect(honestLines(lesson, ['speed', 'gain'], false)).toEqual({ lookNoPreview: false, lookNoAdapter: false, sameSteps: false, absolute: true, light: false, speedApprox: false });
     expect(honestLines(lesson, [], true).absolute).toBe(false);
     const calm = { parts: [part('effect', 'effect', { type: 'color.sepia' })] };
     expect(honestLines(calm, ['effect'], true).light).toBe(false);
+  });
+  it('integration: a speed part folded from two or more speed changes (fold `last`) says it is approximate; one change does not', () => {
+    const two = { parts: [{ ...part('speed', 'speed'), steps: [{ op: 'set_clip_speed', args: {}, fromTx: ['t1', 't2'] }] }] };
+    expect(honestLines(two, ['speed'], true).speedApprox).toBe(true);
+    expect(honestLines(two, [], true).speedApprox).toBe(false);
+    expect(honestLines(lesson, ['speed'], true).speedApprox).toBe(false);
   });
 });
 describe('rows and plans', () => {

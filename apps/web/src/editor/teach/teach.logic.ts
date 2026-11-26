@@ -47,13 +47,16 @@ function effectTypeOf(part: DerivedLesson['parts'][number]): string | null {
   for (const s of part.steps) { const t = (s.args as Record<string, unknown>).type; if (typeof t === 'string') return t; }
   return typeof part.detail.type === 'string' ? part.detail.type : null;
 }
-export interface HonestLines { lookNoPreview: boolean; lookNoAdapter: boolean; sameSteps: boolean; absolute: boolean; light: boolean }
+export interface HonestLines { lookNoPreview: boolean; lookNoAdapter: boolean; sameSteps: boolean; absolute: boolean; light: boolean;
+  /** a ticked speed part folded from two or more speed changes (fold `last`): at 29.97 fps the length can differ by one frame from the chain */
+  speedApprox: boolean }
 /** Which honest lines apply to the ticked parts. `gpu`: null while the editor is still asking, else whether an adapter is there. */
 export function honestLines(lesson: Pick<DerivedLesson, 'parts'>, ticked: readonly string[], gpuAvailable: boolean | null): HonestLines {
   const on = lesson.parts.filter((p) => ticked.includes(p.key));
   const looks = on.some((p) => p.kind === 'look' || p.kind === 'effect');
   const light = on.some((p) => p.kind === 'effect' && ((t) => !!t && !!EFFECTS.find((e) => e.id === t)?.stir.startsWith('light'))(effectTypeOf(p)));
-  return { lookNoPreview: looks, lookNoAdapter: looks && gpuAvailable === false, sameSteps: looks, absolute: on.length > 0, light };
+  const speedApprox = on.some((p) => p.kind === 'speed' && p.steps.some((st) => st.fromTx.length >= 2));
+  return { lookNoPreview: looks, lookNoAdapter: looks && gpuAvailable === false, sameSteps: looks, absolute: on.length > 0, light, speedApprox };
 }
 
 export type RowState = 'applies' | 'partly' | 'skipped';

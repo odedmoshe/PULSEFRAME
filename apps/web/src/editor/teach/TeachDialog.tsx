@@ -167,6 +167,7 @@ export function TeachDialog({ clipId }: { clipId: string }) {
             {honest?.sameSteps && <p className="hint" data-testid={TID.sameSteps}>{S.sameSteps}</p>}
             {honest?.absolute && <p className="hint" data-testid={TID.absolute}>{S.absolute}</p>}
             {honest?.light && <p className="warn" data-testid={TID.lightWarning}>{S.lightWarning}</p>}
+            {honest?.speedApprox && <p className="hint" data-testid={TID.speedApprox}>{S.speedApprox}</p>}
           </>
         )}
         {stale && <p role="alert" className="err" data-testid={TID.stale}>{S.stale}</p>}
