@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  applyTransaction, captureOwnTemplate, createProject, DEFAULT_CAPTION_STYLE, DEFAULT_TEXT_STYLE, MAX_TEMPLATE_OPS, MUSIC_GENERATOR, MUSIC_RECORDED_GENERATOR, ownSchematic, OwnTemplateRefusal,
+  applyTransaction, captureOwnTemplate, createProject, DEFAULT_CAPTION_STYLE, DEFAULT_TEXT_STYLE, MAX_TEMPLATE_OPS, MUSIC_GENERATOR, MUSIC_RECORDED_GENERATOR, OWN_TEMPLATE_REFUSALS, ownSchematic, OwnTemplateRefusal,
   partitionProblems, TemplateDefSchema, TICKS_PER_BEAT, type Asset, type MediaClip, type ProjectDocument, type TextClip,
 } from './index.ts';
 
@@ -282,6 +282,28 @@ describe('capture: refusals at save (C5, C8)', () => {
     expect((err as OwnTemplateRefusal).code).toBe('too_many_operations');
     // 1 picture track + 120 × (1 clip + 16 effects) + 2 music steps
     expect((err as OwnTemplateRefusal).message).toBe(`this template would need ${1 + 120 * 17 + 2} operations to apply; at most ${MAX_TEMPLATE_OPS} fit in one step`);
+  });
+  it('more than 80 titles: too_many_items from the contract table, with the numbers (integration: was thrown without a row)', () => {
+    let { doc } = rhythmFilm();
+    for (let i = 0; i < 81; i++) doc = run(doc, 'add_text', { text: 'x', start: fr(60 + i), duration: fr(10) }).doc;
+    let err: unknown;
+    try { captureOwnTemplate(doc, opts); } catch (e) { err = e; }
+    expect(err).toBeInstanceOf(OwnTemplateRefusal);
+    expect((err as OwnTemplateRefusal).code).toBe('too_many_items');
+    expect((err as OwnTemplateRefusal).message).toBe(OWN_TEMPLATE_REFUSALS.tooManyItems.message(81, 0, 80, 16));
+    expect((err as OwnTemplateRefusal).hint).toBe(OWN_TEMPLATE_REFUSALS.tooManyItems.hint);
+  });
+  it('a transition longer than the 2 s a template holds is kept at 2 s and listed transition_long with its time (integration: was clamped silently)', () => {
+    const { doc, shots } = rhythmFilm({ cuts: [60, 150, 240] });
+    (clipOf(doc, shots[1]!) as MediaClip).transition = { type: 'dissolve', frames: 75 };
+    const { def, report } = captureOwnTemplate(doc, opts);
+    expect(def.slots[1]!.transitionIn).toMatchObject({ type: 'dissolve', seconds: 2 });
+    expect(report.notKept.find((r) => r.code === 'transition_long')).toEqual({ code: 'transition_long', count: 1, atFrames: [150] });
+    // 2 s exactly is kept as it is, with no row
+    (clipOf(doc, shots[1]!) as MediaClip).transition = { type: 'dissolve', frames: 60 };
+    const exact = captureOwnTemplate(doc, opts);
+    expect(exact.def.slots[1]!.transitionIn).toMatchObject({ seconds: 2 });
+    expect(exact.report.notKept.map((r) => r.code)).not.toContain('transition_long');
   });
   it('cuts closer than the flash gap are reported cuts_close with times (C5)', () => {
     const { report } = captureOwnTemplate(rhythmFilm({ cuts: [60, 105, 110, 150, 210, 240] }).doc, opts);

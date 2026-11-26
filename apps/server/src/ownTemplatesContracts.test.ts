@@ -126,4 +126,5 @@ describe('a template that is not saved on this computer (C10)', () => {
 });
 
 // Builder W2's rows (preview, save, stale revision, the store file, refusals, the gallery per reader, agents planning and applying
-// without the words, the re-scan on read, DELETE) are real tests in ownTemplates.test.ts, against labelled stand-ins of W1's core.
+// without the words, the re-scan on read, DELETE, catalog() per reader, MCP, music fit) are real tests in ownTemplates.test.ts, on
+// the real core since integration (one labelled scan fault remains there, for a finding the real capture cannot make).

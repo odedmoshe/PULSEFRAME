@@ -5,98 +5,44 @@
  * only for a reader acting as the owner), plan / apply by an agent in edit mode without the words, an entry failing the re-scan,
  * DELETE (films keep working, undo works, regenerate answers the C10 404), and open mode (ADR-0036: an editing agent may save).
  *
- * LABELLED STAND-INS (tests only, never in the product): builder W1's core (captureOwnTemplate, scanOwnTemplate, ownSchematic and
- * the own branch of planTemplate) is built in parallel; until it is merged this file replaces those four with the small stand-ins
- * below, which follow the contract (core ownTemplateContract.ts, templateContract.ts) but NOT W1's rules. What is tested here is the
- * server around them: the store, the routes, the readers. The proof (pnpm proof:owntemplate) runs on the real core after integration.
+ * Since integration every row runs on the REAL core (capture, scan, schematic, the planner's own branch). ONE labelled stand-in
+ * remains, for a fault the real capture cannot produce (its whitelist never writes a field the scan refuses): while `fault.scan` is
+ * set, scanOwnTemplate reports a finding at `name.he`, so the save route's privacy_scan_failed answer can be checked. It is off in
+ * every other row. Synthetic films made here and deleted; nothing is rendered or looked at.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as T from '@pulseframe/time';
-import type { Asset, OwnTemplateReport, ProjectDocument, TemplateDef } from '@pulseframe/core';
+import type { Asset, TemplateDef } from '@pulseframe/core';
 
+const fault = vi.hoisted(() => ({ scan: false }));
 vi.mock('@pulseframe/core', async (importOriginal) => {
   const core = await importOriginal<typeof import('@pulseframe/core')>();
-  type Def = import('@pulseframe/core').TemplateDef;
-  const mainClips = (doc: ProjectDocument) => doc.sequences[doc.mainSequenceId]!.tracks.flatMap((t) => t.clips.map((c) => ({ c, t })));
-  /** STAND-IN for W1's captureOwnTemplate: frames axis, one slot per picture clip, one title per text clip; nothing else carried. */
-  const captureOwnTemplate: typeof core.captureOwnTemplate = (doc, opts) => {
-    const all = mainClips(doc);
-    const pictures = all.filter(({ c, t }) => t.kind === 'video' && c.type === 'media');
-    const titles = all.filter(({ c }) => c.type === 'text');
-    if (!pictures.length) throw core.ownTemplateRefusal('nothingToSave');
-    if (doc.name.includes('heavy')) throw core.ownTemplateRefusal('tooManyOperations', 2400, 2000);
-    const rate = doc.settings.frameRate;
-    const frames = (c: { duration: T.RationalTime }) => T.nearestFrameIndex(c.duration, rate);
-    const body = {
-      version: 1, name: { he: opts.name, en: opts.name }, hint: { he: 'צילומים', en: 'shots' }, genre: opts.genre, designedFor: 'wide' as const,
-      tempo: { fallbackBpm: 120 }, music: { need: 'none' as const, startAt: 'zero' as const },
-      slots: pictures.map(({ c }, i) => ({ key: `shot${i + 1}`, role: { he: `צילום ${i + 1}`, en: `Shot ${i + 1}` }, accept: 'any' as const, span: { frames: frames(c) } })),
-      slotUse: { mode: 'all' as const, min: 1 },
-      texts: titles.map(({ c }, i) => {
-        const role = { he: `כותרת ${i + 1}`, en: `Title ${i + 1}` };
-        const words = c.type === 'text' ? c.text : '';
-        return { key: `title${i + 1}`, role, default: opts.keepWords && words ? { he: words, en: words } : role, maxChars: 60, presetId: 'clean-white', at: { slot: 'shot1' }, place: { x: 0, y: 0 } };
-      }),
-      elements: [], sfx: [], adjust: [],
-      own: { madeFrom: 'own-film' as const, axis: 'frames' as const, rate, lead: 0, meter: 4, origin: { bpm: null, beats: 0, seconds: 1, slots: pictures.length }, keptWords: opts.keepWords },
-    };
-    const { name: _n, ...hashed } = body;
-    const def = { id: `tpl.own-${core.sha256Hex(core.canonical(hashed)).slice(0, 12)}`, ...body } as Def;
-    const report: OwnTemplateReport = {
-      kept: [{ kind: 'shots', count: def.slots.length }, { kind: 'titles', count: def.texts.length }],
-      notKept: [], axis: 'frames', axisReason: 'music_none', cutsClose: null, operations: { count: def.slots.length * 2 + def.texts.length * 3, max: 2000 },
-      clips: all.map(({ c }) => {
-        const pi = pictures.findIndex((x) => x.c.id === c.id), ti = titles.findIndex((x) => x.c.id === c.id);
-        return pi >= 0 ? { clipId: c.id, kept: true as const, as: 'slot' as const, key: `shot${pi + 1}` } : ti >= 0 ? { clipId: c.id, kept: true as const, as: 'title' as const, key: `title${ti + 1}` } : { clipId: c.id, kept: false as const, code: 'own_sound' as const };
-      }),
-    };
-    return { def, report };
+  /** LABELLED STAND-IN (test only): the real scan, plus a finding at name.he while fault.scan is set (a fault the real capture cannot make). */
+  const scanOwnTemplate: typeof core.scanOwnTemplate = (def, o, doc) => {
+    const real = core.scanOwnTemplate(def, o, doc);
+    return fault.scan ? { ...real, ok: false, findings: [{ path: 'name.he', rule: 'not_allowed' as const }, ...real.findings] } : real;
   };
-  /** STAND-IN for W1's scanOwnTemplate: any string leaf "secret-name.mp4" is a finding (path only); the project name in `name` warns. */
-  const scanOwnTemplate: typeof core.scanOwnTemplate = (def, _o, doc) => {
-    const findings: { path: string; rule: 'not_allowed' }[] = [];
-    const walk = (v: unknown, p: string) => {
-      if (typeof v === 'string') { if (v === 'secret-name.mp4') findings.push({ path: p, rule: 'not_allowed' }); }
-      else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${p}[${i}]`));
-      else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, p ? `${p}.${k}` : k);
-    };
-    walk(def, '');
-    const nameWarnings = doc && def.name.he.includes(doc.name) ? [doc.name] : [];
-    return { ok: findings.length === 0, findings, nameWarnings, keptWordMatches: [] };
-  };
-  /** STAND-IN for W1's ownSchematic. */
-  const ownSchematic: typeof core.ownSchematic = (def) => ({ unit: 'frames', meter: 4, lead: 0, slots: def.slots.map((s) => ({ len: 'frames' in s.span ? s.span.frames : 0, accept: s.accept })), texts: [], looks: [] });
-  /** STAND-IN for W1's own branch of planTemplate: the frames spans as exact seconds on a built-in copy, then the real planner. */
-  const planTemplate: typeof core.planTemplate = (doc, def, input, ctx) => {
-    if (!def.own) return core.planTemplate(doc, def, input, ctx);
-    const { own, ...rest } = def;
-    const builtin = {
-      ...rest, id: 'tpl.standin-own',
-      slots: rest.slots.map((s) => ({ ...s, span: { seconds: `${'frames' in s.span ? s.span.frames : 1}/${own.rate.num}` } })),
-      texts: rest.texts.map(({ style: _s, on: _o, ...t }) => t),
-    } as Def;
-    return { ...core.planTemplate(doc, builtin, input, ctx), templateId: def.id };
-  };
-  return { ...core, captureOwnTemplate, scanOwnTemplate, ownSchematic, planTemplate };
+  return { ...core, scanOwnTemplate };
 });
 
-const { OWN_TEMPLATE_REFUSALS, OWN_TEMPLATE_STORE, ownSummaryForReader } = await import('@pulseframe/core');
+const { MAX_TEMPLATE_OPS, OWN_TEMPLATE_REFUSALS, OWN_TEMPLATE_STORE, ownSummaryForReader } = await import('@pulseframe/core');
 const { Auth } = await import('./auth.ts');
 const { Capabilities } = await import('./capabilities.ts');
 const { loadConfig } = await import('./config.ts');
 const { Derivatives } = await import('./derive.ts');
 const { Exporter } = await import('./export.ts');
 const { Governance } = await import('./governance.ts');
-const { createApp } = await import('./http.ts');
+const { catalog, createApp } = await import('./http.ts');
 const { createMcp } = await import('./mcp.ts');
 const { Presence } = await import('./presence.ts');
 const { Speech } = await import('./speech.ts');
 const { Store } = await import('./store.ts');
 const { templateCatalog, templateOfRun, ownLookupFor } = await import('./templates.ts');
 const { ownTemplatesPath, readOwnEntries } = await import('./ownTemplates.ts');
+const { prepareMusicFit } = await import('./musicfit/plan.ts');
 type Principal = import('./governance.ts').Principal;
 
 const R = { num: 30, den: 1 };
@@ -118,13 +64,22 @@ const rest = async (who: Who, method: string, p: string, body?: unknown) => {
   const r = await app.fetch(new Request(`${base()}/api/v1${p}`, { method, headers: who(), ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
   return { status: r.status, body: (r.headers.get('content-type') ?? '').includes('json') ? ((await r.json()) as any) : null };
 };
+/** One MCP tool call through the app (JSON-RPC over the streamable HTTP route), as the given bearer credential. */
+const mcpTool = async (token: string, name: string, args: Record<string, unknown>) => {
+  const r = await app.fetch(new Request(`${base()}/mcp`, { method: 'POST', headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }));
+  const text = await r.text();
+  const msg = JSON.parse((r.headers.get('content-type') ?? '').includes('text/event-stream') ? text.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).join('') : text);
+  if (msg.error) throw new Error(`MCP protocol error: ${JSON.stringify(msg.error)}`);
+  let parsed: any; try { parsed = JSON.parse(msg.result.content[0].text); } catch { parsed = { error: { code: 'mcp_text', message: msg.result.content[0].text } }; }
+  return { isError: msg.result.isError === true, body: parsed, text: msg.result.content[0].text as string };
+};
 const WORDS = 'Party at the lake';
-/** A film: three picture clips of 1, 2 and 1.5 s on the main picture track and one title holding WORDS. */
-function film(name: string) {
+/** A film: three picture clips of 1, 2 and 1.5 s (times `scale`) on the main picture track and one title holding WORDS. */
+function film(name: string, scale = 1) {
   const pid = store.createProject({ name, width: 640, height: 360, frameRate: R }).doc.id;
   const r = store.commit({ projectId: pid, actor: 'user:local', allowInternal: true, ops: ['a.mp4', 'b.mp4', 'c.mp4'].map((n) => ({ op: 'import_asset', args: { asset: video(n) } })) });
   const ids = r.results.map((x) => x.output!.assetId as string);
-  const lens = [T.rt(1, 1), T.rt(2, 1), T.rt(3, 2)];
+  const lens = [T.rt(scale, 1), T.rt(2 * scale, 1), T.rt(3 * scale, 2)];
   let at = T.ZERO;
   const ops: unknown[] = [];
   ids.forEach((assetId, i) => { ops.push({ op: 'add_clip', args: { assetId, start: at, duration: lens[i], withLinkedAudio: false } }); at = T.add(at, lens[i]!); });
@@ -177,7 +132,8 @@ describe('preview and save', () => {
     const ids = store.getProject(f.pid).doc.sequences[store.getProject(f.pid).doc.mainSequenceId]!.tracks.flatMap((t) => t.clips.map((c) => c.id));
     expect(r.body.report.clips.map((c: { clipId: string }) => c.clipId).sort()).toEqual([...ids].sort());
     expect(r.body.scan).toEqual({ ok: true, findings: [] });
-    expect(r.body.nameWarnings).toEqual(['Lake day']);
+    // the real deny check: words of the film in the typed name are warnings (lower-cased), never a refusal
+    expect(r.body.nameWarnings).toContain('lake day');
     expect(fs.existsSync(ownTemplatesPath(dir))).toBe(false);
   });
   it('a bad body is 400 after the owner check; an unknown project is 404', async () => {
@@ -235,20 +191,31 @@ describe('preview and save', () => {
     expect(full.body.error.code).toBe('too_many_templates');
     expect(JSON.parse(fs.readFileSync(file, 'utf8')).templates).toHaveLength(OWN_TEMPLATE_STORE.templates);
   });
-  it('save refuses too_many_operations with the numbers (C8), and privacy_scan_failed with the path only (the value absent from the answer)', async () => {
+  it('save refuses too_many_operations with the numbers (C8): a real film of 120 shots with 16 effects each', async () => {
     resetStore();
-    const heavy = film('heavy film');
-    const r = await rest(owner, 'POST', `/projects/${heavy.pid}/own-templates`, body(heavy.pid));
+    const pid = store.createProject({ name: 'many effects', width: 640, height: 360, frameRate: R }).doc.id;
+    const assetId = store.commit({ projectId: pid, actor: 'user:local', allowInternal: true, ops: [{ op: 'import_asset', args: { asset: video('many.mp4') } }] }).results[0]!.output!.assetId as string;
+    const added = store.commit({ projectId: pid, actor: 'user:local', ops: Array.from({ length: 120 }, (_, i) => ({ op: 'add_clip', args: { assetId, start: T.frameTime(i * 12, R), duration: T.frameTime(12, R), withLinkedAudio: false } })) as never });
+    const clipIds = added.results.map((x) => x.output!.clipId as string);
+    store.commit({ projectId: pid, actor: 'user:local', ops: clipIds.flatMap((clipId) => Array.from({ length: 16 }, () => ({ op: 'add_effect', args: { clipId, type: 'color.sepia' } }))) as never });
+    const r = await rest(owner, 'POST', `/projects/${pid}/own-templates`, body(pid));
     expect(r.status).toBe(409);
     expect(r.body.error.code).toBe('too_many_operations');
-    expect(r.body.error.message).toBe(OWN_TEMPLATE_REFUSALS.tooManyOperations.message(2400, 2000));
+    // core ownTemplateOpCount: 1 picture track + 120 × (1 clip + 16 effects) + 2 music steps
+    expect(r.body.error.message).toBe(OWN_TEMPLATE_REFUSALS.tooManyOperations.message(1 + 120 * 17 + 2, MAX_TEMPLATE_OPS));
+    expect(fs.existsSync(ownTemplatesPath(dir))).toBe(false);
+  }, 60_000);
+  it('save refuses privacy_scan_failed with the path only (the labelled scan fault; nothing written)', async () => {
+    resetStore();
     const f = film('scan');
-    // the stand-in scan finds this exact string anywhere in the definition; here it arrives through the typed name
-    const s = await rest(owner, 'POST', `/projects/${f.pid}/own-templates`, body(f.pid, { name: 'secret-name.mp4' }));
-    expect(s.status).toBe(500);
-    expect(s.body.error.code).toBe('privacy_scan_failed');
-    expect(s.body.error.details.paths).toContain('name.he');
-    expect(JSON.stringify(s.body)).not.toContain('secret-name.mp4');
+    fault.scan = true;
+    try {
+      const s = await rest(owner, 'POST', `/projects/${f.pid}/own-templates`, body(f.pid, { name: 'secret-name.mp4' }));
+      expect(s.status).toBe(500);
+      expect(s.body.error.code).toBe('privacy_scan_failed');
+      expect(s.body.error.details.paths).toContain('name.he');
+      expect(JSON.stringify(s.body)).not.toContain('secret-name.mp4');
+    } finally { fault.scan = false; }
     expect(fs.existsSync(ownTemplatesPath(dir))).toBe(false);
   });
 });
@@ -279,13 +246,50 @@ describe('the gallery per reader (C2h) and planning by agents', () => {
       expect(JSON.stringify(r.body)).not.toContain(WORDS);
     }
   });
-  it('templateCatalog with a reader lists them the same way; without one (catalog() until the lead threads the reader) it lists none', () => {
+  it('templateCatalog with a reader lists them the same way; without a reader it lists none', () => {
     const agentP = auth.authenticate(new Request(`${base()}/x`, { headers: agent() }));
     expect(JSON.stringify(templateCatalog({ dataDir: dir, principal: OWNER }))).toContain(WORDS);
     const forAgent = templateCatalog({ dataDir: dir, principal: agentP as Principal });
     expect(forAgent.some((t) => t.id === templateId)).toBe(true);
     expect(JSON.stringify(forAgent)).not.toContain(WORDS);
     expect(templateCatalog().some((t) => t.id.startsWith('tpl.own-'))).toBe(false);
+  });
+  it('catalog().templates holds them for its reader: GET /api/v1/catalog, MCP list_catalog and the pulseframe://catalog resource (integration: catalog() took no reader, so they were missing)', async () => {
+    expect(catalog().templates.some((t) => t.id === templateId)).toBe(false);
+    const mine = await rest(owner, 'GET', '/catalog');
+    const t = mine.body.templates.find((x: { id: string }) => x.id === templateId);
+    expect(t.texts[0].default).toEqual({ he: WORDS, en: WORDS });
+    for (const who of [agent, observer, otherGrant]) {
+      const r = await rest(who, 'GET', '/catalog');
+      expect(r.body.templates.some((x: { id: string }) => x.id === templateId)).toBe(true);
+      expect(JSON.stringify(r.body.templates)).not.toContain(WORDS);
+    }
+    const listed = await mcpTool(auth.tokens.agent, 'list_catalog', {});
+    expect(listed.isError).toBe(false);
+    expect(listed.body.templates.some((x: { id: string }) => x.id === templateId)).toBe(true);
+    expect(listed.text).not.toContain(WORDS);
+    const res = await app.fetch(new Request(`${base()}/mcp`, { method: 'POST', headers: { host: `127.0.0.1:${port}`, authorization: `Bearer ${auth.tokens.agent}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'resources/read', params: { uri: 'pulseframe://catalog' } }) }));
+    const raw = await res.text();
+    const msg = JSON.parse((res.headers.get('content-type') ?? '').includes('text/event-stream') ? raw.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).join('') : raw);
+    const resource = JSON.parse(msg.result.contents[0].text);
+    expect(resource.templates.some((x: { id: string }) => x.id === templateId)).toBe(true);
+    expect(msg.result.contents[0].text).not.toContain(WORDS);
+  });
+  it('an agent plans and applies it through MCP (plan_template, apply_template) without the words', async () => {
+    const target = film('mcp target');
+    const plan = await mcpTool(auth.tokens.agent, 'plan_template', { projectId: target.pid, templateId, params: { media: target.media, lang: 'en' } });
+    expect(plan.isError).toBe(false);
+    expect(plan.body.templateId).toBe(templateId);
+    const before = rev(target.pid);
+    const applied = await mcpTool(auth.tokens.agent, 'apply_template', { projectId: target.pid, templateId, params: { media: target.media, lang: 'en' }, expectedRevision: before });
+    expect(applied.isError).toBe(false);
+    expect(rev(target.pid)).toBe(before + 1);
+    // the target film holds WORDS itself (film() adds that title): only what the template made is compared
+    const doc = store.getProject(target.pid).doc;
+    const made = doc.sequences[doc.mainSequenceId]!.tracks.flatMap((t) => t.clips).filter((c) => applied.body.createdIds.includes(c.id));
+    expect(made.some((c) => c.type === 'text' && c.text === 'Title 1')).toBe(true);
+    expect(JSON.stringify(made)).not.toContain(WORDS);
+    expect(plan.text + applied.text).not.toContain(WORDS);
   });
   it('an agent in edit mode plans and applies it without ever receiving the kept words; the owner\'s plan holds them; propose mode is 403', async () => {
     const target = film('target');
@@ -387,6 +391,49 @@ describe('DELETE (C10)', () => {
     const regen = await rest(owner, 'POST', `/projects/${target.pid}/template-runs/${applied.body.runId}/regenerate`, { params: { seed: 2 } });
     expect(regen.status).toBe(200);
     expect(regen.body.runId).toBe(applied.body.runId);
+  });
+});
+
+describe('music fit on a run made from an own template', () => {
+  it('plans with the own template looked up on this computer (integration: templateOfRun(run) had no lookup and answered the C10 404)', async () => {
+    resetStore();
+    const f = film('fit source', 4);
+    const saved = await rest(owner, 'POST', `/projects/${f.pid}/own-templates`, body(f.pid));
+    expect(saved.status).toBe(200);
+    const target = film('fit target');
+    const applied = await rest(owner, 'POST', `/projects/${target.pid}/templates/${saved.body.templateId}/apply`, { params: { media: target.media, lang: 'en' } });
+    expect(applied.status).toBe(200);
+    const p = store.getProject(target.pid);
+    const prepared = await prepareMusicFit(store, target.pid, p.doc, p.revision, { target: { runId: applied.body.runId }, music: { builtin: { styleId: 'music.cinematic', seed: 2 } }, tailor: true });
+    expect(prepared.plan.target).toEqual({ kind: 'template', clipId: null, runId: applied.body.runId });
+    // deleted: the same run answers the C10 404 (never "does not exist")
+    await rest(owner, 'DELETE', `/own-templates/${saved.body.templateId}`);
+    let err: unknown;
+    try { await prepareMusicFit(store, target.pid, p.doc, p.revision, { target: { runId: applied.body.runId }, music: { builtin: { styleId: 'music.cinematic', seed: 2 } }, tailor: true }); } catch (e) { err = e; }
+    expect((err as { message: string }).message).toBe(OWN_TEMPLATE_REFUSALS.notOnThisComputer.message(saved.body.templateId));
+  });
+});
+
+describe('music fit for a reader that does not act as the owner', () => {
+  it('an agent\'s music fit of a run it made from a template with kept words never brings the words in (the definition is read as the requester may read it)', async () => {
+    resetStore();
+    const f = film('fit words', 4);
+    const saved = await rest(owner, 'POST', `/projects/${f.pid}/own-templates`, body(f.pid, { keepWords: true }));
+    expect(saved.status).toBe(200);
+    const pid = store.createProject({ name: 'agent target', width: 640, height: 360, frameRate: R }).doc.id;
+    const media = store.commit({ projectId: pid, actor: 'user:local', allowInternal: true, ops: ['x.mp4', 'y.mp4', 'z.mp4'].map((n) => ({ op: 'import_asset', args: { asset: video(n) } })) }).results.map((x) => x.output!.assetId as string);
+    const applied = await rest(agent, 'POST', `/projects/${pid}/templates/${saved.body.templateId}/apply`, { params: { media, lang: 'en' } });
+    expect(applied.status).toBe(200);
+    const p = store.getProject(pid);
+    expect(JSON.stringify(p.doc)).not.toContain(WORDS);
+    const req = { target: { runId: applied.body.runId }, music: { builtin: { styleId: 'music.cinematic', seed: 2 } }, tailor: true } as const;
+    // the regeneration the fit would commit (its op and the document after it)
+    const forAgent = await (await prepareMusicFit(store, pid, p.doc, p.revision, req, undefined, { ownerSession: false })).edit(p.doc, '');
+    expect(JSON.stringify(forAgent.ops)).not.toContain(WORDS);
+    expect(JSON.stringify(forAgent.after)).not.toContain(WORDS);
+    // the owner's own music fit reads the saved words (the owner's file, the owner's session)
+    const forOwner = await (await prepareMusicFit(store, pid, p.doc, p.revision, req, undefined, { ownerSession: true })).edit(p.doc, '');
+    expect(JSON.stringify(forOwner.ops)).toContain(WORDS);
   });
 });
 

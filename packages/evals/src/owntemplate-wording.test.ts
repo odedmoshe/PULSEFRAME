@@ -10,7 +10,7 @@ import { OWN_AXIS_REASONS, OWN_KEPT_KINDS, OWN_NOT_KEPT_CODES, OWN_TEMPLATE_REFU
 import { dictionaries, HE_OWNTEMPLATE, OWNTEMPLATE_EN, OWNTEMPLATE_HE, OWNTEMPLATE_REFUSAL_PATTERNS, translateRefusal } from '../../i18n/src/index.ts';
 
 const ARGS: { [K in keyof typeof OWN_TEMPLATE_REFUSALS]: Parameters<(typeof OWN_TEMPLATE_REFUSALS)[K]['message']> } = {
-  ownerRequired: [], notBuilt: ['capture'], nothingToSave: [], tooManySlots: [134, 120], tooManyTemplates: [50], alreadySaved: ['יום הולדת'],
+  ownerRequired: [], notBuilt: ['capture'], nothingToSave: [], tooManySlots: [134, 120], tooManyItems: [812, 3, 80, 16], tooManyTemplates: [50], alreadySaved: ['יום הולדת'],
   tooManyOperations: [2140, 2000], entryTooLarge: [300123, 262144], staleRevision: [412, 415], privacyScanFailed: ['slots[3].effects[0].params.text'],
   notOnThisComputer: ['tpl.own-0123456789ab'],
 };

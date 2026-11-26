@@ -121,7 +121,7 @@ export function registerResourcesAndPrompts(server: McpServer, deps: { store: St
   server.registerResource('ops', 'pulseframe://ops', { title: 'Editing operations', description: 'Every editing operation with its JSON Schema (same data as describe_ops).', mimeType: 'application/json' },
     (uri) => { auth.require(principal, 'observe'); return json(uri, { ops: listOps().filter((o) => !o.internal).map((o) => ({ name: o.name, version: o.version, description: o.description, argsSchema: z.toJSONSchema(o.args) })) }); });
   server.registerResource('catalog', 'pulseframe://catalog', { title: 'Catalog', description: 'Effects, blend modes, transitions, fonts, caption presets, recipes, format profiles and sound effects in this build.', mimeType: 'application/json' },
-    (uri) => { auth.require(principal, 'observe'); return json(uri, catalog()); });
+    (uri) => { auth.require(principal, 'observe'); return json(uri, catalog({ dataDir: store.dataDir, principal })); });
 
   for (const [kind, title, view] of [
     ['summary', 'Project summary', (id: string) => { const p = read(id); return { revision: p.revision, agentsPaused: gov.isPaused(id), ...summarize(p.doc) }; }],

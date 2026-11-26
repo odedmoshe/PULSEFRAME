@@ -12,6 +12,12 @@
  * (camera_move), a redact region, a speed-2 clip, an ink drawing, a still on V2, a narration clip with a transcript, a library
  * song with its credits card, a date-stamp effect with typed digits and a colour table on one shot, a transition with beat sync,
  * an adjustment look, two people, a title with {name:<person>} and a font outside the catalogue, a title with the live field {year}.
+ * The library song is a music FILE with a hand-set beat list (edit_analysis), placed after the film's last picture so it is not the
+ * rhythm's music: capture lists it music_file; the built-in music.calm under the film is the rhythm and is carried as the template's
+ * built-in music style, so «מה לא נשמר» has no row for it (capture's rule, ownTemplate.ts).
+ * What capture does with the gap before the seventh picture is its documented rule: the gap is added to the shot before it
+ * (gap_closed), so the seventh picture keeps its own place on the beat axis (13 beats from the bar, 2112 ticks after the lead) and
+ * the sixth shot is longer by the gap. The checks below measure that.
  * Fixture parts that cannot be made through REST (a library song needs a library on disk) are imported straight into the store
  * with the internal import_asset op: labelled here, synthetic, and only to give add_credits_card something to credit.
  * K18 calls backupDataDir, the function `pnpm backup` runs.
@@ -34,18 +40,18 @@ import { drumLoop } from '../../../apps/server/src/beats.fixtures.ts';
 
 export const OWNTEMPLATE_PROOF_BUILT = true;
 export const OWNTEMPLATE_CHECKS: Readonly<Record<string, string>> = {
-  K1: 'capture of the fixture film gives ticks [0, 384, 672, 768, 1280, 1536] relative to the lead (whole, half and third beats with the smallest denominator)',
+  K1: 'capture of the fixture film gives lead 384 (two beats after the bar start) and slot starts [0, 384, 672, 768, 1280, 1536, 2112] ticks relative to the lead (whole, half and third beats with the smallest denominator; the gap before the seventh picture is added to the sixth shot, gap_closed)',
   K2: 'applied in a new project with the same music and other media, the first picture starts EXACTLY at `at` (C3) and every cut is on the original film\'s exact frame (rational equality of clip starts)',
   K3: 'with music.cinematic (72 BPM) every cut start equals nearestFrame(at + (ticks − lead)/192 · 60/72) computed independently in the proof (music shifted by the lead)',
   K4: 'with the uneven hand-set grid every cut equals the independent interpolation between the two measured beats around it',
-  K5: 'tempo half and double put cuts at (position − lead)·2 and ÷2 on the same grid (C12)',
+  K5: 'tempo half and double put cuts at (position − lead)·2 and ÷2 on the same grid (C12); at double tempo a cut that falls within the flash gap of the one before it is merged (cuts_merged) and every remaining cut is on its exact frame',
   K6: 'frames axis (the film without music): cuts reproduce exactly at 30 fps; in a 25 fps project each cut is nearestFrame(frames/30)',
-  K7: 'a pair of cuts closer than the flash gap gives cuts_merged on apply; the same pair in a hand-edited film is reported cuts_close with times at save (C5)',
-  K8: 'titles start and end at their own from/to on the new grid, not at slot edges; style fields equal the original\'s (fontFamily outside the catalogue became the default: font_family); live tokens of FIELD_NAMES kept; person tokens and words are placeholders',
+  K7: 'a pair of cuts closer than the flash gap gives cuts_merged on apply; the same pair in a hand-edited film is reported cuts_close at save with the time of the later cut of the pair (C5)',
+  K8: 'titles start and end at their own from/to on the new grid, not at slot edges; style fields equal the original\'s (fontFamily outside the catalogue became the default: font_family); the live token {year} is kept in the definition (with a placeholder fallback, used with the notice field_no_date when the pictures under it have no capture date); person tokens and words are placeholders',
   K9: 'with «להשאיר את הטקסט» the words equal the original for the owner; the agent and observer tokens and a grant of another project read the placeholders in GET /api/v1/templates, catalog() and the plan (C2h); without it, none of the words is in the stored file',
   K10: 'the bytes of own-templates.json hold no asset id, asset name or stem, project name, people name, title / caption / transcript word or date shape',
   K11: 'an asset named color.mp4 does not refuse a template that carries a color.* effect (C2f: the deny check runs on free-text leaves only); a definition with an injected file name in an effect string param is refused 500 privacy_scan_failed naming the path only (the value absent from the answer)',
-  K12: 'the report lists exactly: gap_closed, camera_move, redact, speed, drawn, other_pictures, own_sound, effect_text_param, lut, credits_card, person_field, font_family (with times); the template holds none of them; every clip of the main sequence is in exactly one list (partitionProblems)',
+  K12: 'the report lists exactly: gap_closed, camera_move, redact, speed, drawn, other_pictures, own_sound, music_file, effect_text_param, lut, credits_card, person_field, font_family (with times); the built-in music under the film has no row (its style is carried); the template holds none of them (the date-stamp effect is kept without its typed text); every clip of the main sequence is in exactly one list (partitionProblems)',
   K13: 'preview and save carry expectedRevision; a commit between them makes save answer 409 stale_revision; the «מה נשמר» counts equal the saved definition\'s',
   K14: 'apply is one transaction; one undo returns the document byte-identical; replaying the log after deleting the own template gives the same document',
   K15: 'regenerate (shuffle) of an own run works; after DELETE it answers 404 «התבנית הזו לא שמורה במחשב הזה…» (C10), also through music fit',
@@ -53,6 +59,7 @@ export const OWNTEMPLATE_CHECKS: Readonly<Record<string, string>> = {
   K17: 'the same film twice → 409 already_saved; the 51st → 409 too_many_templates; a film whose ops exceed 2000 → 409 too_many_operations at save (C8)',
   K18: 'pnpm backup of the data directory holds own-templates.json byte for byte, and a restore lists the template (C1)',
   K19: 'built-in templates: templateParity.golden.json (36) and templateParity2.golden.json (96) unchanged',
+  K20: 'the agent path in both server modes: guarded, the agent token cannot save (403 owner_required) but lists the template (role words), plans and applies it through REST and MCP (list_catalog, plan_template, apply_template); open (ADR-0036, gate A17), the agent saves a film as a template, lists it with its words, plans and applies it through REST and MCP; in both the observer and a propose grant are refused (403) and the observer reads role words',
 };
 
 if (!OWNTEMPLATE_PROOF_BUILT) {
@@ -77,9 +84,9 @@ const B: [number, number][] = [[2, 1], [4, 1], [11, 2], [6, 1], [26, 3], [10, 1]
 const SEVENTH: [[number, number], [number, number]] = [[13, 1], [14, 1]];
 /** K1: the slot starts relative to the lead, in ticks (192 a beat). */
 const K1_TICKS = [0, 384, 672, 768, 1280, 1536];
-/** Every slot start relative to the first picture after capture (the gap closed: the seventh starts where the sixth ends), and the end. */
-const REL_TICKS = [0, 384, 672, 768, 1280, 1536, 1920];
-const REL_END = 2112;
+/** Every slot start relative to the lead after capture (the gap is added to the sixth shot, so the seventh keeps its own place), and the end. */
+const REL_TICKS = [0, 384, 672, 768, 1280, 1536, 2112];
+const REL_END = 2304;
 const WORDS = { title1: 'at the lake', title2: 'Picnic', transcript: 'shoreline', credit: 'Example Band', people: ['Noa Example', 'Avi Example'] };
 
 type Who = Record<string, string>;
@@ -200,7 +207,10 @@ async function main() {
     const libSong = { kind: 'audio', name: 'lib-song.wav', contentHash: `sha256:${'7'.repeat(64)}`, byteSize: 1000, container: 'wav', mimeType: 'audio/wav', duration: T.rt(20, 1), audio: { sampleRate: 48000, channels: 2, codec: 'pcm_s16le' },
       provenance: { origin: 'upload', importedAt: '2026-11-26T00:00:00Z', importedBy: 'user:local', library: { itemId: 'proof-src/song.wav', sourceId: 'proof-src', kind: 'music', title: 'Song', sourceSha256: 'a'.repeat(64), ledger: { item: 'proof-src' }, licence: { id: 'CC-BY-4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }, credit: { text: `Song by ${WORDS.credit}, CC BY 4.0`, placement: 'on_screen' }, flags: {} } } };
     const lib = s.store.commit({ projectId: orig, actor: 'user:local', allowInternal: true, ops: [{ op: 'import_asset', args: { asset: libSong } }] as never }).results[0]!.output!.assetId as string;
-    await tx(orig, [{ op: 'add_clip', args: { assetId: lib, start: fr(fb(B[2]!)), duration: fr(60) } }]);
+    // a music file: a hand-set beat list (every 0.75 s), placed after the last picture so it is not the film's rhythm (music_file)
+    await tx(orig, [{ op: 'edit_analysis', args: { assetId: lib, kind: 'beats', replace: Array.from({ length: 20 }, (_, k) => T.rt(750 * k, 1000)), bpm: 80 } }]);
+    const libAt = fb(SEVENTH[1]) + 15;
+    await tx(orig, [{ op: 'add_clip', args: { assetId: lib, start: fr(libAt), duration: fr(60) } }]);
     await tx(orig, [{ op: 'add_credits_card', args: { lang: 'en', seconds: 3 } }]);
     const origDoc = (await getDoc(orig)).project;
     const origStarts = slot.map((id) => nf(tracksOf(origDoc).flatMap((t) => t.clips).find((c) => c.id === id)!.start));
@@ -231,7 +241,7 @@ async function main() {
     // K1: the spans of the stored definition
     const spans = defA.slots.map((x) => ('ticks' in x.span ? x.span.ticks : NaN));
     const starts = spans.reduce<number[]>((a, n, i) => [...a, i === 0 ? 0 : a[i - 1]! + spans[i - 1]!], []);
-    check('K1', defA.own?.axis === 'beats' && defA.own.lead === 384 && JSON.stringify(starts.slice(0, 6)) === JSON.stringify(K1_TICKS) && JSON.stringify(starts) === JSON.stringify(REL_TICKS) && starts[6]! + spans[6]! === REL_END,
+    check('K1', defA.own?.axis === 'beats' && defA.own.lead === 384 && JSON.stringify(starts.slice(0, 6)) === JSON.stringify(K1_TICKS) && JSON.stringify(starts) === JSON.stringify(REL_TICKS) && starts[6]! + spans[6]! === REL_END && report.notKept.some((x) => x.code === 'gap_closed'),
       { axis: defA.own?.axis, lead: defA.own?.lead, spans, starts });
 
     // K10: the file's bytes (only template A is stored now, saved without its words)
@@ -243,13 +253,18 @@ async function main() {
     check('K10', found.length === 0 && dates.length === 0, { found, dates, bytes: bytes.length });
 
     // K12: the report
-    const EXPECTED = ['gap_closed', 'camera_move', 'redact', 'speed', 'drawn', 'other_pictures', 'own_sound', 'effect_text_param', 'lut', 'credits_card', 'person_field', 'font_family'].sort();
+    const EXPECTED = ['gap_closed', 'camera_move', 'redact', 'speed', 'drawn', 'other_pictures', 'own_sound', 'music_file', 'effect_text_param', 'lut', 'credits_card', 'person_field', 'font_family'].sort();
     const codes = report.notKept.map((x) => x.code).sort();
     const defJson = JSON.stringify(defA);
-    const held = ['color.lut', 'stylize.date-stamp', 'motion.move', '{name:', 'redact', lut].filter((x) => defJson.includes(x));
+    const held = ['color.lut', '14.07.19', 'motion.move', '{name:', 'redact', lut, lib].filter((x) => defJson.includes(x));
     const problems = partitionProblems((await getDoc(orig)).project, report);
-    check('K12', JSON.stringify(codes) === JSON.stringify(EXPECTED) && report.notKept.every((x) => x.count > 0 && x.atFrames.length > 0) && held.length === 0 && problems.length === 0,
-      { codes, expected: EXPECTED, rows: report.notKept, held, problems });
+    const rowOf = (code: string) => report.notKept.find((x) => x.code === code);
+    const builtinClip = tracksOf(origDoc).flatMap((t) => t.clips).find((c) => c.type === 'media' && origDoc.assets[c.assetId]?.provenance.procedural?.id === 'music.calm');
+    const builtinVerdict = report.clips.find((v) => v.clipId === builtinClip?.id);
+    check('K12', JSON.stringify(codes) === JSON.stringify(EXPECTED) && report.notKept.every((x) => x.count > 0 && x.atFrames.length > 0) && held.length === 0 && problems.length === 0
+      && JSON.stringify(rowOf('music_file')?.atFrames) === JSON.stringify([libAt]) && JSON.stringify(rowOf('own_sound')?.atFrames) === JSON.stringify([fb(B[0]!)])
+      && defA.music.builtin === 'music.calm' && !!builtinVerdict && countOf('music_style') === 1,
+      { codes, expected: EXPECTED, rows: report.notKept, held, problems, builtin: defA.music.builtin, builtinVerdict, musicStyle: countOf('music_style') });
 
     // ------------------------------------------------------------ K11: color.mp4 and an injected file name
     const colorFilm = await project('Colour film');
@@ -284,8 +299,8 @@ async function main() {
     const runSame = appliedSame.body.runId as string;
     const pics = runPictures(afterSame.project, runSame);
     const sameStarts = pics.map((x) => nf(x.clip.start) - atF);
-    // the seventh picture after the gap: it starts where the sixth ends once capture closed the gap (gap_closed)
-    const origRel = [...origStarts.slice(0, 6).map((f) => f - origStarts[0]!), fb(B[6]!) - origStarts[0]!];
+    // every picture, the seventh included, at its own frame of the original film (the gap before it went to the sixth shot)
+    const origRel = origStarts.map((f) => f - origStarts[0]!);
     check('K2', appliedSame.status === 200 && T.eq(pics[0]!.clip.start, at) && JSON.stringify(sameStarts) === JSON.stringify(origRel) && pics.every((x, i) => T.eq(x.clip.start, T.add(at, fr(origRel[i]!)))),
       { status: appliedSame.status, at, first: pics[0]?.clip.start, applied: sameStarts, original: origRel });
     // K8: the titles of the run on the new grid; style; tokens
@@ -296,9 +311,12 @@ async function main() {
     const styleOf = (c: typeof o1) => (c.type === 'text' ? Object.fromEntries(OWN_TEXT_STYLE_KEYS.map((k) => [k, (c.style as Record<string, unknown>)[k] ?? null])) : {});
     const want1 = { ...styleOf(o1), fontFamily: DEFAULT_TEXT_STYLE.fontFamily };
     const text = (c: (typeof titles)[number] | undefined) => (c?.type === 'text' ? c.text : '');
+    const liveTitle = defA.texts[1];
+    const notices = ((appliedSame.body.notices ?? []) as { code: string }[]).map((x) => x.code);
+    const yearKept = liveTitle?.default.en === '{year}' && !!liveTitle.fallback && (text(titles[1]).includes('{year}') || (text(titles[1]) === liveTitle.fallback.en && notices.includes('field_no_date')));
     check('K8', titles.length === 2 && JSON.stringify(gotT) === JSON.stringify(wantT) && canonical(styleOf(titles[0]!)) === canonical(want1) && canonical(styleOf(titles[1]!)) === canonical(styleOf(o2))
-      && text(titles[1]).includes('{year}') && !text(titles[1]).includes(WORDS.title2) && !text(titles[0]).includes('{name:') && !text(titles[0]).includes(WORDS.title1) && report.notKept.some((x) => x.code === 'font_family'),
-      { titles: gotT, want: wantT, texts: titles.map(text), style: styleOf(titles[0]!), want1 });
+      && yearKept && !text(titles[1]).includes(WORDS.title2) && !text(titles[0]).includes('{name:') && !text(titles[0]).includes(WORDS.title1) && report.notKept.some((x) => x.code === 'font_family'),
+      { titles: gotT, want: wantT, texts: titles.map(text), stored: liveTitle && { default: liveTitle.default, fallback: liveTitle.fallback }, notices, style: styleOf(titles[0]!), want1 });
     // K14: one transaction, one undo back to the same creative document
     const undone = await must(OWNER, 'POST', `/projects/${same.pid}/undo`, {});
     const afterUndo = await getDoc(same.pid);
@@ -322,8 +340,12 @@ async function main() {
       const at5 = (pl.body.params?.at ?? T.ZERO) as T.RationalTime;
       const got = (pl.body.predicted?.slots ?? []).map((x: { startFrame: number }) => x.startFrame);
       const want = REL_TICKS.map((tk) => nf(T.add(at5, beats(tk * num, 192 * den, 72))));
-      k5[tempo] = { status: pl.status, got, want, warnings: pl.body.warnings?.map((w: { code: string }) => w.code) };
-      k5ok &&= pl.status === 200 && JSON.stringify(got) === JSON.stringify(want);
+      const warned = (pl.body.warnings ?? []).map((w: { code: string }) => w.code) as string[];
+      // a cut missing from the plan must be one within the flash gap (11 frames at 30 fps) of the cut before it, and be reported
+      const missing = want.filter((f) => !got.includes(f));
+      const merges = missing.every((f) => { const prev = want.filter((x) => x < f && got.includes(x)).pop(); return prev !== undefined && f - prev < 11; });
+      k5[tempo] = { status: pl.status, got, want, missing, warnings: warned };
+      k5ok &&= pl.status === 200 && got.every((f: number) => want.includes(f)) && merges && (missing.length === 0 || warned.includes('cuts_merged')) && (tempo === 'half' ? missing.length === 0 : true);
     }
     check('K5', k5ok, k5);
 
@@ -379,7 +401,7 @@ async function main() {
     const tc = await seedTarget('Close target', R, 3);
     const apC = await apply(tc.pid, idC, { media: tc.media, lang: 'en' });
     const cc = saveC.body?.report?.cutsClose as OwnTemplateReport['cutsClose'];
-    check('K7', saveC.status === 200 && !!cc && cc.atFrames.includes(30) && cc.atFrames.includes(36) && apC.status === 200 && (apC.body.warnings as { code: string }[]).some((w) => w.code === 'cuts_merged'),
+    check('K7', saveC.status === 200 && !!cc && JSON.stringify(cc.atFrames) === JSON.stringify([36]) && cc.gapFrames === 11 && apC.status === 200 && (apC.body.warnings as { code: string }[]).some((w) => w.code === 'cuts_merged'),
       { save: saveC.status, cutsClose: cc, apply: apC.status, warnings: apC.body?.warnings?.map((w: { code: string }) => w.code) });
 
     // ------------------------------------------------------------ K9 (kept words), K16 (the observer's gallery)
@@ -435,6 +457,59 @@ async function main() {
     check('K17', again.status === 409 && again.body.error.code === 'already_saved' && again.body.error.details?.templateId === idA && fiftyFirst.status === 409 && fiftyFirst.body.error.code === 'too_many_templates'
       && heavySave.status === 409 && heavySave.body.error.code === 'too_many_operations' && manySave.status === 409 && manySave.body.error.code === 'too_many_slots',
       { again: again.body?.error?.code, fiftyFirst: fiftyFirst.body?.error?.code, heavy: [heavySave.status, heavySave.body?.error?.message], many: [manySave.status, manySave.body?.error?.message] });
+
+    // ------------------------------------------------------------ K20 (the agent path, guarded then open)
+    const mcpTool = async (token: string, name: string, args: Record<string, unknown>) => {
+      const r = await fetch(`${s.url}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream', connection: 'close' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) });
+      const raw = await r.text();
+      const msg = JSON.parse((r.headers.get('content-type') ?? '').includes('text/event-stream') ? raw.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5)).join('') : raw);
+      if (msg.error) return { isError: true, text: JSON.stringify(msg.error), body: null as any };
+      const text = msg.result.content[0].text as string;
+      let body: any = null; try { body = JSON.parse(text); } catch { /* a text answer */ }
+      return { isError: msg.result.isError === true, text, body };
+    };
+    const proposeGrant = s.governance.createGrant({ name: 'proposer', mode: 'propose' }, { actor: 'user:local', kind: 'user', scopes: ['observe', 'edit'] }).token;
+    const PROPOSE: Who = { authorization: `Bearer ${proposeGrant}`, connection: 'close' };
+    /** The agent path once: list (REST and MCP), plan and apply (REST and MCP); the words the agent and the observer read. */
+    const agentPath = async (id: string, expectWords: boolean) => {
+      const out: Record<string, unknown> = {};
+      const listed = ((await must(AGENT, 'GET', '/templates')).templates as any[]).find((x) => x.id === id);
+      const catalogue = await mcpTool(s.auth.tokens.agent, 'list_catalog', {});
+      const t1 = await seedTarget(`Agent REST ${id}`, R, 7), t2 = await seedTarget(`Agent MCP ${id}`, R, 7);
+      const restPlan = await plan(t1.pid, id, { media: t1.media, lang: 'en' }, AGENT);
+      const restApply = await apply(t1.pid, id, { media: t1.media, lang: 'en' }, AGENT);
+      const mcpPlan = await mcpTool(s.auth.tokens.agent, 'plan_template', { projectId: t2.pid, templateId: id, params: { media: t2.media, lang: 'en' } });
+      const mcpApply = await mcpTool(s.auth.tokens.agent, 'apply_template', { projectId: t2.pid, templateId: id, params: { media: t2.media, lang: 'en' }, expectedRevision: (await getDoc(t2.pid)).revision });
+      const made = [
+        ...(restApply.status === 200 ? runTitles((await getDoc(t1.pid)).project, restApply.body.runId).map(text) : []),
+        ...(!mcpApply.isError && mcpApply.body?.runId ? runTitles((await getDoc(t2.pid)).project, mcpApply.body.runId).map(text) : []),
+      ];
+      const proposed = await apply(t1.pid, id, { media: t1.media, lang: 'en' }, PROPOSE);
+      const observed = ((await must(OBSERVER, 'GET', '/templates')).templates as any[]).find((x) => x.id === id);
+      const agentWords = hasWords(listed).length > 0, catalogueHas = (catalogue.body?.templates ?? []).some((x: { id: string }) => x.id === id);
+      Object.assign(out, { listed: !!listed, agentWords, catalogueHas, restPlan: restPlan.status, restApply: restApply.status, mcpPlan: !mcpPlan.isError, mcpApply: !mcpApply.isError, madeTitles: made, propose: proposed.status, observerWords: hasWords(observed) });
+      const ok = !!listed && agentWords === expectWords && catalogueHas && (expectWords || hasWords(catalogue.text).length === 0) && restPlan.status === 200 && restApply.status === 200 && !mcpPlan.isError && !mcpApply.isError
+        && made.length === 2 * (listed.texts?.length ?? 0) && (expectWords ? made.some((x) => hasWords(x).length > 0) : made.every((x) => hasWords(x).length === 0)) && proposed.status === 403 && !!observed && hasWords(observed).length === 0;
+      return { ok, out };
+    };
+    const modeNow = (await must(OWNER, 'GET', '/autonomy')).mode as string;
+    const guardedSave = await save(orig, { name: 'Agent try', expectedRevision: (await getDoc(orig)).revision }, AGENT);
+    const guardedPath = await agentPath(idB, false);
+    const toOpen = await call(OWNER, 'PUT', '/autonomy', { mode: 'open' });
+    const openFilm = await framesFilm('Agent film', [45, 30, 60]);
+    await tx(openFilm, [{ op: 'add_text', args: { trackId: await trackId(openFilm, 'text'), text: WORDS.title2, start: T.ZERO, duration: fr(40) } }]);
+    const openRev = (await getDoc(openFilm)).revision;
+    const agentPreview = await call(AGENT, 'POST', `/projects/${openFilm}/own-templates/preview`, { lang: 'en', keepWords: true, expectedRevision: openRev });
+    const agentSave = await save(openFilm, { name: 'Saved by an agent', keepWords: true, expectedRevision: openRev }, AGENT);
+    const observerSave = await save(openFilm, { name: 'Observer try', expectedRevision: openRev }, OBSERVER);
+    const proposeSave = await save(openFilm, { name: 'Propose try', expectedRevision: openRev }, PROPOSE);
+    const idAgent = agentSave.body?.templateId as string;
+    const openPath = agentSave.status === 200 ? await agentPath(idAgent, true) : { ok: false, out: {} };
+    const toGuarded = await call(OWNER, 'PUT', '/autonomy', { mode: 'guarded' });
+    check('K20', modeNow === 'guarded' && guardedSave.status === 403 && guardedSave.body.error.code === 'owner_required' && guardedPath.ok
+      && toOpen.status === 200 && agentPreview.status === 200 && agentSave.status === 200 && observerSave.status === 403 && proposeSave.status === 403 && openPath.ok && toGuarded.status === 200,
+      { modeAtStart: modeNow, guarded: { save: guardedSave.status, path: guardedPath.out }, open: { switch: toOpen.status, preview: agentPreview.status, save: agentSave.status, observerSave: observerSave.status, proposeSave: proposeSave.status, path: openPath.out }, back: toGuarded.status });
+    if (idAgent) await call(OWNER, 'DELETE', `/own-templates/${idAgent}`);
 
     // ------------------------------------------------------------ K18 (backup and restore)
     const backupTo = path.join(tmp, 'backup');

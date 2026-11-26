@@ -19,9 +19,9 @@
  */
 import * as T from '@pulseframe/time';
 import { DEFAULT_TEXT_STYLE, TEXT_LOOK_FIELDS, type AdjustmentClip, type Asset, type Clip, type MediaClip, type ProjectDocument, type TextClip, type TextStyle, type Track } from './schema.ts';
-import { OWN_TEMPLATE_ID_PREFIX, OWN_TEXT_STYLE_KEYS, TemplateDefSchema, TICK_DENOMS, TICKS_PER_BEAT, type TEMPLATE_GENRES, type TemplateDef } from './templateContract.ts';
+import { OWN_TEMPLATE_ID_PREFIX, OWN_TEXT_STYLE_KEYS, TEMPLATE_LIMITS, TemplateDefSchema, TICK_DENOMS, TICKS_PER_BEAT, type TEMPLATE_GENRES, type TemplateDef } from './templateContract.ts';
 import {
-  OWN_KEPT_KINDS, OWN_NOT_KEPT_CODES, OWN_TEMPLATE_STORE, OwnTemplateRefusal, ownTemplateRefusal, type OwnClipVerdict, type OwnNotKeptCode, type OwnSchematic, type OwnTemplateReport, OWN_AXIS_REASONS,
+  OWN_KEPT_KINDS, OWN_NOT_KEPT_CODES, OWN_TEMPLATE_STORE, ownTemplateRefusal, type OwnClipVerdict, type OwnNotKeptCode, type OwnSchematic, type OwnTemplateReport, OWN_AXIS_REASONS,
 } from './ownTemplateContract.ts';
 import { OWN_KEY, OWN_TEMPLATE_WORDS, OWN_TITLE_MAX_CHARS } from './ownTemplate.strings.ts';
 import { foldBpm, ownTemplateOpCount, type OwnTemplateDef } from './ownTemplatePlan.ts';
@@ -210,7 +210,7 @@ const designedFor = (w: number, h: number) => (h > w * 1.1 ? 'tall' : w > h * 1.
 
 /**
  * Throws OwnTemplateRefusal: nothing_to_save, too_many_slots, too_many_operations (C8, counted with ownTemplateOpCount),
- * own_template_too_large; and too_many_items (more titles or looks than a template holds: a code the contract does not list yet).
+ * own_template_too_large; too_many_items (more titles or looks than a template holds).
  * The id is tpl.own- + the first 12 hex of sha256 of the canonical def without id and name.
  * report.clips holds every clip of the main sequence exactly once (partitionProblems, C6).
  */
@@ -328,17 +328,19 @@ export function captureOwnTemplate(doc: ProjectDocument, opts: CaptureOptions): 
     if (c.multicam) note('multicam', c.start);
     if (c.stabilise) note('stabilise', c.start);
     if (c.impact) note('impact', c.start);
-    if (has(c, 'depth')) note('depth', c.start);
     if (has(c, 'subject')) note('subject', c.start);
     const fx = readEffects(c.effects);
-    for (const code of fx.codes) note(code, c.start);
+    // each reason once per shot: a living picture's depth and its depth.living effect are one «תמונה חיה», not two
+    for (const code of new Set<OwnNotKeptCode>([...(has(c, 'depth') ? ['depth' as const] : []), ...fx.codes])) note(code, c.start);
     const tr = c.transition;
     let transitionIn: SlotDef['transitionIn'];
     if (tr) {
       if (tr.seed !== undefined) note('transition_seed', c.start);
       const options = transitionDef(tr.type)?.options ?? [];
+      const seconds = secondsOf(tr.frames, rate);
+      if (seconds > 2) note('transition_long', c.start); // a template holds at most 2 s (TemplateDef transitionIn.seconds): kept at 2 s
       transitionIn = {
-        type: tr.type, seconds: Math.min(2, Math.max(0.04, secondsOf(tr.frames, rate))), dir: 'fixed',
+        type: tr.type, seconds: Math.min(2, Math.max(0.04, seconds)), dir: 'fixed',
         ...(tr.sync !== undefined ? { sync: tr.sync } : {}), ...(tr.velocity !== undefined ? { velocity: tr.velocity } : {}),
         ...(tr.color !== undefined && options.includes('color') && HEX6.test(tr.color) ? { color: tr.color } : {}),
       };
@@ -420,7 +422,7 @@ export function captureOwnTemplate(doc: ProjectDocument, opts: CaptureOptions): 
     looks.push({ key, span: { slots: [on.slot] }, effects: fx.specs, ...(fade && fadeSeconds <= 2 ? { fadeSeconds } : {}), on });
     verdicts.set(c.id, { clipId: c.id, kept: true, as: 'look', key });
   }
-  if (texts.length > 80 || looks.length > 16) throw new OwnTemplateRefusal(409, 'too_many_items', `the film has ${texts.length} titles and ${looks.length} looks; a template holds at most 80 titles and 16 looks`, 'Save a film with fewer titles or looks.', { titles: texts.length, looks: looks.length });
+  if (texts.length > TEMPLATE_LIMITS.own.texts || looks.length > TEMPLATE_LIMITS.own.adjust) throw ownTemplateRefusal('tooManyItems', texts.length, looks.length, TEMPLATE_LIMITS.own.texts, TEMPLATE_LIMITS.own.adjust);
 
   // ----- the rest: other pictures, sound, captions -----
   const slotOfLink = new Map(shots.flatMap((c, i) => (c.linkGroupId ? [[c.linkGroupId, slots[i]!.key] as const] : [])));

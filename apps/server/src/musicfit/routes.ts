@@ -17,6 +17,7 @@ import { ApiError, type Store } from '../store.ts';
 import { commitJoinHeard } from './heard.ts';
 import { renderJoinPreview } from './joinPreview.ts';
 import { prepareMusicFit } from './plan.ts';
+import { readsKeptWords } from '../ownTemplates.ts';
 import { applyMusicFit } from './apply.ts';
 import { actsAsOwner } from '../autonomy.ts';
 
@@ -62,7 +63,7 @@ export async function planMusicFitFor(store: Store, gov: Governance, principal: 
   gov.assertMayAct(principal, projectId, 'observe');
   const p = store.getProject(projectId);
   if (!MUSICFIT_SERVER_BUILT) throw musicFitApiError('notBuilt', {});
-  return (await prepareMusicFit(store, projectId, p.doc, p.revision, req)).plan;
+  return (await prepareMusicFit(store, projectId, p.doc, p.revision, req, undefined, { ownerSession: readsKeptWords(principal) })).plan;
 }
 /** POST …/music-fit/apply and MCP apply_music_fit. */
 export async function applyMusicFitFor(store: Store, gov: Governance, principal: Principal, projectId: string, req: MusicFitApplyRequest): Promise<MusicFitApplyResult> {

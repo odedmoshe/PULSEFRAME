@@ -25,8 +25,8 @@ import { z } from 'zod';
 import { TEMPLATE_GENRES, type TemplateSummary } from './templateContract.ts';
 import type { ProjectDocument } from './schema.ts';
 
-/** False until the builders land: every new route answers 501 own_template_not_built after the owner check; the planner refuses an own definition. */
-export const OWN_TEMPLATE_BUILT: boolean = false;
+/** True since the integration of builders W1–W3 (capture, scan, the planner's own branch, the store and routes, the dialog). */
+export const OWN_TEMPLATE_BUILT: boolean = true;
 
 // ---------- limits ----------
 export const OWN_TEMPLATE_STORE = {
@@ -46,6 +46,7 @@ export const OWN_TEMPLATE_REFUSALS = {
   notBuilt: r(501, 'own_template_not_built', (part: string) => `saving a film as a template is not built in this build yet (${part})`, 'Nothing to do now; it comes with a later build.'),
   nothingToSave: r(409, 'nothing_to_save', () => 'there are no shots to save: add pictures or videos to the picture track', 'Add pictures or videos to the picture track of the main sequence, then save again.'),
   tooManySlots: r(409, 'too_many_slots', (n: number, max: number) => `the film has ${n} shots; a template holds at most ${max}`, 'Save a shorter film, or join some shots first.'),
+  tooManyItems: r(409, 'too_many_items', (titles: number, looks: number, maxTitles: number, maxLooks: number) => `the film has ${titles} titles and ${looks} looks; a template holds at most ${maxTitles} titles and ${maxLooks} looks`, 'Save a film with fewer titles or looks.'),
   tooManyTemplates: r(409, 'too_many_templates', (max: number) => `${max} templates are saved already; delete one first`, 'Delete a template you no longer use from «התבניות שלכם», then save again.'),
   alreadySaved: r(409, 'already_saved', (name: string) => `this template is already saved as “${name}”`, 'Nothing to do: the saved template is in «התבניות שלכם».'),
   tooManyOperations: r(409, 'too_many_operations', (ops: number, max: number) => `this template would need ${ops} operations to apply; at most ${max} fit in one step`, 'Save a film with fewer shots, titles or effects.'),
@@ -71,8 +72,8 @@ export const OWN_KEPT_KINDS = ['shots', 'titles', 'looks', 'transitions', 'shot_
 export type OwnKeptKind = (typeof OWN_KEPT_KINDS)[number];
 /**
  * Every reason something of the film is not in the template (plan §2 and 3.6, verifier C2, C5, C9, C13, the cut list). Each shows
- * in «מה לא נשמר» with its count and times. `gap_closed`, `title_place`, `font_family`, `cut_rounded`, `outside_beats` and `cuts_close`
- * are changes made while keeping something; every other code means the thing was left out.
+ * in «מה לא נשמר» with its count and times. `gap_closed`, `title_place`, `font_family`, `cut_rounded`, `outside_beats`, `cuts_close` and
+ * `transition_long` (a transition longer than the 2 s a template holds, kept at 2 s) are changes made while keeping something; every other code means the thing was left out.
  */
 export const OWN_NOT_KEPT_CODES = [
   // pictures and their placement
@@ -86,7 +87,7 @@ export const OWN_NOT_KEPT_CODES = [
   // sound
   'own_sound', 'music_file', 'recorded_music', 'element', 'sfx',
   // rhythm
-  'cuts_close', 'cut_rounded', 'outside_beats',
+  'cuts_close', 'cut_rounded', 'outside_beats', 'transition_long',
   // the rest of the project
   'other_sequences',
 ] as const;

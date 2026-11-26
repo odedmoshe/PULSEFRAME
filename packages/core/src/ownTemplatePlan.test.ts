@@ -252,3 +252,82 @@ describe('the branch split (C4)', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('clip kinds and fields newer than the builders\' branch (integration)', () => {
+  const madeVideo = (id: string): Asset => ({
+    id, kind: 'video', name: `${id}.webm`, contentHash: hash(seq++), byteSize: 1000, container: 'webm', mimeType: 'video/webm', duration: T.rt(4, 1),
+    video: { width: 1920, height: 1080, frameRate: R30, codec: 'vp9', rotation: 0, frameCount: 120, hasAlpha: true },
+    provenance: { origin: 'generated', importedAt: '2026-11-26T00:00:00.000Z', importedBy: 'test', made: { v: 1, pageSha256: `sha256:${'c'.repeat(64)}`, pageBytes: 900, templateId: 'rising-title', templateVersion: 1, fields: [{ key: 'title', kind: 'text', label: { he: 'כותרת', en: 'Title' }, default: 'שלום' }], values: { title: 'טיול לגליל 2026' }, frames: 120, width: 1920, height: 1080, browser: '153.0', sandbox: 'chromium-dropped-uid', checks: { determinism: { frames: [0, 60, 119] }, flash: { black: { general: 0, red: 0 }, white: { general: 0, red: 0 } }, alpha: true } } } as never,
+  });
+  const sourced = (id: string): Asset => { const base = image(id); return {
+    ...base, provenance: { origin: 'upload', importedAt: '2026-11-26T00:00:00.000Z', importedBy: 'test', source: {
+      provider: 'commons', itemId: 'File:Lighthouse.jpg', kind: 'image', title: 'Lighthouse at dusk', author: 'A. Photographer', fetchedAt: '2026-11-26T00:00:00Z', sha256: base.contentHash.slice('sha256:'.length), byteSize: base.byteSize,
+      licence: { id: 'CC-BY-4.0', name: 'CC BY 4.0', from: 'item' }, credit: { text: 'Lighthouse at dusk by A. Photographer, CC BY 4.0', placement: 'description', due: true },
+      flags: { nonCommercial: false, noDerivatives: false, shareAlike: false, licenceUnconfirmed: false, notShareable: false, people: false, aiGenerated: false, siteTerms: false },
+    } } as never,
+  }; };
+
+  it('a living picture (depth and depth.living) is kept as a picture slot; the depth and the effect are listed once as depth, never copied', () => {
+    const doc = film(R30, CUTS, BEATS80());
+    const shot = doc.sequences[doc.mainSequenceId]!.tracks[0]!.clips[0] as MediaClip;
+    shot.depth = { v: 1, base: { kind: 'flat' } } as never;
+    shot.effects = [{ id: 'fx_live', type: 'depth.living', enabled: true, params: {} }];
+    const { def, report } = captureOwnTemplate(doc, { name: 'mine', genre: 'montage', lang: 'he', keepWords: false });
+    expect(def.slots[0]).toMatchObject({ accept: 'image' });
+    expect(def.slots[0]!.effects).toBeUndefined();
+    expect(JSON.stringify(def)).not.toMatch(/depth|living|horizon/);
+    expect(report.notKept.filter((r) => r.code === 'depth')).toEqual([{ code: 'depth', count: 1, atFrames: [60] }]);
+  });
+
+  it('ink and trip-map drawings are not kept (drawn) with their times, whatever their kind; the slots are unchanged', () => {
+    const doc = film(R30, CUTS, BEATS80());
+    const text = doc.sequences[doc.mainSequenceId]!.tracks.find((t) => t.kind === 'text')!;
+    const tf = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+    text.clips.push({ id: 'ink_1', type: 'drawn', start: fr(90), duration: fr(30), transform: tf, drawn: { kind: 'ink' } } as never, { id: 'map_1', type: 'drawn', start: fr(150), duration: fr(30), transform: tf, drawn: { kind: 'map' } } as never);
+    const before = captureOwnTemplate(film(R30, CUTS, BEATS80()), { name: 'mine', genre: 'montage', lang: 'he', keepWords: false }).def;
+    const { def, report } = captureOwnTemplate(doc, { name: 'mine', genre: 'montage', lang: 'he', keepWords: false });
+    expect(report.notKept.find((r) => r.code === 'drawn')).toEqual({ code: 'drawn', count: 2, atFrames: [90, 150] });
+    expect(report.clips.filter((c) => !c.kept && c.code === 'drawn').map((c) => c.clipId).sort()).toEqual(['ink_1', 'map_1']);
+    expect(def.slots).toEqual(before.slots);
+    expect(def.texts).toEqual([]);
+  });
+
+  it('a made clip (provenance.made) with transparency becomes a video slot; as new material in a slot it is placed like any video and keeps its own alpha (the template adds none and removes none)', () => {
+    let doc = project(R30, BEATS80(), 80, 'prj_made');
+    doc.assets.made_a = madeVideo('made_a');
+    doc = run(doc, 'add_clip', { assetId: 'made_a', trackId: 'trk_video', start: fr(60), duration: fr(45), withLinkedAudio: false }).doc;
+    for (let i = 1; i + 1 < CUTS.length; i++) doc = run(doc, 'add_clip', { assetId: IMAGES[i], trackId: 'trk_video', start: fr(CUTS[i]!), duration: fr(CUTS[i + 1]! - CUTS[i]!) }).doc;
+    doc = run(doc, 'add_clip', { assetId: 'mus', trackId: 'trk_audio', start: T.ZERO }).doc;
+    const { def } = captureOwnTemplate(doc, { name: 'mine', genre: 'montage', lang: 'he', keepWords: false });
+    expect(def.slots[0]).toMatchObject({ accept: 'video' });
+    expect(JSON.stringify(def)).not.toMatch(/made_a|pageSha256|webm|rising-title|טיול/);
+    // applied with another transparent made clip as the first picture
+    const target = project(R30, BEATS80(), 80, 'prj_made_t');
+    target.assets.made_b = madeVideo('made_b');
+    const plan = planTemplate(target, def, { media: ['made_b', ...IMAGES.slice(1)], musicAssetId: 'mus' });
+    expect(plan.blocking).toEqual([]);
+    const r = apply(target, plan);
+    expect(validateProject(r.doc)).toEqual([]);
+    const first = pictures(r.doc).sort((x, y) => T.cmp(x.start, y.start))[0]!;
+    expect(first.assetId).toBe('made_b');
+    expect(r.doc.assets.made_b!.video!.hasAlpha).toBe(true);
+    expect(first.blend ?? 'normal').toBe('normal');
+  });
+
+  it('a source file (provenance.source) is never copied into a template; the credit duty follows the material the template is applied with', () => {
+    const doc = film(R30, CUTS, BEATS80());
+    doc.assets.src_a = sourced('src_a');
+    doc.sequences[doc.mainSequenceId]!.tracks[0]!.clips[0] = { ...(doc.sequences[doc.mainSequenceId]!.tracks[0]!.clips[0] as MediaClip), assetId: 'src_a' };
+    const { def } = captureOwnTemplate(doc, { name: 'mine', genre: 'montage', lang: 'he', keepWords: true });
+    expect(JSON.stringify(def)).not.toMatch(/Lighthouse|Photographer|commons|CC-BY|src_a|credit/);
+    // applied with plain pictures: the new film holds no source record, so no credit is due from the template
+    const plain = apply(project(R30, BEATS80(), 80, 'prj_plain'), planTemplate(project(R30, BEATS80(), 80, 'prj_plain'), def, { media: IMAGES, musicAssetId: 'mus' })).doc;
+    expect(Object.values(plain.assets).some((a) => a.provenance.source)).toBe(false);
+    // applied with a sourced picture: the duty is that picture's own (its record is on its asset, in the new film)
+    const t = project(R30, BEATS80(), 80, 'prj_src');
+    t.assets.src_b = sourced('src_b');
+    const withSource = apply(t, planTemplate(t, def, { media: ['src_b', ...IMAGES.slice(1)], musicAssetId: 'mus' })).doc;
+    expect(pictures(withSource).some((c) => c.assetId === 'src_b')).toBe(true);
+    expect(withSource.assets.src_b!.provenance.source!.credit!.due).toBe(true);
+  });
+});

@@ -33,7 +33,7 @@ import { collectGarbage, deleteProject, assertStorageRoom, storageReport } from 
 import { importArchive, planArchive, writeArchive } from './archive.ts';
 import { pipeline } from 'node:stream/promises';
 import { applyRecipe, planRecipeFor, regenerateRecipe } from './recipes.ts';
-import { applyTemplateFor, listTemplates, planTemplateFor, probeElements, regenerateTemplateFor, templateCatalog } from './templates.ts';
+import { applyTemplateFor, listTemplates, planTemplateFor, probeElements, regenerateTemplateFor, templateCatalog, type GalleryReader } from './templates.ts';
 import { assertMayExportStill, outputDoc } from './export.ts';
 import { envelopeDerivative, multicamView, runMulticamSyncJob, setMulticamDerivatives, syncMulticam } from './multicamSync.ts';
 import { applyShorts, cachedShortCandidates, findShortCandidates, planReframeFor, planShortsFor, shortsApiError, withShortsErrors } from './shorts.ts';
@@ -1035,7 +1035,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   app.post('/api/v1/assistant/jobs/:jobId/taken', async (c) => { await assistant.taken(assistantOwner(c), c.req.param('jobId')); return c.body(null, 204); });
 
   // ----- optional provider capabilities (Amendment A1). No route accepts a raw graph for execution. -----
-  app.get('/api/v1/catalog', (c) => { need(c, 'observe'); return c.json(catalog()); });
+  app.get('/api/v1/catalog', (c) => { const p = need(c, 'observe'); return c.json(catalog({ dataDir: store.dataDir, principal: p })); });
   app.get('/api/v1/capabilities', async (c) => { need(c, 'observe'); return c.json(await capabilities.list()); });
   app.post('/api/v1/capabilities/import', async (c) => { need(c, 'edit'); const b = await body(c, ImportBody); return c.json(capabilities.importDraft(b.graph, { id: b.id, title: b.title })); });
   app.post('/api/v1/projects/:id/capabilities/:capabilityId/runs', async (c) => {
@@ -1258,7 +1258,8 @@ export function findFillerWords(store: Store, projectId: string, a: z.infer<type
  * and the sound effects with their presets (audioEffects, audioPresets; ADR-0010). `soundEffects` are the synthesised sound files of
  * the sound library, a different thing.
  */
-export const catalog = () => ({
+/** Everything this build has. With a reader, `templates` holds the owner's own templates too, as that reader may read them (C2h). */
+export const catalog = (reader?: GalleryReader) => ({
   ...describeCatalog(),
   ...describeAudioCatalog(),
   captionPresets: [...CAPTION_PRESETS],
@@ -1271,7 +1272,7 @@ export const catalog = () => ({
   motionPresets: MOTION_PRESETS.map((m) => ({ id: m.id, kind: m.kind, name: m.name, defaultFrames: m.defaultFrames, properties: m.properties, note: 'Apply with apply_motion_preset. Written as keyframe recipes; not judged on a video.' })),
   textPresets: TEXT_PRESETS.map((p) => ({ id: p.id, name: p.name, style: p.style, shadow: p.shadow, note: 'Apply with apply_text_preset. Written from descriptions, not judged on a video.' })),
   recipes: describeRecipes(),
-  templates: templateCatalog(),
+  templates: templateCatalog(reader),
   formatProfiles: FORMAT_PROFILES.map((p) => ({ ...p, note: 'Generic safe-area guide, editable per variant; not a platform specification.' })),
   soundEffects: SFX.map((s) => ({ id: s.id, version: s.version, name: s.name, seconds: s.seconds, category: s.category, source: 'synthesised by formula in this build; no third-party content' })),
   fonts: FONT_CATALOG,
