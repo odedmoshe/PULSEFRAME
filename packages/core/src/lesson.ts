@@ -106,13 +106,14 @@ export function deriveLesson(doc: ProjectDocument, rows: readonly LessonTxRow[],
   let stop: WindowStop | null = null;
   for (const r of sorted) {
     if (r.kind !== 'edit' || !touches(r) || !alive(r)) continue;
+    // the row's own kind first: a clip made by a template run, an accepted proposal or a restore says which; `created` otherwise
     const s: WindowStop | null =
-      r.changes.some((c) => c.id === clipId && c.before == null) ? 'created'
-      : r.requestId?.startsWith('prp_') ? 'proposal'
+      r.requestId?.startsWith('prp_') ? 'proposal'
       : r.ops.some((o) => o.op === 'restore_entities') ? 'restored'
       : r.ops.some((o) => o.op === 'paste_attributes') ? 'pasted'
       : r.ops.some((o) => o.op === 'apply_lesson') ? 'lesson'
       : r.ops.some((o) => getOp(o.op)?.internal) ? 'template'
+      : r.changes.some((c) => c.id === clipId && c.before == null) ? 'created'
       : null;
     if (s) { stop = s; break; }
     if (r.actor !== owner) continue;

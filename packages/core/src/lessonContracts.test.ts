@@ -419,6 +419,22 @@ describe('W1: derive and apply (plan §5 checks as corrected by teach-verify)', 
     const lesson = deriveLesson(fx.l.doc, fx.l.rows, fx.A);
     expect([lesson.parts, lesson.window.stop, lesson.window.learningRows]).toEqual([[], 'created', 0]);
   });
+  it('integration: a row that MADE the clip and is also a template run, an accepted proposal or a restore says which (`template`, `proposal`, `restored`), not only `created`', () => {
+    const cases: [string, (r: LessonTxRow) => void][] = [
+      ['template', (r) => { r.ops = [{ op: 'apply_template', args: { templateId: 'x' } }]; }],
+      ['proposal', (r) => { r.requestId = 'prp_1'; }],
+      ['restored', (r) => { r.ops = [{ op: 'restore_entities', args: { targets: [] } }]; }],
+      ['created', () => {}],
+    ];
+    for (const [stop, craft] of cases) {
+      const fx = film();
+      const made = fx.l.rows.find((r) => r.changes.some((c) => c.id === fx.A && c.before == null))!;
+      craft(made);
+      own(fx.l, { op: 'set_clip_gain', args: { clipId: fx.As, gain: 0.5 } });
+      const lesson = deriveLesson(fx.l.doc, fx.l.rows, fx.A);
+      expect([stop, lesson.window.stop, allKeys(lesson)]).toEqual([stop, stop, ['gain']]);
+    }
+  });
   it('C2: undone rows are never learned; a redo learns the original row; an undone redo does not; other actors\' rows are not learned', () => {
     const { l, A, As } = film();
     own(l, { op: 'set_clip_gain', args: { clipId: As, gain: 0.3 } });
