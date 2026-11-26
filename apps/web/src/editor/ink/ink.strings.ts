@@ -5,7 +5,28 @@
  */
 import { dictionaries, type Lang } from '@pulseframe/i18n';
 
-export const EXTRA = { he: {}, en: {} } as const satisfies Record<'he' | 'en', Record<string, string>>;
+export const EXTRA = {
+  he: {
+    overlay: 'משטח ציור על התמונה',
+    saving: 'שומרים את הציור…',
+    notSaved: 'הציור לא נשמר: {why}. הקווים נשארו על המסך. אפשר להמשיך לצייר או ללחוץ סיום שוב',
+    notShown: 'הקו האחרון נשמר בציור אבל לא מוצג כרגע בתצוגה המקדימה: {why}. הוא על המסך עד הסיום',
+    nothingDrawn: 'עוד לא צוירו קווים',
+    leftEmpty: 'יצאתם ממצב ציור. לא נשמר דבר',
+    discarded: 'הציור בוטל. לא נשמר דבר',
+    colourFor: 'צבע הקו',
+  },
+  en: {
+    overlay: 'Drawing surface over the picture',
+    saving: 'Saving the drawing…',
+    notSaved: 'The drawing was not saved: {why}. The strokes are still on the screen. Keep drawing or press Done again',
+    notShown: 'The last stroke is in the drawing but is not shown in the preview right now: {why}. It stays on screen until you finish',
+    nothingDrawn: 'No strokes drawn yet',
+    leftEmpty: 'You left drawing mode. Nothing was saved',
+    discarded: 'The drawing was discarded. Nothing was saved',
+    colourFor: 'Stroke colour',
+  },
+} as const satisfies Record<'he' | 'en', Record<string, string>>;
 
 export function inkT(lang: Lang) {
   const d = dictionaries[lang] as Record<string, string>;
