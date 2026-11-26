@@ -3,9 +3,11 @@
  * Design: .artifacts/wave8/teach-plan.md, corrected by teach-verify.md (C1–C16; it wins) and the lead's decisions in
  * .artifacts/wave8/decisions.md (Batch C, `teach`). VERSION 1 IS: derive a lesson from the owner's own recent edits to ONE clip,
  * apply it to the selected clips as ONE transaction (one undo), per-clip rows of what applies and what is skipped and why, the
- * Inspector line and a palette entry. CUT (nothing of them is here): saved lessons «השיעורים שלי», every MCP tool (an agent's
- * apply_lesson is refused 403 lesson_owner_only, apps/server/src/lessons/guard.ts), the command-bar intent, the before/after stills,
- * LUT by hash ($assetHash), ripple_trim, set_audio_crossfade and the shortcut.
+ * Inspector line and a palette entry. CUT (nothing of them is here): saved lessons «השיעורים שלי», the MCP lesson tools beyond
+ * derive_lesson, the command-bar intent, the before/after stills, LUT by hash ($assetHash), ripple_trim, set_audio_crossfade and the
+ * shortcut. Who (ADR-0036, after the pre-pass): in OPEN server mode (the default) an editing agent derives (MCP derive_lesson) and
+ * applies (the apply_lesson op tool) as the owner's window does; in GUARDED mode an agent's apply_lesson is refused 403
+ * lesson_owner_only (apps/server/src/lessons/guard.ts) and its derive 403 owner_required.
  *
  * THE TABLE (LEARN): every registered op has exactly one row (lessonContracts.test.ts fails on an op or an argument key without one).
  * - learn 'no' + why: the deriver lists such a call as not learned with that reason, and apply_lesson refuses it as a step.

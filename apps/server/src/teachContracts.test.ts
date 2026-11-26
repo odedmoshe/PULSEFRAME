@@ -1,5 +1,6 @@
 /**
- * Lead contracts of «למדו אותי פעם אחת» on the server (wave 8 teach; lessons/guard.ts, lessons/routes.ts).
+ * Lead contracts of «למדו אותי פעם אחת» on the server (wave 8 teach; lessons/guard.ts, lessons/routes.ts). These run in GUARDED
+ * mode (vitest.config.ts PF_MODE=guarded); open mode (ADR-0036) is lessons/routes.test.ts's open-agent row and proof:teach checks 11, 14.
  * 1. The governance rule of version 1 (teach-verify C12, decisions.md): an agent's apply_lesson is refused 403 lesson_owner_only on
  *    every path — REST commit, dry run, nested apply_transaction, proposal; MCP op tool, apply_transaction, propose_transaction —
  *    for every agent grant (edit, autopilot, propose); the owner's session reaches the op (422 unknown_op while not built). Nothing
