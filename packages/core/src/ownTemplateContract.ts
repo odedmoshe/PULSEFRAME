@@ -179,6 +179,7 @@ export const OWN_TEMPLATE_ROUTES = [
  * its role placeholder (ownTemplate.strings.ts placeholders); the name stays (names only, the brief's rule). STUB until W2.
  */
 export function ownSummaryForReader(summary: OwnTemplateSummary, reader: { ownerSession: boolean }): OwnTemplateSummary {
-  void summary; void reader;
-  throw ownTemplateNotBuilt('gallery');
+  if (reader.ownerSession || !summary.own.keptWords) return summary;
+  // the role words of a title are fixed words (ownTemplate.strings.ts titleRole = titlePlaceholder), never the film's
+  return { ...summary, texts: summary.texts.map((t) => ({ ...t, default: { he: t.role.he, en: t.role.en } })) };
 }

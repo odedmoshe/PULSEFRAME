@@ -23,7 +23,7 @@ import type { Governance } from './governance.ts';
 import { makeSfx } from './sfx.ts';
 import { makeMusic } from './music.ts';
 import { ApiError, type Store } from './store.ts';
-import { ownTemplateApiError } from './ownTemplates.ts';
+import { ownDefFor, ownGalleryFor, ownTemplateApiError, readsKeptWords } from './ownTemplates.ts';
 
 const STATUS: Record<TemplateError['code'], number> = { not_found: 404, needs_analysis: 409, needs_capability: 409, invalid_args: 400, nothing_to_do: 409 };
 const CODE: Record<TemplateError['code'], string> = { not_found: 'not_found', needs_analysis: 'needs_analysis', needs_capability: 'needs_capability', invalid_args: 'invalid_request', nothing_to_do: 'nothing_to_do' };
@@ -43,29 +43,50 @@ let elementsKnown: boolean | undefined;
 export const probeElements = (): Promise<boolean> => canRasteriseSvg().then((v) => (elementsKnown = v));
 
 // ---------- the gallery ----------
-const gallery = (elementsAvailable: boolean): TemplateSummary[] => [...TEMPLATES.map((d) => summarizeTemplate(d, { elementsAvailable })), ...MODEL_GATED_TEMPLATES.map(gatedTemplateSummary)];
-/** GET /api/v1/templates: the built-ins, then the model-gated templates (unavailable, with their reason). */
-export async function listTemplates(): Promise<TemplateSummary[]> {
-  return gallery(await probeElements());
+/**
+ * Who reads the gallery, for the owner's own templates (wave 8 owntemplate, C2h): the data directory holding own-templates.json and
+ * the reader. Without it the gallery holds the built-ins and the model-gated templates only.
+ */
+export interface GalleryReader { dataDir: string; principal: Principal }
+const gallery = (elementsAvailable: boolean, reader?: GalleryReader): TemplateSummary[] => [
+  ...TEMPLATES.map((d) => summarizeTemplate(d, { elementsAvailable })),
+  ...(reader ? ownGalleryFor(reader.dataDir, reader.principal) : []),
+  ...MODEL_GATED_TEMPLATES.map(gatedTemplateSummary),
+];
+/**
+ * GET /api/v1/templates: the built-ins, then the owner's own templates (with `own`; their kept words only for a reader acting as the
+ * owner, C2h), then the model-gated templates (unavailable, with their reason).
+ */
+export async function listTemplates(reader?: GalleryReader): Promise<TemplateSummary[]> {
+  return gallery(await probeElements(), reader);
 }
 /**
  * The same list for catalog(), which answers without waiting. Until the one-time check of ffmpeg has answered (it is started
  * when the app is made), a template that places graphic elements says that it is being checked instead of claiming either way.
  */
-export function templateCatalog(): TemplateSummary[] {
-  if (elementsKnown !== undefined) return gallery(elementsKnown);
+export function templateCatalog(reader?: GalleryReader): TemplateSummary[] {
+  if (elementsKnown !== undefined) return gallery(elementsKnown, reader);
   void probeElements();
-  return gallery(true).map((s) => (s.needs.elements ? { ...s, available: false, unavailableReason: 'this server is still checking whether its ffmpeg can draw graphic elements; ask again in a moment' } : s));
+  return gallery(true, reader).map((s) => (s.needs.elements ? { ...s, available: false, unavailableReason: 'this server is still checking whether its ffmpeg can draw graphic elements; ask again in a moment' } : s));
 }
 
+/**
+ * Where an own template is looked up, and for whom (wave 8 owntemplate): the data directory of THIS server (two test servers never
+ * share a store) and whether the reader reads kept words (ownTemplates.ts readsKeptWords; C2h). Without it an own id is «לא שמורה».
+ */
+export interface OwnLookup { dataDir: string; ownerSession: boolean }
+/** The lookup for a request made by `principal` on `store`'s server. */
+export const ownLookupFor = (store: Store, principal: Principal): OwnLookup => ({ dataDir: store.dataDir, ownerSession: readsKeptWords(principal) });
 /** The template a request names: a model-gated one is refused (409 needs_capability) before anything else; an unknown one is 404. */
-function templateOf(templateId: string): TemplateDef {
+function templateOf(templateId: string, own?: OwnLookup): TemplateDef {
   const gated = findGatedTemplate(templateId);
   if (gated) throw templateApiError(gatedTemplateError(gated));
   // an own template (wave 8 owntemplate, C10): looked up only for the reserved prefix; one that is not in this machine's file is
-  // «לא שמורה במחשב הזה» (an archive opened on another computer, or deleted), never "does not exist". W2 threads the data
-  // directory here and looks the id up with ownTemplates.ts findOwnTemplate (the stores of two test servers never share state).
+  // «לא שמורה במחשב הזה» (an archive opened on another computer, or deleted), never "does not exist". A reader that does not act
+  // as the owner gets the definition with each title's kept words replaced by its role words (ownDefFor, C2h).
   if (isOwnTemplateId(templateId)) {
+    const def = own ? ownDefFor(own.dataDir, templateId, { ownerSession: own.ownerSession }) : undefined;
+    if (def) return def;
     throw ownTemplateApiError(ownTemplateRefusal('notOnThisComputer', templateId.slice(0, 64)));
   }
   const def = findTemplate(templateId);
@@ -85,7 +106,7 @@ const refuseBlocked = (plan: TemplatePlan) => {
 /** Read-only: what the template would do to this project now, and at which revision. */
 export async function planTemplateFor(store: Store, gov: Governance, principal: Principal, projectId: string, templateId: string, params: unknown): Promise<TemplatePlanView> {
   gov.assertMayAct(principal, projectId, 'observe');
-  const def = templateOf(templateId);
+  const def = templateOf(templateId, ownLookupFor(store, principal));
   const p = store.getProject(projectId);
   const elementsAvailable = def.elements.length ? await probeElements() : true;
   return view(p.revision, wrap(() => planTemplate(p.doc, def, params, { elementsAvailable })));
@@ -124,7 +145,7 @@ type CommitOut = { revision: number; results?: { output?: { runId?: string; crea
 /** Apply: re-plan against the current revision and commit ONE apply_template against exactly that revision (or `expectedRevision`). */
 export async function applyTemplateFor(store: Store, gov: Governance, principal: Principal, projectId: string, templateId: string, params: unknown, expectedRevision?: number): Promise<TemplateApplyResult> {
   mayApply(gov, principal, projectId);
-  const def = templateOf(templateId);
+  const def = templateOf(templateId, ownLookupFor(store, principal));
   const p = store.getProject(projectId);
   const elementsAvailable = await elementsFor(def);
   const plan = wrap(() => planTemplate(p.doc, def, params, { elementsAvailable }));
@@ -273,7 +294,7 @@ export async function regenerateTemplateFor(store: Store, gov: Governance, princ
     return await regenerateStoryFor(store, gov, principal, projectId, runId, newParams, expectedRevision, options) as unknown as TemplateRegenerateResult;
   }
   if (newParams !== undefined && (typeof newParams !== 'object' || newParams === null || Array.isArray(newParams))) throw new ApiError(400, 'invalid_request', 'params must be an object of template parameters to change');
-  const def = templateOf(run.recipeId.slice('template:'.length));
+  const def = templateOf(run.recipeId.slice('template:'.length), ownLookupFor(store, principal));
   const elementsAvailable = await elementsFor(def);
   const { plan, removable, protectedIds, keepSlots, removedSlots } = templateRegeneration(p.doc, run, def, newParams as Record<string, unknown> | undefined, options, elementsAvailable);
   const assets = await makeAssets(store, principal, plan);
@@ -286,8 +307,11 @@ export async function regenerateTemplateFor(store: Store, gov: Governance, princ
   const movedBack = plan.notices.find((x) => x.code === 'moved_back')?.details.keys;
   return { revision: r.revision, runId, createdIds: out.createdIds ?? [], slots: out.slots ?? [], steps: plan.steps, warnings: plan.warnings, notices: plan.notices, replaced: removable.length, protected: protectedIds, removed: removedSlots.map((s) => s.key), movedBack: Array.isArray(movedBack) ? movedBack as string[] : [], alternatives: plan.alternatives };
 }
-/** The template of a run (404 when the catalogue has no such template; 409 needs_capability for a model-gated one). Exported for music fit. */
-export const templateOfRun = (run: RecipeRun): TemplateDef => templateOf(run.recipeId.slice('template:'.length));
+/**
+ * The template of a run (404 when the catalogue has no such template; 409 needs_capability for a model-gated one). Exported for music
+ * fit. An own template is found only with `own` (ownLookupFor); without it an own run answers the C10 404.
+ */
+export const templateOfRun = (run: RecipeRun, own?: OwnLookup): TemplateDef => templateOf(run.recipeId.slice('template:'.length), own);
 /** Whether this machine can draw the template's graphic elements (409 needs_capability when it needs them and cannot). */
 export const templateElements = elementsFor;
 /** The procedural media of a plan, made now (music fit makes the music of a template regeneration through it). */
