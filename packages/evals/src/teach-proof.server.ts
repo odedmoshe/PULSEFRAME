@@ -1,5 +1,5 @@
 /**
- * proof:teach — the server part (W2): checks 1–13 of TEACH_CHECKS in teach-proof.ts. The integrator imports TEACH_PROOF_SERVER
+ * proof:teach — the server part (W2; check 14 the integrator's): checks 1–14 of TEACH_CHECKS in teach-proof.ts. The integrator imports TEACH_PROOF_SERVER
  * there and runs its checks in order (each answers `true`, or a sentence that says what failed, what is BLOCKED, or what waits).
  * One server for every check, started in-process on a free port (port 0) in .artifacts/teach-proof (deleted when the process exits),
  * against the REAL deriver and apply routine of core (W1, lesson.ts): until W1 is merged every check that needs it says
@@ -516,6 +516,7 @@ export const TEACH_PROOF_SERVER: TeachProofPart = {
       await tx(e, many, [tf(Mc, { y: 0.1 })]);
       const wide = await derive(e, many, Mc);
       if (wide.window.scannedRows > LESSON_LIMITS.scanRows) bad.push(`the route covered ${wide.window.scannedRows} rows`);
+      if (wide.window.stop !== 'scan_limit') bad.push(`the 452-row project's window stops at ${wide.window.stop}, not scan_limit (the clip's creation is outside the newest 400 rows)`);
       console.log(`  12: stops ${restored.window.stop} / ${pasted.window.stop} / ${proposal.window.stop} / template; undone learned ${undone.parts.length}; 452-row project: scanned ${wide.window.scannedRows}, stop ${wide.window.stop}`);
       return fails(bad);
     }),
@@ -551,6 +552,64 @@ export const TEACH_PROOF_SERVER: TeachProofPart = {
       const out = outputOf(commit);
       console.log(`  13 (ONE sample on this CPU, never generalised): derive over ${lesson.window.scannedRows} rows ${tDerive} ms (HTTP, the owner's session); plan of ${targets.length} targets × ${lesson.parts.length} parts ${tPlan} ms (in process); commit ${tCommit} ms (HTTP); applied ${out.applied.length} pairs, skipped ${out.skipped.length}`);
       return fails([lesson.parts.length !== 4 && `the lesson has ${lesson.parts.length} parts, not 4`, plan.applied.length !== out.applied.length && 'the plan and the commit differ in size']);
+    }),
+    // 14 --------------------------------------------------------------------------------------------------------------------------
+    // the seed of saved skills (integration, lead 2026-11-26): an agent does the whole thing over MCP — derive_lesson on one clip,
+    // then the apply_lesson op tool on two other clips. Open mode: it works, as one revision the agent's own undo takes back. Guarded
+    // mode: both tools are refused with their codes (owner_required, lesson_owner_only) and nothing changes.
+    14: () => guardedRun(async (e) => {
+      const pid = await newProject(e, 'teach proof mcp');
+      const v = await upload(e, pid, e.fx.clips[0]);
+      const made = must(await e.owner(`/projects/${pid}/transactions`, { ops: [addClip(v, 0, 60), addClip(v, 60, 60), addClip(v, 120, 60)] }), 'place');
+      const [Src, B, C] = made.results.map((r: any) => r.output.clipId as string) as [string, string, string];
+      const d0 = (await getDoc(e, pid)).doc;
+      const sound = soundOf(d0, Src)!;
+      // the owner's own edits of the source (the window learns the owner's rows)
+      await tx(e, pid, [{ op: 'set_clip_transform', args: { clipId: Src, transform: { scale: 1.25 } } }]);
+      await tx(e, pid, [{ op: 'set_clip_gain', args: { clipId: sound, gain: 0.6 } }]);
+      const before = await getDoc(e, pid);
+      const agent = e.s.auth.tokens.agent;
+      const derived = await e.mcp(agent, 'derive_lesson', { projectId: pid, clipId: Src });
+      const bad: (string | false)[] = [];
+      if (e.mode === 'guarded') {
+        if (!derived.isError || derived.code !== 'owner_required') bad.push(`guarded: MCP derive_lesson → ${derived.code ?? 'no error'}`);
+        const owners = await derive(e, pid, Src); // the owner's session derives; the agent tries to apply those arguments
+        const m = await e.mcp(agent, 'apply_lesson', { projectId: pid, ...lessonArgsOf(owners, owners.parts.map((p) => p.key), [B, C]) });
+        if (!m.isError || m.code !== 'lesson_owner_only') bad.push(`guarded: MCP apply_lesson → ${m.code ?? 'no error'}`);
+        const after = await getDoc(e, pid);
+        if (after.revision !== before.revision) bad.push(`guarded: the project moved r${before.revision} → r${after.revision}`);
+        console.log(`  14 (guarded): MCP derive_lesson → ${derived.code}; MCP apply_lesson → ${m.code}; revision r${before.revision} → r${after.revision}`);
+        return fails(bad);
+      }
+      if (derived.isError) { if (derived.code === 'teach_not_built') throw new Fail('derive_lesson', { status: 501, body: { error: { code: 'teach_not_built' } } }); return `open: MCP derive_lesson → ${derived.code} ${j(derived.body)}`; }
+      const lesson = derived.body as DerivedLessonView;
+      const kinds = lesson.parts.map((p) => p.kind);
+      const m = await e.mcp(agent, 'apply_lesson', { projectId: pid, ...lessonArgsOf(lesson, lesson.parts.map((p) => p.key), [B, C]) });
+      const after = await getDoc(e, pid);
+      const out = m.body?.results?.[0]?.output as ApplyLessonOutput | undefined;
+      for (const id of [B, C]) {
+        const c = clipOf(after.doc, id) as any;
+        if (c.transform?.scale !== 1.25) bad.push(`${id}: scale ${c.transform?.scale}, not 1.25`);
+        const snd = soundOf(after.doc, id);
+        const g = snd ? (clipOf(after.doc, snd) as any).gain : undefined;
+        if (g !== 0.6) bad.push(`${id}'s sound: gain ${g}, not 0.6`);
+      }
+      const src = clipOf(after.doc, Src) as any;
+      const srcSame = JSON.stringify(src) === JSON.stringify(clipOf(before.doc, Src));
+      const u = await e.mcp(agent, 'undo', { projectId: pid });
+      const undone = await getDoc(e, pid);
+      const back = canonical(undone.doc) === canonical(before.doc);
+      console.log(`  14 (open): MCP derive_lesson → parts ${kinds.join(' → ')}; MCP apply_lesson on 2 clips → r${before.revision} → r${after.revision}, applied ${out?.applied.length ?? '?'} pairs, skipped ${out?.skipped.length ?? '?'}; source unchanged ${srcSame}; the agent's MCP undo → r${undone.revision}, document = before: ${back}`);
+      return fails([
+        JSON.stringify(kinds) !== JSON.stringify(['transform', 'gain']) && `parts ${j(kinds)}, not transform → gain`,
+        m.isError && `MCP apply_lesson → ${m.code} ${j(m.body)}`,
+        after.revision !== before.revision + 1 && `revision r${before.revision} → r${after.revision}, not +1`,
+        out && (out.applied.length !== 4 || out.skipped.length !== 0) && `applied ${out.applied.length}, skipped ${j(out.skipped)}`,
+        !srcSame && 'the source clip changed',
+        ...bad,
+        u.isError && `MCP undo → ${u.code}`,
+        !back && 'the agent\'s undo did not give back the document before the apply',
+      ]);
     }),
   },
 };
