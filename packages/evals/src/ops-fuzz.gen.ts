@@ -976,6 +976,28 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       effect: () => ({ kind: 'effect', steps: [{ op: 'add_effect', args: { clipId: slot, type: pick(['blur.gaussian', 'color.adjust', 'time.echo']), ...(rnd() < 0.3 ? { params: {} } : {}) }, bind: 'fx' }, ...(rnd() < 0.5 ? [{ op: 'update_effect', args: { clipId: slot, effectId: { $ref: 'fx', out: 'effectId' }, enabled: false } }] : [])] }),
       transition: () => ({ kind: 'transition', steps: [{ op: 'set_transition', args: { clipId: slot, type: pick(['dissolve', 'wipe-left']), frames: { $frames: 1 + int(20), rate } } }] }),
       soundFx: () => ({ kind: 'soundFx', steps: [{ op: 'apply_audio_preset', args: { clipId: slot, presetId: pick([...AUDIO_PRESETS.map((p) => p.id), null]) } }] }),
+      // W1's menu: every other step op of the table, with the bindings each carries
+      speed: () => ({ kind: 'speed', steps: [pick([
+        { op: 'set_clip_speed', args: { clipId: slot, speed: pick([0.5, 1, 1.5, 2]), ...(rnd() < 0.2 ? { includeLinked: false } : {}) } },
+        { op: 'set_clip_reverse', args: { clipId: slot, reverse: rnd() < 0.6 } },
+        { op: 'set_clip_pitch', args: { clipId: { $slot: 'sound' }, keepPitch: rnd() < 0.6 } },
+      ])] }),
+      motion: () => ({ kind: 'motion', steps: [rnd() < 0.5
+        ? { op: 'apply_motion_preset', args: { clipId: slot, presetId: pick(['motion.in.fade', 'motion.in.pop', 'motion.out.fade']), ...(rnd() < 0.5 ? { frames: { $frames: 1 + int(30), rate } } : {}) } }
+        : { op: 'animate_clip', args: { clipId: slot, in: pick(['fade', 'pop']), ...(rnd() < 0.5 ? { inFrames: { $frames: 1 + int(30), rate } } : {}) } }] }),
+      title: () => ({ kind: 'title', steps: [pick([
+        { op: 'apply_text_preset', args: { clipId: slot, presetId: pick(['clean-white', 'bold-shadow', 'preset_none']) } },
+        { op: 'update_text', args: { clipId: slot, style: { color: pick(['#FF0000', '#FFFFFF']), ...(rnd() < 0.3 ? { fontFamily: 'Heebo' } : {}) } } },
+        { op: 'set_text_animation', args: { clipId: slot, animation: rnd() < 0.2 ? null : { in: 'fade', inFrames: { $frames: 1 + int(30), rate } } } },
+      ])] }),
+      blend: () => ({ kind: 'effect', steps: [{ op: 'set_clip_blend', args: { clipId: slot, mode: pick(['normal', 'screen', 'multiply']) } }] }),
+      effectLife: () => ({ kind: 'effect', steps: [
+        rnd() < 0.5 ? { op: 'add_effect', args: { clipId: slot, type: 'time.echo', params: { delay: { $frames: 1 + int(8), rate }, mode: 'trail' } }, bind: 'e' } : { op: 'add_effect', args: { clipId: slot, type: 'blur.gaussian', params: { radius: 0.05 } }, bind: 'e' },
+        ...(rnd() < 0.5 ? [{ op: 'set_effect_modulator', args: { clipId: slot, effectId: { $ref: 'e', out: 'effectId' }, param: 'radius', modulator: { depth: 0.02 } } }] : []),
+      ] }),
+      transitionOptions: () => ({ kind: 'transition', steps: [{ op: 'set_transition', args: { clipId: slot, type: 'dissolve', frames: { $frames: 1 + int(20), rate } } }, { op: 'set_transition_options', args: { clipId: slot, sync: rnd() < 0.7 ? 'beat' : null } }] }),
+      soundEffect: () => ({ kind: 'soundFx', steps: [{ op: 'add_audio_effect', args: { clipId: slot, type: pick(['space.reverb', 'voice.telephone']), params: { amount: pick([0.3, 0.9]) }, ...(rnd() < 0.3 ? { enabled: false } : {}) } }] }),
+      stabilise: () => ({ kind: 'stabilise', steps: [{ op: 'set_clip_stabilise', args: { clipId: slot, stabilise: rnd() < 0.2 ? null : { strength: 1 + int(100), ...(rnd() < 0.3 ? { maxCrop: pick([5, 20]) } : {}) } } }] }),
     };
     const keys = Object.keys(steps);
     const parts = Array.from({ length: 1 + int(3) }, (_, i) => ({ key: `p${i}`, ...steps[pick(keys)]!() }));
