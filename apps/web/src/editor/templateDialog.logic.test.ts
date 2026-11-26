@@ -243,4 +243,15 @@ describe('strings', () => {
     expect([ADJUST_STRINGS.he.applyTo, ADJUST_STRINGS.he.applyToClip, ADJUST_STRINGS.he.applyToEdit]).toEqual(['החל על', 'קליפ זה', 'כל העריכה']);
     expect([TEMPLATE_STRINGS.he.measure, TEMPLATE_STRINGS.he.use, TEMPLATE_STRINGS.he.shuffle, TEMPLATE_STRINGS.he.otherTempo, WELCOME_STRINGS.he.s4]).toEqual(['מדוד קצב (ללא בינה מלאכותית)', 'השתמש', 'ערבב', 'קצב אחר', 'התחל מתבנית']);
   });
+  it('initialMedia includes the first N pictures only (wave 8 owntemplate C8: a library over 120 is no 400)', () => {
+    const assets: Record<string, unknown> = {};
+    for (let i = 0; i < 130; i++) assets[`a${i}`] = { id: `a${i}`, kind: 'image', image: {} };
+    const big = { assets } as never;
+    const all = initialMedia(big);
+    expect(all.filter((m) => m.included)).toHaveLength(120);
+    expect(all[119]!.included).toBe(true);
+    expect(all[120]!.included).toBe(false);
+    expect(initialMedia(big, 8).filter((m) => m.included)).toHaveLength(8);
+    expect(initialMedia(big, 0).filter((m) => m.included)).toHaveLength(1);
+  });
 });
