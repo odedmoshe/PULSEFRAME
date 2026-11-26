@@ -117,6 +117,8 @@ async function checkI5(): Promise<true | string> {
     const frames = [3, 12, 40]; // part drawn, more drawn, held
     const { page, close } = await openEditor(c, pid);
     try {
+      // «G» (transport.gotoTime) is enabled once the player knows its frames: wait for its first painted frame
+      await page.waitForFunction(() => (document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null)?.dataset.frame !== undefined, undefined, { timeout: 30000 });
       for (const n of frames) {
         await page.keyboard.press('KeyG');
         await page.getByTestId(CRAFT_TESTIDS.timeInput).fill(String(n));

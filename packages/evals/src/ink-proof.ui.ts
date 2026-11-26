@@ -10,10 +10,10 @@
  *   project's own Ctrl+Z, and that Escape after drawing asks first and confirming adds no revision.
  * - I15: the panel's «לא נבדק בעין»; in Hebrew the toolbar's computed direction is rtl and the brush buttons sit to the RIGHT of «ביטול»,
  *   and the overlay (the strokes) stays dir=ltr. The plural forms are the strings test's.
- * - I17: after pen-up the wet canvas has no pixel with alpha, the stage canvas, photographed from the page, changed at the midpoint
- *   of EVERY session stroke, and the stage canvas's OWN pixels (the compositor at frame size: paused = full quality, as I5) equal byte
+ * - I17: after pen-up the wet canvas has no pixel with alpha, the stage canvas's own pixels changed at the midpoint of EVERY session
+ *   stroke (not a screenshot: headless Chromium here shows the 2D canvas black in screenshots), and those pixels (the compositor at frame size: paused = full quality, as I5) equal byte
  *   for byte the server still, at the same frame, of the ghost document: the strokes committed by «סיום» then set to play all with
- *   edit_ink (integration: W3's version compared midpoints only). If the stage never paints, I17 is BLOCKED with that reason, never passed.
+ *   edit_ink (integration: W3's version compared screenshot midpoints only). What reaches the screen past the canvas is not measured.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -52,6 +52,8 @@ async function open(c: Ctx, pid: string, lang: 'he' | 'en'): Promise<Page> {
   await page.goto(`${c.server.ownerUrl}&project=${pid}`);
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'false');
+  // the drawing command needs the player ready (ink.commands.ts): wait until the stage header's button is no longer disabled
+  await page.waitForFunction((id) => { const b = document.querySelector(`[data-testid="${id}"]`); return !!b && b.getAttribute('aria-disabled') !== 'true'; }, ID.modeToggle, { timeout: 30000 });
   return page;
 }
 const revision = async (c: Ctx, pid: string) => (await api(c, `/projects/${pid}`)).revision as number;
@@ -139,10 +141,9 @@ async function i17(c: Ctx): Promise<InkUiRow> {
     await page.locator('body').click({ position: { x: 4, y: 4 } });
     await page.keyboard.press('Shift+D');
     await page.locator(tid(ID.overlay)).waitFor({ timeout: 10000 });
-    const stage = page.locator('[data-testid=preview]');
-    const sb = (await stage.boundingBox())!;
-    const shot = async () => (await stage.screenshot()).toString('base64');
-    const before = await shot();
+    // the stage canvas's OWN pixels (what the compositor drew), never a page screenshot: headless Chromium here composites the 2D
+    // canvas as black in screenshots while its pixels hold the picture (seen at integration), so a screenshot measures nothing
+    await page.evaluate(() => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; (globalThis as any).__inkBefore = Array.from(cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data); });
     const mids: { x: number; y: number }[] = [];
     for (let k = 0; k < 3; k++) mids.push(await stroke(page, k));
     const wetAlpha = await page.evaluate((id) => { const cv = document.querySelector(`[data-testid="${id}"]`) as HTMLCanvasElement; const d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }, ID.wet);
@@ -160,14 +161,19 @@ async function i17(c: Ctx): Promise<InkUiRow> {
       }
       return { ok: false, w: cv.width, h: cv.height, frame: cv.dataset.frame ?? null };
     });
-    const after = await shot();
-    const changed = await page.evaluate(async ({ a, b, pts, w, h }) => {
-      const load = async (s: string) => { const bm = await createImageBitmap(await (await fetch(`data:image/png;base64,${s}`)).blob()); const cv = new OffscreenCanvas(bm.width, bm.height); const cx = cv.getContext('2d')!; cx.drawImage(bm, 0, 0); return { cx, w: bm.width, h: bm.height }; };
-      const A = await load(a), B = await load(b);
-      return pts.map((p: { x: number; y: number }) => { const x = Math.round((p.x / w) * A.w), y = Math.round((p.y / h) * A.h); const pa = A.cx.getImageData(x, y, 1, 1).data, pb = B.cx.getImageData(x, y, 1, 1).data; return { d: Math.abs(pa[0]! - pb[0]!) + Math.abs(pa[1]! - pb[1]!) + Math.abs(pa[2]! - pb[2]!), after: [pb[0], pb[1], pb[2]] }; });
-    }, { a: before, b: after, pts: mids.map((m) => ({ x: m.x - sb.x, y: m.y - sb.y })), w: sb.width, h: sb.height });
+    const changed = await page.evaluate((pts) => {
+      const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement, r = cv.getBoundingClientRect();
+      const A = (globalThis as any).__inkBefore as number[], B = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data;
+      return pts.map((p: { x: number; y: number }) => {
+        const x = Math.min(cv.width - 1, Math.floor(((p.x - r.x) / r.width) * cv.width)), y = Math.min(cv.height - 1, Math.floor(((p.y - r.y) / r.height) * cv.height));
+        // the strongest change in the 3×3 pixels around the midpoint (a 3-unit stroke at 640×360 is about 3 px wide)
+        let d = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = ((y + dy) * cv.width + (x + dx)) * 4; d = Math.max(d, Math.abs(A[i]! - B[i]!) + Math.abs(A[i + 1]! - B[i + 1]!) + Math.abs(A[i + 2]! - B[i + 2]!)); }
+        return { d };
+      });
+    }, mids);
     const allSame = changed.every((x) => x.d === 0);
-    if (allSame && wetAlpha === 0) return { id: 'I17', status: 'blocked', detail: 'the stage canvas did not change at any stroke: this headless Chromium did not paint the preview; nothing was measured about the ghost' };
+    if (allSame && wetAlpha === 0) return { id: 'I17', status: 'fail', detail: 'the stage canvas\'s pixels did not change at any stroke after pen-up: the ghost was not shown' };
     const problems: string[] = [];
     if (wetAlpha !== 0) problems.push(`${wetAlpha} wet pixels with alpha after pen-up`);
     const missing = changed.map((x, i) => (x.d < 60 ? i : -1)).filter((i) => i >= 0);
@@ -202,7 +208,7 @@ async function i17(c: Ctx): Promise<InkUiRow> {
       if (r.diff !== 0) problems.push(`the stage after pen-up differs from the compositor's still of the ghost document (frame ${settled.frame}): ${compare}`);
       if (r.diff === 0 && r.inked === 0) problems.push('the still of the ghost document holds no ink, so equality says nothing');
     }
-    return { id: 'I17', status: problems.length ? 'fail' : 'pass', detail: problems.length ? problems.join('; ') : `wet canvas empty after pen-up; the stage changed at the midpoint of all 3 session strokes (change ${changed.map((x) => x.d).join(', ')} of 765); the stage's pixels (${settled.w}x${settled.h}, frame ${settled.frame}, full quality) equal the compositor's still of the ghost document (the committed strokes with play all) byte for byte: ${compare}` };
+    return { id: 'I17', status: problems.length ? 'fail' : 'pass', detail: problems.length ? problems.join('; ') : `wet canvas empty after pen-up; the stage canvas's pixels changed at the midpoint of all 3 session strokes (largest change near each ${changed.map((x) => x.d).join(', ')} of 765); they (${settled.w}x${settled.h}, frame ${settled.frame}, full quality) equal the compositor's still of the ghost document (the committed strokes with play all) byte for byte: ${compare}` };
   } finally { await page.context().close(); }
 }
 
