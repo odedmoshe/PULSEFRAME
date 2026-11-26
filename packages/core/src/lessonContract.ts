@@ -29,12 +29,15 @@
  * Fold rules (FoldRule), applied by the deriver inside one part:
  *   last        only the last call counts (the op replaces what it sets)
  *   keys        calls folded key by key, later keys winning (set_clip_transform, set_text_animation, set_transition_options,
- *               set_clip_fades, update_text.style, animate_clip's two sides; C4). A null that removes (animation null) resets the fold
+ *               set_clip_fades, update_text.style; C4). A null that removes (animation null) resets the fold
+ *   sides       animate_clip: an entrance and an exit fold into one step (a side's frames go with the call that set that side);
+ *               a side set again starts a new step, because an entrance replaces only the properties it uses (the twin test)
  *   grade       apply_look / set_colour_grade folded into the final colour grade: a look or a replace resets, a merge folds (C4)
  *   edge        trim_clip of the same edge: the Δs summed exactly, rounded once at apply (proof check 7)
  *   effect      add / update / modulator / remove of ONE effect folded into its final state {type, params, enabled, modulate};
- *               add then remove cancels (`cancelled`); at apply it is UPSERTED: the target's one effect of that type is updated,
- *               else it is added (C9). An edit of an effect made before the window is `made_before`
+ *               add then remove cancels (`cancelled`); at apply it is UPSERTED: the FIRST life of a type in the lesson updates the
+ *               target's one effect of that type (when it had exactly one before the lesson), else it is added; a later life of the
+ *               same type is always added beside it (C9). An edit of an effect made before the window is `made_before`
  *   soundEffect the same for sound effects (add_audio_effect refuses a second copy, so the upsert is required, C9);
  *               apply_audio_preset replaces the list and cancels the sound-effect lives before it in the window
  *   replay      every call is its own step, in order (apply_motion_preset, apply_text_preset)
@@ -93,7 +96,7 @@ export type ArgKind = (typeof ARG_KINDS)[number];
 export type ArgClass = ArgKind | { kind: 'merge' | 'object'; nullable?: true; sub: Readonly<Record<string, ArgClass>> };
 /** Kinds that are never carried into a step (dropped by the deriver, refused by validation). */
 export const NEVER_CARRIED_KINDS: readonly ArgKind[] = ['position', 'words', 'measured'];
-export const FOLD_RULES = ['last', 'keys', 'grade', 'edge', 'effect', 'soundEffect', 'replay'] as const;
+export const FOLD_RULES = ['last', 'keys', 'sides', 'grade', 'edge', 'effect', 'soundEffect', 'replay'] as const;
 export type FoldRule = (typeof FOLD_RULES)[number];
 /** Why an op is not learned (lesson rows `notLearned[].reason`; words in i18n teach.ts `teach.why.*`). */
 export const NOT_LEARNED_WHY = ['placement', 'structure', 'hand_drawn', 'clip_content', 'words', 'other_entities', 'project', 'analysis', 'people', 'privacy', 'family_data', 'formats', 'multicam', 'internal', 'replaces', 'not_v1'] as const;
@@ -140,7 +143,7 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   set_clip_reverse: yes('speed', 'last', { clipId: 'slot', reverse: v, includeLinked: v }),
   split_clip: no('placement'), freeze_frame: no('placement'), move_clips: no('placement'), delete_clip: no('placement'), ripple_delete_clips: no('placement'),
   restore_entities: no('internal'),
-  animate_clip: yes('motion', 'keys', { clipId: 'slot', in: v, out: v, inFrames: 'frames', outFrames: 'frames' }),
+  animate_clip: yes('motion', 'sides', { clipId: 'slot', in: v, out: v, inFrames: 'frames', outFrames: 'frames' }),
   apply_motion_preset: yes('motion', 'replay', { clipId: 'slot', presetId: v, frames: 'frames', amount: v }),
   duplicate_clips: no('placement'), apply_recipe: no('internal'),
   add_variant: no('formats'), update_variant: no('formats'), remove_variant: no('formats'),

@@ -60,7 +60,8 @@ describe('the LEARN table (exhaustive)', () => {
   });
   it('C4: the ops that merge partial values are folded key by key (or as the colour grade); C6 frames; C7 positions dropped', () => {
     const fold = (op: string) => (LEARN[op] as { fold: string }).fold;
-    for (const op of ['set_clip_transform', 'set_text_animation', 'set_transition_options', 'set_clip_fades', 'update_text', 'animate_clip']) expect(fold(op), op).toBe('keys');
+    for (const op of ['set_clip_transform', 'set_text_animation', 'set_transition_options', 'set_clip_fades', 'update_text']) expect(fold(op), op).toBe('keys');
+    expect(fold('animate_clip')).toBe('sides'); // integration: the table says what lesson.ts SidesUnit does (an entrance and an exit fold; a side set again is a new step)
     for (const op of ['apply_look', 'set_colour_grade']) expect(fold(op), op).toBe('grade');
     const args = (op: string) => (LEARN[op] as { args: Record<string, ArgClass> }).args;
     expect((args('set_clip_transform').transform as { kind: string }).kind).toBe('merge');
@@ -223,6 +224,7 @@ const videoAsset = (rate: { num: number; den: number }) => ({ kind: 'video' as c
 const STILL = { kind: 'image' as const, name: 'p.png', contentHash: `sha256:${'3'.repeat(64)}`, byteSize: 1, container: 'png', mimeType: 'image/png', duration: T.ZERO, image: { width: 800, height: 600, codec: 'png', hasAlpha: false }, provenance: prov };
 interface Log { doc: ProjectDocument; rows: LessonTxRow[]; rev: number }
 const OWNER = 'user:local';
+const ANIM_OTHER = ((getOp('animate_clip')!.args as unknown as { shape: { in: { unwrap(): { options: string[] } } } }).shape.in.unwrap().options).find((m) => m !== 'none' && m !== 'fade')!;
 function commit(l: Log, ops: OpCall[], o: { actor?: string; requestId?: string; kind?: string; undoes?: string } = {}) {
   const r = applyTransaction(l.doc, ops, { idSeed: `lg${l.rev}_`, actor: o.actor ?? OWNER, allowInternal: true });
   const changes = diffEntities(l.doc, r.doc);
@@ -435,6 +437,16 @@ describe('W1: derive and apply (plan §5 checks as corrected by teach-verify)', 
       expect([stop, lesson.window.stop, allKeys(lesson)]).toEqual([stop, stop, ['gain']]);
     }
   });
+  it('integration: animate_clip folds per side (`sides`): an entrance and an exit fold into one step; an entrance set again starts a new step', () => {
+    const { l, A } = film();
+    own(l, { op: 'animate_clip', args: { clipId: A, in: 'fade' } });
+    own(l, { op: 'animate_clip', args: { clipId: A, out: 'fade' } });
+    const one = deriveLesson(l.doc, l.rows, A).parts.find((p) => p.kind === 'motion')!;
+    expect(one.steps.map((s) => [s.args.in, s.args.out])).toEqual([['fade', 'fade']]);
+    own(l, { op: 'animate_clip', args: { clipId: A, in: ANIM_OTHER } });
+    const two = deriveLesson(l.doc, l.rows, A).parts.find((p) => p.kind === 'motion')!;
+    expect(two.steps.map((s) => [s.args.in, s.args.out])).toEqual([['fade', 'fade'], [ANIM_OTHER, undefined]]);
+  });
   it('integration: when the rows it is given run out the deriver says `history_start` (only the route knows it cut the scan and says `scan_limit`)', () => {
     const fx = film();
     own(fx.l, { op: 'set_clip_gain', args: { clipId: fx.As, gain: 0.5 } });
@@ -527,6 +539,18 @@ describe('W1: derive and apply (plan §5 checks as corrected by teach-verify)', 
     expect(blur(B).map((x) => [x.id, x.params.radius, Object.keys(x.modulate ?? {})])).toEqual([[old, 0.08, ['radius']]]);
     expect(blur(C).map((x) => [x.params.radius, Object.keys(x.modulate ?? {})])).toEqual([[0.08, ['radius']]]);
     for (const id of [Bs, Cs]) expect(media(r.doc, id).audioFx!.filter((x) => x.type === 'space.reverb').map((x) => [x.params.room, x.params.amount]), id).toEqual([['hall', 0.4]]);
+  });
+  it('integration (C9 upsert rule, as built): the FIRST life of a type replaces the target\'s one effect of that type; a later life of the same type is added beside it', () => {
+    const { l, A, B, C } = film();
+    const old = outOf(own(l, { op: 'add_effect', args: { clipId: B, type: 'blur.gaussian', params: { radius: 0.15 } } })).effectId as string;
+    own(l, { op: 'add_effect', args: { clipId: A, type: 'blur.gaussian', params: { radius: 0.05 } } });
+    own(l, { op: 'add_effect', args: { clipId: A, type: 'blur.gaussian', params: { radius: 0.1 } } });
+    const lesson = deriveLesson(l.doc, l.rows, A);
+    expect(allKeys(lesson)).toEqual(['effect-1', 'effect-2']);
+    const r = lessonOp(l, lessonArgsOf(lesson, allKeys(lesson), [B, C]));
+    const blur = (id: string) => clipAt(r.doc, id).effects!.filter((x) => x.type === 'blur.gaussian');
+    expect(blur(B).map((x) => [x.id === old, x.params.radius])).toEqual([[true, 0.05], [false, 0.1]]);
+    expect(blur(C).map((x) => x.params.radius)).toEqual([0.05, 0.1]);
   });
   it('C5: a typed date-stamp text is dropped (`param_words`), a LUT table id or a measured noise profile leaves the whole effect out', () => {
     const { l, A, As } = film();
