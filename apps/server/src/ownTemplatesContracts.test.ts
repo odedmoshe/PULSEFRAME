@@ -2,8 +2,8 @@
  * The server contract of «שמירת הסרט כתבנית» (wave 8 owntemplate pre-pass; ownTemplates.ts, core OWN_TEMPLATE_ROUTES) through the
  * real app: every route registered, documented with x-owner-session-only and classified owner-only; the owner rule first on every
  * route (agent, observer and propose credentials get 403 owner_required before the id or the body is read); the owner gets an
- * honest 501 own_template_not_built until W2; an own id that is not on this computer answers the C10 404 on plan and apply; no MCP
- * tool exists for it. The it.todo rows name what builder W2 must make pass.
+ * past the owner check (404 for what is not there); an own id that is not on this computer answers the C10 404 on plan and apply; no MCP
+ * tool exists for it. Builder W2's behaviour is tested in ownTemplates.test.ts.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,6 +23,7 @@ import { PEOPLE_MCP_TOOLS, PEOPLE_REST_SURFACES } from './peopleSurfaces.ts';
 import { Presence } from './presence.ts';
 import { Speech } from './speech.ts';
 import { Store } from './store.ts';
+import { ownLookupFor, templateOfRun } from './templates.ts';
 
 let dir: string, cfg: Config, store: Store, auth: Auth, gov: Governance, app: ReturnType<typeof createApp>, mcp: ReturnType<typeof createMcp>;
 let speech: Speech, capabilities: Capabilities, derivatives: Derivatives;
@@ -86,7 +87,7 @@ describe('the own-template routes are registered, documented and classified', ()
   });
 });
 
-describe('the owner rule comes first; the owner gets an honest 501', () => {
+describe('the owner rule comes first', () => {
   it('agent, observer and propose credentials get 403 owner_required on every route, before the id or the body is read', async () => {
     for (const route of OWN_TEMPLATE_ROUTES) for (const who of [agent, observer, proposer]) {
       const r = await rest(who, route.method, urlOf(route, 'prj_none'), route.method === 'DELETE' ? undefined : '{not json');
@@ -94,11 +95,11 @@ describe('the owner rule comes first; the owner gets an honest 501', () => {
       expect(r.body.error.code, route.path).toBe('owner_required');
     }
   });
-  it('the owner\'s own session gets 501 own_template_not_built (nothing written)', async () => {
+  it('the owner\'s own session passes the owner check: a project that does not exist is 404, an unknown template id 404 (nothing written)', async () => {
     for (const route of OWN_TEMPLATE_ROUTES) {
       const r = await rest(owner, route.method, urlOf(route, 'prj_none'), route.method === 'DELETE' ? undefined : bodyOf);
-      expect(r.status, route.path).toBe(501);
-      expect(r.body.error.code, route.path).toBe('own_template_not_built');
+      expect(r.status, route.path).toBe(404);
+      expect(r.body.error.code, route.path).toBe(route.method === 'DELETE' ? 'not_found' : 'project_not_found');
     }
     expect(fs.existsSync(path.join(dir, 'own-templates.json'))).toBe(false);
   });
@@ -114,16 +115,15 @@ describe('a template that is not saved on this computer (C10)', () => {
       expect(r.body.error.message).toBe(OWN_TEMPLATE_REFUSALS.notOnThisComputer.message('tpl.own-0123456789ab'));
     }
   });
-  it.todo('W2: regenerate of an own run after DELETE answers the same 404 (and music fit through templateOfRun)');
+  it('regenerate of an own run that is not on this computer (and music fit through templateOfRun) answers the same 404', async () => {
+    const pid = (await rest(owner, 'POST', '/api/v1/projects', JSON.stringify({ name: 'c10 run' }))).body.project.id as string;
+    const run = { id: 'run_x', recipeId: 'template:tpl.own-0123456789ab', params: {}, createdIds: [], slots: [] } as never;
+    const message = OWN_TEMPLATE_REFUSALS.notOnThisComputer.message('tpl.own-0123456789ab');
+    expect(() => templateOfRun(run)).toThrow(message);
+    expect(() => templateOfRun(run, ownLookupFor(store, OWNER))).toThrow(message);
+    void pid;
+  });
 });
 
-describe('builder W2', () => {
-  it.todo('W2: preview answers revision, summary (own + schematic), report (every clip once), scan and nameWarnings; nothing is written');
-  it.todo('W2: save captures again and answers 409 stale_revision when the project moved since expectedRevision (C6)');
-  it.todo('W2: save writes own-templates.json atomically (tmp + rename, 0600), no timestamps; the same content twice is 409 already_saved; the 51st is 409 too_many_templates');
-  it.todo('W2: save refuses too_many_operations with the numbers (C8) and privacy_scan_failed with the path only, the value absent from the answer');
-  it.todo('W2: GET /api/v1/templates and catalog() list own templates after the built-ins; for the agent and observer tokens and a grant of another project the kept words are the role placeholders, the name stays (C2h)');
-  it.todo('W2: an agent in edit mode plans and applies an own template through plan_template / apply_template and never receives its kept words; propose mode is 403');
-  it.todo('W2: an entry that fails the re-scan on read is listed unavailable (privacy_scan_failed) and never planned');
-  it.todo('W2: DELETE removes it; films made from it do not change; undo of their apply still works');
-});
+// Builder W2's rows (preview, save, stale revision, the store file, refusals, the gallery per reader, agents planning and applying
+// without the words, the re-scan on read, DELETE) are real tests in ownTemplates.test.ts, against labelled stand-ins of W1's core.
