@@ -5,7 +5,8 @@
  * against the REAL deriver and apply routine of core (W1, lesson.ts): until W1 is merged every check that needs it says
  * "waits for W1 (teach_not_built)", never a pass. The mode is the server's own (PF_MODE; proof-mode.ts makes it `guarded` unless
  * set): check 11 reads GET /api/v1/autonomy and checks what THAT mode promises (teach runs in both modes, decisions.md autonomy 5).
- * Fixtures are SYNTHETIC, made here: three 2 s 320×180 testsrc2 clips with a 1 kHz tone, one 320×180 PNG still, a 17-point
+ * Fixtures are SYNTHETIC, made here: three 2 s 320×180 testsrc2 clips with a 1 kHz tone (and one 7 s one for check 12's template
+ * run, whose backdrop slot needs 6 s), one 320×180 PNG still, a 17-point
  * identity .cube (check 8 only: a colour table id that must never enter a lesson). Nothing is a photograph; nobody looks at a picture:
  * every check is a measurement. Check 6 renders a look through the one compositor (the frame route); on a machine whose renderer
  * gives no graphics adapter it answers 422 render_blocked and the check says BLOCKED; without the web bundle (pnpm build) too.
@@ -40,7 +41,7 @@ const ms = (t0: bigint) => Number((process.hrtime.bigint() - t0) / 1000n) / 1000
 
 type Res = { status: number; body: any };
 class Fail extends Error { constructor(m: string, public res?: Res) { super(m); } }
-interface Fixtures { clips: [string, string, string]; still: string; cube: string }
+interface Fixtures { clips: [string, string, string]; still: string; cube: string; long: string }
 interface Env {
   s: RunningServer; fx: Fixtures; rendered: boolean; mode: 'open' | 'guarded';
   owner(p: string, body?: unknown, method?: string): Promise<Res>;
@@ -65,7 +66,10 @@ function makeFixtures(dir: string): Fixtures {
   ff(['-f', 'lavfi', '-i', `testsrc2=size=${W}x${H}:rate=1`, '-frames:v', '1', '-y', still]);
   const cube = path.join(dir, 'identity.cube');
   fs.writeFileSync(cube, serializeCube(identityLut(17)));
-  return { clips, still, cube };
+  // check 12's template run: tpl.quote-card's backdrop slot needs 6 s of media (the 2 s clips are refused slot_too_short)
+  const long = path.join(dir, 'long.mp4');
+  ff(['-f', 'lavfi', '-i', `testsrc2=size=${W}x${H}:rate=30:duration=7`, '-f', 'lavfi', '-i', 'sine=frequency=1000:sample_rate=48000:duration=7', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-metadata', 'comment=teach-proof long', '-y', long]);
+  return { clips, still, cube, long };
 }
 
 async function makeEnv(): Promise<Env> {
@@ -491,7 +495,8 @@ export const TEACH_PROOF_SERVER: TeachProofPart = {
       const proposal = await derive(e, pid, Rr);
       if (proposal.window.stop !== 'proposal' || JSON.stringify(transformsOf(proposal)) !== JSON.stringify([{ rotation: 2 }])) bad.push(`proposal: stop ${proposal.window.stop}, transforms ${j(transformsOf(proposal))}`);
       // template: the clip a template run made, then the owner's move
-      const run = must(await e.owner(`/projects/${pid}/templates/tpl.quote-card/apply`, { params: { media: [v] } }), 'template run');
+      const long = await upload(e, pid, e.fx.long);
+      const run = must(await e.owner(`/projects/${pid}/templates/tpl.quote-card/apply`, { params: { media: [long] } }), 'template run');
       const slot = ((await getDoc(e, pid)).doc.recipeRuns[run.runId]!.slots ?? []).find((x) => x.key === 'backdrop')?.clipId;
       if (!slot) bad.push('the template run made no backdrop clip');
       else {

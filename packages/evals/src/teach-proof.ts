@@ -10,7 +10,7 @@
  * writes docs/evidence/teach-proof.json, one entry per server mode, so `pnpm proof:teach` and `PF_MODE=open pnpm proof:teach` keep
  * both). Check 14 is the integrator's: an agent's derive_lesson then apply_lesson over MCP (the seed of saved skills), in both modes.
  * Exit 0 every check passed; 1 a check failed; 2 none failed but one is BLOCKED or waits (never counted as a pass).
- * Fixtures are SYNTHETIC only, made at proof time: three 2 s 320×180 testsrc2 clips with a 1 kHz tone, one 320×180 PNG still, a
+ * Fixtures are SYNTHETIC only, made at proof time: three 2 s and one 7 s 320×180 testsrc2 clips with a 1 kHz tone, one 320×180 PNG still, a
  * 25 fps twin project; under 2 MB, deleted at the end. Check 6 renders a look: it needs the software WebGPU launch proof:gpu uses
  * (C13) and is reported blocked, never passed, without it. Nobody here looks at pictures: every check is a measurement.
  */
