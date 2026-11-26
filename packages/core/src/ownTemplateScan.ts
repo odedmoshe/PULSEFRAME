@@ -130,8 +130,9 @@ export function scanOwnTemplate(def: TemplateDef, o: { keepWords: boolean }, doc
   };
   visit(def, []);
   const nameWords = doc ? documentWords(doc, { titles: true }) : [], keptWords = doc && freeWords.length ? documentWords(doc, { titles: false }) : [];
-  const nameWarnings = [...new Set(freeName.flatMap((t) => denyMatches(t, nameWords)))];
+  // the deny check is a cross-check with the document: without one only the allow-list runs
+  const nameWarnings = doc ? [...new Set(freeName.flatMap((t) => denyMatches(t, nameWords)))] : [];
   // the titles' own words are what «להשאיר את הטקסט» keeps: the list names the other words of the film found in them
-  const keptWordMatches = [...new Set(freeWords.flatMap((t) => denyMatches(t, keptWords)))];
+  const keptWordMatches = doc ? [...new Set(freeWords.flatMap((t) => denyMatches(t, keptWords)))] : [];
   return { ok: findings.length === 0, findings, nameWarnings, keptWordMatches };
 }

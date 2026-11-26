@@ -105,10 +105,6 @@ export function placeOwnSlots(d: OwnTemplateDef, o: { grid: Grid; at: RT; tempo:
 
 // ---------- the step builders (the planner and ownTemplateOpCount use the same ones, C8) ----------
 type ClipArg = string | { $ref: string; out?: string };
-/** add_effect for each of a slot's own effects, in order (static params only). */
-export function ownSlotEffectSteps(s: SlotDef, clipId: ClipArg): TemplateStep[] {
-  return (s.effects ?? []).map((e) => ({ op: 'add_effect', args: { clipId, type: e.type, ...(e.params ? { params: { ...e.params } } : {}) } }));
-}
 /**
  * update_text with the title's whole kept style, AFTER apply_text_preset (C7): every look field the style does not set is sent as
  * null, so a look the preset brought is removed and the title looks as it did in the film.
@@ -140,7 +136,8 @@ export function ownTemplateOpCount(d: OwnTemplateDef): number {
   const ref = { $ref: 'x' };
   let n = 1; // add_track for the pictures when no picture track is free
   for (const s of d.slots) {
-    n += 1 + ownSlotEffectSteps(s, ref).length;
+    // templatePlan.ts ownSlotEffectSteps makes one add_effect per shot effect (imported there, not here: no import cycle)
+    n += 1 + (s.effects?.length ?? 0);
     if (s.transitionIn) n += 1 + (ownTransitionOptionsStep(s.transitionIn, ref) ? 1 : 0);
   }
   for (const a of d.adjust) n += 1 + (a.fadeSeconds ? OWN_LOOK_FADE_KEYS : 0);

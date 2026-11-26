@@ -58,7 +58,7 @@ import { flashGapFrames } from './flashSafety.ts';
 import { clipEnd } from './validate.ts';
 import { isRamped, spareAfter } from './speed.ts';
 import { beatsFor, ownBeats } from './lineage.ts';
-import { foldBpm, ownSlotEffectSteps, ownTitleStyleStep, ownTransitionOptionsStep, placeOwnSlots, type OwnGridSource, type OwnSlotPlacement, type OwnTemplateDef } from './ownTemplatePlan.ts';
+import { foldBpm, ownTitleStyleStep, ownTransitionOptionsStep, placeOwnSlots, type OwnGridSource, type OwnSlotPlacement, type OwnTemplateDef } from './ownTemplatePlan.ts';
 import { ownSchematic } from './ownTemplate.ts';
 import { velocityNeeds } from './transitionTiming.ts';
 import { OP_ONLY_EFFECTS } from './livingContract.ts';
@@ -174,6 +174,15 @@ export function steadyGrid(at: RT, bpm: number): Grid {
       return T.add(at, scaleTime(T.rt(60n * b.d, Number(b.n)), n, d));
     },
   };
+}
+
+/**
+ * add_effect for each of an own template's shot effects, in order (wave 8 owntemplate; ownTemplateOpCount counts with it, C8). A shot
+ * effect of a template is a spec {type, params} with static params only, like a template look: colour curves are never in a template
+ * (reported curves at save), so there is nothing else to carry here.
+ */
+export function ownSlotEffectSteps(s: SlotDef, clipId: string | { $ref: string; out?: string }): TemplateStep[] {
+  return (s.effects ?? []).map((e) => ({ op: 'add_effect', args: { clipId, type: e.type, ...(e.params ? { params: { ...e.params } } : {}) } }));
 }
 
 // ---------- where the graphic elements' track goes (ADR-0022) ----------

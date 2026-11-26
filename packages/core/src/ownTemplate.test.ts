@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  applyTransaction, captureOwnTemplate, createProject, DEFAULT_TEXT_STYLE, MAX_TEMPLATE_OPS, MUSIC_GENERATOR, MUSIC_RECORDED_GENERATOR, ownSchematic, OwnTemplateRefusal,
+  applyTransaction, captureOwnTemplate, createProject, DEFAULT_CAPTION_STYLE, DEFAULT_TEXT_STYLE, MAX_TEMPLATE_OPS, MUSIC_GENERATOR, MUSIC_RECORDED_GENERATOR, ownSchematic, OwnTemplateRefusal,
   partitionProblems, TemplateDefSchema, TICKS_PER_BEAT, type Asset, type MediaClip, type ProjectDocument, type TextClip,
 } from './index.ts';
 
@@ -238,6 +238,23 @@ describe('capture: what is kept and what is not (K12, C2, C6, C13)', () => {
     for (const [f, v] of [[0, 0], [9, 1], [51, 1], [60, 0]] as const) d = run(d.doc, 'set_keyframe', { clipId: id, property: 'opacity', time: fr(f), value: v });
     const { def } = captureOwnTemplate(d.doc, opts);
     expect(def.adjust).toEqual([{ key: 'look1', span: { slots: ['shot2'] }, effects: [{ type: 'color.grayscale', params: { amount: 0.5 } }], fadeSeconds: 0.3, on: { slot: 'shot2', from: 768, to: 768 + 512 } }]);
+  });
+});
+
+describe('capture: the partition rows beyond the clips (C6)', () => {
+  it('caption clips and the caption track\'s style, and other sequences, are listed; every clip of the main sequence is in exactly one list', () => {
+    const { doc } = rhythmFilm();
+    const main = doc.sequences[doc.mainSequenceId]!;
+    main.tracks.push({ id: 'trk_cap', kind: 'caption', name: 'C', locked: false, muted: false, hidden: false, caption: { mode: 'manual', linkedTrackId: null, style: { ...DEFAULT_CAPTION_STYLE } }, clips: [{ id: 'cap_1', type: 'caption', start: fr(90), duration: fr(30), transform: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 }, text: 'words of the film' }] } as never);
+    doc.sequences.seq_other = { ...structuredClone(main), id: 'seq_other' } as never;
+    const { def, report } = captureOwnTemplate(doc, opts);
+    expect(partitionProblems(doc, report)).toEqual([]);
+    expect(report.clips.find((v) => v.clipId === 'cap_1')).toEqual({ clipId: 'cap_1', kept: false, code: 'captions' });
+    const rowsOf = Object.fromEntries(report.notKept.map((r) => [r.code, r]));
+    expect(rowsOf.captions).toEqual({ code: 'captions', count: 1, atFrames: [90] });
+    expect(rowsOf.caption_style).toEqual({ code: 'caption_style', count: 1, atFrames: [0] });
+    expect(rowsOf.other_sequences).toEqual({ code: 'other_sequences', count: 1, atFrames: [0] });
+    expect(JSON.stringify(def)).not.toContain('words of the film');
   });
 });
 
