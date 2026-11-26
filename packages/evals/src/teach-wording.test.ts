@@ -63,6 +63,22 @@ describe('teach wording', () => {
     expect(TEACH_HE['teach.chipMany']).toBe('למדתי {n} שלבים מהקליפ הזה · החילו גם על…');
     expect(TEACH_HE['teach.allOnTrack']).toBe('כל הקליפים במסלול');
   });
+  it('integration (ADR-0036): the owner-only refusals describe GUARDED mode truthfully with the next step (open mode in Settings › Access, or the owner\'s window); nothing narrows the editor to one kind of film', () => {
+    const he = dictionaries.he as Record<string, string>, en = dictionaries.en as Record<string, string>;
+    for (const [lang, d, guarded, settings] of [['he', he, 'במצב מוגן', 'הגדרות › גישה'], ['en', en, 'guarded mode', 'Settings › Access']] as const) {
+      const line = d['error.code.lesson_owner_only']!;
+      expect(line, lang).toContain(guarded);
+      expect(line, lang).not.toMatch(/^(רק בעלי הפרויקט|Only the project owner)/);
+    }
+    for (const r of [LESSON_API_REFUSALS.ownerRequired, LESSON_API_REFUSALS.agentRefused]) {
+      expect(`${r.message()} ${r.hint}`, r.code).toMatch(/guarded mode/);
+      expect(r.hint, r.code).toContain('Settings › Access');
+      const said = translateRefusal('he', r.message())!;
+      expect(said, r.code).toContain('במצב מוגן');
+      expect(said, r.code).toContain('הגדרות › גישה');
+    }
+    for (const d of [he, en]) for (const [k, v] of Object.entries(d)) if (k.startsWith('teach.')) expect(v, k).not.toMatch(/כל הסרט|whole film|סרט אוטומטי|automatic film/);
+  });
   it('plural Hebrew, no gendered imperative; nothing is called right, matched, verified or AI', () => {
     for (const v of Object.values(TEACH_HE)) {
       expect(/(^|\s)(בחר|בחרי|לחץ|לחצי|החל|החילי|פתח|פתחי|בטל|בטלי)(\s|$)/.test(v), v).toBe(false);

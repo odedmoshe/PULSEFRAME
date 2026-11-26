@@ -391,9 +391,10 @@ export function lessonRefusal<K extends LessonRefusalKey>(key: K, details: Recor
 /** Route and governance refusals (ApiError on the server; Hebrew in HE_TEACH). */
 export const LESSON_API_REFUSALS = {
   notBuilt: { status: 501, code: 'teach_not_built', message: () => 'learning a lesson from a clip is not built in this build yet', hint: 'Nothing was read or changed. Paste attributes copies a clip\'s look in the meantime.' },
-  ownerRequired: { status: 403, code: 'owner_required', message: () => 'a lesson is learned only from the owner\'s own edits, in the owner\'s own session', hint: 'The owner opens the clip in the editor on this computer.' },
-  /** version 1: an agent's apply_lesson (commit, dry run, nested, proposal, MCP op tool) — C12, decisions.md */
-  agentRefused: { status: 403, code: 'lesson_owner_only', message: () => 'only the owner applies a lesson, from the editor on this computer', hint: 'An agent may send the separate edits as ordinary operations (apply_transaction or a proposal).' },
+  /** guarded mode: every credential but the owner's window; both modes: a read-only or proposing credential (ADR-0036) */
+  ownerRequired: { status: 403, code: 'owner_required', message: () => 'a lesson is derived by the owner\'s editor window, or by an editing agent when the server is in open mode', hint: 'In guarded mode only the owner\'s editor window teaches: switch to open mode in Settings › Access, or do it from the owner\'s window. A read-only or proposing credential never derives a lesson.' },
+  /** guarded mode: an agent's apply_lesson (commit, dry run, nested, proposal, MCP op tool), C12; both modes: a proposing grant (ADR-0036) */
+  agentRefused: { status: 403, code: 'lesson_owner_only', message: () => 'a lesson is applied by the owner\'s editor window, or by an editing agent when the server is in open mode', hint: 'In guarded mode only the owner\'s editor window applies a lesson: switch to open mode in Settings › Access, or apply it from the owner\'s window. Any credential may send the separate edits as ordinary operations or a proposal.' },
   clipNotFound: { status: 404, code: 'not_found', message: (clipId: string) => `clip ${clipId} not found`, hint: 'get_timeline lists the clips.' },
 } as const;
 

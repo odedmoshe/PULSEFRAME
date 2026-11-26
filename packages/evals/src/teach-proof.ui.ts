@@ -3,8 +3,11 @@
  * server and the BUILT web app, `pnpm build` first). SYNTHETIC only: three typed titles, no media. Nobody here can look: every row is a
  * count or a state.
  *  T1. after two edits (a transform and a title style) the Inspector chip says 2 (data-count); two parts are listed in the dialog.
- *  T2. keyboard only: Tab to the chip, Enter, untick one part, Tab to the clip list, Space, Enter: a toast with «ביטול» / "Undo"; the
- *      document changed.
+ *  T2. keyboard only: Tab to the chip, Enter, untick one part, Tab to the clip list, Space, Enter: a toast with «ביטול» / "Undo";
+ *      the ticked clip got exactly the ticked part (scale 1.25 for transform, colour #ffcc00 for title) and not the unticked one, and
+ *      every other clip (the source, the clip not ticked) is unchanged (integrator: which clip got which part, not only "changed").
+ * The two edits are the OWNER's (the owner's session cookie): the window learns the owner's rows only, so edits made with the agent
+ * token would teach nothing.
  *  T3. Ctrl+Z restores the document to the byte (canonical hash) before the apply.
  * Until the lesson routine (core LESSON_OPS_BUILT) and the server route are built a row says so and fails; it never passes around them.
  * Each row returns true, or a sentence.
@@ -32,7 +35,8 @@ function setup(): Promise<Ctx> {
     const art = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-teach-ui-'));
     const s = await startServer({ port: 0, dataDir: path.join(art, 'data') });
     const browser = await chromium.launch();
-    return { s, browser, art, h: { authorization: `Bearer ${s.auth.tokens.agent}`, connection: 'close' } };
+    const cookie = (await fetch(`${s.url}/api/v1/session`, { headers: { origin: s.url, connection: 'close', 'x-pf-owner-key': s.auth.tokens.owner } })).headers.get('set-cookie')!.split(';')[0]!;
+    return { s, browser, art, h: { origin: s.url, cookie, connection: 'close' } };
   })();
   return ctxP;
 }
@@ -99,7 +103,8 @@ async function T2T3(): Promise<true | string> {
   const p = await open(c, 'he');
   try {
     const page = p.page;
-    const before = sha(canonical(await doc(c, p.pid)));
+    const d0 = await doc(c, p.pid);
+    const before = sha(canonical(d0));
     await page.getByTestId(TID.chip).waitFor({ timeout: 15000 }).catch(() => undefined);
     if (!(await tabTo(page, TID.chip))) return 'Tab did not reach the chip';
     await page.keyboard.press('Enter');
@@ -111,8 +116,11 @@ async function T2T3(): Promise<true | string> {
     await page.keyboard.press('Space');
     const unticked = await ticks.nth(1).isChecked();
     if (unticked) return 'Space did not untick the second part';
+    const kinds = await page.getByTestId(TID.part).evaluateAll((els) => els.map((e) => e.getAttribute('data-kind') ?? ''));
+    const offKind = kinds[1]!, onKinds = kinds.filter((_, i) => i !== 1);
     if (!(await tabTo(page, TID.targetTick))) return 'Tab did not reach the clip list';
     await page.keyboard.press('Space');
+    const target = await page.evaluate(() => document.activeElement?.closest('[data-clip-id]')?.getAttribute('data-clip-id') ?? '');
     await page.getByTestId(TID.row).first().waitFor({ timeout: 8000 });
     await page.keyboard.press('Enter');
     const toast = page.locator('[data-testid=toasts]').getByRole('button', { name: /ביטול|Undo/ });
@@ -120,6 +128,16 @@ async function T2T3(): Promise<true | string> {
     if (!(await toast.count())) return 'no toast with «ביטול» after Enter';
     const after = await doc(c, p.pid);
     if (sha(canonical(after)) === before) return 'Enter changed nothing in the document';
+    // which clip got which part: the ticked clip has the ticked part's value and not the unticked one's; every other clip is as before
+    const clip = (d: ProjectDocument, id: string): any => Object.values(d.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).find((x) => x.id === id);
+    const has = { transform: (x: any) => x?.transform?.scale === 1.25, title: (x: any) => x?.style?.color === '#ffcc00' } as Record<string, (x: any) => boolean>;
+    if (!target || !p.ids.includes(target) || target === p.ids[0]) return `the ticked clip is ${JSON.stringify(target)}, not one of the other titles`;
+    if (JSON.stringify([...kinds].sort()) !== JSON.stringify(['title', 'transform'])) return `the dialog lists parts ${JSON.stringify(kinds)}, not transform and title`;
+    const got = clip(after, target);
+    const wrong = [...onKinds.filter((k) => !has[k]!(got)).map((k) => `${target} lacks the ticked ${k}`), ...(has[offKind]!(got) ? [`${target} got the unticked ${offKind}`] : [])];
+    for (const id of p.ids) if (id !== target && JSON.stringify(clip(after, id)) !== JSON.stringify(clip(d0, id))) wrong.push(`${id} (not ticked) changed`);
+    if (wrong.length) return wrong.join('; ');
+    console.log(`  T2: ${target} got ${onKinds.join(', ')} and not ${offKind}; the source and the other clip unchanged`);
     await page.keyboard.press('Control+z');
     if (!(await until(async () => sha(canonical(await doc(c, p.pid))) === before))) return 'one undo did not restore the document before the apply (T3)';
     return true;
