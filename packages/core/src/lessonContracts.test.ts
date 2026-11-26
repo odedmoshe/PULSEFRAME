@@ -435,6 +435,14 @@ describe('W1: derive and apply (plan §5 checks as corrected by teach-verify)', 
       expect([stop, lesson.window.stop, allKeys(lesson)]).toEqual([stop, stop, ['gain']]);
     }
   });
+  it('integration: when the rows it is given run out the deriver says `history_start` (only the route knows it cut the scan and says `scan_limit`)', () => {
+    const fx = film();
+    own(fx.l, { op: 'set_clip_gain', args: { clipId: fx.As, gain: 0.5 } });
+    const rows = fx.l.rows.slice(0, 1); // the route's pre-filter handed over only the newest row (revision > 1)
+    expect(rows[0]!.revision).toBeGreaterThan(1);
+    const lesson = deriveLesson(fx.l.doc, rows, fx.A);
+    expect([lesson.window.stop, allKeys(lesson)]).toEqual(['history_start', ['gain']]);
+  });
   it('C2: undone rows are never learned; a redo learns the original row; an undone redo does not; other actors\' rows are not learned', () => {
     const { l, A, As } = film();
     own(l, { op: 'set_clip_gain', args: { clipId: As, gain: 0.3 } });

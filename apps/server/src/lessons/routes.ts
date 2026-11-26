@@ -1,10 +1,13 @@
 /**
  * «למדו אותי פעם אחת» on the server (wave 8 teach). BUILDER W2 (opus) owns this file after the pre-pass.
  * GET /api/v1/projects/:id/clips/:clipId/lesson — the lesson of one clip from the owner's own recent edits (core deriveLesson).
- * OWNER'S OWN SESSION ONLY: every other credential gets 403 owner_required before the clip is looked at (the rows read are the
- * owner's history; an agent never records a lesson). There is NO MCP tool (cut from version 1) and no save route.
- * Checks in order (landed complete by the lead): the project may be read (gov.assertMayAct observe), the caller is the owner's
- * session, the clip exists (404 not_found, own property through findClip), then 501 teach_not_built until W2 builds the body.
+ * WHO (ADR-0036, A13 policy gate): in OPEN server mode (the default) the owner's session and every agent the server stamped open
+ * (an editing grant, the built-in agent token) derive; the MCP tool derive_lesson calls this same function. In GUARDED mode only the
+ * owner's own session derives; every other credential gets 403 owner_required before the clip is looked at. Either way the rows
+ * learned are the owner's ("user:local"): an agent's own edits are passed over. There is no save route (no saved lessons in v1).
+ * Checks in order: the project may be read (gov.assertMayAct observe), actsAsOwner, the clip exists (404 not_found, own property
+ * through findClip), then 501 teach_not_built while a flag is false. `history_start` from core becomes `scan_limit` here when the
+ * scan was cut at LESSON_LIMITS.scanRows (core cannot see that).
  *
  * THE SCAN (teach-verify C3, "C-cost"), for W2:
  *  1. ids = the clip and its linked partners in the CURRENT document (core partnersOf).

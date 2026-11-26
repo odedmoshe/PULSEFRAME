@@ -276,6 +276,19 @@ describe('GET …/clips/:clipId/lesson (lessons/routes.ts)', () => {
     expect(none.parts).toEqual([]);
   });
 
+  it.runIf(LESSON_OPS_BUILT)('integration (real route, real deriver): the clip\'s creation says `created`; past the 400-row scan the route says `scan_limit` (core said `history_start`)', async () => {
+    const s = seed('teach-created');
+    own(s.pid, [move(s.a, { x: 0.2 })]);
+    expect((await derive(s.pid, s.a)).window).toMatchObject({ stop: 'created', learningRows: 1 });
+    const sync = store.db.pragma('synchronous', { simple: true });
+    store.db.pragma('synchronous = OFF'); // test speed only
+    try { for (let i = 0; i < 405; i++) own(s.pid, [move(s.b, { x: (i % 40) / 100 + 0.01 })]); } finally { store.db.pragma(`synchronous = ${sync}`); }
+    own(s.pid, [move(s.a, { y: 0.3 })]);
+    const cut = await derive(s.pid, s.a);
+    expect(cut.window).toEqual({ stop: 'scan_limit', learningRows: 1, scannedRows: LESSON_LIMITS.scanRows });
+    expect(cut.parts.flatMap((p) => p.steps.map((st) => st.args.transform))).toEqual([{ y: 0.3 }]);
+  }, 120_000);
+
   it.runIf(LESSON_OPS_BUILT)('W2 (needs W1\'s deriver): the derive answer is the same for the same revision; a new revision that names the clip changes it', async () => {
     const s = seed('teach-stable');
     own(s.pid, [move(s.a, { x: 0.2 })]);

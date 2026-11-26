@@ -13,7 +13,8 @@
  *   it made the clip (`created`), was an accepted proposal (request id `prp_…`, `proposal`), restored entities (`restored`), pasted
  *   attributes (`pasted`), applied a lesson (`lesson`) or ran an internal op (`template`) — whoever its actor; nothing at or before a
  *   stop is learned. Rows of other actors are otherwise passed over. At most LESSON_LIMITS.windowRows of the owner's rows are read
- *   (`cap`); rows that run out stop it at `history_start` (the oldest row given is revision 1) or `scan_limit`.
+ *   (`cap`); rows that run out stop it at `history_start` (the server's route says `scan_limit` instead when it cut its scan).
+ *   A row that made the clip AND is one of the kinds above says that kind (a template run says `template`, not `created`).
  * - Calls are then folded oldest first, per part, as the header's fold rules say. Inside a part a `replay` call (a motion preset, a
  *   title preset) closes the folds opened before it, so a later edit of the same kind is folded after it, as it was made.
  * - Effects: one part `effect-<n>` per effect made in the window by add_effect, folded to its final state from the ops' own outputs
@@ -120,7 +121,8 @@ export function deriveLesson(doc: ProjectDocument, rows: readonly LessonTxRow[],
     window.push(r);
     if (window.length >= LESSON_LIMITS.windowRows) { stop = 'cap'; break; }
   }
-  if (!stop) stop = sorted.length && sorted[sorted.length - 1]!.revision <= 1 ? 'history_start' : sorted.length ? 'scan_limit' : 'history_start';
+  // the rows given ran out: core cannot know whether the server cut its scan (lessons/routes.ts turns this into `scan_limit` when it did)
+  if (!stop) stop = 'history_start';
 
   // ---- the folds (oldest first)
   const notLearned: NotLearnedRow[] = [];
