@@ -13,6 +13,9 @@
 export type DrawnSiteClass = 'placement' | 'words' | 'wrong-placement' | 'carrier' | 'n/a' | 'proof';
 export interface DrawnSite { file: string; snippet: string; class: DrawnSiteClass; note: string }
 export const DRAWN_SITES: readonly DrawnSite[] = [
+  { file: "packages/core/src/behindSubjectOps.ts", snippet: "if (clip.type !== 'text' && clip.typ", class: 'placement', note: "set_clip_behind: titles and drawings both go behind (behind-verify cut 3)" },
+  { file: "apps/web/src/editor/InspectorObject.tsx", snippet: "{BEHIND_ON && (clip.type === 'text' || clip.typ", class: 'placement', note: "«מאחורי הדמות» block on titles and drawings" },
+  { file: "packages/evals/src/ops-fuzz.gen.ts", snippet: "s = clips.filter((x) => x.c.type === 'text' || x.c.type", class: 'proof', note: "fuzz: set_clip_behind targets titles and drawings" },
   { file: "apps/server/src/assistant/summary.ts", snippet: "} else if (c.type === 'text') {", class: 'words', note: "assistant: title words; drawn summary branch above it" },
   { file: "apps/server/src/export.ts", snippet: "else if (c.type === 'text') families.a", class: 'words', note: "fonts the export loads: a drawing needs none" },
   { file: "apps/server/src/familyFilm.ts", snippet: "ilmKeptClip['kind'] = slot?.kind === 'text' ? 'text' :", class: 'n/a', note: "family-film kept slot kind" },

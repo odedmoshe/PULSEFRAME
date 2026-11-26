@@ -75,6 +75,10 @@ import { CurvesBlock } from './grade/CurvesBlock.tsx';
 import { gradeT } from './grade/grade.strings.ts';
 import { GRADE_TESTIDS } from './grade/grade.testids.ts';
 import { BlendCard, MotionCard, PlaceCard } from './clipCards/ClipCards.tsx';
+import { BEHIND_UI_BUILT, BehindSection } from './behind/BehindSection.tsx';
+import { SubjectSection } from './behind/SubjectSection.tsx';
+import { behindStrings } from './behind/behind.strings.ts';
+import { BEHIND_COVERAGE_BUILT, BEHIND_GRAPH_BUILT } from '@pulseframe/engine';
 
 type Media = Extract<Clip, { type: 'media' }>;
 const run = (editor: Editor, id: string) => { const c = COMMANDS.find((x) => x.id === id)!; if (!c.enabled || c.enabled(editor)) void c.run(editor); };
@@ -830,6 +834,8 @@ function EffectsTab({ clip, look }: PanelProps) {
   );
 }
 
+/** «מאחורי הדמות» (wave 8 behind) is shown only when the editor's blocks and both halves of the engine are built: no dead toggle. */
+const BEHIND_ON = BEHIND_UI_BUILT && BEHIND_GRAPH_BUILT && BEHIND_COVERAGE_BUILT;
 function MaskTab({ clip }: PanelProps) {
   const { state } = useEditorState();
   const S = INSPECTOR_STRINGS[state.lang];
@@ -846,6 +852,8 @@ function MaskTab({ clip }: PanelProps) {
       </Section>
       {/* privacy regions (ADR-0015): open whenever the clip has one, so their standing warning is never folded away */}
       {video && <Section id="redact" title={tt('redact.title')} defaultOpen={regions > 0} summary={S.privacyCount(regions)} help><RedactControls key={`redact:${clip.id}`} /></Section>}
+      {/* «הדמות בתמונה» (wave 8 behind): only once the blocks and the engine are built (BehindSection.tsx) */}
+      {BEHIND_ON && clip.type === 'media' && state.selection.length === 1 && <Section id="subject" title={behindStrings(state.lang).subject} defaultOpen={!!clip.subject} help><SubjectSection key={`subject:${clip.id}`} clip={clip} /></Section>}
     </>
   );
 }
@@ -979,6 +987,8 @@ function PlaceTab({ clip, viewClip, shown, keymap }: PanelProps) {
       </Section>
       <Section id="keys" title={S.secKeys} defaultOpen={false} summary={ks.count ? S.keysCount(ks.count) : S.keysNone}><KeyframeButtons clip={clip} keymap={keymap} /></Section>
       <Section id="follow" title={tt('follow.title')} defaultOpen={false} help><FollowControls key={`follow:${clip.id}`} /></Section>
+      {/* «מאחורי הדמות» (wave 8 behind): only once the block and the engine are built (BehindSection.tsx) */}
+      {BEHIND_ON && (clip.type === 'text' || clip.type === 'drawn') && state.selection.length === 1 && <Section id="behind" title={behindStrings(state.lang).name} defaultOpen={!!clip.behind} help><BehindSection key={`behind:${clip.id}`} clip={clip} /></Section>}
       <Section id="time" title={S.secTime} defaultOpen={false} summary={`${secondsText(T.toSeconds(clip.duration))} ${S.seconds}`}><TimeBlock clip={clip} keymap={keymap} /></Section>
     </>
   );

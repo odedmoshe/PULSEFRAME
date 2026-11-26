@@ -17,7 +17,7 @@ import { OVERLAY_TYPES, heldOverlayParams } from './overlays.ts';
 import { pieceAt, runStart, stutterFrame, tapOffsets, tapWeights } from './taps.ts';
 import { beatPositionAt, isTimeEffect, temporalOf, type BeatPosition, type TextAnimation, effectParamsAt, pictureSourceAt, provideSoundTails, sourceAt, sourceFrameIndexAt, transformAt, type BlendMode, type Clip, type FollowInfo, type Mask, type ProjectDocument, type ResolvedRegion, type SoundTail, type TextStyle, type Track, type TransitionType, type Transform } from '@pulseframe/core';
 import { beatSwitchFrame, lightEnvelope, makeFieldIndex, resolveFields, stampText, switchFrame, transitionDef, transitionProgress, velocityOffsets, type FieldIndex } from '@pulseframe/core';
-import { clipSourceFrames, drawnSummary, limitToCover, steadyPose, type Asset, type ClipDepth, type DrawnPayload, type GradeCurves, type MediaClip } from '@pulseframe/core';
+import { clipSourceFrames, drawnSummary, limitToCover, steadyPose, type Asset, type ClipDepth, type DrawnPayload, type GradeCurves, type MediaClip, type ResolvedSubject } from '@pulseframe/core';
 import { audioPlan, soundEnd, type AudioPlan } from './audio.ts';
 import { resolveFollows, resolveRegions, type Follower } from './follow.ts';
 
@@ -89,6 +89,12 @@ export interface VideoLayer extends LayerLook {
    * 'reach': only a ramp or a transition handle reaches past the clip's range).
    */
   steady?: { v: 1; tx: number; ty: number; r: number; l: number; zoom: number; state: 'ok' | 'weak' | 'unknown' | 'start' | 'outside'; limited: false | 'clip' | 'reach' };
+  /**
+   * «מאחורי הדמות» (wave 8 behind; core subject.ts ResolvedSubject): the clip's subject shape resolved at THIS picture's source frame
+   * (barePicture, like `regions`; a tap, the stutter picture and a velocity ramp's picture carry their own: withPictureOf, C7).
+   * Inactive (active false) where the tracking is lost or outside its track (C5). Never drawn on the picture itself.
+   */
+  subject?: ResolvedSubject;
 }
 /** A still picture. Same placement rules as video; one decoded image for the whole clip. */
 /**
@@ -96,8 +102,19 @@ export interface VideoLayer extends LayerLook {
  * graph) covers every stroke with no change to FrameInputs (barePicture copies it; absent when the clip has none, so every graph
  * without a depth is unchanged).
  */
-export interface ImageLayer extends LayerLook { kind: 'image'; clipId: string; trackId: string; assetId: string; sourceWidth: number; sourceHeight: number; transform: Transform; depth?: ClipDepth }
-export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; trackId: string; text: string; style: TextStyle; transform: Transform; /** Letter/word/line animation with where this frame is in the clip (seconds from its start, and the clip's length). */ animation?: TextAnimation & { local: number; total: number; fps: number } }
+export interface ImageLayer extends LayerLook { kind: 'image'; clipId: string; trackId: string; assetId: string; sourceWidth: number; sourceHeight: number; transform: Transform; depth?: ClipDepth; /** «מאחורי הדמות»: the still's subject shape (source frame 0; never tracked, C7). */ subject?: ResolvedSubject }
+export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; trackId: string; text: string; style: TextStyle; transform: Transform; /** Letter/word/line animation with where this frame is in the clip (seconds from its start, and the clip's length). */ animation?: TextAnimation & { local: number; total: number; fps: number }; /** «מאחורי הדמות»: set by markBehind only when a subject is under it on this frame. */ behind?: BehindMark }
+/**
+ * «מאחורי הדמות» (wave 8 behind): a title or drawing with `behind` knocked out by the subjects under it on this frame. Set by
+ * markBehind (engine behind.ts) after resolveFollows, and ONLY when `under` is non-empty, so a frame without a subject under the
+ * title is byte-identical to the same title without `behind` (fast path). `under`: the graph indices j < i of the picture layers with
+ * an active subject and no transition (either side, C6), in graph order. The pictures lying between each of them and this layer are
+ * read from the graph by the compositor (C2 occlusion: each multiplies the coverage by 1 − rect × opacity). The knock-out is applied
+ * to the layer's FINISHED buffer: after its own effects and mask and after the effect clips limited to it (compositor2d.ts
+ * scopedPass, AdjustmentClip.target), just before it is composited, so a glow or blur given to the title alone passes behind too.
+ * An effect clip limited to the subject picture is part of that picture (the hole shows it as drawn), as an unlimited one is (C1).
+ */
+export interface BehindMark { under: number[] }
 /**
  * Adjustment clip active at this time (ADR-0016). It never asks the FrameProvider for a picture: drawGraph copies the frame
  * so far into scratch slot ADJUST_PASS_SLOT, runs `effects` with a whole-frame box, applies `mask` (frame space) and
@@ -129,7 +146,7 @@ export const ADJUST_PASS_SLOT = 14;
  * `drawn` is the stored payload exactly; `clipTime` the exact clip-local time of this picture (a time tap's own), `localFrame`
  * its whole frame (floor) at `fps`. Nothing font-related: the frame key holds the payload and these numbers only.
  */
-export interface DrawnLayer extends LayerLook { kind: 'drawn'; clipId: string; trackId: string; drawn: DrawnPayload; transform: Transform; clipTime: T.RationalTime; localFrame: number; fps: T.Rate }
+export interface DrawnLayer extends LayerLook { kind: 'drawn'; clipId: string; trackId: string; drawn: DrawnPayload; transform: Transform; clipTime: T.RationalTime; localFrame: number; fps: T.Rate; /** «מאחורי הדמות»: as on TextLayer. */ behind?: BehindMark }
 /** The layers placed with a transform: pictures, titles and drawn overlays. */
 export type PlacedLayer = VideoLayer | ImageLayer | TextLayer | DrawnLayer;
 export type Layer = PlacedLayer | AdjustLayer | CaptionLayer;
@@ -320,13 +337,14 @@ function clipLayer(cx: Ctx, track: Track, clip: Clip, time: T.RationalTime): Pla
  * A video layer showing the source picture of `from` (another moment of the same clip: a velocity ramp, ADR-0012), with its
  * own placement and look. Image and title layers, and layers whose picture a time effect already chose, are left as they are.
  */
-function withPictureOf<L extends PlacedLayer>(layer: L, from: Bare | null): L {
+export function withPictureOf<L extends PlacedLayer>(layer: L, from: Bare | null): L {
   if (layer.kind !== 'video' || !from || from.kind !== 'video' || layer.time || layer.remap) return layer;
   // the privacy regions go with the picture (ADR-0015): they were resolved at the picture's own source frame, so a velocity ramp
   // that shows another frame must hide what is in THAT frame
   // and so does the stabilisation (wave 7): it is the correction of THAT source frame
-  const { regions: _own, steady: _ownSteady, ...rest } = layer as VideoLayer;
-  return { ...rest, sourceTime: from.sourceTime, sourceFrameIndex: from.sourceFrameIndex, sourceSeekSeconds: from.sourceSeekSeconds, ...(from.regions ? { regions: from.regions } : {}), ...(from.steady ? { steady: from.steady } : {}) } as L;
+  // and so does the subject shape «מאחורי הדמות» (wave 8 behind, verifier C7): it is where the subject is in THAT source frame
+  const { regions: _own, steady: _ownSteady, subject: _ownSubject, ...rest } = layer as VideoLayer;
+  return { ...rest, sourceTime: from.sourceTime, sourceFrameIndex: from.sourceFrameIndex, sourceSeekSeconds: from.sourceSeekSeconds, ...(from.regions ? { regions: from.regions } : {}), ...(from.steady ? { steady: from.steady } : {}), ...(from.subject ? { subject: from.subject } : {}) } as L;
 }
 
 export function evaluate(doc: ProjectDocument, time: T.RationalTime, sequenceId = doc.mainSequenceId): RenderGraph {

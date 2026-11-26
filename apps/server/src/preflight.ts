@@ -9,6 +9,7 @@ import { audioPlan, captionCues, decodeOverBudget, evaluate, type DecodeStretch,
 import type { Exporter } from './export.ts';
 import { LIBRARY_EXPORT_NOTES, outputDoc } from './export.ts';
 import { fieldIssues, fieldTextExtent, isFieldIssueCode } from './preflight.fields.ts';
+import { behindIssues } from './preflight.behind.ts';
 
 export interface PreflightIssue {
   code: string;
@@ -224,6 +225,10 @@ export function preflight(exporter: Exporter, master: ProjectDocument, revision:
   // hand, a trim, a split), one with no drawn depth and one on a rotated picture (both are not drawn: still and export refuse them).
   // Warnings with the clip's frames; the numbers behind the first are in `measured`.
   issues.push(...livingPreflightIssues(doc, rate));
+  // 14. «מאחורי הדמות» (wave 8 behind; preflight.behind.ts, W1): behind titles and drawings with no subject under them, in a
+  // transition, over a lost track, under a see-through picture, or over a shape past the picture's mask (warnings only). Empty until
+  // built; the scope sentence names it once it is.
+  issues.push(...behindIssues(doc, rate));
 
   const count = (s: PreflightIssue['severity']) => issues.filter((i) => i.severity === s).length;
   return {

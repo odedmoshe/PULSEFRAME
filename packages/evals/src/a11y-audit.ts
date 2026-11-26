@@ -51,6 +51,7 @@ import { craftA11yScenarios } from './a11y-craft.ts';
 import { stabiliseA11yScenarios } from './a11y-stabilise.ts';
 import { coverA11yScenarios } from './a11y-cover.ts';
 import { tripmapA11yScenarios } from './a11y-tripmap.ts';
+import { behindA11yScenarios } from './a11y-behind.ts';
 import { musicfitA11yScenarios } from './a11y-musicfit.ts';
 import { instrumentsA11yScenarios } from './a11y-instruments.ts';
 import { boothA11yScenarios } from './a11y-booth.ts';
@@ -986,6 +987,12 @@ async function main() {
       });
       for (const sc of coverA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }); // «הפריים הכי חד» (wave 8 cover, a11y-cover.ts)
       for (const sc of tripmapA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }); // «מפת טיול» (wave 8 tripmap, a11y-tripmap.ts)
+      // «מאחורי הדמות» (wave 8 behind): the Place and Mask blocks and the drawing mode (a11y-behind.ts, W3; none until built)
+      for (const sc of behindA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // marked ranges «פנינים» (wave 7): the list, the pearl form, «מי בקליפ?» and the screen-time table (a11y-pearls.ts, builder C)
       for (const sc of pearlsA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
@@ -1447,6 +1454,12 @@ async function main() {
       if (await page.getByTestId('template-undo').count()) { await page.getByTestId('template-undo').click(); await page.getByTestId('template-applied').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {}); await page.waitForTimeout(500); }
       // stabilisation (wave 7) in the light theme: the same five scenarios as the dark pass (each sets up its own start state; it opens its own project)
       for (const sc of stabiliseA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      // «מאחורי הדמות» (wave 8 behind): the Place and Mask blocks and the drawing mode (a11y-behind.ts, W3; none until built)
+      for (const sc of behindA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });

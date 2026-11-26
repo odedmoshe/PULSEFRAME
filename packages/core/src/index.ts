@@ -287,3 +287,7 @@ export * from './subjectReframe.ts';
 // «יצירה» (wave 8 generate track): contract (limits, record, wire types, refusals, pure functions) and the internal op apply_generation
 export * from './generateContract.ts';
 export * from './generateOps.ts';
+// «מאחורי הדמות» (wave 8 behind track): the contract (subject.ts), its validation and the two operations (behindSubjectOps.ts), lead-built, complete
+export * from './subject.ts';
+export * from './subjectValidate.ts';
+export * from './behindSubjectOps.ts';

@@ -20,9 +20,24 @@ export interface LookEnv { /** «תמונה חיה» (wave 8 living; W2 fills it
 
 const pools = new Map<string, Buf[]>();
 /**
- * Scratch buffer `slot` of the given size, cleared and reset. Buffers are reused across frames (bounded: a few per size).
- * Slots 0–9 are used by the look system; 10–12 are reserved for the trend-pack title effects (textEffects.ts) and 13 for the
- * trend-pack Canvas2D transitions (canvasTransitions.ts), ADR-0012; 14 and up belong to other wave-3 tracks.
+ * Scratch buffer `slot` of the given size, cleared and reset. Buffers are reused across frames (bounded: a few per size; MORE THAN
+ * 12 SIZES CLEAR EVERY POOL, so a slot is always frame-sized or of a few fixed sizes, never sized by a moving box).
+ * The slots, by owner (a new slot is registered HERE, and engine behind.test.ts (C3) keeps the named constants distinct):
+ *   0      look: edge pad of blurs, pixelate's small copy (look.ts)
+ *   1, 2   compositor: the layer buffer, the effect ping-pong (compositor2d.ts, look.ts)
+ *   3      look: glow, chromatic split
+ *   4, 5   look: mask, soft mask (applyMask)
+ *   6, 7   compositor: transition mix and keep (compositor2d.ts, canvasTransitions.ts)
+ *   8      time taps: placement (taps.ts TAP_PLACE_SLOT)
+ *   9      look: an effect's own copy
+ *   10–12  title looks (textEffects.ts TEXT_FX_SLOTS; also the ink brushes, wave 8 ink, inkPainter.ts INK_SCRATCH_SLOTS: no new slot)
+ *   13     Canvas2D transitions (canvasTransitions.ts CANVAS_TRANSITION_SLOT), ADR-0012
+ *   14     adjustment pass (evaluate.ts ADJUST_PASS_SLOT), ADR-0016
+ *   15, 16 privacy regions (REGION_COPY_SLOT, REGION_MASK_SLOT), ADR-0015
+ *   17     an effect clip limited to one track or clip: the layer's own copy (compositor2d.ts SCOPED_LAYER_SLOT, scopedPass)
+ *   18     FREE (ink-plan.md §3.4 claimed it on paper; the ink pre-pass registers none, ink-verify C-slots)
+ *   19     «מאחורי הדמות» knock-out plane (BEHIND_KNOCKOUT_SLOT, wave 8 behind; frame-sized, drawn by sub-rectangle, verifier C3)
+ * The drawn carrier's painters (drawnPainters.ts) use no slot of their own.
  */
 export function scratch(slot: number, width: number, height: number): Buf {
   const key = `${width}x${height}`;
@@ -412,6 +427,12 @@ export function applyMask(buf: Buf, mask: Mask, env: LookEnv) {
   buf.ctx.globalCompositeOperation = 'source-over';
 }
 
+/**
+ * «מאחורי הדמות» (wave 8 behind, verifier C3/C4): the knock-out plane. ALWAYS `scratch(BEHIND_KNOCKOUT_SLOT, W, H)` at the frame's
+ * size; the coverage (alpha-only RGBA (0,0,0,m)) is put at its bbox with putImageData(x, y) and drawn onto the layer buffer with
+ * `destination-out` by sub-rectangle: drawImage(slot, x, y, w, h, x, y, w, h). A bbox-sized slot would thrash every pool.
+ */
+export const BEHIND_KNOCKOUT_SLOT = 19;
 /** Scratch slots of the privacy regions (wave-3 allocation: 15–16 = tracking, ADR-0015): the hiding copy, and the region's shape. */
 export const REGION_COPY_SLOT = 15;
 export const REGION_MASK_SLOT = 16;

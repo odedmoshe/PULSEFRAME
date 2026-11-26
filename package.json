@@ -116,6 +116,7 @@
     "proof:pearls": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/pearls-proof.ts",
     "proof:story": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/story-proof.ts",
     "proof:growing": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/growing-proof.ts",
+    "proof:behind": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/behind-proof.ts",
     "proof:picmodels": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/picmodels-proof.ts",
     "proof:picmodels-real": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/picmodels-real.ts",
     "proof:musicfit": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/musicfit-proof.ts",
