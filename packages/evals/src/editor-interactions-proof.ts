@@ -32,6 +32,7 @@ import { dictionaries, effectParamLabel, translateRefusal, fillIn, TREND_PACK_HE
 import { creativeProjection, beatSwitchFrame, BUILTIN_TEMPLATES, MODEL_GATED_TEMPLATES, MUSIC_GENERATOR, PACKS, removedByHand, sha256Hex, velocityNeeds, type MediaClip, type ProjectDocument } from '@pulseframe/core';
 import { TEMPLATE_TESTIDS } from '../../../apps/web/src/editor/templates.testids.ts';
 import { chooseFormat, openInspectorPage, startExport } from './editor-ui.ts';
+import { OWN_TEMPLATE_TESTIDS } from '../../../apps/web/src/editor/owntemplate/ownTemplate.testids.ts';
 import { MUSICFIT_TESTIDS } from '../../../apps/web/src/editor/musicfit/musicFit.testids.ts';
 import { SEARCH_TESTIDS } from '../../../apps/web/src/editor/search/search.testids.ts';
 import { libraryPanelsProbe } from './library-proof.ui.ts';
@@ -2442,6 +2443,54 @@ async function main() {
       check('«התאמה לאורך» plans before anything changes; «בצעו» makes the track and ends the music on the last picture frame (frame 360, no fade) in one transaction; one Ctrl+Z gives the old music back', planned && r1 === r0 + 2 && m1.assetId !== asset0 && end === 360 && !m1.fadeOut && back, { planned, revisions: r1 - r0, end, fadeOut: m1.fadeOut ?? null, back });
       check('musicfit rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
       await ctx.close();
+    }
+
+    // «שמירת הסרט כתבנית» (wave 8 owntemplate, W3): from the Templates drawer by keyboard only, the save dialog opens, a name is typed,
+    // «שמירה» saves, the card with the badge «נעשתה מהסרט שלכם» is at the top of the section and holds the focus, and the template
+    // applies to another project. Needs the owntemplate server routes (W2) and the planner's own branch (W1): until they are merged the
+    // dialog shows the server's own 501 text and these rows fail honestly.
+    console.log('\n# Save the film as a template: drawer, dialog, card, apply');
+    {
+      const vid = path.join(art, 'owntemplate.mp4');
+      ff(['-f', 'lavfi', '-t', '6', '-i', 'testsrc2=s=640x360:r=30', '-vf', 'format=yuv420p', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', vid]);
+      const op = (await call('/projects', { name: 'owntemplate keys', width: 640, height: 360 })).body.project.id as string;
+      const oa = await upload(op, vid);
+      await txs(op, [{ op: 'add_clip', args: { assetId: oa.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }, { op: 'add_clip', args: { assetId: oa.assetId, start: f(60), duration: f(90), withLinkedAudio: false } }]);
+      const octx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      await octx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+      const pg = await octx.newPage();
+      const errs: string[] = [];
+      pg.on('pageerror', (e) => errs.push(String(e)));
+      await pg.goto(`${s.ownerUrl}&project=${op}`);
+      await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+      await pg.getByTestId('templates-toggle').focus();
+      await pg.keyboard.press('Enter');
+      const saveBtn = pg.getByTestId(OWN_TEMPLATE_TESTIDS.save);
+      await saveBtn.waitFor({ timeout: 10000 });
+      let reached = false;
+      for (let i = 0; i < 12 && !reached; i++) { await pg.keyboard.press('Tab'); reached = await pg.evaluate((id) => (document.activeElement as HTMLElement | null)?.getAttribute('data-testid') === id, OWN_TEMPLATE_TESTIDS.save); }
+      check('«שמירת הסרט כתבנית» is reached by Tab from the Templates toggle and enabled (the film has two shots)', reached && (await saveBtn.isEnabled()), { reached });
+      await pg.keyboard.press('Enter');
+      const dlg = pg.getByTestId(OWN_TEMPLATE_TESTIDS.dialog);
+      const opened = await dlg.waitFor({ timeout: 10000 }).then(() => true, () => false);
+      const lists = opened ? await pg.waitForFunction((id) => document.querySelector(`[data-testid="${id}"] li`) !== null, OWN_TEMPLATE_TESTIDS.carried, { timeout: 20000 }).then(() => true, () => false) : false;
+      check('the save dialog opens and shows «מה נשמר» from the server\'s preview', opened && lists, { opened, lists });
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.name).fill('קצב לבדיקה');
+      const ready = await pg.waitForFunction((id) => !(document.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement | null)?.disabled, OWN_TEMPLATE_TESTIDS.confirm, { timeout: 20000 }).then(() => true, () => false);
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.confirm).focus();
+      await pg.keyboard.press('Enter');
+      const card = pg.locator('[data-testid="template-card"][data-own="true"]');
+      const appeared = await card.first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+      const focusOnCard = appeared && (await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-own') === 'true'));
+      check('«שמירה» closes the dialog and the card with «נעשתה מהסרט שלכם» is in «התבניות שלכם», holding the focus', ready && appeared && focusOnCard && (await pg.getByTestId(OWN_TEMPLATE_TESTIDS.badge).count()) >= 1 && (await dlg.count()) === 0, { ready, appeared, focusOnCard });
+      const tid = appeared ? await card.first().getAttribute('data-template-id') : null;
+      const op2 = (await call('/projects', { name: 'owntemplate apply', width: 640, height: 360 })).body.project.id as string;
+      const oa2 = await upload(op2, vid);
+      const rev2 = (await call(`/projects/${op2}`)).body.revision as number;
+      const applied = tid ? await call(`/projects/${op2}/templates/${tid}/apply`, { params: { media: [oa2.assetId], lang: 'he' }, expectedRevision: rev2 }) : { status: 0, body: null };
+      check('the saved template applies to another project (one transaction: the revision moves, items are created)', applied.status === 200 && ((applied.body?.createdIds?.length ?? 0) > 0), { status: applied.status, body: JSON.stringify(applied.body).slice(0, 200) });
+      check('owntemplate rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
+      await octx.close();
     }
 
     // «חיפוש בצילומים» (wave 7 search, integration): the media drawer's box finds a typed transcript word without a model; ArrowDown goes
