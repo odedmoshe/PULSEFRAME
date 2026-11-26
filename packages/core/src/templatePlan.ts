@@ -51,14 +51,17 @@ import { resolveTitleText, titleFieldUse, titleTextProblems } from './titleField
 import { candleNight } from './packs/suggest.ts';
 import { captureOf } from './capture.ts';
 import { defaultMotionFrames, MOTION_PRESETS, shortestSafeLoopFrames } from './motionPresets.ts';
-import { findEffect, GPU_EFFECT_IDS, GPU_TRANSITION_IDS, TRANSITION_IDS } from './effects.ts';
+import { findEffect, GPU_EFFECT_IDS, GPU_TRANSITION_IDS, isTimeEffect, transitionDef, TRANSITION_IDS } from './effects.ts';
 import { findTextPreset } from './textPresets.ts';
 import { ELEMENT_IDS } from './elements.ts';
 import { flashGapFrames } from './flashSafety.ts';
 import { clipEnd } from './validate.ts';
 import { isRamped, spareAfter } from './speed.ts';
 import { beatsFor, ownBeats } from './lineage.ts';
-import { ownTemplateNotBuilt } from './ownTemplateContract.ts';
+import { foldBpm, ownTitleStyleStep, ownTransitionOptionsStep, placeOwnSlots, type OwnGridSource, type OwnSlotPlacement, type OwnTemplateDef } from './ownTemplatePlan.ts';
+import { ownSchematic } from './ownTemplate.ts';
+import { velocityNeeds } from './transitionTiming.ts';
+import { OP_ONLY_EFFECTS } from './livingContract.ts';
 
 type RT = T.RationalTime;
 type SlotDef = TemplateDef['slots'][number];
@@ -111,9 +114,12 @@ export interface Grid {
   last: RT | null;
   meter: number;
   /**
-   * Wave 8 owntemplate (verifier C12): the exact time of the position n/d beats from grid beat 0 (listGrid: between the two measured
-   * beats around it, a fraction of the way — a definition, labelled; null past the last beat; steadyGrid: at + (n/d)·60/bpm). Built
-   * only with T.add / T.rt (BigInt path for oversized products). STUB until W1: throws OwnTemplateRefusal own_template_not_built.
+   * Wave 8 owntemplate (verifier C12): the exact time of the position n/d beats from grid beat 0 (d > 0).
+   * - listGrid: beats[k] + (n/d − k)·(beats[k+1] − beats[k]) with k = floor(n/d): a fraction of the way between the two measured
+   *   beats around the position. That is a DEFINITION, not a measurement of where the music is. null before beat 0 and past the
+   *   last beat (a grid of measured beats is not extended here).
+   * - steadyGrid: at + (n/d)·60/bpm with the exact bpm of the grid (6 decimals), for any n (the steady grid has no ends).
+   * Built only with T.add / T.rt, with the fraction reduced first; a product too large for the fast path takes the BigInt path.
    */
   timeAt(n: bigint, d: bigint): RT | null;
 }
@@ -127,9 +133,26 @@ export function listGrid(beats: readonly RT[], bars: readonly RT[] | null, meter
     barIndex: (t) => (bars ? firstAtOrAfter(bars, t) : 0),
     last: beats[beats.length - 1] ?? null,
     meter,
-    timeAt: () => { throw ownTemplateNotBuilt('timeAt'); },
+    timeAt: (n, d) => {
+      if (d <= 0n) throw new RangeError('timeAt: the denominator must be positive');
+      const k = floorDiv(n, d);
+      if (k < 0n || k >= BigInt(beats.length)) return null;
+      const i = Number(k), r = n - k * d;
+      if (r === 0n) return beats[i]!;
+      const next = beats[i + 1];
+      if (!next) return null;
+      return T.add(beats[i]!, scaleTime(T.sub(next, beats[i]!), r, d));
+    },
   };
 }
+/** t·num/den as an exact time, the fraction reduced before T.rt (wave 8 owntemplate, verifier C12). */
+export function scaleTime(t: RT, num: bigint, den: bigint): RT {
+  let n = BigInt(t.value) * num, d = BigInt(t.timescale) * den;
+  if (d < 0n) { n = -n; d = -d; }
+  const g = gcd(n < 0n ? -n : n, d);
+  return T.rt(n / g, Number(d / g));
+}
+const gcd = (a: bigint, b: bigint): bigint => { while (b) { [a, b] = [b, a % b]; } return a || 1n; };
 /** Beats every 60/bpm seconds from `at` (exact), a bar every 4 beats; endless. */
 export function steadyGrid(at: RT, bpm: number): Grid {
   const b = big(T.fromSeconds(bpm.toFixed(6)));
@@ -145,8 +168,21 @@ export function steadyGrid(at: RT, bpm: number): Grid {
     barIndex: (t) => { const k = groups(t, BigInt(meter)); return Number(T.eq(beatAt(k * BigInt(meter)), t) ? k : k + 1n); },
     last: null,
     meter,
-    timeAt: () => { throw ownTemplateNotBuilt('timeAt'); },
+    // n/d beats of 60·b.d/b.n seconds each
+    timeAt: (n, d) => {
+      if (d <= 0n) throw new RangeError('timeAt: the denominator must be positive');
+      return T.add(at, scaleTime(T.rt(60n * b.d, Number(b.n)), n, d));
+    },
   };
+}
+
+/**
+ * add_effect for each of an own template's shot effects, in order (wave 8 owntemplate; ownTemplateOpCount counts with it, C8). A shot
+ * effect of a template is a spec {type, params} with static params only, like a template look: colour curves are never in a template
+ * (reported curves at save), so there is nothing else to carry here.
+ */
+export function ownSlotEffectSteps(s: SlotDef, clipId: string | { $ref: string; out?: string }): TemplateStep[] {
+  return (s.effects ?? []).map((e) => ({ op: 'add_effect', args: { clipId, type: e.type, ...(e.params ? { params: { ...e.params } } : {}) } }));
 }
 
 // ---------- where the graphic elements' track goes (ADR-0022) ----------
@@ -200,6 +236,13 @@ function checkDef(raw: TemplateDef): TemplateDef {
   for (const s of def.slots) {
     if (s.motion && !MOTION_IDS.has(s.motion.presetId)) throw bad(`slot ${s.key}: motion "${s.motion.presetId}" does not exist`);
     if (s.transitionIn && !TRANSITIONS.has(s.transitionIn.type)) throw bad(`slot ${s.key}: transition "${s.transitionIn.type}" does not exist`);
+    // own templates only (the schema refuses these fields elsewhere): the shot's effects exist and can be added with add_effect, and a
+    // transition colour is given only to a type that has that option
+    for (const fx of s.effects ?? []) {
+      if (!findEffect(fx.type)) throw bad(`slot ${s.key}: effect "${fx.type}" does not exist`);
+      if (Object.hasOwn(OP_ONLY_EFFECTS, fx.type)) throw bad(`slot ${s.key}: effect "${fx.type}" is added only with its own operation`);
+    }
+    if (s.transitionIn?.color !== undefined && !(transitionDef(s.transitionIn.type)?.options ?? []).includes('color')) throw bad(`slot ${s.key}: the ${s.transitionIn.type} transition has no color option`);
   }
   for (const x of def.texts) {
     // fields in a title's own words (ADR-0022): pack fields and live fields only, with fallback words for when one has no value
@@ -254,20 +297,23 @@ const spanSeconds = (span: SlotDef['span'], bpm: number, rate?: { num: number; d
 /** The gallery entry of a built-in template (TemplateSummary). `seconds` is its full length on its own steady grid. */
 export function summarizeTemplate(def: TemplateDef, env: { elementsAvailable: boolean }): TemplateSummary {
   const elements = def.elements.length > 0;
-  const gpu = def.adjust.some((a) => a.effects.some((e) => GPU_EFFECT_IDS.includes(e.type))) || def.slots.some((s) => !!s.transitionIn && GPU_TRANSITION_IDS.includes(s.transitionIn.type));
+  // a shot's own effects (own templates, C4) count too: a GPU effect on a shot needs a graphics adapter like one on a look
+  const gpu = def.adjust.some((a) => a.effects.some((e) => GPU_EFFECT_IDS.includes(e.type))) || def.slots.some((s) => !!s.transitionIn && GPU_TRANSITION_IDS.includes(s.transitionIn.type)) || def.slots.some((s) => (s.effects ?? []).some((e) => GPU_EFFECT_IDS.includes(e.type)));
   const available = !(elements && !env.elementsAvailable);
   const uses = def.texts.flatMap((t) => [t.default.he, t.default.en].map((text) => titleFieldUse(text, { counter: !!t.perSlot && t.perSlot !== 'none' })));
   return {
     id: def.id, version: def.version, name: def.name, hint: def.hint, genre: def.genre, designedFor: def.designedFor,
     slots: def.slots.map((s) => ({ key: s.key, role: s.role, accept: s.accept })),
     texts: def.texts.map((t) => ({ key: t.key, role: t.role, default: t.default, maxChars: t.maxChars })),
-    seconds: Math.round(def.slots.reduce((n, s) => n + spanSeconds(s.span, def.tempo.fallbackBpm, def.own?.rate), 0) * 100) / 100,
+    seconds: Math.round(def.slots.reduce((n, s) => n + spanSeconds(s.span, def.own?.origin.bpm ?? def.tempo.fallbackBpm, def.own?.rate), 0) * 100) / 100,
     needs: { music: def.music.need, elements, gpu, model: null },
     available,
     unavailableReason: available ? null : 'this template places graphic elements, which this machine cannot draw: its ffmpeg has no SVG decoder (librsvg)',
     method: TEMPLATE_METHOD,
     pack: def.pack ?? null, fields: PACK_FIELD_KEYS.filter((k) => uses.some((u) => u.pack.includes(k)) || def.elements.some((e) => e.elementId.includes(`{${k}}`))), liveFields: uses.some((u) => u.live),
     builtinMusic: def.music.builtin !== undefined && findMusicStyle(def.music.builtin) ? def.music.builtin : null,
+    // an own template (wave 8): what the gallery and the dialog draw the strip from (integers only; OwnSummaryInfo)
+    ...(def.own ? { own: { madeFrom: def.own.madeFrom, axis: def.own.axis, bpm: def.own.origin.bpm, schematic: ownSchematic(def), keptWords: def.own.keptWords } } : {}),
   };
 }
 
@@ -429,20 +475,35 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   if (wanted && !style) throw new TemplateError('invalid_args', `there is no built-in music style "${wanted.styleId}"`, `The styles are: ${listMusicStyles().map((x) => x.id).join(', ') || 'none in this build'} (GET /api/v1/music).`);
   const builtin = style && d.music.need !== 'none' ? { style, seed: wanted!.seed } : null;
   const meterHint = d.music.need === 'none' || p.musicAssetId === null ? 4 : beatsFor(doc, p.musicAssetId)?.beats.meter ?? 4; // by the same lineage as the grid (placedMusicGrid)
-  // own templates (wave 8): their slots are placed by ownTemplatePlan.ts BEFORE any span is scaled (verifier C4); not built yet
-  if (d.own) throw ownTemplateNotBuilt('plan');
-  const spans = d.slots.slice(0, useCount).map((s) => scaleSpan(s.span, p.tempo, meterHint));
-  const music = musicOf(doc, d, p, at, spans.some((s) => 'bars' in s), !!builtin);
+  // own templates (wave 8): their slots are placed by ownTemplatePlan.ts BEFORE any span is scaled (verifier C4): a ticks or frames
+  // span never reaches scaleSpan, and a built-in never reaches placeOwnSlots
+  const spans = d.own ? [] : d.slots.slice(0, useCount).map((s) => scaleSpan(s.span, p.tempo, meterHint));
+  const placed = musicOf(doc, d, p, at, spans.some((s) => 'bars' in s), !!builtin);
   if (p.musicAssetId !== null && d.music.need === 'none') basis.push('this template does not use music; the chosen music was not placed');
   if (style && !builtin) basis.push('this template does not use music; no built-in music was made');
+  // without music an own beats-axis template keeps the original film's tempo (verifier C11): its measured bpm, else fallbackBpm
+  // (capture stores there the median measured interval folded by octaves into 60–180 when the music had no bpm)
+  const ownBpm = d.own ? d.own.origin.bpm ?? d.tempo.fallbackBpm : null;
   // with built-in music the grid is the style's own tempo from the anchor: the track's grid once it is placed there, without end
-  const grid = music?.grid ?? steadyGrid(at, builtin ? builtin.style.bpm : d.tempo.fallbackBpm);
+  const grid = placed?.grid ?? steadyGrid(at, builtin ? builtin.style.bpm : ownBpm ?? d.tempo.fallbackBpm);
+  let ownPlace: OwnSlotPlacement | null = null;
+  if (d.own) {
+    const source: OwnGridSource = placed ? { kind: 'file', sourceIn: placed.sourceIn } : builtin ? { kind: 'builtin' } : { kind: 'none' };
+    ownPlace = placeOwnSlots(d as OwnTemplateDef, { grid, at, tempo: p.tempo, rate, useCount, source });
+    basis.push(...ownPlace.basis);
+    if (d.own.axis === 'beats' && source.kind === 'none') {
+      const folded = foldBpm(ownBpm!);
+      basis.push(`no music: a steady grid at the tempo of the film it was saved from, ${ownBpm} beats a minute${d.own.origin.bpm === null ? ' (its music had no measured tempo: the median measured beat interval, folded by octaves into 60–180)' : folded !== ownBpm ? ` (counted as ${folded} beats a minute when folded by octaves into 60–180; the cuts keep their seconds)` : ''}`);
+    }
+  }
+  // the music clip of an own template is entered later by the lead (C3); a built-in's music is placed as it always was
+  const music = placed && ownPlace?.musicSourceIn ? { ...placed, sourceIn: ownPlace.musicSourceIn } : placed;
 
   // ----- slots on the grid -----
-  const raw: { def: SlotDef; index: number; start: RT; end: RT; beats?: Kept['beats'] }[] = [];
+  const raw: { def: SlotDef; index: number; start: RT; end: RT; beats?: Kept['beats'] }[] = ownPlace ? [...ownPlace.raw] : [];
   let cursor = at;
-  const dropped: string[] = [];
-  for (let i = 0; i < useCount; i++) {
+  const dropped: string[] = ownPlace ? [...ownPlace.dropped] : [];
+  if (!ownPlace) for (let i = 0; i < useCount; i++) {
     const s = d.slots[i]!, span = spans[i]!;
     let end: RT | null = 'beats' in span ? grid.beatAfter(cursor, span.beats) : 'bars' in span ? grid.barAfter(cursor, span.bars) : T.add(cursor, span.seconds);
     if (end && grid.last && T.lt(grid.last, end)) end = null;
@@ -479,11 +540,12 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   const startFrame = pre[0]!.startFrame, endFrame = pre[pre.length - 1]!.endFrame;
   if (endFrame <= startFrame) throw new TemplateError('nothing_to_do', 'the slots of this template would be shorter than one frame here', 'Choose another tempo or other music.');
   // built-in music made to measure: whole bars that cover the pictures, counted from the EXACT end of the last slot (not its frame)
+  const madePhase = builtin && !placed && ownPlace?.musicSourceIn ? ownPlace.musicSourceIn : null;
   let made: { style: MusicStyle; seed: number; bars: number; trackFrames: number; clipFrames: number; endFrames?: number } | null = null;
   if (builtin && wanted?.ending === 'exact') {
     // wave 7 musicfit (decisions §2.2): the track is made for exactly the pictures, its own ending included; nothing is cut or faded
     const frames = endFrame - startFrame;
-    const lengthFrames = sampleFramesFor(T.sub(ft(endFrame), ft(startFrame)));
+    const lengthFrames = sampleFramesFor(T.add(T.sub(ft(endFrame), ft(startFrame)), madePhase ?? T.ZERO));
     let exact: { bars: number; endFrames: number };
     try { exact = exactLayoutFor(builtin.style.id, lengthFrames); } catch (e) {
       if (!(e instanceof RangeError)) throw e;
@@ -494,10 +556,12 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     }
     made = { ...builtin, bars: exact.bars, endFrames: exact.endFrames, trackFrames: frames, clipFrames: frames };
   } else if (builtin) {
-    const bars = barsForDuration(builtin.style.id, T.sub(pre[pre.length - 1]!.end, at));
+    // an own template enters the made track at its phase within one beat (C3): the bars cover that much more, and the clip shows the
+    // track from there (madePhase is null for every built-in template)
+    const bars = barsForDuration(builtin.style.id, T.add(T.sub(pre[pre.length - 1]!.end, at), madePhase ?? T.ZERO));
     const length = T.rt(240 * bars, builtin.style.bpm);
     if (T.lt(T.rt(MUSIC_MAX_SECONDS, 1), length)) throw new TemplateError('invalid_args', `built-in music for this template would be ${Math.ceil(T.toSeconds(length))} s long (${bars} bars); a built-in track is at most ${MUSIC_MAX_SECONDS} s`, 'Use fewer or shorter slots (tempo: double), or choose a music file instead (musicAssetId).');
-    const trackFrames = T.frameIndexAt(length, rate); // the track floored to whole frames
+    const trackFrames = T.frameIndexAt(madePhase ? T.sub(length, madePhase) : length, rate); // the track (from the phase) floored to whole frames
     made = { ...builtin, bars, trackFrames, clipFrames: Math.min(trackFrames, endFrame - startFrame) };
   }
 
@@ -557,6 +621,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   for (const s of emitted) {
     const a = doc.assets[s.assetId]!;
     ops.push({ op: 'add_clip', args: { assetId: s.assetId, trackId: pictureTrackArg, start: ft(s.startFrame), duration: ft(s.endFrame - s.startFrame), ...(s.sourceInFrame !== null && a.kind !== 'image' ? { sourceIn: ft(s.sourceInFrame) } : {}), withLinkedAudio: !!s.def.keepAudio }, bind: s.key });
+    if (s.def.effects) ops.push(...ownSlotEffectSteps(s.def, ref(s.key))); // own templates only (a built-in slot has no effects)
     slots.push({ key: s.key, kind: 'picture', clipId: ref(s.key), accept: s.def.accept, ...(s.beats && s.beats.count <= 64 ? { beats: s.beats } : {}) });
   }
   const bpmText = music ? (music.bpm ? `${music.bpm.toFixed(1)} BPM` : 'unknown tempo') : `${made ? made.style.bpm : d.tempo.fallbackBpm} BPM`;
@@ -585,6 +650,15 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   else if (p.motion === 'none' && d.slots.some((s) => s.motion)) steps.push('No camera moves (reduced motion)');
 
   // transitions
+  /** May a velocity ramp go on the transition into `s` (own templates; set_transition_options' own checks, on the planned clips)? */
+  const velocityFits = (prev: Kept | null, s: Kept, frames: number, v: 2 | 3 | 4) => {
+    if (!prev) return false; // the first slot's left side is not planned here
+    const pa = doc.assets[prev.assetId]!, ca = doc.assets[s.assetId]!;
+    if (pa.kind !== 'video' && ca.kind !== 'video') return false; // stills have no motion to speed up
+    if ([prev, s].some((k) => (k.def.effects ?? []).some((e) => isTimeEffect(e.type)))) return false; // a time effect goes first: nothing left to remap
+    const need = velocityNeeds(frames, v);
+    return prev.handle >= need.outFrames && (ca.kind === 'image' || (s.sourceInFrame ?? 0) >= need.headFrames);
+  };
   let transitions = 0;
   for (const [i, s] of kept.entries()) {
     if (!s.def.transitionIn || keep.has(s.key)) continue;
@@ -597,6 +671,19 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     if (frames < 1) continue;
     ops.push({ op: 'set_transition', args: { clipId: ref(s.key), type, frames } });
     transitions++;
+    // own templates only: the transition's options, each kept where set_transition_options would take it (never the seed)
+    const tr = s.def.transitionIn;
+    if (tr.sync !== undefined || tr.velocity !== undefined || tr.color !== undefined) {
+      const left: string[] = [];
+      const sync = tr.sync !== undefined && frames >= 3 ? tr.sync : undefined;
+      if (tr.sync !== undefined && sync === undefined) left.push('its beat lock (it needs at least 3 frames)');
+      const color = tr.color !== undefined && (transitionDef(type)?.options ?? []).includes('color') ? tr.color : undefined;
+      const velocity = tr.velocity !== undefined && velocityFits(prevPlanned, s, frames, tr.velocity) ? tr.velocity : undefined;
+      if (tr.velocity !== undefined && velocity === undefined) left.push(`its velocity ×${tr.velocity} (the pictures on either side have no motion to remap, or not enough source around the cut)`);
+      const step = ownTransitionOptionsStep({ ...(sync ? { sync } : {}), ...(velocity ? { velocity } : {}), ...(color ? { color } : {}) }, ref(s.key));
+      if (step) ops.push(step);
+      if (left.length) basis.push(`the ${type} into slot ${s.key} was made without ${left.join(' and ')}`);
+    }
   }
   if (transitions) steps.push(`Add ${transitions} transition(s) between the pictures${lang === 'he' && d.slots.some((s) => s.transitionIn?.dir === 'reading') ? ' (directions follow Hebrew reading)' : ''}`);
 
@@ -615,6 +702,15 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     }
     const count = kept.length - i0;
     return kept.slice(i0).map((k, j) => ({ suffix: `--${j + 1}`, n: perSlot === 'count-down' ? count - j : j + 1, start: beatOffset(i0 + j, at.offsetBeats, k.endFrame), end: k.endFrame })).filter((c) => c.end > c.start);
+  };
+  /** An own item with `on` (wave 8): its own exact range, each end snapped once and clamped to the used slots; [] = dropped (items_dropped). */
+  const itemsDropped: string[] = [];
+  const onCopies = (key: string) => {
+    const r = ownPlace?.items.get(key);
+    const s = r ? Math.max(startFrame, nf(r[0])) : 0, e = r ? Math.min(endFrame, nf(r[1])) : 0;
+    if (e > s) return [{ suffix: '', n: 0, start: s, end: e }];
+    itemsDropped.push(key);
+    return [];
   };
 
   // elements, on a picture track above the pictures
@@ -680,7 +776,8 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   const lookRanges: [number, number][] = [];
   for (const a of d.adjust) {
     const runs: { start: number; end: number }[] = [];
-    if (a.span === 'all') runs.push({ start: startFrame, end: endFrame });
+    if (a.on) runs.push(...onCopies(a.key));
+    else if (a.span === 'all') runs.push({ start: startFrame, end: endFrame });
     else if ('slots' in a.span) { const idx = a.span.slots.map(slotAt); runs.push({ start: kept[Math.min(...idx)]!.startFrame, end: kept[Math.max(...idx)]!.endFrame }); }
     else {
       const tag = a.span.tag;
@@ -725,7 +822,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     if (given !== undefined && given.length > t.maxChars) warn('text_too_long', `the text for ${t.key} has ${given.length} characters; this template is designed for at most ${t.maxChars}`, { key: t.key, length: given.length, maxChars: t.maxChars });
     const counter = !!t.perSlot && t.perSlot !== 'none';
     const told = new Set<TemplateNotice['code']>();
-    for (const c of copiesOf(t.at, t.perSlot)) {
+    for (const c of t.on ? onCopies(t.key) : copiesOf(t.at, t.perSlot)) {
       const bind = `${t.key}${c.suffix}`;
       if (!textStart.has(t.key)) textStart.set(t.key, c.start);
       if (keep.has(bind)) continue;
@@ -739,6 +836,8 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
       const text = given === undefined ? own!.text : c.suffix ? given.replaceAll('{n}', String(c.n)) : given;
       ops.push({ op: 'add_text', args: { text, start: ft(c.start), duration: ft(c.end - c.start), transform: { x: t.place.x, y: t.place.y } }, bind });
       ops.push({ op: 'apply_text_preset', args: { clipId: ref(bind), presetId: t.presetId } });
+      const ownStyle = ownTitleStyleStep(t, ref(bind)); // own templates only: the title's whole kept style after the preset (C7)
+      if (ownStyle) ops.push(ownStyle);
       if (t.place.sizeFrac !== undefined) ops.push({ op: 'update_text', args: { clipId: ref(bind), style: { sizeFrac: t.place.sizeFrac } } });
       if (t.anim && p.motion === 'full') {
         const total = c.end - c.start;
@@ -793,7 +892,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   // built-in music, made to measure (ADR-0022): the server makes the track; it is placed from its start for exactly as long as the pictures
   if (made && !keep.has(TEMPLATE_RESERVED_BINDS.music)) {
     assetsNeeded.push({ key: BUILTIN_MUSIC_ASSET_KEY, kind: 'music', id: made.style.id, bars: made.bars, seed: made.seed, ...(made.endFrames !== undefined ? { endFrames: made.endFrames } : {}) });
-    ops.push({ op: 'add_clip', args: { assetId: { $asset: BUILTIN_MUSIC_ASSET_KEY }, start: at, duration: ft(made.clipFrames), withLinkedAudio: false }, bind: TEMPLATE_RESERVED_BINDS.music });
+    ops.push({ op: 'add_clip', args: { assetId: { $asset: BUILTIN_MUSIC_ASSET_KEY }, start: at, ...(madePhase ? { sourceIn: madePhase } : {}), duration: ft(made.clipFrames), withLinkedAudio: false }, bind: TEMPLATE_RESERVED_BINDS.music });
     const cut = made.trackFrames - made.clipFrames;
     const fade = cut > 0 ? Math.min(Math.round(fps), Math.floor(made.clipFrames / 2)) : 0;
     if (fade >= 1) ops.push({ op: 'set_clip_fades', args: { clipId: ref(TEMPLATE_RESERVED_BINDS.music), fadeOut: ft(fade) } });
@@ -806,6 +905,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   }
 
   // ----- what the plan rests on -----
+  if (itemsDropped.length) warn('items_dropped', `${itemsDropped.length} title(s) or look(s) saved from the film lay on slots that were left out or outside the slots used here, and were left out`, { keys: itemsDropped });
   if (clamped.length) basis.push(`item(s) placed at slot(s) ${clamped.join(', ')}, which are not used with this much media, were placed on the last used slot`);
   if (keptByHand.size) warn('kept_by_hand', `${keptByHand.size} item(s) edited by hand since the last run were kept as they are and not made again`, { keys: [...keptByHand].sort() });
   if (removedByHand.size) notice('removed_by_hand', `${removedByHand.size} item(s) deleted by hand since the last run were left out and not made again; regenerate with restoreRemoved to make them again`, { keys: [...removedByHand].sort() });

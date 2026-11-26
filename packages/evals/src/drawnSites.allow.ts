@@ -120,6 +120,8 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "packages/core/src/story.ts", snippet: "tTitle = kept.some((k) => k.kind === 'text' && k.key ==", class: 'n/a', note: "story kept slot kind" },
   { file: "packages/core/src/templatePlan.ts", snippet: ") : list.findIndex((t) => t.kind === 'text' || t.kind =", class: 'n/a', note: "track order for a new adjustment track" },
   { file: "packages/core/src/templatePlan.ts", snippet: "if (t.kind === 'video' || t.kind === 'text') for (const", class: 'placement', note: "edit end over text tracks" },
+  { file: "packages/core/src/ownTemplate.ts", snippet: "tart(tracks.filter((t) => t.kind === 'text').flatMap((t", class: 'words', note: "own template capture: the clips of text tracks are classified by type below (a drawn clip is not kept: drawn)" },
+  { file: "packages/core/src/ownTemplate.ts", snippet: "case 'text': {", class: 'words', note: "own template capture: a title becomes a text item; the drawn case beside it is not kept (C13)" },
   { file: "packages/core/src/validate.ts", snippet: "if (!(c.type === 'text' || c.type =", class: 'carrier', note: "follow_clip: drawn may follow" },
   { file: "packages/core/src/validate.ts", snippet: "if (c.type === 'text' || c.type =", class: 'words', note: "title/caption track rule; drawn has its own drawn_track rule next" },
   { file: "packages/core/src/validate.ts", snippet: "if (tr.kind !== 'text') issues.pus", class: 'carrier', note: "drawn_track" },
