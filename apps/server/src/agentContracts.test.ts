@@ -26,7 +26,7 @@ import { Presence } from './presence.ts';
 import { Speech } from './speech.ts';
 import { Store, type JobRow } from './store.ts';
 import { ensureAgentTables, runPrincipal } from './agent/contract.ts';
-import { plannerToolNames, loopToolSpecs } from './agent/tools.ts';
+import { coreToolNames, plannerToolNames, loopToolSpecs } from './agent/tools.ts';
 
 /** Records the scale of every still and draws a 1×1 picture; starts no export worker (the job row is what idempotency is about). */
 class RecordingExporter extends Exporter {
@@ -87,25 +87,38 @@ describe('contract pieces', () => {
     expect((db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'agent_%' ORDER BY name").all() as any[]).map((r) => r.name)).toEqual(['agent_runs', 'agent_steps']);
     expect(runPrincipal('run_abc12345')).toEqual({ actor: 'agent:run_abc12345', kind: 'agent', scopes: ['observe', 'edit'] });
   });
-  it('the planner view keeps only registered tools, then the loop\'s own three', async () => {
+  it('the core view keeps only registered tools (no picture tools without vision), then the loop\'s own six', async () => {
     const names: string[] = (await rpc('tools/list', {})).tools.map((t: any) => t.name);
-    const view = plannerToolNames(names);
-    expect(view.slice(-3)).toEqual(['update_plan', 'wait_for_job', 'finish']);
-    expect(view).toContain('apply_transaction');
-    for (const t of view.slice(0, -3)) expect(names).toContain(t);
-    expect(loopToolSpecs().map((s) => (s.inputSchema as any).type)).toEqual(['object', 'object', 'object']);
+    const view = coreToolNames(names, true);
+    expect(view.slice(-6)).toEqual(['find_tools', 'call_tool', 'read_more', 'update_plan', 'wait_for_job', 'finish']);
+    expect(view).toEqual(expect.arrayContaining(['apply_transaction', 'add_builtin_music', 'add_sound_effect', 'list_catalog']));
+    for (const t of view.slice(0, -6)) expect(names).toContain(t);
+    expect(coreToolNames(names, false)).not.toContain('render_frame');
+    expect(plannerToolNames(names).length).toBeGreaterThan(view.length);
+    expect(loopToolSpecs().map((s) => (s.inputSchema as any).type)).toEqual(Array(6).fill('object'));
+  });
+});
+
+describe('C8.1: a run\'s actor is unique', () => {
+  it('a grant may not take a name of the run_ prefix (agent:run_<id> is a run\'s own actor), as the assistant\'s name is reserved', () => {
+    const g = new Governance(store);
+    const owner = { actor: 'user:local', kind: 'user' as const, scopes: ['observe', 'edit'] as ('observe' | 'edit')[] };
+    expect(() => g.createGrant({ name: 'run_abcdefgh12345678', mode: 'edit' }, owner)).toThrow(expect.objectContaining({ status: 400, code: 'invalid_request' }));
+    expect(g.createGrant({ name: 'runner', mode: 'edit' }, owner).grant.name).toBe('runner');
   });
 });
 
 describe('routes and MCP tools: honest until built', () => {
   const fill = (p: string) => p.replace(':id', pid).replace(':runId', 'run_abcdefgh').replace(':providerId', 'anthropic');
   const bodyFor = (p: string) => (p.endsWith('/agent/runs') ? { goal: 'תחתכו את השקטים' } : p.endsWith('/undo-actor') ? { actor: 'agent:local' } : p.endsWith('/models') ? { rows: [] } : {});
-  it('every AGENT_ROUTES route answers 501 agent_not_built to the owner; the owner floor answers 403 to an agent; run routes add no gate', async () => {
+  it('every run route answers 501 agent_not_built until the loop is bound; the owner floor answers 403 to an agent; run routes add no gate', async () => {
     for (const r of AGENT_ROUTES) {
+      const provider = r.path.startsWith('/api/v1/agent/'); // built by W2: agentKeys.test.ts
+      const a = await rest(r.method, fill(r.path), agentH(), r.method === 'GET' || r.method === 'DELETE' ? undefined : bodyFor(r.path));
+      expect([r.path, a.status]).toEqual([r.path, r.who === 'owner-floor' ? 403 : provider ? 200 : 501]);
+      if (provider) continue;
       const o = await rest(r.method, fill(r.path), ownerH(), r.method === 'GET' || r.method === 'DELETE' ? undefined : bodyFor(r.path));
       expect([r.path, o.status, o.body?.error?.code]).toEqual([r.path, 501, 'agent_not_built']);
-      const a = await rest(r.method, fill(r.path), agentH(), r.method === 'GET' || r.method === 'DELETE' ? undefined : bodyFor(r.path));
-      expect([r.path, a.status]).toEqual([r.path, r.who === 'owner-floor' ? 403 : 501]);
     }
   });
   it('a body that does not parse is 400 before 501; an unknown provider is 404', async () => {
@@ -197,17 +210,4 @@ describe('C12: backups never hold the agent folder', () => {
   });
 });
 
-// The builders' rows (proof:agent checks; packages/evals/src/agent-proof.ts lists them all)
-describe('to build (W1 loop, recovery, undo-all; W2 adapters and keys)', () => {
-  it.todo('W1 check 1: the walk «תחתכו את השקטים, תוסיפו כתוביות בעברית, תעשו גרסה 9:16 ותייצאו» against the MOCK scripted model succeeds');
-  it.todo('W1 check 3: every edit is a transaction by agent:run_<id> through serveAs; agent/ holds no .commit( call');
-  it.todo('W1 C6: Store.undoActor — run edits X at r10, owner edits X at r11, run edits X at r12: 409 undo_conflict lists X, nothing applied; partial undoes the rest');
-  it.todo('W1 C6: undoActor composes the run\'s own undo/redo; the composite marks every target undone_by and a redo clears them');
-  it.todo('W1 C7: undo-all after an export lists notUndone export_file 1, money_spent and data_sent');
-  it.todo('W1 C8: killed after a step started, restarted: no duplicate transaction, no second export job');
-  it.todo('W1 C16: 423 paused → waiting without burning steps; step limit → stopped_at_limit, continue finishes');
-  it.todo('W1: run answers pass forPrincipal for the reader (rows-scrubbed)');
-  it.todo('W2: toAnthropicRequest / fromAnthropicResponse against the research\'s quoted example; tool_result blocks first; no temperature');
-  it.todo('W2: toOpenAIChatRequest puts stills in a following user message, arguments as a JSON string, role tool');
-  it.todo('W2: key file 0600, absent from a backup, in no route answer or log line; base URL http on the LAN stored and flagged unencrypted');
-});
+// The builders' rows live in agentLoop, undoActor, agentRecover (W1) and agentKeys / agentAdapters (W2) tests; proof:agent lists all checks.
