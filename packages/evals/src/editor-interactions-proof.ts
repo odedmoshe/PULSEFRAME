@@ -2643,6 +2643,8 @@ async function main() {
       try {
         await pg.goto(`${s.ownerUrl}&project=${kp}`);
         await pg.getByTestId('timecode').waitFor({ timeout: 20000 });
+        // the stage header renders after the timecode: wait for the button (a build without the mode then reports built: false)
+        await pg.getByTestId('ink-mode-toggle').waitFor({ timeout: 15000 }).catch(() => undefined);
         const built = (await pg.getByTestId('ink-mode-toggle').count()) === 1;
         check('ink: the stage header has «ציור» (a build without the mode shows no dead button)', built, { built });
         if (built) {
@@ -2651,6 +2653,8 @@ async function main() {
           const inkClips = () => Object.values(s.store.getProject(kp).doc.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).filter((c: any) => c.type === 'drawn');
           const strokesOf = async () => Number(await pg.getByTestId('ink-overlay').getAttribute('data-strokes'));
           await pg.waitForFunction(() => !!document.querySelector('[data-testid=preview]') && document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'false');
+          // Shift+D needs the player ready (ink.commands.ts): the button stops being disabled then
+          await pg.waitForFunction(() => document.querySelector('[data-testid=ink-mode-toggle]')?.getAttribute('aria-disabled') !== 'true', undefined, { timeout: 20000 });
           await pg.locator('body').click({ position: { x: 5, y: 5 } });
           const r0 = await rev(), h0 = proj();
           await pg.keyboard.press('Shift+D');

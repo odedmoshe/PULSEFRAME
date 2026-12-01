@@ -424,7 +424,10 @@ async function main() {
       // (shown:false when this build has no ink button: the state is then reported as absent, never as clean)
       {
         const toggle = page.getByTestId('ink-mode-toggle');
+        await toggle.waitFor({ timeout: 10000 }).catch(() => undefined);
         const built = (await toggle.count()) === 1;
+        // the button works once the player is ready (ink.commands.ts / InkModeButton)
+        if (built) await page.waitForFunction(() => document.querySelector('[data-testid=ink-mode-toggle]')?.getAttribute('aria-disabled') !== 'true', undefined, { timeout: 20000 }).catch(() => undefined);
         let atMode = false, atConfirm = false;
         if (built) {
           await toggle.click();

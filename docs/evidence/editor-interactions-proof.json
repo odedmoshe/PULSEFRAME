@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-11-26T07:18:52.891Z",
+  "ranAt": "2026-11-26T16:16:41.860Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v880 x64",
@@ -8,8 +8,8 @@
     "gpu": "none"
   },
   "scope": "Browser interactions previously listed as unverified. Headless Chromium only. Audible fades and ducking during live playback are still not measured.",
-  "passed": 146,
-  "total": 146,
+  "passed": 156,
+  "total": 156,
   "checks": [
     {
       "name": "dragging the title on the canvas while viewing a format writes a format-only override by the dragged fraction of that format's frame; the master position is untouched",
@@ -59,7 +59,7 @@
       "name": "while the drum loop plays, the meter shows a real level (above -40 dB and not above 0)",
       "ok": true,
       "detail": {
-        "peakDbShown": -1
+        "peakDbShown": 0
       }
     },
     {
@@ -276,7 +276,7 @@
         "vl5": true,
         "tcBefore": "00:00:03:00",
         "tcAfter": "00:00:03:00",
-        "namedKey": "נקודת עוצמה 00:00:02:20 · 140%",
+        "namedKey": "נקודת עוצמה 00:00:02:19 · 140%",
         "keys": [
           [
             40,
@@ -402,7 +402,7 @@
         "keptPlaying": true,
         "playSpeed": 0.99,
         "keptShuttle": "▶▶ ×2",
-        "shuttleSpeed": 1.98,
+        "shuttleSpeed": 2.1,
         "staysPaused": true
       }
     },
@@ -430,30 +430,30 @@
         "cleared0": 0,
         "boxShown": 1,
         "during": [
-          "clp_60376268720",
-          "clp_60376268721"
+          "clp_bd39ce1e560",
+          "clp_bd39ce1e561"
         ],
         "afterAB": [
-          "clp_60376268720",
-          "clp_60376268721"
+          "clp_bd39ce1e560",
+          "clp_bd39ce1e561"
         ],
         "afterAdd": [
-          "clp_60376268720",
-          "clp_60376268721",
-          "clp_60376268722"
+          "clp_bd39ce1e560",
+          "clp_bd39ce1e561",
+          "clp_bd39ce1e562"
         ],
         "midEscape": [
-          "clp_60376268721"
+          "clp_bd39ce1e561"
         ],
         "afterEscape": [
-          "clp_60376268720",
-          "clp_60376268721",
-          "clp_60376268722"
+          "clp_bd39ce1e560",
+          "clp_bd39ce1e561",
+          "clp_bd39ce1e562"
         ],
         "afterEscapeUp": [
-          "clp_60376268720",
-          "clp_60376268721",
-          "clp_60376268722"
+          "clp_bd39ce1e560",
+          "clp_bd39ce1e561",
+          "clp_bd39ce1e562"
         ]
       }
     },
@@ -615,7 +615,7 @@
           1
         ],
         "role": "progressbar",
-        "valueText": "עוקב קדימה 16/1799",
+        "valueText": "עוקב קדימה 21/1799",
         "jobStatus": "canceled",
         "samples": 1
       }
@@ -908,18 +908,18 @@
       "detail": {
         "template": "tpl.travel-montage",
         "order0": [
-          "ast_60cec11c480",
-          "ast_e1a5314ab80",
-          "ast_92d448d86f0",
-          "ast_a6a8c2892a0",
-          "ast_fb4b5484a30"
+          "ast_24ee6bba470",
+          "ast_a09e2cf93f0",
+          "ast_e2b37447880",
+          "ast_46d950e1d30",
+          "ast_eb286e6ebf0"
         ],
         "order1": [
-          "ast_60cec11c480",
-          "ast_a6a8c2892a0",
-          "ast_e1a5314ab80",
-          "ast_92d448d86f0",
-          "ast_fb4b5484a30"
+          "ast_24ee6bba470",
+          "ast_46d950e1d30",
+          "ast_a09e2cf93f0",
+          "ast_e2b37447880",
+          "ast_eb286e6ebf0"
         ],
         "videoOut": true,
         "musicChosen": true,
@@ -943,7 +943,7 @@
             "sampleRate": 22050,
             "hop": 256
           },
-          "createdAt": "2026-11-26T07:13:22.767Z",
+          "createdAt": "2026-11-26T16:10:42.520Z",
           "createdBy": "agent:local",
           "edited": false,
           "bpm": 120.19,
@@ -1138,7 +1138,7 @@
       "ok": true,
       "detail": {
         "slots": 11,
-        "victim": "clp_b45ac5e9c20",
+        "victim": "clp_eef6ef5eed0",
         "deleted": true,
         "offered": {
           "count": 1,
@@ -1211,7 +1211,7 @@
         "statusText": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "want": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "statusRole": "status",
-        "describedBy": "_r_3d_",
+        "describedBy": "_r_3h_",
         "announced": 1,
         "onVelocity": "transition-velocity",
         "opt3": {
@@ -1263,8 +1263,8 @@
         "dialog": true,
         "planOps": 4,
         "newIds": [
-          "seq_a89f46c1d30",
-          "seq_a89f46c1d37"
+          "seq_5bdce677910",
+          "seq_5bdce677917"
         ],
         "revisions": 1,
         "transactions": [
@@ -1274,7 +1274,7 @@
         ],
         "focused": {
           "id": "sequence-tab",
-          "seq": "seq_a89f46c1d30",
+          "seq": "seq_5bdce677910",
           "selected": "true"
         }
       }
@@ -1305,9 +1305,9 @@
         },
         "forward": {
           "id": "sequence-tab",
-          "seq": "seq_a89f46c1d30"
+          "seq": "seq_5bdce677910"
         },
-        "secondTab": "seq_a89f46c1d30",
+        "secondTab": "seq_5bdce677910",
         "byArrow": {
           "id": "sequence-tab-main",
           "seq": "seq_main"
@@ -1612,7 +1612,7 @@
       "detail": {
         "marked": true,
         "he": {
-          "id": "prj_ibdximLHpJU",
+          "id": "prj_udxesINFLo8",
           "count": 1,
           "title": "הארכיון יובא",
           "body": "סימון «נבדק» של תרגום לא עובר בייבוא ארכיון: הוא ניתן במחשב אחר או בידי מישהו אחר. התרגום «English» מסומן שוב «תרגום מכונה · לא נבדק», והנוסח שלו נשמר. אפשר לעבור עליו בלוח «תמלול» ולבחור «סמן כנבדק».",
@@ -1622,7 +1622,7 @@
           "badge": 1
         },
         "en": {
-          "id": "prj_Qr7jrCQCzfY",
+          "id": "prj_rE4ZvxbKDsE",
           "count": 1,
           "title": "The archive was imported",
           "body": "A translation's \"Reviewed\" mark does not carry over in an archive import: it was given on another computer or by someone else. The translation «English» needs review again; its wording is kept. Go through it in the \"Transcript\" panel and choose \"Mark as reviewed\".",
@@ -1809,11 +1809,11 @@
       "detail": {
         "planRows": [
           {
-            "id": "clp_0e3ec83ef40",
+            "id": "clp_554839c6d80",
             "text": "send-quiet.wav · +9.1 dB"
           },
           {
-            "id": "clp_b8a749463a0",
+            "id": "clp_82bbd5932b0",
             "text": "send-loud.wav · −9.1 dB"
           }
         ],
@@ -1826,11 +1826,11 @@
       "detail": {
         "resRows": [
           {
-            "id": "clp_0e3ec83ef40",
+            "id": "clp_554839c6d80",
             "by": ""
           },
           {
-            "id": "clp_b8a749463a0",
+            "id": "clp_82bbd5932b0",
             "by": ""
           }
         ],
@@ -1956,7 +1956,7 @@
       "ok": true,
       "detail": {
         "empty": 1,
-        "row": "גרסה לבדיקה 26.11.2026, 7:18 · אני · 100 פריימים · 2 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
+        "row": "גרסה לבדיקה 26.11.2026, 16:16 · אני · 100 פריימים · 2 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
       }
     },
     {
@@ -2045,14 +2045,14 @@
       "ok": true,
       "detail": {
         "first": [
-          "ast_1f747505cb0",
-          "ast_0db01578cd0",
-          "ast_b1c750420b0"
+          "ast_e864e47de50",
+          "ast_0eb7a3ec280",
+          "ast_4d0b1e05a10"
         ],
         "moved": [
-          "ast_0db01578cd0",
-          "ast_1f747505cb0",
-          "ast_b1c750420b0"
+          "ast_0eb7a3ec280",
+          "ast_e864e47de50",
+          "ast_4d0b1e05a10"
         ]
       }
     },
@@ -2137,7 +2137,7 @@
       "ok": true,
       "detail": {
         "n": 1,
-        "asset": "ast_86fea630a20",
+        "asset": "ast_e2a954d2b20",
         "start": "1/2",
         "end": "1/1",
         "sources": "transcript"
@@ -2279,6 +2279,66 @@
     },
     {
       "name": "instruments rows: the page logged no script error",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "name": "ink: the stage header has «ציור» (a build without the mode shows no dead button)",
+      "ok": true,
+      "detail": {
+        "built": true
+      }
+    },
+    {
+      "name": "ink: Shift+D opens the mode with its toolbar (role toolbar)",
+      "ok": true
+    },
+    {
+      "name": "ink: five strokes by pointer events are five session strokes, nothing stored yet",
+      "ok": true,
+      "detail": {
+        "strokes": 5
+      }
+    },
+    {
+      "name": "ink: Ctrl+Z takes back the last two session strokes only; the project is untouched",
+      "ok": true
+    },
+    {
+      "name": "ink: Space inside the mode does not play and says why",
+      "ok": true
+    },
+    {
+      "name": "ink: «סיום» is exactly one revision: one add_ink, one drawing of three strokes",
+      "ok": true,
+      "detail": {
+        "r0": 2,
+        "r1": 3,
+        "clips": 1
+      }
+    },
+    {
+      "name": "ink: after «סיום» the stage says the drawing appears gradually and the playhead did not move",
+      "ok": true
+    },
+    {
+      "name": "ink: the project's Ctrl+Z after «סיום» restores the document exactly",
+      "ok": true,
+      "detail": {
+        "clips": 0
+      }
+    },
+    {
+      "name": "ink: Escape after drawing asks first; confirming adds no revision and shows no ghost",
+      "ok": true,
+      "detail": {
+        "asked": true
+      }
+    },
+    {
+      "name": "ink rows: the page logged no script error",
       "ok": true,
       "detail": {
         "errors": []
