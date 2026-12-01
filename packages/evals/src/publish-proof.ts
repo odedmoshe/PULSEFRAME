@@ -10,8 +10,10 @@
  * the row is made like an export job's, and is labelled so below). P5 puts a LABELLED stalling proxy (127.0.0.9, in this file) in
  * front of the double's videos.list so the server can be stopped between the final PUT and the read-back. P12 drives the built
  * editor in headless Chromium (needs `pnpm build`).
- * The double and W1/W2's runtime merge at integration: they are loaded by URL and typed loosely here, so this file compiles on its
- * own. Until PUBLISH_BUILT.server && .youtube it prints every check as todo and exits 2 (blocked: not built).
+ * The double is imported (the files are together since the integration); the server takes `youtubeDoubleTest(double,
+ * defaultAddressPolicy)` as `publishTest`, wrapped so every address the server's safe fetch classifies is recorded: P13 asserts each
+ * one is the double's own address and that the double's counters account for the run (no request went to any Google host).
+ * Until PUBLISH_BUILT.server && .youtube it prints every check as todo and exits 2 (blocked: not built).
  * Exit 0 only when every check passes; 1 on a failure; 2 when a check could not run here (blocked, with its reason).
  * Run through /home/user/PULSEFRAME/.artifacts/heavy. Evidence: docs/evidence/publish-proof.json.
  */
@@ -29,6 +31,7 @@ import { defaultAddressPolicy } from '@pulseframe/server/connectors/fetch.ts';
 import { client, filesContaining, until } from './doubles/sources/harness.ts';
 import { PUBLISH_TESTIDS as TID } from '../../../apps/web/src/editor/publish/publish.testids.ts';
 import { ownerApi, f } from './incremental-fixtures.ts';
+import { DOUBLE_CLIENT, followAuthorize, startYoutubeDouble, youtubeDoubleTest, YOUTUBE_DOUBLE_LABEL, type YoutubeDouble } from './doubles/publish/youtube.ts';
 import { startExport } from './editor-ui.ts';
 
 export const PUBLISH_PROOF_CHECKS = [
@@ -44,6 +47,7 @@ export const PUBLISH_PROOF_CHECKS = [
   'P10 the same idempotencyKey twice: one job, one upload session at the double',
   'P11 folder: set by an agent in open mode; a publish makes "<title> <date>" with the film, the PNG and <title>.description.txt, sizes and sha256 equal; a second publish of the same title makes "(2)"; nothing is overwritten; a folder inside the data folder is folder_inside_data',
   'P12 UI (headless Chromium): «פרסום…» on the finished file card opens the step; the form is YouTube\'s fields from the descriptor with live counters and the issues; «יצירה מהפריים הנוכחי» shows the PNG; «פרסום» shows progress and the result link; Settings › «חיבורים» shows the YouTube card with the 7-day note; RTL; the keyboard path without a mouse',
+  'P13 no real Google host: every address the server\'s safe fetch classified during the run is the double\'s own (127.0.0.9), every base URL points at the double, and the double\'s counters account for the uploads, tokens, thumbnails and read-backs the run made',
 ] as const;
 
 type Outcome = true | string;
@@ -72,8 +76,11 @@ async function startStallProxy(target: { host: string; port: number }): Promise<
 }
 
 // ---------------------------------------------------------------- state of the run
-let root = '', ddir = '', s: RunningServer, double: any, proxy: Stall | null = null, pid = '', film: { id: string; bytes: Buffer }, still: { id: string; bytes: Buffer };
-let mod: { startYoutubeDouble(): Promise<any>; youtubeDoubleTest(d: any, fallback: any): any; followAuthorize(u: string): Promise<{ status: number; body: string; callbackUrl: string | null }>; DOUBLE_CLIENT: { clientId: string; clientSecret: string } };
+let root = '', ddir = '', s: RunningServer, double: YoutubeDouble, proxy: Stall | null = null, pid = '', film: { id: string; bytes: Buffer }, still: { id: string; bytes: Buffer };
+const mod = { followAuthorize, DOUBLE_CLIENT };
+/** every address the server's safe fetch asked the (labelled) policy about, and every base URL handed to the server (P13) */
+const classified: string[] = [];
+const basesUsed: string[] = [];
 const c = client(() => s);
 const logs: string[] = [];
 const transcript: string[] = [];
@@ -81,8 +88,10 @@ const call = async (who: 'owner' | 'agent' | 'observer', method: string, p: stri
 const asDeps = (v: unknown): never => v as never;
 
 async function boot(mode: 'open' | 'guarded', viaProxy = false): Promise<void> {
-  const test = mod.youtubeDoubleTest(double, defaultAddressPolicy);
+  const base = youtubeDoubleTest(double, defaultAddressPolicy);
+  const test = { ...base, addressPolicy: { label: base.addressPolicy.label, classify: (a: string, fam: 4 | 6) => { classified.push(a); return base.addressPolicy.classify(a, fam); } } };
   if (viaProxy && proxy) test.baseUrls = { ...test.baseUrls, api: proxy.url };
+  basesUsed.push(...Object.values(test.baseUrls));
   s = await startServer({ port: 0, dataDir: ddir, mode, importReserveBytes: 1024 ** 2, speechPython: null, voicePython: null, backupDir: null }, asDeps({ publishTest: test }));
 }
 const reboot = async (mode: 'open' | 'guarded', viaProxy = false) => { await s.close().catch(() => undefined); await boot(mode, viaProxy); };
@@ -319,6 +328,18 @@ const CHECKS: Record<string, () => Promise<Outcome>> = {
     return true;
   },
   P12: async () => ui(),
+  P13: async () => {
+    const foreign = [...new Set(classified)].filter((a) => a !== double.host);
+    need(classified.length > 0 && foreign.length === 0, 'every address the server classified is the double\'s own', { classified: [...new Set(classified)], foreign });
+    const badBases = [...new Set(basesUsed)].filter((u) => new URL(u).hostname !== double.host);
+    need(badBases.length === 0, 'every base URL points at the double', badBases);
+    const n = double.counts;
+    need(n.sessions > 0 && n.puts > 0 && n.exchanges > 0 && n.refreshes > 0 && n.thumbnails > 0 && n.lists > 0, 'the double\'s counters account for the run', n);
+    const counted = n.inserts + n.puts + n.exchanges + n.refreshes + n.thumbnails + n.lists;
+    need(double.seen.length >= counted, 'every counted request is in the double\'s own log', { seen: double.seen.length, counted });
+    evidence.P13 = { addresses: [...new Set(classified)], classified: classified.length, counts: n, seen: double.seen.length };
+    return true;
+  },
 };
 
 /** P12: the built editor in headless Chromium (needs pnpm build). */
@@ -404,8 +425,8 @@ async function main(): Promise<number> {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-publish-proof-'));
   ddir = path.join(root, 'data');
   try {
-    mod = (await import(new URL('./doubles/publish/youtube.ts', import.meta.url).href)) as typeof mod;
-    double = await mod.startYoutubeDouble();
+    double = await startYoutubeDouble();
+    if (double.label !== YOUTUBE_DOUBLE_LABEL) throw new Error('not the labelled double');
     await boot('open');
     pid = (await call('owner', 'POST', '/api/v1/projects', { name: 'סרט לבדיקה', width: 1920, height: 1080 })).body.project.id as string;
     const png = path.join(root, 'still.png');
