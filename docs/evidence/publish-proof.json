@@ -1,0 +1,193 @@
+{
+  "when": "2026-12-01T20:58:13.308Z",
+  "exit": 0,
+  "results": [
+    {
+      "check": "P1 sign-in: the owner stores the client; start → a listener on 127.0.0.1 only; a callback with a wrong state is refused; the right state stores the token (0600, absent from a backup, from every answer, job row, SSE event and log line); the listener is closed afterwards; an agent storing a client or signing in gets 403 owner_required in open mode too",
+      "state": "pass"
+    },
+    {
+      "check": "P2 an AGENT credential in open mode publishes with no visibility named: 202 with publish_outward and visibility_default_private; the double saw privacyStatus \"private\", the title, the description with the export's credit lines, selfDeclaredMadeForKids; in guarded mode the same call is 403 publish_guarded",
+      "state": "pass"
+    },
+    {
+      "check": "P3 validation through REST and MCP alike: a 101-character title, a 5001-byte Hebrew description, publishAt with public, no made-for-kids answer → 422 publish_invalid naming each issue with its numbers; nothing reached the double",
+      "state": "pass"
+    },
+    {
+      "check": "P4 resumable upload in 8 MiB chunks of a file over two chunks; the double cuts the connection once: the job asks bytes */LEN, gets 308 with Range, continues from there; the final bytes' sha256 at the double equals the export's",
+      "state": "pass"
+    },
+    {
+      "check": "P5 server restart after the final PUT answered but before the read-back: recovery asks bytes */LEN, takes the id from the 200/201, opens no second session (the double counted one session); the session file is gone after success",
+      "state": "pass"
+    },
+    {
+      "check": "P6 the thumbnail is a PNG export of frame 10 (1920x1080): thumbnails.set received exactly those bytes; with the double answering 403 the job succeeds WITH thumbnail_not_set",
+      "state": "pass"
+    },
+    {
+      "check": "P7 the job succeeds only after videos.list returned the id with the sent title and privacy: { remoteId, url, visibility, publishAt }; a double that answers another title makes publish_unverified naming the id",
+      "state": "pass"
+    },
+    {
+      "check": "P8 a schedule: private + publishAt in the future reaches the double as status.publishAt; a past time publishes with publish_at_past",
+      "state": "pass"
+    },
+    {
+      "check": "P9 a refused token refresh is destination_signed_out; a 403 quotaExceeded is destination_quota; no answer or log line holds the client secret or a token (grep of the data folder and the server log for the double's strings)",
+      "state": "pass"
+    },
+    {
+      "check": "P10 the same idempotencyKey twice: one job, one upload session at the double",
+      "state": "pass"
+    },
+    {
+      "check": "P11 folder: set by an agent in open mode; a publish makes \"<title> <date>\" with the film, the PNG and <title>.description.txt, sizes and sha256 equal; a second publish of the same title makes \"(2)\"; nothing is overwritten; a folder inside the data folder is folder_inside_data",
+      "state": "pass"
+    },
+    {
+      "check": "P12 UI (headless Chromium): «פרסום…» on the finished file card opens the step; the form is YouTube's fields from the descriptor with live counters and the issues; «יצירה מהפריים הנוכחי» shows the PNG; «פרסום» shows progress and the result link; Settings › «חיבורים» shows the YouTube card with the 7-day note; RTL; the keyboard path without a mouse",
+      "state": "pass"
+    },
+    {
+      "check": "P13 no real Google host: every address the server's safe fetch classified during the run is the double's own (127.0.0.9), every base URL points at the double, and the double's counters account for the uploads, tokens, thumbnails and read-backs the run made",
+      "state": "pass"
+    }
+  ],
+  "evidence": {
+    "P1": {
+      "listenerPort": 43217,
+      "wrongStateStatus": 400,
+      "keyFileMode": "600",
+      "estimate": "2026-12-08T20:57:58.849Z"
+    },
+    "P2": {
+      "warnings": [
+        "publish_outward",
+        "visibility_default_private",
+        "synthetic_unanswered"
+      ],
+      "sent": {
+        "privacyStatus": "private",
+        "title": "סרט לבדיקה",
+        "kids": false
+      }
+    },
+    "P3": {
+      "rest": [
+        "description_too_long",
+        "made_for_kids_missing",
+        "publish_at_needs_private",
+        "title_too_long"
+      ],
+      "numbers": [
+        {
+          "chars": 101,
+          "max": 100
+        },
+        {
+          "bytes": 5001,
+          "max": 5000
+        },
+        {},
+        {}
+      ]
+    },
+    "P4": {
+      "bytes": 16789561,
+      "puts": 3,
+      "statusQueries": 1,
+      "sha256": "d33ddf008301704c99733d3c52e9c028dc446829c2bb3c90d35dba7d2fa2717d"
+    },
+    "P5": {
+      "sessions": 1,
+      "statusQueriesAfterRestart": 0,
+      "storedRemoteId": true
+    },
+    "P6": {
+      "pngBytes": 46245,
+      "sha256": "99f6128d79deea8f17d774b41486d51d09e0d61e97a0610ab6b3108249713ef2",
+      "forbidden": "not_set"
+    },
+    "P7": {
+      "result": {
+        "destination": "youtube",
+        "remoteId": "dblbbf1b006",
+        "url": "https://www.youtube.com/watch?v=dblbbf1b006",
+        "visibility": "unlisted",
+        "publishAt": null,
+        "thumbnail": "none",
+        "warnings": [
+          {
+            "code": "publish_outward",
+            "termIds": [
+              "youtube.unverified_not_private"
+            ],
+            "message": "publishing sends the file outside the editor, and the editor cannot undo it"
+          },
+          {
+            "code": "synthetic_unanswered",
+            "termIds": [
+              "youtube.synthetic_disclosure"
+            ],
+            "message": "YouTube asks that realistic content made or altered with AI be marked; there is no answer"
+          }
+        ]
+      },
+      "unverified": {
+        "code": "publish_unverified",
+        "namesId": true
+      }
+    },
+    "P8": {
+      "sentPublishAt": "2026-12-03T20:58:04.865Z"
+    },
+    "P9": {
+      "signedOut": "destination_signed_out",
+      "quota": "destination_quota",
+      "needlesChecked": 10
+    },
+    "P10": {
+      "jobId": "job_DktRoXBP66w",
+      "sessions": 1
+    },
+    "P11": {
+      "folder": "סרט לבדיקה 2026-12-01",
+      "second": "סרט לבדיקה 2026-12-01 (2)",
+      "files": 3
+    },
+    "P12": {
+      "dir": "rtl",
+      "chipState": "אפשר לפרסם",
+      "over": "true",
+      "issue": "בכותרת 101 תווים; היעד מקבל עד 100. קצרו אותה",
+      "kidsIssue": "YouTube שואלת אם הסרטון מיועד לילדים. בחרו כן או לא",
+      "thumbType": "image/png",
+      "tabPresses": 18,
+      "href": "https://www.youtube.com/watch?v=dbl81cc3cd0",
+      "rel": "noopener noreferrer",
+      "target": "_blank",
+      "privacyStatus": "private",
+      "estimate": "הערכה: החיבור יפוג בערך ב־8.12.2026, 20:58:05 (כלל של Google לאפליקציה במצב Testing)"
+    },
+    "P13": {
+      "addresses": [
+        "127.0.0.9"
+      ],
+      "classified": 55,
+      "counts": {
+        "sessions": 12,
+        "puts": 14,
+        "statusQueries": 1,
+        "exchanges": 2,
+        "refreshes": 6,
+        "thumbnails": 3,
+        "lists": 14,
+        "inserts": 13
+      },
+      "seen": 56
+    }
+  },
+  "note": "LABELLED DOUBLE `double: youtube` only (127.0.0.9, port 0); synthetic export rows for P4/P5; nothing is claimed about the real YouTube (laptop rows P1-P10 of the integration list)."
+}

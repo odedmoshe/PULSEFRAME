@@ -1,0 +1,43 @@
+/* «פרסום» (wave 8 publish): design tokens and logical properties only, so the panels mirror with the page direction.
+   Every panel scrolls when its content is longer than its box; left-to-right runs (addresses, paths, ids) are isolated in <bdi dir="ltr"> or dir="ltr". */
+.pf-pub-host { display: contents; }
+.pf-pub { color: var(--pf-text); }
+.pf-pub .pf-dialog-body { overflow: auto; overscroll-behavior: contain; }
+.pf-pub-body, .pf-pub-form, .pf-pub-conn, .pf-pub-card, .pf-pub-stack { display: grid; gap: var(--pf-sp-5); min-inline-size: 0; }
+.pf-pub-form { border: 0; margin: 0; padding: 0; }
+.pf-pub-form:disabled { opacity: .7; }
+.pf-pub p, .pf-pub-conn p, .pf-pub ul { margin: 0; }
+.pf-pub-field { display: grid; gap: var(--pf-sp-3); min-inline-size: 0; }
+.pf-pub-label { font-weight: var(--pf-fw-semibold); }
+.pf-pub-muted { color: var(--pf-text-2); font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); }
+.pf-pub-problem, .pf-pub-issue-line { color: var(--pf-danger); font-size: var(--pf-fs-xs); }
+.pf-pub-issue { display: grid; gap: var(--pf-sp-2); min-block-size: 0; }
+.pf-pub-input { inline-size: 100%; box-sizing: border-box; min-inline-size: 0; padding: var(--pf-sp-4) var(--pf-sp-5); background: var(--pf-surface-2); color: var(--pf-text); border: 0; border-radius: var(--pf-r-sm); box-shadow: inset 0 0 0 1px var(--pf-line-strong); font: inherit; }
+.pf-pub-input:focus-visible, .pf-pub-chip:focus-visible, .pf-pub-choice input:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
+.pf-pub-input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--pf-danger); }
+.pf-pub-area { resize: vertical; min-block-size: 6em; }
+.pf-pub-counter { color: var(--pf-text-2); font-size: var(--pf-fs-xs); font-variant-numeric: tabular-nums; }
+.pf-pub-counter.is-over { color: var(--pf-danger); }
+.pf-pub-chips, .pf-pub-choices, .pf-pub-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pf-sp-4); }
+.pf-pub-chip { display: inline-flex; flex-direction: column; align-items: start; gap: var(--pf-sp-1); padding: var(--pf-sp-4) var(--pf-sp-6); background: var(--pf-surface-2); color: var(--pf-text); border: 0; border-radius: var(--pf-r-md); box-shadow: inset 0 0 0 1px var(--pf-line-strong); font: inherit; cursor: pointer; text-align: start; }
+.pf-pub-chip.is-on { box-shadow: inset 0 0 0 2px var(--pf-accent); }
+.pf-pub-chip:disabled { cursor: default; opacity: .7; }
+.pf-pub-chip-state { color: var(--pf-text-2); font-size: var(--pf-fs-xs); font-weight: var(--pf-fw-regular); }
+.pf-pub-choice { display: inline-flex; align-items: center; gap: var(--pf-sp-3); cursor: pointer; }
+.pf-pub-details { display: grid; gap: var(--pf-sp-3); }
+.pf-pub-details > summary { cursor: pointer; font-weight: var(--pf-fw-semibold); }
+.pf-pub-details > summary:focus-visible { outline: 2px solid var(--pf-accent); outline-offset: 2px; }
+.pf-pub-terms { list-style: none; padding: 0; display: grid; gap: var(--pf-sp-4); max-block-size: 40vh; overflow: auto; }
+.pf-pub-quote { display: block; font-style: normal; overflow-wrap: anywhere; color: var(--pf-text-2); }
+.pf-pub-figure { margin: 0; display: grid; gap: var(--pf-sp-3); }
+.pf-pub-img { max-inline-size: 100%; max-block-size: 220px; justify-self: start; border-radius: var(--pf-r-sm); background: #0b0d11; object-fit: contain; }
+.pf-pub-foot { display: grid; gap: var(--pf-sp-4); inline-size: 100%; min-inline-size: 0; max-block-size: 55vh; overflow: auto; }
+.pf-pub-warnings { display: grid; gap: var(--pf-sp-2); color: var(--pf-text); }
+.pf-pub-progress, .pf-pub-result, .pf-pub-failure, .pf-pub-signin { display: grid; gap: var(--pf-sp-3); min-inline-size: 0; }
+.pf-pub-progress progress { inline-size: 100%; }
+.pf-pub-failure { color: var(--pf-danger); }
+.pf-pub-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--pf-sp-4); }
+.pf-pub-path, .pf-pub-url { overflow-wrap: anywhere; word-break: break-all; unicode-bidi: isolate; }
+.pf-pub-card { padding: var(--pf-sp-5); background: var(--pf-surface-2); border-radius: var(--pf-r-md); }
+.pf-pub-card h4 { margin: 0; }
+

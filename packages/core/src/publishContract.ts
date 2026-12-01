@@ -341,7 +341,14 @@ export interface PublishPlan {
   /** how a thumbnail is made: export_project {format:'png', frame} of the frame wanted (C12); null for a folder */ thumbnailHint: string | null;
   terms: string[];
   /** the destination's state now; a publish to a destination that is not ready fails destination_not_connected */ state: DestinationState['state'];
+  /**
+   * Present only when the plan's description was shortened to keep the answer under PUBLISH_LIMITS.toolAnswerChars: `chars` is the
+   * full description's length, `shown` what this answer carries, `note` says so. The job sends what the start request carries,
+   * never this cut preview.
+   */
+  descriptionCut?: PublishDescriptionCut;
 }
+export interface PublishDescriptionCut { chars: number; shown: number; note: string }
 /** GET /api/v1/publish/destinations: every destination with its state (never a token or a secret). */
 export interface DestinationState {
   destination: PublishDestinationId;
@@ -401,7 +408,7 @@ export const PUBLISH_JOB_FAILURES = {
 export type PublishJobFailure = keyof typeof PUBLISH_JOB_FAILURES;
 
 /** Whether each part is built (flipped by the builders and the integrator). `validate` is the pre-pass's own, complete. */
-export const PUBLISH_BUILT = { validate: true, server: false, youtube: false, folder: false, ui: false } as const;
+export const PUBLISH_BUILT = { validate: true, server: true, youtube: true, folder: true, ui: true } as const;
 export class PublishNotBuiltError extends Error {
   readonly code = 'publish_not_built' as const;
   constructor(readonly fn: string) { super(`${fn}: publishing is not built in this build yet`); }
