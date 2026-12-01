@@ -532,6 +532,26 @@ export class Store {
     if (!r) throw new ApiError(404, 'job_not_found', `job ${jobId} not found`, { jobId });
     return this.jobRow(r);
   }
+  /**
+   * What open mode did instead of refusing (autonomy.ts `warnsOpen`), as recorded on jobs: one row per warning of each job's input
+   * (at admission) and output (found while it ran), newest first. A warning the same job recorded twice is listed once.
+   */
+  openWarningLog(limit = 200): { jobId: string; projectId: string; type: string; capabilityId: string | null; actor: string; at: string; warning: { code: string; he?: string; en?: string; [k: string]: unknown } }[] {
+    const rows = this.db.prepare("SELECT * FROM jobs WHERE input LIKE '%openWarnings%' OR output LIKE '%openWarnings%' ORDER BY updated_at DESC LIMIT ?").all(Math.max(1, Math.min(1000, limit))) as any[];
+    const out: ReturnType<Store['openWarningLog']> = [];
+    for (const r of rows) {
+      const j = this.jobRow(r);
+      const seen = new Set<string>();
+      for (const w of [...(j.input?.openWarnings ?? []), ...(j.output?.openWarnings ?? [])] as { code?: unknown }[]) {
+        if (!w || typeof w.code !== 'string') continue;
+        const key = JSON.stringify(w);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ jobId: j.id, projectId: j.projectId, type: j.type, capabilityId: typeof j.input?.capabilityId === 'string' ? j.input.capabilityId : null, actor: j.actor, at: j.createdAt, warning: w as { code: string } });
+      }
+    }
+    return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+  }
   updateJob(jobId: string, patch: { status?: string; stage?: string | null; output?: unknown; error?: unknown; attempt?: number }) {
     const j = this.getJob(jobId);
     this.db.prepare('UPDATE jobs SET status = ?, stage = ?, output = ?, error = ?, attempt = ?, updated_at = ? WHERE id = ?').run(

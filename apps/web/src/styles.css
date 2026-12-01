@@ -156,6 +156,9 @@ dt { color: var(--pf-text-muted); } dd { margin: 0; font-family: var(--pf-mono);
 .pf-dlg .spacer { flex: 1; }
 .pf-dlg-section { border-block-start: 1px solid var(--pf-border); padding-block-start: 8px; }
 .pf-dlg-confirm { margin-block-start: 8px; }
+/* the open-mode warnings (OpenWarnings.tsx): a scrolling list, newest first */
+.pf-ow-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--pf-sp-2); max-block-size: 14rem; overflow-y: auto; }
+.pf-ow-list > li { display: flex; flex-direction: column; gap: var(--pf-sp-1); border-inline-start: 2px solid var(--pf-border); padding-inline-start: var(--pf-sp-3); }
 .access-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .access-list > li { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--pf-border); border-radius: var(--pf-r-md, 6px); padding: 8px; }
 .access-token { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--pf-border); border-radius: var(--pf-r-md, 6px); padding: 8px; }

@@ -3,6 +3,7 @@ import type { Key } from '@pulseframe/i18n';
 import { api, type GrantItem, type GrantMode } from '../api.ts';
 import { useEditorState } from './store.ts';
 import { describeError } from './ProjectsDialog.tsx';
+import { OpenWarnings } from './OpenWarnings.tsx';
 
 const MODES: GrantMode[] = ['observe', 'propose', 'edit', 'autopilot'];
 
@@ -64,6 +65,7 @@ export function AccessPanel() {
       <h3 id="pf-access-h">{t('access.title')}</h3>
       <p className="muted">{t('access.intro')}</p>
       {serverMode && <p className="muted">{t(serverMode === 'open' ? 'autonomy.open.line' : 'autonomy.guarded.line')}</p>}
+      {serverMode === 'open' && <OpenWarnings />}
       {err && <p className="muted danger" role="alert" data-testid="access-error">{err}</p>}
 
       {token && (

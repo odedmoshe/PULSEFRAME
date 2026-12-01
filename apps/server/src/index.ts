@@ -174,7 +174,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
     // the download limit of a link import: the sources setting within the upload limit in effect (core sourcesMaxBytes, as sources/runtime.ts)
     linkMaxBytes: () => { const cap = uploadCapFor(cfg); return sourcesMaxBytes(cfg.sourcesMaxBytes ?? readConnectorSettings(cfg.dataDir).sources.maxDownloadBytes, Number.isFinite(cap) ? cap : null); } });
   // ---- end engines ----
-  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines });
+  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, standingWarnings, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines });
   const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port });
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const bound = (server.address() as AddressInfo).port;

@@ -81,6 +81,7 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'POST /api/v1/grants/:grantId/revoke': ['owner-only'],
   'GET /api/v1/autonomy': ['no-document'],
   'PUT /api/v1/autonomy': ['owner-only'],
+  'GET /api/v1/open-warnings': ['owner-only'],
   // owner-only reads across projects
   'GET /api/v1/on-this-day': ['owner-only'],
   'GET /api/v1/people-suggestions': ['owner-only'],
