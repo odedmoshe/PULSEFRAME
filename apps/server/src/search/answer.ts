@@ -12,16 +12,20 @@
  *   product, kept above core PICTURE_MIN_RELEVANCE, merged by core mergePictureHits. Rows carry no score: order only.
  * - The answer is parsed by its strict core schema before it leaves, so no key outside the contract (a score, a vector) can ride along.
  * - The query is never logged, stored, put in an error or echoed back.
+ * - «לפי מה שתואר» (wave 8 understand, W1): BOTH answers carry `notes` (core searchNotes over ctx.notes(doc), the same for every
+ *   credential: decision 6, C8 — the agent's through agentAnswerOf, which passes them rebuilt from their keys) and `notesState`
+ *   (ready: every picture file of the project has notes; partly; none). A build without the core function leaves the section out.
  */
 import {
   agentAnswerOf, AgentFootageAnswerSchema, FOOTAGE_LIMITS, FootageSearchNotBuilt, FOOTAGE_NOTE, FootageAnswerSchema, int8Dot, mergePictureHits, PICTURE_MIN_RELEVANCE,
-  quantiseInt8, sampleFrameTargets, searchFootage, type AgentFootageAnswer, type FootageNotesData, type FootageAnswer, type Moment, type PictureState, type ProjectDocument, type SearchSetup,
+  isPictureAsset, quantiseInt8, sampleFrameTargets, searchFootage, searchNotes, UnderstandNotBuilt, type AgentFootageAnswer, type NotesState, type FootageNotesData, type FootageAnswer, type Moment, type PictureState, type ProjectDocument, type SearchSetup,
 } from '@pulseframe/core';
 import { isOwnerSession } from '../assistant/contract.ts';
 import type { Principal } from '../governance.ts';
 import { searchError, type Embedder } from './contract.ts';
 import type { SearchIndexDb } from './indexDb.ts';
 import { actsAsOwner } from '../autonomy.ts';
+import { ApiError } from '../store.ts';
 
 /** Builder A's pure functions, as the runtime calls them. Tests before A is merged pass small labelled doubles; production the core ones. */
 export interface FootageCore {
@@ -123,16 +127,32 @@ export async function notBuiltAs501<R>(fn: () => Promise<R> | R): Promise<R> {
 export function footageAnswer(ctx: PictureContext, p: Principal, projectId: string, doc: ProjectDocument, q: { query: string; picture?: boolean; limit?: number }, signal: AbortSignal): Promise<FootageAnswer | AgentFootageAnswer> {
   return notBuiltAs501(() => answerFor(ctx, p, projectId, doc, q, signal));
 }
+/** A query with a Hebrew letter gets Hebrew captions as snippets, any other English (a moment shows the caption in the query's script). */
+const langOfQuery = (query: string): 'he' | 'en' => (/[\u0590-\u05ff]/.test(query) ? 'he' : 'en');
+/** The notes section of either answer; {} when this build has no notes search (never a 500). */
+export function notesSection(ctx: PictureContext, doc: ProjectDocument, query: string, limit: number): { notes?: Moment[]; notesState?: NotesState } {
+  try {
+    const map = ctx.notes(doc);
+    const pictures = Object.values(doc.assets).filter(isPictureAsset);
+    const withNotes = pictures.filter((a) => map.has(a.id)).length;
+    const notesState: NotesState = withNotes === 0 ? 'none' : withNotes === pictures.length ? 'ready' : 'partly';
+    return { notes: map.size ? searchNotes(doc, map, query, { lang: langOfQuery(query), limit }) : [], notesState };
+  } catch (e) {
+    if (e instanceof UnderstandNotBuilt || (e instanceof ApiError && e.code === 'understand_not_built')) return {};
+    throw e;
+  }
+}
 async function answerFor(ctx: PictureContext, p: Principal, projectId: string, doc: ProjectDocument, q: { query: string; picture?: boolean; limit?: number }, signal: AbortSignal): Promise<FootageAnswer | AgentFootageAnswer> {
   const limit = q.limit ?? FOOTAGE_LIMITS.defaultResults;
   if (!actsAsOwner(p)) {
     // fail-closed: reader 'agent' on the reader document, then the privacy filter; nothing of the picture part is read
-    return AgentFootageAnswerSchema.parse(agentAnswerOf({ exact: ctx.core.searchFootage(doc, q.query, { reader: 'agent', limit }) }));
+    return AgentFootageAnswerSchema.parse(agentAnswerOf({ exact: ctx.core.searchFootage(doc, q.query, { reader: 'agent', limit }), ...notesSection(ctx, doc, q.query, limit) }));
   }
+  const notes = notesSection(ctx, doc, q.query, limit);
   const exact = ctx.core.searchFootage(doc, q.query, { reader: 'owner', limit });
   const pic = await pictureSection(ctx, projectId, doc, q.query, limit, q.picture !== false, signal);
   return FootageAnswerSchema.parse({
     exact, picture: pic.picture, pictureState: pic.pictureState, setup: pic.setup, scanned: pic.scanned,
-    ...(pic.embedder ? { embedder: pic.embedder } : {}), heuristic: true, note: FOOTAGE_NOTE.en,
+    ...(pic.embedder ? { embedder: pic.embedder } : {}), ...notes, heuristic: true, note: FOOTAGE_NOTE.en,
   });
 }

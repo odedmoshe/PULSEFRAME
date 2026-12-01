@@ -361,7 +361,7 @@ export class UnderstandNotBuilt extends Error {
   constructor(what: string) { super(`${what}: footage understanding is not built in this build yet`); this.name = 'UnderstandNotBuilt'; }
 }
 /** What is built (each builder flips its own flag; tests and the proof read them). */
-export const UNDERSTAND_BUILT = { op: true, core: false, reply: false, search: false, job: false, routes: false, ui: false } as const;
+export const UNDERSTAND_BUILT = { op: true, core: true, reply: false, search: true, job: false, routes: false, ui: false } as const;
 
 /** The sentence every notes answer carries: what a description is and is not. */
 export const NOTES_NOTE = {
