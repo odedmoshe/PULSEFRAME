@@ -76,3 +76,46 @@ before those rows.
 - The source viewer lists shots for every measured video, with descriptions once a model has described them.
 - Known open items: the editor-interactions and a11y audits have no rows for this track's panel yet; the browser proof (check 17)
   checks the spend line after a run, while the estimate before the button is covered by unit tests only.
+
+
+## Amendment (2026-12-01): automatic analysis commits are background commits
+
+# understand's automatic commit and undo — finding and rule (worktree wt/und-undo, 2026-12-01)
+
+## Facts (apps/server/src/understand/undo.test.ts; the store before the fix)
+- Undo is per actor (store.ts `undo`: default target = the caller's newest 'edit'/'redo'). The automatic run commits as
+  `server:understand`, so the owner's Ctrl+Z never took a step on it (no wasted undo) and answered nothing_to_undo after the
+  owner's own last edit. Semantic rebase (`baseRevision`) was never refused by it: it writes only `analysis:<assetId>`.
+- Two real defects: (1) the owner's Ctrl+Z of their OWN import (POST …/assets, kind 'edit') became `409 undo_conflict` once
+  the file's scene cuts landed (the record named a file the undo removed) — same for «ביטול הכול» of an agent that imported;
+  (2) any edit sharing the file's analysis record (beats by hand, a stabilise's camera motion) could no longer be undone once
+  the automatic cuts were written into that record afterwards.
+- The proof failures were the proofs' snapshots/counts racing the commit (agent 3/5, lifeline 8, stabilise S4/S19,
+  editor-interactions stabilisation row) and reverse-sound's "revision+1" over ALL commits.
+
+## Existing convention followed
+ADR-0023 transaction kind 'background' ("a result nobody typed": the import queue's commits; skipped by the default Ctrl+Z
+target, never abandons a redo, reversible by transaction id). Requested analyses (speech, moments, stabilise, tracking,
+analyze, multicam sync) commit as the REQUESTER with kind 'edit': they are that person's undo step, unchanged.
+
+## Rule (proposed ADR paragraph)
+An automatic analysis result is committed through Store.commit as a registered op, under its own `server:*` actor, with kind
+'background'. A background commit never takes a step in anyone's Ctrl+Z, never abandons a redo, and does not make a rebase
+conflict by itself (rebase is per entity). An undo (single or «ביטול הכול») never fails or changes meaning because of it:
+(a) records of a file (analysis, transcript) written ONLY by background commits go with that file when the undo takes the file
+away; (b) a file's analysis record that background commits alone changed after the reversed transaction is restored to that
+transaction's own `before` for the parts it changed, keeping the parts the background commits wrote. Overlapping parts, or any
+non-background change in between, keep the honest `undo_conflict`. The undo's stored diff holds the merged states, so its redo
+is exact and replay equals the document. The owner still removes a background result on purpose by its transaction id
+(ShotList «ביטול», POST …/undo {transactionId}). The command bar's STRICT `expectedRevision` commit still answers
+stale_revision when any commit lands, background included (it re-plans; unchanged on purpose).
+
+## Code
+- apps/server/src/store.ts: `mergeBackground` and `backgroundDependents`, used by `undo` and `undoActor`; CommitRequest.kind doc.
+- apps/server/src/understand/job.ts:295,385: `kind: input.auto ? 'background' : 'edit'`; runtime.ts:24 notes pointer reads both kinds.
+
+## Later (not changed now)
+- Any future automatic-on-import work (auto transcription, auto beats of music, auto moments, auto search index commits) must
+  commit as a `server:*` actor with kind 'background' to get this rule.
+- The editor's activity list/history labels could show background rows as "automatic" (web reads `kind`).
+- `mergeBackground` handles kind 'analysis' records only; a background writer of other entity kinds would need its own merge.
