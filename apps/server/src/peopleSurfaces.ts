@@ -303,6 +303,11 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   [`GET ${P}/understand`]: ['reader-document'], [`POST ${P}/understand`]: ['write'],
   [`GET ${P}/assets/:assetId/shots`]: ['reader-document'], [`GET ${P}/assets/:assetId/notes`]: ['reader-document'],
   'GET /api/v1/understand/settings': ['no-document'], 'PUT /api/v1/understand/settings': ['no-document'],
+  // «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): one export file to the owner's phone; every route the owner's own
+  // session only (403 owner_required for every agent, observer and propose credential before anything is read); no MCP tool
+  'POST /api/v1/projects/:id/pickup': ['owner-only'],
+  'GET /api/v1/projects/:id/pickup': ['owner-only'],
+  'DELETE /api/v1/projects/:id/pickup/:pickupId': ['owner-only'],
   // MCP over HTTP: see PEOPLE_MCP_TOOLS and PEOPLE_MCP_RESOURCES
   'ALL /mcp': ['reader-document'],
 };

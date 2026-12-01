@@ -18,6 +18,7 @@ import type { MusicFitApplyRequest, MusicFitApplyResult, MusicFitPlan, MusicFitP
 import type { MusicKitStatus } from '@pulseframe/core';
 import type { OwnTemplateDeleteAnswer, OwnTemplatePreviewAnswer, OwnTemplatePreviewBody, OwnTemplateSaveAnswer, OwnTemplateSaveBody } from '@pulseframe/core';
 import type { AgentModelsAnswer, AgentProbeAnswer, AgentProvidersAnswer, AgentRunAnswer, AgentRunListAnswer, AgentStartAnswer, AgentStartBody, UndoActorBody, UndoAllAnswer } from '@pulseframe/core';
+import type { PickupLinkView, PickupOpenBody, PickupOwnerView } from '@pulseframe/core';
 import type { BoothAnswerBody, BoothAnswerResult, BoothCheckRow, BoothServerCheckId, BoothView } from '@pulseframe/core';
 
 export class ApiFailure extends Error {
@@ -362,3 +363,17 @@ export interface Approval { id: string; kind: string; action: { capabilityId?: s
 /** The URL of the four bars around a candidate join (GET …/music-fit/join.wav; same-origin, the owner's session cookie). */
 export const musicJoinUrl = (projectId: string, assetId: string, removal: JoinRemoval, startAt?: RationalTime): string =>
   `/api/v1/projects/${projectId}/music-fit/join.wav?assetId=${encodeURIComponent(assetId)}&from=${encodeURIComponent(JSON.stringify(removal.from))}&to=${encodeURIComponent(JSON.stringify(removal.to))}${startAt ? `&startAt=${encodeURIComponent(JSON.stringify(startAt))}` : ''}`;
+
+/**
+ * «לטלפון ב־QR» (wave 8 pickup; ADR-0035; apps/server/src/pickupContracts.ts §10): the owner's own session only (every other
+ * credential gets 403 owner_required); until built each answers 501 pickup_not_built. The door's own routes are not called from
+ * the editor (they are on another port, for the phone).
+ */
+export const pickupApi = {
+  /** 201 { pickup } with the QR url while it waits; 400/404/409/503 refusals carry error.code (and details.reason for not_sendable). */
+  open: (projectId: string, body: PickupOpenBody) => call<{ pickup: PickupLinkView }>(`/projects/${encodeURIComponent(projectId)}/pickup`, json(body)),
+  /** This project's links (live, and closed in the last ten minutes) and the addresses the owner may choose, preferred first. */
+  list: (projectId: string) => call<PickupOwnerView>(`/projects/${encodeURIComponent(projectId)}/pickup`),
+  /** Closes a link at once (a transfer in progress is cut). The dialog calls it on «ביטול הקוד» and when it is closed while the link still waits. */
+  close: (projectId: string, pickupId: string) => call<{ pickup: PickupLinkView }>(`/projects/${encodeURIComponent(projectId)}/pickup/${encodeURIComponent(pickupId)}`, { method: 'DELETE' }),
+};

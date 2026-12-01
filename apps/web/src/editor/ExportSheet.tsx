@@ -46,6 +46,7 @@ import { SEND_TESTIDS as SEND_ID } from './send/send.testids.ts';
 import { SEND_STRINGS } from './send/send.strings.ts';
 import { fitLineParts, frameAt, readFitPlan, type FitView } from './send/send.logic.ts';
 import { writeLastTarget } from './send/sendPrefs.ts';
+import { PickupButton } from './pickup/PickupButton.tsx';
 
 // ---------------------------------------------------------------- the sheet's own small store (open state and the jobs it started)
 /** `pending`: an export the sheet did not start (the chip's followed job), named from the project until its stored options are read. */
@@ -646,6 +647,8 @@ function FileCard({ j, S, editor }: { j: SheetJob; S: ExportStrings; editor: Edi
           {j.output?.segments && <CacheDoneLine report={j.output.segments} lang={state.lang} />}
         </div>
         <a className="pf-btn pf-btn-secondary pf-btn-md pf-ds" href={url} download data-testid="export-download"><Download size={16} aria-hidden="true" /><span className="pf-btn-label">{S.download}</span></a>
+        {/* «לטלפון ב־QR» (wave 8 pickup): nothing until built; then the owner's own session only */}
+        <PickupButton jobId={j.id} place="file-card" />
       </div>
       {report && <FlashResult report={report} S={S} editor={editor} />}
       <ChecksResult lang={state.lang} checks={checks} rate={rate} onJump={(at) => { editor.seek(frameAt(at, rate)); closeExportSheet(); }} />
