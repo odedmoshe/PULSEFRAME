@@ -3,7 +3,7 @@
  *
  *   pnpm bench:commit [--label before|after] [--quick]
  *
- * Scenarios: 10, 100 and 1000 clips (set_clip_transform on one clip); a clip with 2000 keys (set_keyframe of one key, and
+ * Scenarios: 10, 100 and 1000 clips (set_clip_transform on one clip), and 1000 clips with 24 000 drawing points (the ink cap); a clip with 2000 keys (set_keyframe of one key, and
  * replace_clip_keyframes with 2000 keys as proof:keyframes does); a 200-tap take on the canvas bank (apply_take, allowInternal),
  * plus perform mode's live path (quantise + plan + applyTransaction in memory, as apps/web capture.ts liveDocument does).
  *
@@ -207,6 +207,15 @@ const log = (r: Row) => { rows.push(r); console.log(`${r.scenario.padEnd(58)} ${
 for (const clips of [10, 100, 1000]) {
   const { doc, target } = clipsDoc(clips);
   log(bench(`${clips} clips: set_clip_transform on one clip`, doc, (i) => ({ op: 'set_clip_transform', args: { clipId: target, transform: { x: ((i % 97) + 1) / 1000 } } }), n(clips === 1000 ? 60 : 200)));
+}
+{
+  // «ציור חי» (wave 8 ink, proof I13): the same edit with the document at its drawing cap (3 drawings of 4 strokes × 2000 points,
+  // 192 000 packed characters), so validation, clone, diff and serialise meet the packed points. Recorded, not gated.
+  const built = clipsDoc(1000), target = built.target;
+  let doc = built.doc;
+  const stroke = () => ({ brush: 'marker' as const, color: '#FFCC00', width: 80, at: 0, x: Array.from({ length: 2000 }, (_, j) => (j * 7) % 3000 - 1500), y: Array.from({ length: 2000 }, (_, j) => (j * 13) % 2000 - 1000), t: Array.from({ length: 2000 }, (_, j) => 4 * j) });
+  for (let k = 0; k < 3; k++) doc = tx(doc, [{ op: 'add_ink', args: { start: f(k * 400), strokes: [stroke(), stroke(), stroke(), stroke()] } }]).doc;
+  log(bench('1000 clips + 24 000 ink points: set_clip_transform on one clip', doc, (i) => ({ op: 'set_clip_transform', args: { clipId: target, transform: { x: ((i % 97) + 1) / 1000 } } }), n(60)));
 }
 {
   const { doc, target } = keysDoc();

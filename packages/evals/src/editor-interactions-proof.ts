@@ -2721,6 +2721,75 @@ async function main() {
       const teach = await runTeachUi();
       for (const [id, r] of Object.entries(teach)) check(`teach ${id}: ${id === 'T1' ? 'after two edits of a title the Inspector chip says 2 and the dialog lists two parts' : 'keyboard only: the chip, untick one part, tick one clip, Enter → a toast with «ביטול»; the ticked clip got exactly the ticked part, nothing else changed; one Ctrl+Z gives back the document'}`, r === true, r === true ? undefined : r);
     }
+    // «ציור» (wave 8 ink, W3): the mode from Shift+D; five strokes by real pointer events, two taken back with Ctrl+Z (the mode's own, never
+    // the project's), then «סיום» is ONE revision with add_ink and three strokes and the project's Ctrl+Z restores the document exactly;
+    // Escape after drawing asks, and confirming adds no revision. A build without the mode's button reports every row as not built.
+    console.log('\n# Ink: Shift+D, five strokes, two Ctrl+Z, «סיום» is one revision; Escape asks first');
+    {
+      const kp = (await call('/projects', { name: 'ink keys', width: 640, height: 360 })).body.project.id as string;
+      const kpic = await upload(kp, picFile);
+      await txs(kp, [{ op: 'add_clip', args: { assetId: kpic.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }]);
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      await ctx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+      const pg = await ctx.newPage();
+      const errs: string[] = [];
+      pg.on('pageerror', (e) => errs.push(String(e)));
+      try {
+        await pg.goto(`${s.ownerUrl}&project=${kp}`);
+        await pg.getByTestId('timecode').waitFor({ timeout: 20000 });
+        // the stage header renders after the timecode: wait for the button (a build without the mode then reports built: false)
+        await pg.getByTestId('ink-mode-toggle').waitFor({ timeout: 15000 }).catch(() => undefined);
+        const built = (await pg.getByTestId('ink-mode-toggle').count()) === 1;
+        check('ink: the stage header has «ציור» (a build without the mode shows no dead button)', built, { built });
+        if (built) {
+          const rev = async () => (await call(`/projects/${kp}`)).body.revision as number;
+          const proj = () => creativeProjection(s.store.getProject(kp).doc);
+          const inkClips = () => Object.values(s.store.getProject(kp).doc.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).filter((c: any) => c.type === 'drawn');
+          const strokesOf = async () => Number(await pg.getByTestId('ink-overlay').getAttribute('data-strokes'));
+          await pg.waitForFunction(() => !!document.querySelector('[data-testid=preview]') && document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'false');
+          // Shift+D needs the player ready (ink.commands.ts): the button stops being disabled then
+          await pg.waitForFunction(() => document.querySelector('[data-testid=ink-mode-toggle]')?.getAttribute('aria-disabled') !== 'true', undefined, { timeout: 20000 });
+          await pg.locator('body').click({ position: { x: 5, y: 5 } });
+          const r0 = await rev(), h0 = proj();
+          await pg.keyboard.press('Shift+D');
+          await pg.getByTestId('ink-overlay').waitFor({ timeout: 8000 });
+          check('ink: Shift+D opens the mode with its toolbar (role toolbar)', (await pg.getByTestId('ink-toolbar').getAttribute('role')) === 'toolbar');
+          const ob = (await pg.getByTestId('ink-overlay').boundingBox())!;
+          const draw = async (k: number) => {
+            await pg.mouse.move(ob.x + ob.width * (0.1 + 0.12 * k), ob.y + ob.height * 0.3); await pg.mouse.down();
+            await pg.mouse.move(ob.x + ob.width * (0.15 + 0.12 * k), ob.y + ob.height * 0.7, { steps: 8 }); await pg.mouse.up();
+          };
+          for (let k = 0; k < 5; k++) await draw(k);
+          check('ink: five strokes by pointer events are five session strokes, nothing stored yet', (await strokesOf()) === 5 && (await rev()) === r0, { strokes: await strokesOf() });
+          await pg.keyboard.press('Control+Z'); await pg.keyboard.press('Control+Z');
+          check('ink: Ctrl+Z takes back the last two session strokes only; the project is untouched', (await strokesOf()) === 3 && (await rev()) === r0 && proj() === h0);
+          await pg.keyboard.press('Space');
+          check('ink: Space inside the mode does not play and says why', (await pg.getByTestId('play').getAttribute('data-playing')) === 'false' && /סיום|ביטול/.test(await pg.getByTestId('ink-status').innerText()));
+          await pg.getByTestId('ink-done').click();
+          await pg.getByTestId('ink-overlay').waitFor({ state: 'detached', timeout: 15000 });
+          const r1 = await rev();
+          const clips = inkClips() as any[];
+          check('ink: «סיום» is exactly one revision: one add_ink, one drawing of three strokes', r1 === r0 + 1 && clips.length === 1 && clips[0].drawn.strokes.length === 3, { r0, r1, clips: clips.length });
+          check('ink: after «סיום» the stage says the drawing appears gradually and the playhead did not move', /בהדרגה/.test(await pg.getByTestId('ink-status').innerText().catch(() => '')) && (await pg.getByTestId('timecode').innerText()).startsWith('00:00'));
+          await pg.keyboard.press('Control+Z');
+          await pg.waitForTimeout(600);
+          check('ink: the project\'s Ctrl+Z after «סיום» restores the document exactly', proj() === h0 && inkClips().length === 0, { clips: inkClips().length });
+          // Escape after drawing asks first; confirming adds no revision
+          const r2 = await rev();
+          await pg.keyboard.press('Shift+D');
+          await pg.getByTestId('ink-overlay').waitFor({ timeout: 8000 });
+          await draw(0);
+          await pg.keyboard.press('Escape');
+          const asked = (await pg.getByTestId('ink-discard-confirm').count()) === 1;
+          await pg.getByTestId('ink-discard-yes').click();
+          await pg.getByTestId('ink-overlay').waitFor({ state: 'detached', timeout: 8000 });
+          check('ink: Escape after drawing asks first; confirming adds no revision and shows no ghost', asked && (await rev()) === r2 && inkClips().length === 0, { asked });
+        }
+        check('ink rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
+      } finally {
+        await ctx.close();
+      }
+    }
 
     await page.close();
   } catch (e) {

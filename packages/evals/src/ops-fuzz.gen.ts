@@ -1118,7 +1118,9 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       const x0 = int(16_000) - 8_000, y0 = int(9_000) - 4_500;
       const x = Array.from({ length: n }, (_, j) => x0 + j * (int(60) - 30));
       const y = Array.from({ length: n }, (_, j) => y0 + j * (int(60) - 30));
-      const t = Array.from({ length: n }, (_, j) => j * (1 + int(30)));
+      // a running sum: each point 1–30 ms after the previous one (a product j·random went backwards and almost every add was refused)
+      let clock = 0;
+      const t = Array.from({ length: n }, (_, j) => (j === 0 ? 0 : (clock += 1 + int(30))));
       const bad = rnd();
       if (bad < 0.03) t[0] = 5; else if (bad < 0.06 && n > 1) t[n - 1] = t[n - 1]! + 70_000; else if (bad < 0.08) x[0] = 40_000; else if (bad < 0.1) y.push(0);
       return { brush: pick(['marker', 'highlighter', 'neon'] as const), color: pick(['#FFCC00', '#ff3366', '#00ffAA', '#FFFFFF']), width: pick([40, 80, 160, 240, 400]), at: int(3_000), x, y, t };

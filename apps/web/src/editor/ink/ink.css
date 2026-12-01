@@ -1,0 +1,22 @@
+/* «ציור» (wave 8 ink): the capture surface over the stage canvas, its toolbar, status and discard question. Design tokens only. */
+.ink-overlay { position: absolute; z-index: 3; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.ink-overlay[data-state='drawing'] { cursor: none; }
+.ink-wet { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.ink-bar { position: absolute; z-index: 4; inset-block-start: var(--pf-sp-2); inset-inline: var(--pf-sp-2); display: grid; justify-items: center; gap: var(--pf-sp-1); pointer-events: none; }
+.ink-bar > * { pointer-events: auto; }
+.ink-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pf-sp-2); padding: var(--pf-sp-1) var(--pf-sp-2); background: var(--pf-surface-1); color: var(--pf-text); border: 1px solid var(--pf-line); border-radius: var(--pf-r-xs); box-shadow: var(--pf-e2); max-inline-size: 100%; }
+.ink-colour { display: inline-flex; align-items: center; gap: var(--pf-sp-1); font-size: var(--pf-fs-sm); }
+.ink-colour input { inline-size: 32px; block-size: 24px; padding: 0; border: 1px solid var(--pf-line-control); background: transparent; }
+.ink-count { font-size: var(--pf-fs-sm); color: var(--pf-text); font-variant-numeric: tabular-nums; }
+.ink-space { flex: 1 1 0; }
+.ink-status { margin: 0; padding: var(--pf-sp-1) var(--pf-sp-2); font-size: var(--pf-fs-sm); background: var(--pf-surface-1); color: var(--pf-text); border: 1px solid var(--pf-line); border-radius: var(--pf-r-xs); max-inline-size: 100%; }
+.ink-status:empty { display: none; }
+.ink-status[data-kind='refused'] { border-color: var(--pf-danger); }
+.ink-confirm { position: absolute; z-index: 5; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); display: grid; gap: var(--pf-sp-2); padding: var(--pf-sp-2); background: var(--pf-surface-1); color: var(--pf-text); border: 1px solid var(--pf-line); border-radius: var(--pf-r-xs); box-shadow: var(--pf-e3); }
+.ink-confirm p { margin: 0; }
+.ink-confirm-row { display: flex; gap: var(--pf-sp-2); justify-content: flex-end; }
+:dir(rtl) .ink-confirm { transform: translate(50%, -50%); }
+.ink-after { position: absolute; z-index: 4; inset-block-end: var(--pf-sp-2); inset-inline: var(--pf-sp-2); display: grid; justify-items: center; pointer-events: none; }
+.ink-panel { display: grid; gap: var(--pf-sp-2); }
+.ink-panel .ink-notes { display: grid; gap: var(--pf-sp-1); margin: 0; padding: 0; list-style: none; font-size: var(--pf-fs-sm); color: var(--pf-text); }
+.ink-panel .ink-chip { justify-self: start; font-size: var(--pf-fs-sm); padding: 2px var(--pf-sp-2); border: 1px solid var(--pf-line-control); border-radius: var(--pf-r-xs); }
