@@ -53,6 +53,8 @@ import { tripmapA11yScenarios } from './a11y-tripmap.ts';
 import { musicfitA11yScenarios } from './a11y-musicfit.ts';
 import { instrumentsA11yScenarios } from './a11y-instruments.ts';
 import { boothA11yScenarios } from './a11y-booth.ts';
+import { understandA11yScenarios } from './a11y-understand.ts';
+import { enginesA11yScenarios } from './a11y-engines.ts';
 import { assistantLocalA11yScenarios } from './assistant-local-proof.ui.ts';
 import { pearlsA11yScenarios } from './a11y-pearls.ts';
 import { storyA11yScenarios } from './a11y-story.ts';
@@ -1057,6 +1059,18 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       });
+      // «מה יש בקליפ» (wave 8 understand): the panel in the source viewer (a11y-understand.ts)
+      for (const sc of understandA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      // «מנועים» (wave 8 engines): Settings and the run dialog (a11y-engines.ts)
+      for (const sc of enginesA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // «שמירת הסרט כתבנית» (wave 8 owntemplate): the drawer's own section, the save dialog with its lists, a toast inside it (a11y-owntemplate.ts)
       for (const sc of ownTemplateA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project (a11y-living.ts)
@@ -1260,6 +1274,7 @@ async function main() {
     await post(`/projects/${missPid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: missUp.assetId, start: f(0), duration: f(30) } }] });
     const missHash = ((await (await fetch(`${s.url}/api/v1/projects/${missPid}`, { headers: h })).json()) as any).project.assets[missUp.assetId].contentHash as string;
     fs.rmSync(path.join(art, 'data', 'blobs', missHash.replace(/^sha256:/, '')));
+    console.log(`[a11y] planted on purpose: the stored file of asset ${missUp.assetId} (project a11y-missing) is removed; the server's next "[media] ... missing_media" line is that state, not a broken fixture`);
     for (const lang of ['he', 'en'] as const) {
       const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
       await page.addInitScript((l) => { try { localStorage.setItem('pf.inspector.tab.v1', 'all'); localStorage.setItem('pf.lang', l); localStorage.setItem('pf.theme', 'light'); } catch { /* storage unavailable */ } }, lang);
@@ -1481,6 +1496,17 @@ async function main() {
       });
       // «תא הבדיקה» (wave 8 booth) in the light theme: the first screen, the self-check, a music card, a picture card or its «דורש כרטיס מסך» state, the report (a11y-booth.ts)
       for (const sc of boothA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      // «מה יש בקליפ» and «מנועים» (wave 8) in the light theme: the same scenarios as the dark pass
+      for (const sc of understandA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      for (const sc of enginesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
