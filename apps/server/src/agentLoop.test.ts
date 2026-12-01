@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
+import { AGENT_LIMITS, AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
 import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, type ScriptedTurn } from '@pulseframe/providers';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
@@ -126,8 +126,8 @@ describe('the loop (MOCK scripted model)', () => {
     expect(tools[5]!.tool!.jobIds).toHaveLength(1);
     expect(store.getJob(tools[5]!.tool!.jobIds[0]!).actor).toBe(a.run.actor);
     expect(tools.find((s) => s.tool!.tool === 'get_summary')!.tool!.idempotencyKey).toBeNull();
-    // C11: render_frame without a scale gets 0.5 on a 1920-wide project
-    expect(exporter.scales.slice(before)).toEqual([0.5]);
+    // C11: render_frame without a scale gets 0.25 on a 1920-wide project (0.5 until the owner's cost report of 2026-12-01)
+    expect(exporter.scales.slice(before)).toEqual([0.25]);
     // the model saw the planner view plus the loop's own tools; ids of every result are callIds of its calls; a picture came back to it
     const names = model.requests[0]!.tools.map((t) => t.name);
     expect(names.slice(-3)).toEqual(['update_plan', 'wait_for_job', 'finish']);
@@ -173,7 +173,7 @@ describe('the loop (MOCK scripted model)', () => {
     const other = freshProject();
     const before = store.wholeProject(other).revision;
     const { svc } = service([
-      { toolCalls: [{ name: 'add_text', input: { text: 'x' } }, { name: 'apply_transaction', input: { projectId: other, ops: [marker('elsewhere', 1)] } }, { name: 'get_summary', input: { projectId: other } }] },
+      { toolCalls: [{ name: 'no_such_tool', input: { text: 'x' } }, { name: 'apply_transaction', input: { projectId: other, ops: [marker('elsewhere', 1)] } }, { name: 'get_summary', input: { projectId: other } }] },
       { toolCalls: calls.map(({ name, input }) => ({ name, input })) },
       { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
     ]);
@@ -206,7 +206,7 @@ describe('the loop (MOCK scripted model)', () => {
     expect(store.getJob(a.run.jobId).stage).toBe('stopped_at_limit:step_limit');
     await svc.whenIdle(id);
     const c = svc.continue(OWNER, pid, id, {});
-    expect(c.run.stepLimit).toBe(103);
+    expect(c.run.stepLimit).toBe(3 + AGENT_LIMITS.continueSteps);
     const b = await final(svc, id);
     expect([b.run.status, b.run.stepsUsed]).toEqual(['succeeded', 5]);
     expect(() => svc.continue(OWNER, pid, id, {})).toThrow(/only a run stopped/);
@@ -327,10 +327,14 @@ describe('the loop (MOCK scripted model)', () => {
     expect(a.run.status).toBe('succeeded');
     const states = (k: number) => model.requests[k]!.messages.filter((m) => m.role === 'assistant').map((m) => (m as { providerState?: any }).providerState?.anthropicContent?.[0]?.signature ?? null);
     expect(states(1)).toEqual(['TEST-ONLY-sig-0']);
-    expect(states(6)).toEqual(['TEST-ONLY-sig-0', 'TEST-ONLY-sig-1', 'TEST-ONLY-sig-2', 'TEST-ONLY-sig-3', 'TEST-ONLY-sig-4', 'TEST-ONLY-sig-5']);
-    // the 7th picture drops the 1st (keepImages 6): an earlier turn changed, so every state goes (and again with each later drop)
+    expect(states(3)).toEqual(['TEST-ONLY-sig-0', 'TEST-ONLY-sig-1', 'TEST-ONLY-sig-2']);
+    // the 4th live picture (keepImages 3) compacts the history: earlier turns changed, so every state goes
+    expect(states(4)).toEqual(Array(4).fill(null));
+    // append-only again after the compaction: the next turns' states are kept until the next one
+    expect(states(5)).toEqual([...Array(4).fill(null), 'TEST-ONLY-sig-4']);
+    expect(states(6)).toEqual([...Array(4).fill(null), 'TEST-ONLY-sig-4', 'TEST-ONLY-sig-5']);
     expect(states(7)).toEqual(Array(7).fill(null));
-    expect(states(8)).toEqual(Array(8).fill(null));
+    expect(states(8)).toEqual([...Array(7).fill(null), 'TEST-ONLY-sig-7']);
     expect(JSON.stringify(a)).not.toContain('TEST-ONLY-sig');
     expect(JSON.stringify(store.db.prepare('SELECT * FROM agent_steps WHERE run_id = ?').all(id))).not.toContain('TEST-ONLY-sig');
   });
