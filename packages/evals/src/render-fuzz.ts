@@ -149,7 +149,9 @@ async function main() {
       if (byDesign) {
         if (!fieldBlockers.length) problems.push(`export refused ${started.body.error.code}, but preflight announced no field blocker`);
         row.fieldTitlesMadePlain = { refusal: started.body.error.code, titles: fieldBlockers.flatMap((b) => b.ids ?? []) };
-        for (const id of new Set(fieldBlockers.flatMap((b) => b.ids ?? []))) {
+        // a blocker's ids are the title and, when known, the picture under it (a media clip: update_text would rightly say incompatible)
+        const titleIds = new Set(Object.values((await doc()).sequences as Record<string, { tracks: { clips: { id: string; type: string }[] }[] }>).flatMap((q) => q.tracks.flatMap((t) => t.clips.filter((c) => c.type === 'text').map((c) => c.id))));
+        for (const id of new Set(fieldBlockers.flatMap((b) => b.ids ?? []).filter((x) => titleIds.has(x)))) {
           const r = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'update_text', args: { clipId: id, text: 'plain' } }, { op: 'set_text_fields', args: { clipId: id, enabled: false } }] });
           if (r.status !== 200) problems.push(`title ${id} could not be made plain text: ${r.body?.error?.code}`);
         }
