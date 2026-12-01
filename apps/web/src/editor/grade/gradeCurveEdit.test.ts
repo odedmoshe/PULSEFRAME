@@ -86,7 +86,7 @@ describe('curve editing (W2)', () => {
     expect(src).toMatch(/onPointerUp=\{onPointerUp\}/);
     const status = src.slice(src.indexOf('GRADE_TESTIDS.status')).split('\n')[0]!;
     expect(status).not.toMatch(/aria-live|role="status"|role="alert"/);
-    const live = src.match(/aria-live/g) ?? [];
+    const live = src.match(/aria-live=/g) ?? [];
     expect(live).toHaveLength(1);
     expect(src.slice(src.indexOf('GRADE_TESTIDS.refusal') - 160, src.indexOf('GRADE_TESTIDS.refusal') + 160)).toMatch(/aria-live/);
   });
