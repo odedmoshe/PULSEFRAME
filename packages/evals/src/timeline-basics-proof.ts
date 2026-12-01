@@ -497,10 +497,11 @@ async function main() {
         await pg.getByTestId('tl-zoom-fit').click(); await sleep(300);
         const cues = pg.getByTestId('cue-auto');
         check(`f4 ${tag} the caption lane draws the transcript's cues (two phrases)`, (await cues.count()) >= 2, await cues.count());
-        await cues.nth(1).click();
+        // a click chooses the caption as the object (owner report 2026-12-01, caption-select.ui.ts); a double-click opens its phrase in the speech panel
+        await cues.nth(1).dblclick();
         await pg.locator('[data-testid=transcript-textarea]').waitFor({ timeout: 10000 });
         const opened = await pg.evaluate(() => ({ mode: document.querySelector('.inspector')?.getAttribute('data-mode'), text: (document.querySelector('[data-testid=transcript-textarea]') as HTMLTextAreaElement).value, frame: Number(document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame')) }));
-        check(`f5 ${tag} a click on the second cue selects the clip, moves the playhead to the cue (frame ≥ 30) and opens that phrase's words for editing`, opened.text.startsWith('ברוכים') && opened.frame >= 30 && opened.mode === 'captions', opened);
+        check(`f5 ${tag} a double-click on the second cue selects the clip, moves the playhead to the cue (frame ≥ 30) and opens that phrase's words for editing`, opened.text.startsWith('ברוכים') && opened.frame >= 30 && opened.mode === 'captions', opened);
         await pg.screenshot({ path: path.join(shots, `after-transcript-${w}.png`) });
         const revBefore = (await call(`/projects/${shortId}`)).body.revision as number;
         await pg.getByTestId('transcript-textarea').fill('ברוכים הבאים אלינו מחר');

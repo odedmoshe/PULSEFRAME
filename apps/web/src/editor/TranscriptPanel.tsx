@@ -674,7 +674,7 @@ export function CaptionControls({ editor, trackId, place = 'page' }: { editor: E
         <button className="ghost" onClick={() => void editor.commit([{ op: 'add_caption_track', args: { mode: hasTranscript ? 'transcript' : 'manual' } }], 'Add caption track')} data-testid="caption-add">{t('caption.add')}</button>
       ) : (
         <>
-          {place === 'object' && <p className="muted pf-cap-scope" role="note" data-testid="caption-scope-line">{CC.scopeTrack(track.name)}{variantId ? ` · ${CC.scopeFormat}` : ''}</p>}
+          {place === 'object' && <p className="muted pf-cap-scope" role="note" data-testid="caption-scope-line">{CC.scopeTrack(/^C\d+$/.test(track.name) ? (track.caption?.mode === 'transcript' ? CC.laneTranscript : CC.laneManual) : track.name)}{variantId ? ` · ${CC.scopeFormat}` : ''}</p>}
           <DuplicateCaptionsLine />
           <CaptionSourceLine />
           <ShowAsCaptions where="captions" />

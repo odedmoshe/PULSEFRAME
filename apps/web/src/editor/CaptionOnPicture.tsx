@@ -139,7 +139,7 @@ export function CaptionOnPicture({ canvas }: { canvas: HTMLCanvasElement | null 
   const src = editing === layer.sourceId ? source() : null;
   return shell(
     <>
-      <button type="button" className={`ch-caption${chosen ? ' is-chosen' : ''}`} data-testid="caption-on-picture" data-chosen={chosen ? 'true' : undefined} aria-pressed={chosen} aria-label={L.onPicture} title={L.onPicture} style={box}
+      <button type="button" className={`ch-caption${chosen ? ' is-chosen' : ''}`} data-testid="caption-on-picture" data-chosen={chosen ? "true" : undefined} aria-label={L.onPicture} title={L.onPicture} style={box}
         onPointerDown={down} onPointerMove={mv} onPointerUp={up} onPointerCancel={() => { drag.current = null; setShift(null); }} onDoubleClick={edit} onKeyDown={key} />
       {src && (
         <input className="ch-caption-edit" data-testid="caption-edit" aria-label={L.editWords} defaultValue={src.text} autoFocus dir="auto"

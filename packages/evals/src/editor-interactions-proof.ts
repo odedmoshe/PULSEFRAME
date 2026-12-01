@@ -14,6 +14,8 @@
  * are made again on their slots and the bar says so), the transcript panel's note that names a clip showing an
  * untimed copy the cut left alone (Hebrew and English), and the archive import's note about cleared review marks (shown once, kept
  * until closed). The untimed copy and the translation are typed fixtures: no provider and no model ran.
+ * Captions (owner report 2026-12-01, caption-select.ui.ts): a click on the caption on the picture opens every style control of its track,
+ * transcript cues are chosen like clips, and duplicate caption lanes are named and merged in one undoable commit.
  * Still not covered here: audible fades/ducking during live playback (only the offline WebAudio chain is measured).
  *   pnpm build && pnpm proof:editor-interactions
  */
@@ -37,6 +39,7 @@ import { MUSICFIT_TESTIDS } from '../../../apps/web/src/editor/musicfit/musicFit
 import { SEARCH_TESTIDS } from '../../../apps/web/src/editor/search/search.testids.ts';
 import { libraryPanelsProbe } from './library-proof.ui.ts';
 import { runTeachUi } from './teach-proof.ui.ts';
+import { runCaptionSelectUi } from './caption-select.ui.ts';
 import { toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { generateShortsFixture } from '../../fixtures/src/shorts.ts';
 import { SHORTS_TESTIDS } from '../../../apps/web/src/editor/shorts.testids.ts';
@@ -2806,6 +2809,9 @@ async function main() {
     {
       const teach = await runTeachUi();
       for (const [id, r] of Object.entries(teach)) check(`teach ${id}: ${id === 'T1' ? 'after two edits of a title the Inspector chip says 2 and the dialog lists two parts' : 'keyboard only: the chip, untick one part, tick one clip, Enter → a toast with «ביטול»; the ticked clip got exactly the ticked part, nothing else changed; one Ctrl+Z gives back the document'}`, r === true, r === true ? undefined : r);
+      // owner report 2026-12-01: a caption chosen on the picture or in its lane, and the duplicate caption lanes (own server and browser)
+      console.log('\n# captions: choose and style a caption, transcript cues as clips, duplicate lanes merged (caption-select.ui.ts)');
+      await runCaptionSelectUi(check, path.join(art, 'caption-select'));
     }
     // «ציור» (wave 8 ink, W3): the mode from Shift+D; five strokes by real pointer events, two taken back with Ctrl+Z (the mode's own, never
     // the project's), then «סיום» is ONE revision with add_ink and three strokes and the project's Ctrl+Z restores the document exactly;
