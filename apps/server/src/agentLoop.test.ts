@@ -428,6 +428,19 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     expect(tools[1]!.tool!.resultSummary).toContain('sequences');
   });
 
+  it('publish: find_tools finds the publish tools by "youtube", "upload", "publish" and "folder" (first sentences ≤ 160 characters; no model is called by the publish tools)', async () => {
+    const queries = ['youtube', 'upload', 'publish', 'folder'];
+    const { svc, model } = service([
+      ...queries.map((q) => ({ toolCalls: [{ name: 'find_tools', input: { query: q } }] })),
+      { toolCalls: [{ name: 'finish', input: { summary: 'found', outcome: 'done' } }] },
+    ]);
+    await final(svc, svc.start(OWNER, pid, { goal: 'find the publish tools' }).runId);
+    const found = queries.map((_, i) => ((model.requests[i + 1]!.messages.at(-1) as any).results[0].text as string).split('\n').map((l) => l.split(':')[0]));
+    const want: Record<string, string[]> = { youtube: ['publish_video', 'list_destinations', 'plan_publish'], upload: ['publish_video', 'plan_publish'], publish: ['publish_video', 'plan_publish', 'set_publish_folder', 'list_destinations'], folder: ['set_publish_folder', 'publish_video'] };
+    queries.forEach((q, i) => expect({ q, found: found[i] }).toEqual({ q, found: expect.arrayContaining(want[q]!) }));
+    for (const i of queries.keys()) expect(((model.requests[i + 1]!.messages.at(-1) as any).results[0].text as string).length).toBeLessThan(AGENT_LIMITS.toolAnswerChars);
+  });
+
   it('engines: find_tools {query: "ffmpeg waveform"} shows run_engine first; view_engine_run on a 32 MB log answers under 6,000 characters with the page named (no model is called by the engine tools)', async () => {
     // a LABELLED stand-in of the engine routes' service: one failed run whose log is 32 MB (the real logPageOf pages it)
     const bigLog = Array.from({ length: 400_000 }, (_, i) => `[err] frame=${i} fps=30 q=28.0 size=${i * 81}kB time=00:00:${String(i % 60).padStart(2, '0')}.00 bitrate=1200kbits/s speed=1.0x ${'x'.repeat(10)}`).join('\n');
