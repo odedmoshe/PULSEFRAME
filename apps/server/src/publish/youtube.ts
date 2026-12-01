@@ -115,7 +115,7 @@ export function createYoutubeAdapter(deps: PublishDeps, testTiming: YoutubeAdapt
     if (e instanceof FetchRefusal) {
       if (e.code === 'canceled') return new PublishJobError('canceled');
       if (e.code === 'host_not_allowed' || e.code === 'link_address_refused' || e.code === 'link_not_http') return new PublishJobError('rejected', [0, red(`the upload address led outside YouTube's hosts (${e.code})`)]);
-      if (e.code === 'stalled' || e.code === 'header_timeout') return new PublishJobError('stalled', [Math.round(CHUNK_ANSWER_MS / 1000)]);
+      if (e.code === 'stalled' || e.code === 'header_timeout') return new PublishJobError('stalled', [Math.round(CHUNK_ANSWER_MS / 1000)], { seconds: Math.round(CHUNK_ANSWER_MS / 1000) });
       return new PublishJobError('unreachable');
     }
     return new PublishJobError('unreachable');

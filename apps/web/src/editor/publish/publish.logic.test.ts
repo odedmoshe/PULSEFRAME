@@ -104,6 +104,19 @@ describe('the job event', () => {
     expect(failureLine('he', { code: 'destination_rejected', message: 'm', details: { status: 400 } }).text).toContain('400');
     expect(failureLine('en', { code: 'brand_new', message: 'raw' })).toEqual({ text: px('en', 'publish.fail.unknown'), detail: 'raw' });
   });
+  it('a row without details.status (or seconds, id, name) still reads as a whole Hebrew sentence: the fact\'s part is left out, no empty brackets', () => {
+    const r = failureLine('he', { code: 'destination_rejected', message: 'YouTube refused the upload (status 0: the answer carried no upload session address)' });
+    expect(r.text).toBe('YouTube דחתה את ההעלאה. קראו את הסיבה, תקנו ופרסמו שוב');
+    expect(r.detail).toContain('no upload session address');
+    expect(failureLine('he', { code: 'destination_rejected', message: 'm', details: { status: 0 } }).text).not.toMatch(/קוד|\(\)/);
+    expect(failureLine('he', { code: 'destination_rejected', message: 'm', details: { status: 403 } }).text).toBe('YouTube דחתה את ההעלאה (קוד 403). קראו את הסיבה, תקנו ופרסמו שוב');
+    expect(failureLine('he', { code: 'upload_stalled', message: 'm' })).toEqual({ text: 'ההעלאה נתקעה: לא עברו בתים. נסו שוב; ההעלאה ממשיכה מהמקום שנעצרה', detail: null });
+    expect(failureLine('he', { code: 'upload_stalled', message: 'm', details: { seconds: 300 } }).text).toContain('במשך 300 שניות');
+    expect(failureLine('he', { code: 'publish_unverified', message: 'm', details: { remoteId: 'abc123' } }).text).toContain('הסרטון abc123 עם');
+    expect(failureLine('he', { code: 'publish_unverified', message: 'm' }).text).toContain('את הסרטון עם');
+    expect(failureLine('he', { code: 'copy_mismatch', message: 'm' }).text).toMatch(/^ההעתק לא זהה/);
+    for (const t of ['destination_rejected', 'upload_stalled', 'publish_unverified', 'copy_mismatch'].map((code) => failureLine('he', { code, message: 'm' }).text)) expect(t).not.toMatch(/[[\]{}]|\(\)|\s\./);
+  });
 });
 
 describe('chips move by arrow keys (roving tabindex)', () => {

@@ -119,15 +119,24 @@ export function stageLine(lang: Lang, p: PublishJobProgress | null): { text: str
   if (p.stage === 'done') return { text: px(lang, 'publish.result.title'), pct: 100 };
   return { text: pxMaybe(lang, key, { pct: pct ?? 0 }) ?? p.stage, pct: p.stage === 'uploading' || p.stage === 'copying' ? pct : null };
 }
-/** A failure line from the job row: the table's own Hebrew with its next step; a hole the row cannot fill is dropped and the server's sentence is kept as `detail` (never a made-up number). */
+/**
+ * A failure line from the job row: the table's own words with its next step. A part in [brackets] carries a fact (a status, a number of
+ * seconds, a video id, a file name) and is shown only when the row carries that fact (`details`; a read-back's `remoteId` is the id),
+ * so a row without one still reads as a whole sentence in Hebrew — never a made-up number, never an empty «(קוד)». YouTube's own
+ * refusal reason (destination_rejected) is kept as `detail`, and so is the server's sentence when a hole is left over.
+ */
 export function failureLine(lang: Lang, e: { code: string; message: string; details?: Record<string, unknown> }): { text: string; detail: string | null } {
   const s = (dictionaries[lang] as Record<string, string | undefined>)[`publish.fail.${e.code}`];
   if (s === undefined) return { text: px(lang, 'publish.fail.unknown'), detail: e.message || null };
   const vars: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(e.details ?? {})) if (typeof v === 'string' || typeof v === 'number') vars[k] = v;
-  const filled = fillP(s, vars);
+  if (vars.id === undefined && typeof e.details?.remoteId === 'string') vars.id = e.details.remoteId;
+  const has = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].every((m) => vars[m[1]!] !== undefined && vars[m[1]!] !== '' && !(m[1] === 'status' && vars.status === 0));
+  const shaped = s.replace(/\[([^\]]*)\]/g, (_m, part: string) => (has(part) ? part : ''));
+  const filled = fillP(shaped, vars);
   const open = /\{\w+\}/.test(filled);
-  return { text: open ? filled.replace(/\s*\{\w+\}/g, '').replace(/\s+([.:,)])/g, '$1') : filled, detail: open ? e.message || null : null };
+  const text = open ? filled.replace(/\s*\{\w+\}/g, '').replace(/\s+([.:,)])/g, '$1') : filled;
+  return { text, detail: open || e.code === 'destination_rejected' ? e.message || null : null };
 }
 
 // ---------------------------------------------------------------- destinations
