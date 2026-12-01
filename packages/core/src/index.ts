@@ -245,6 +245,8 @@ export * from './sourceOps.ts';
 // signatures (engineCheck.ts: W1), apply_engine_result's registration (engineOps.ts: body W2), the shared "made from" helper (verify C1)
 // and the shared apply body of made clips and engine results (mediaApply.ts, verify "Lead decisions") are lead-built
 export * from './engineContract.ts';
+// «פרסום» (wave 8 publish track, part B of the sources split): the contract and validatePublish (complete) are lead-built
+export * from './publishContract.ts';
 export * from './engineCheck.ts';
 export * from './madeFrom.ts';
 export * from './mediaApply.ts';
