@@ -69,7 +69,7 @@ import { makeApi, ownerApi } from './incremental-fixtures.ts';
 import { KF_TESTIDS } from '../../../apps/web/src/editor/keyframes.testids.ts';
 import { GRADE_TESTIDS } from '../../../apps/web/src/editor/grade/grade.testids.ts';
 
-/** The state «grade-curves» (wave 8 grade): the Colour tab of a title with curves, the curves block open and a point focused. */
+/** The state «grade-curves» (wave 8 grade): the Colour tab of a picture clip with curves, the curves block open and a point focused. */
 async function gradeCurvesState(page: import('playwright').Page, lang: string, origin: string, pid: string, clipId: string, auditState: (name: string, extra?: Record<string, unknown>, modal?: boolean) => Promise<void>): Promise<void> {
   await page.goto(`${origin}&project=${pid}`);
   await page.getByTestId('timecode').waitFor();
@@ -305,7 +305,9 @@ async function main() {
     // keyframe curves (ADR-0019): a title with x keyed at 0, 15, 30 and y at 0, 30 (a strip, a path with vertices and bend grips)
     const kfPid = (await post('/projects', { name: 'a11y-keyframes', width: 640, height: 360 })).project.id as string;
     const gcPid = (await post('/projects', { name: 'a11y-grade-curves', width: 640, height: 360 })).project.id as string;
-    const gcClip = (await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'עקומות', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
+    // a picture clip: a title has no Colour tab (its tabs are text, style, motion, place, effects), so curves are reached only on a video or picture
+    const gcUp: any = await (await fetch(`${s.url}/api/v1/projects/${gcPid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const gcClip = (await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: gcUp.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }] })).results[0].output.clipId as string;
     await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'set_grade_curves', args: { clipId: gcClip, curves: { master: [[0, 0], [64, 56], [192, 200], [255, 255]] } } }] });
     const kfClip = (await post(`/projects/${kfPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'מסלול', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
     await post(`/projects/${kfPid}/transactions`, { ops: [[0, -0.3], [15, 0.1], [30, 0.3]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'x', time: f(k!), value: v, easing: 'linear' } })).concat([[0, -0.2], [30, 0.2]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'y', time: f(k!), value: v, easing: 'linear' } }))) });
@@ -1139,7 +1141,8 @@ async function main() {
           if (await review.count()) { await review.getByRole('button').nth(1).focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-testid=multicam-entry] [data-state=done], [data-testid=multicam-entry] [data-state=failed]', { timeout: 60000 }).catch(() => {}); }
           keyboardOk = (await page.locator('[data-testid=multicam-entry] [data-state=done]').count()) === 1;
         }
-        await auditState('multicam-keyboard-path', { keyboardOk });
+        const mcNote = await page.evaluate(() => ({ entry: document.querySelector('[data-testid=multicam-entry]')?.textContent?.slice(0, 200) ?? null, states: [...document.querySelectorAll('[data-testid=multicam-entry] [data-state]')].map((e) => e.getAttribute('data-state')), boxes: document.querySelectorAll('[data-testid^=pick-]').length, clips: document.querySelectorAll('.clip').length }));
+        await auditState('multicam-keyboard-path', { keyboardOk, ...(keyboardOk ? {} : { whereItStopped: mcNote }) });
       }
       // perform mode (ADR-0025): the view at rest, a take under review (taps injected through the view's test hook, the real
       // planner), the tap calibration dialog (modal), and the camera overlay on a selected clip; then back to the edit mode

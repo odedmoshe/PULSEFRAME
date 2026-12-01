@@ -6,6 +6,7 @@
  * brought up says `shown: false`, which the audit reports as a finding, never as a pass.
  * Synthetic data only: a scratch project of its own with one generated 2-second video (ffmpeg testsrc2), a shake effect and a title.
  */
+import { setWorkspace } from './editor-ui.ts';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -51,7 +52,7 @@ export const audiencesA11yScenarios: AudiencesA11yScenario[] = [
       await page.getByTestId('timecode').waitFor({ timeout: 30000 });
       if ((await page.evaluate(() => document.documentElement.lang)) !== ctx.lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => undefined);
       // the Deliver workspace (the fifth mode), then «+» → «גרסה רגועה»: one add_audience_version, and the viewer switches to it
-      await page.locator('[data-testid=workspace-switch] [role=radio], [data-testid=workspace-switch] button').nth(4).click();
+      await setWorkspace(page, 'deliver'); // the mode bar is a menu now (hidden until opened): the shared helper opens it
       await settle(page);
       await page.getByTestId('prism-add').click();
       await page.getByTestId(ID.menuCalm).click();
