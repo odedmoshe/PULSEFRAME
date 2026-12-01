@@ -111,7 +111,7 @@ Status of the report, 2026-12-01 evening:
 - Rows 5 and 6 and the project copy: built and merged (`proof:timeline-basics` 45/45 here, one run): caption background, outline,
   alignment and free position in the settings; the caption on the picture is dragged (one op) and edited in place; the effect
   gallery's «על טווח זמן» puts an effect on the marked range or on N seconds from the playhead (an adjustment clip, or — for effects
-  an adjustment layer cannot carry — the new op `add_effect_in_range`, unit-tested only); «שכפול הפרויקט» works. Row 8: being built.
+  an adjustment layer cannot carry — the new op `add_effect_in_range`, unit-tested only); «שכפול הפרויקט» works. Row 8: built and merged 2026-12-01 (`proof:pickup` 15/15 on the builder's branch, one run); waiting for the real-phone check (iOS Safari and Android Chrome saving, the Hebrew file name, the Windows Firewall prompt for port 8789 — allow on private networks only).
 
 ## Unverified after this evening's merges (2026-11-26; laptop rows)
 - Made clips: sandbox, net-log channels and alpha decode are measured in the Linux container only; the owner's Windows laptop rows
