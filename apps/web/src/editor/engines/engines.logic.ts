@@ -3,7 +3,7 @@
  * polling a run, the progress line, failure and warning words with their numbers (read back from the contract's English messages),
  * the recent-runs registry, and the Inspector's re-make request. No DOM; tested in engines.logic.test.ts against labelled fakes.
  */
-import { ENGINE_JOB_FAILURES, ENGINE_LIMITS, ENGINE_NAME_RE, ENGINE_WARNINGS, type EngineJobReport, type EngineOutput, type EngineRecipeInfo, type EngineRecipeRunRequest, type EngineRunRequest, type ProjectDocument } from '@pulseframe/core';
+import { replaceableClips, ENGINE_JOB_FAILURES, ENGINE_LIMITS, ENGINE_NAME_RE, ENGINE_WARNINGS, type EngineJobReport, type EngineOutput, type EngineRunOutput, type EngineRecipeInfo, type EngineRecipeRunRequest, type EngineRunRequest, type ProjectDocument } from '@pulseframe/core';
 import { translateRefusal, type Lang } from '@pulseframe/i18n';
 import { enginesParts, enginesT, type EnginesVars, type Part } from './engines.strings.ts';
 
@@ -265,6 +265,21 @@ export function clipsUsing(doc: Pick<ProjectDocument, 'sequences'>, assetId: str
   let n = 0;
   for (const s of Object.values(doc.sequences)) for (const tr of s.tracks) for (const c of tr.clips) if (c.type === 'media' && c.assetId === assetId) n++;
   return n;
+}
+
+/**
+ * Whether «החלפה בציר» is offered for this output: the core rule (replaceableClips, the one apply_engine_result runs on) decides what the
+ * output can serve. `none`: no clip shows the file; `kind`: clips show it, but only on tracks this output cannot serve (a waveform
+ * picture made from a sound clip), which the op would refuse.
+ */
+export type ReplaceOffer = { offer: true } | { offer: false; why: 'none' | 'kind' };
+export function replaceOffer(doc: Pick<ProjectDocument, 'sequences'> | null | undefined, output: EngineRunOutput | undefined, assetId: string | null): ReplaceOffer {
+  if (!output || !assetId || !doc) return { offer: false, why: 'none' };
+  const d = (output.meta as { describe?: { video?: unknown; image?: unknown; audio?: unknown } } | undefined)?.describe;
+  const shape = { kind: output.kind === 'json' ? 'video' : output.kind, video: d ? d.video : output.kind === 'video' ? {} : undefined, image: d ? d.image : output.kind === 'image' ? {} : undefined, audio: d ? d.audio : output.kind === 'audio' ? {} : undefined };
+  const { served } = replaceableClips(doc, shape as never, assetId);
+  if (served.length > 0) return { offer: true };
+  return { offer: false, why: clipsUsing(doc, assetId) > 0 ? 'kind' : 'none' };
 }
 
 // ---------------------------------------------------------------- recent runs (this tab's runs and the ones the event stream reports)

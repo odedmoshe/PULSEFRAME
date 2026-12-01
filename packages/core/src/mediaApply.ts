@@ -59,6 +59,16 @@ const framesUp = (t: RT, rate: { num: number; den: number }) => { const n = T.fr
 const serves = (asset: Pick<Asset, 'kind' | 'video' | 'image' | 'audio'>, track: Pick<Track, 'kind'>) =>
   track.kind === 'video' ? !!asset.video || (asset.kind === 'image' && !!asset.image) : track.kind === 'audio' ? !!asset.audio : false;
 
+/**
+ * Which clips showing `assetId` a new file of this shape would take (`served`) and which it cannot (`skipped`: a picture on a sound
+ * clip's track, sound on a picture track). applyMediaResult replaces exactly `served` and refuses (replaceUnused) when it is empty; the
+ * interface asks this same function to decide whether to offer «replace», so there is one rule.
+ */
+export function replaceableClips(d: Pick<ProjectDocument, 'sequences'>, asset: Pick<Asset, 'kind' | 'video' | 'image' | 'audio'>, assetId: string): { served: { track: Track; clip: Clip }[]; skipped: string[] } {
+  const all = clipsShowing(d as ProjectDocument, assetId);
+  return { served: all.filter((x) => serves(asset, x.track)), skipped: all.filter((x) => !serves(asset, x.track)).map((x) => x.clip.id) };
+}
+
 /** The media clips (with their track) of every sequence that show `assetId`. */
 function clipsShowing(d: ProjectDocument, assetId: string): { track: Track; clip: Clip }[] {
   return Object.values(d.sequences).flatMap((sq) => sq.tracks.flatMap((track) => track.clips.filter((c) => c.type === 'media' && c.assetId === assetId).map((clip) => ({ track, clip }))));
@@ -79,9 +89,7 @@ export function applyMediaResult(d: ProjectDocument, req: MediaApplyRequest, ctx
   let skipped: string[] = [];
   if (req.replaceAssetId !== undefined) {
     oldAssetId = req.replaceAssetId;
-    const all = clipsShowing(d, oldAssetId);
-    served = all.filter((x) => serves(asset, x.track));
-    skipped = all.filter((x) => !serves(asset, x.track)).map((x) => x.clip.id);
+    ({ served, skipped } = replaceableClips(d, asset, oldAssetId));
     if (served.length === 0) throw refuse.replaceUnused(oldAssetId);
   } else if (req.replaceClipId !== undefined) {
     const f = findClip(d, req.replaceClipId);

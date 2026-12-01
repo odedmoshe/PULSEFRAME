@@ -14,7 +14,7 @@ export const ENGINES_TESTIDS = {
   /** progress line, the result card, its stills, checks, warnings, «יומן ההרצה» (opens the LTR log panel), the three actions, dismiss */
   progress: 'engines-progress', result: 'engines-result', still: (output: string, i: number) => `engines-still-${output}-${i}`,
   checks: 'engines-checks', warnings: 'engines-warnings', log: 'engines-log', logPanel: 'engines-log-panel',
-  place: 'engines-place', replace: 'engines-replace', library: 'engines-library', dismiss: 'engines-dismiss',
+  place: 'engines-place', replace: 'engines-replace', replaceWhy: 'engines-replace-why', library: 'engines-library', dismiss: 'engines-dismiss',
   /** «הרצות אחרונות» (runs agents started appear here too) and a row (`engines-recent-<jobId>`) */
   recent: 'engines-recent', recentRow: (jobId: string) => `engines-recent-${jobId}`,
   /** the video-site link box (beside the run dialog): input, «ייבוא», the answer line */

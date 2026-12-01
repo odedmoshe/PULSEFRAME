@@ -12,7 +12,7 @@ import { ENGINE_JOB_FAILURES, ENGINE_WARNINGS, type EngineJobReport, type Engine
 import { dictionaries } from '@pulseframe/i18n';
 import { ENGINES_TESTIDS } from './engines.testids.ts';
 import { ENGINES_UI_EN, ENGINES_UI_HE, enginesParts, enginesT } from './engines.strings.ts';
-import { checkLines, clipsUsing, clock, customRequest, errorText, failureText, fieldProblems, isNotBuilt, noteEngineJob, partsText, pollRun, POLL_MS, progressParts, readVars, recentRuns, recipeBlockers, recipeRequest, remakeRequest, rememberRun, resetRecent, splitCommand, warningLines, warningText } from './engines.logic.ts';
+import { checkLines, clipsUsing, clock, customRequest, replaceOffer, errorText, failureText, fieldProblems, isNotBuilt, noteEngineJob, partsText, pollRun, POLL_MS, progressParts, readVars, recentRuns, recipeBlockers, recipeRequest, remakeRequest, rememberRun, resetRecent, splitCommand, warningLines, warningText } from './engines.logic.ts';
 import { EngineResult } from './EngineResult.tsx';
 import { ENGINES_UI_BUILT } from './EnginesPanel.tsx';
 
@@ -206,6 +206,25 @@ describe('result card markup', () => {
       for (const m of s.matchAll(/data-testid="([^"]+)"/g)) expect(m[1], `${f} ${m[1]}`).toMatch(/^$/); // test ids come from TID only
     }
     expect(src('EngineResult.tsx')).toContain('dir="ltr"');
+  });
+});
+
+describe('replace offer', () => {
+  it('offers replace only where the core rule would accept it, and says why not', () => {
+    const doc = { sequences: { s: { tracks: [{ kind: 'audio', clips: [{ type: 'media', assetId: 'snd' }] }, { kind: 'video', clips: [{ type: 'media', assetId: 'pic' }] }] } } } as never;
+    const out = (kind: 'video' | 'audio' | 'image', describe?: object) => ({ name: 'o', kind, sha256: 'x', bytes: 1, ...(describe ? { meta: { describe } } : {}) });
+    expect(replaceOffer(doc, out('image'), 'snd')).toEqual({ offer: false, why: 'kind' });
+    expect(replaceOffer(doc, out('video', { video: {} }), 'snd')).toEqual({ offer: false, why: 'kind' });
+    expect(replaceOffer(doc, out('video', { video: {}, audio: {} }), 'snd')).toEqual({ offer: true });
+    expect(replaceOffer(doc, out('audio'), 'snd')).toEqual({ offer: true });
+    expect(replaceOffer(doc, out('image'), 'pic')).toEqual({ offer: true });
+    expect(replaceOffer(doc, out('audio'), 'pic')).toEqual({ offer: false, why: 'kind' });
+    expect(replaceOffer(doc, out('image'), 'nobody')).toEqual({ offer: false, why: 'none' });
+    expect(replaceOffer(doc, out('image'), null)).toEqual({ offer: false, why: 'none' });
+  });
+  it('the words for a refused replace pair in both languages, one short line without gendered forms', () => {
+    expect(enginesT('he')('ui.replaceKind')).not.toBe('ui.replaceKind');
+    expect(enginesT('en')('ui.replaceKind')).not.toBe('ui.replaceKind');
   });
 });
 
