@@ -11,3 +11,15 @@ export const teachSurface = {
   set(next: TeachSurface): void { current = next; for (const l of listeners) l(); },
   subscribe(l: () => void): () => void { listeners.add(l); return () => listeners.delete(l); },
 };
+
+/** True once the chip, the dialog and the palette entry are built (TeachDialog.tsx re-exports it; kept here so the command module stays light). */
+export const TEACH_UI_BUILT: boolean = true;
+
+/**
+ * Close the dialog and give the focus back, in that one task and focus first (the rule of craft.state.ts closeSurface): the focus is
+ * on `back` before the dialog is gone, so the next key typed goes there. `back` null or no longer in the page: nothing is focused.
+ */
+export function closeTeach(back: HTMLElement | null | undefined): void {
+  if (back && back.isConnected) back.focus();
+  teachSurface.set(null);
+}

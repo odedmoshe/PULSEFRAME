@@ -16,6 +16,7 @@ import { CreditsPanel } from './library/CreditsPanel.tsx';
 import { AUDIENCE_UI_BUILT, AudiencePanel } from './audience/AudiencePanel.tsx';
 import { overrideCount } from './audience/audience.logic.ts';
 import { addVariantGuard, frameOps, isShortActive } from './shorts.view.ts';
+import { PickupButton } from './pickup/PickupButton.tsx';
 
 interface BatchJob { jobId: string; variantId: string; status: string; stage: string | null }
 const ACTIVE = ['queued', 'running', 'cancel-requested'];
@@ -210,7 +211,7 @@ export function DeliverPanel() {
           <div className="pf-dlv-recent" data-testid="deliver-recent">
             <h4>{lang === 'he' ? 'ייצואים אחרונים' : 'Recent exports'}</h4>
             <ul>{recent.map((j) => (
-              <li key={j.id}><span dir="auto">{doc?.name} · {j.label}</span><span className="num">{j.ext.toUpperCase()}{typeof j.output?.bytes === 'number' ? ` · ${formatFileSize(j.output.bytes)}` : ''}</span>{j.output?.fit && <span className="num" data-testid="deliver-recent-fit">{`≤ ${sayMb(j.output.fit.targetBytes)} ${dictionaries[lang]['send.megabyte']}`}</span>}{findingCount(j.output?.checks) > 0 && <span data-testid="deliver-recent-found">{SEND_STRINGS[lang].foundN(findingCount(j.output?.checks))} · {dictionaries[lang]['send.checks']}</span>}<a href={`/api/v1/jobs/${j.id}/output`} download>{XS.download}</a></li>
+              <li key={j.id}><span dir="auto">{doc?.name} · {j.label}</span><span className="num">{j.ext.toUpperCase()}{typeof j.output?.bytes === 'number' ? ` · ${formatFileSize(j.output.bytes)}` : ''}</span>{j.output?.fit && <span className="num" data-testid="deliver-recent-fit">{`≤ ${sayMb(j.output.fit.targetBytes)} ${dictionaries[lang]['send.megabyte']}`}</span>}{findingCount(j.output?.checks) > 0 && <span data-testid="deliver-recent-found">{SEND_STRINGS[lang].foundN(findingCount(j.output?.checks))} · {dictionaries[lang]['send.checks']}</span>}<a href={`/api/v1/jobs/${j.id}/output`} download>{XS.download}</a><PickupButton jobId={j.id} place="recent" /></li>
             ))}</ul>
           </div>
         )}
@@ -222,6 +223,7 @@ export function DeliverPanel() {
               <li key={j.jobId} data-testid="deliver-job" data-job-id={j.jobId} data-status={j.status}>
                 <span dir="auto">{doc?.variants?.[j.variantId]?.name ?? j.variantId}</span> <span className="muted">{j.status}{j.stage ? ` · ${jobStageLabel(j.stage, lang)}` : ''}</span>
                 {j.status === 'succeeded' && <a href={`/api/v1/jobs/${j.jobId}/output`} data-testid="deliver-job-download">{t('export.done')}</a>}
+                {j.status === 'succeeded' && <PickupButton jobId={j.jobId} place="job" />}
               </li>
             ))}
           </ul>

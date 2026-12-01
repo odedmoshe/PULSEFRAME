@@ -206,7 +206,7 @@ export function MediaSourcesTabs({ mine }: { mine: ReactNode }): ReactNode {
     <>
       <Tabs label={sx(lang, 'sources.tab')} value={tab} onChange={(id) => setTab(id === 'sources' ? 'sources' : 'mine')} panelPrefix="pf-media-panel"
         tabs={[{ id: 'mine', label: sx(lang, 'sources.mine'), testId: TID.tabMine }, { id: 'sources', label: sx(lang, 'sources.tab'), testId: TID.tabSources }]} />
-      <div role="tabpanel" id={`pf-media-panel-${tab}`} aria-labelledby={`pf-media-panel-tab-${tab}`} tabIndex={0}>
+      <div className="pf-bw-tabpanel" role="tabpanel" id={`pf-media-panel-${tab}`} aria-labelledby={`pf-media-panel-tab-${tab}`} tabIndex={0}>
         {tab === 'sources' ? <SourcesTab /> : mine}
       </div>
     </>

@@ -25,15 +25,27 @@ export const isReservedAgentName = (name: string): boolean => name.startsWith('r
 // ---------- limits (capacity, not policy: decisions Part 2 §5) ----------
 export const AGENT_LIMITS = Object.freeze({
   goalChars: 4000,
-  /** default step limit of a run; the owner may raise it or choose none (null) */
-  defaultStepLimit: 100,
+  /** default step limit of a run; the owner may raise it or choose none (null). 100 until 2026-12-01 (owner's cost report) */
+  defaultStepLimit: 30,
+  /** default spend limit of a run in cents when the start body names none (null in the body = no limit); the tab stores the owner's own */
+  defaultSpendLimitCents: 50,
   maxStepLimit: 10_000,
   /** «להמשיך עוד N צעדים» adds this many */
-  continueSteps: 100,
-  /** images kept in the rebuilt messages (older ones are replaced by their text line; re-rendered at their revision: C11) */
-  keepImages: 6,
-  /** render_frame scale the loop asks for when the output is wider than 1280 px (C11) */
-  frameScaleOver1280: 0.5 as const,
+  continueSteps: 20,
+  /** pictures kept in the rebuilt messages: more than this since the last compaction compacts the history (older pictures become
+   *  their text line; render again to see one: C11). 6 until 2026-12-01 */
+  keepImages: 3,
+  /** render_frame scale the loop asks for when the output is wider than 1280 px (C11); 0.5 until 2026-12-01 */
+  frameScaleOver1280: 0.25 as const,
+  /** a tool answer sent to the model is cut here (the rest by read_more); the whole answer stays in memory for the live run */
+  toolAnswerChars: 6000,
+  /** model turns after which the history is compacted (older tool answers become one line; the plan, the calls and the model's own
+   *  text stay); the history is append-only between compactions so the prompt cache keeps hitting */
+  compactAfterTurns: 8,
+  /** model turns left whole by a compaction */
+  compactKeepTurns: 2,
+  /** what a compacted tool answer keeps */
+  compactedAnswerChars: 300,
   /** wait_for_job blocks at most this long per call */
   waitForJobMaxSeconds: 600,
   planSteps: 40,

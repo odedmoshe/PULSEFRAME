@@ -19,5 +19,9 @@ export const TEACH_TESTIDS = {
   lookNoPreview: 'teach-look-no-preview', sameSteps: 'teach-same-steps', lightWarning: 'teach-light-warning',
   // «החלה על N קליפים», a refusal beside it, a stale revision «הפרויקט השתנה — בדקו שוב»
   apply: 'teach-apply', error: 'teach-error', stale: 'teach-stale',
+  // added by W3: the honest «no graphics adapter» line, «values are learned as they are», the reading state, an unreadable clip, nothing ticked
+  lookNoAdapter: 'teach-look-no-adapter', absolute: 'teach-absolute', loading: 'teach-loading', unreadable: 'teach-unreadable', nothingTicked: 'teach-nothing-ticked',
+  // added by the integrator: two or more speed changes learned as the last one (approximate at 29.97 fps)
+  speedApprox: 'teach-speed-approx',
 } as const;
 export type TeachTestId = (typeof TEACH_TESTIDS)[keyof typeof TEACH_TESTIDS];

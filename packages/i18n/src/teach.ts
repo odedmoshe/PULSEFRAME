@@ -10,7 +10,7 @@
  */
 export const TEACH_HE = {
   'op.apply_lesson': 'החלת עריכות שנלמדו', 'cmd.teachApply': 'החילו את העריכות האחרונות על קליפים אחרים…',
-  'error.code.teach_not_built': 'הלמידה מקליפ עוד לא נבנתה בגרסה הזו של העורך', 'error.code.lesson_owner_only': 'רק בעלי הפרויקט מחילים עריכות שנלמדו, מהעורך במחשב הזה',
+  'error.code.teach_not_built': 'הלמידה מקליפ עוד לא נבנתה בגרסה הזו של העורך', 'error.code.lesson_owner_only': 'במצב מוגן רק חלון העורך של הבעלים מחיל עריכות שנלמדו. אפשר לעבור למצב פתוח בהגדרות › גישה',
   'teach.name': 'למדו אותי פעם אחת',
   /** the Inspector line (its count is filled by teach.strings.ts: one / many) */
   'teach.chipOne': 'למדתי שלב אחד מהקליפ הזה · החילו גם על…', 'teach.chipMany': 'למדתי {n} שלבים מהקליפ הזה · החילו גם על…',
@@ -23,7 +23,7 @@ export const TEACH_HE = {
   'teach.lookNoAdapter': 'אין כאן מתאם גרפי להצגת המראה: הוא נשמר בקליפים, אבל לא יוצג ולא ייוצא במחשב הזה',
   'teach.sameStepsNotSameLook': 'אותם שלבים, לא בהכרח אותו מראה: לקליפ שיש לו צבע או אפקטים משלו התוצאה תהיה שונה. רוצים את כל המראה? הדבקת מאפיינים (Ctrl+Alt+V)',
   'teach.absolute': 'ערכים נלמדים כמו שהם (למשל עוצמה 70%), לא כשינוי יחסי',
-  'teach.lightWarning': 'בשלבים האלה יש הבזקי אור: הכלל המשותף של עד 3 הבזקים בשנייה חל על כל הסרט',
+  'teach.lightWarning': 'בשלבים האלה יש הבזקי אור: הכלל המשותף של עד 3 הבזקים בשנייה חל על כל הקליפים יחד, גם אחרי ההחלה',
   'teach.nothing': 'עוד לא נלמד מהקליפ הזה שלב שאפשר להחיל על קליפים אחרים',
   'teach.notBuilt': 'הלמידה מקליפ עוד לא נבנתה בגרסה הזו של העורך',
   'teach.notInFormat': 'כשמוצג פורמט אחר אפשר להחיל עריכות רק בגרסה הראשית',
@@ -44,14 +44,14 @@ export const TEACH_HE = {
   'teach.why.param_measured': 'מדידה של הקול בקליפ הזה — לא מתאימה לקליפ אחר', 'teach.why.font_not_in_catalogue': 'גופן שאינו ברשימת הגופנים', 'teach.why.cap': 'מעבר למספר השלבים שנלמדים בבת אחת',
   // where the window stopped (WINDOW_STOPS)
   'teach.stop.created': 'מאז שהקליפ נוצר', 'teach.stop.restored': 'מאז ששחזרתם גרסה', 'teach.stop.pasted': 'מאז הדבקת המאפיינים', 'teach.stop.lesson': 'מאז ההחלה הקודמת',
-  'teach.stop.template': 'מאז שתבנית או סרט אוטומטי בנו את הקליפ', 'teach.stop.proposal': 'מאז שאישרתם הצעה של סוכן', 'teach.stop.cap': 'העריכות האחרונות בלבד',
+  'teach.stop.template': 'מאז שתבנית או עריכה אוטומטית בנו את הקליפ', 'teach.stop.proposal': 'מאז שאישרתם הצעה של סוכן', 'teach.stop.cap': 'העריכות האחרונות בלבד',
   'teach.stop.scan_limit': 'העריכות האחרונות בפרויקט בלבד', 'teach.stop.history_start': 'מתחילת ההיסטוריה של הפרויקט',
   // per-clip skip beside the op refusals (translateRefusal)
   'teach.skip.no_sound': 'לקליפ הזה אין קול מקושר, ולכן שלבי הקול דולגו', 'teach.rowApplied': '{n} שלבים', 'teach.rowSkipped': 'דולג: {part} — {why}',
 } as const;
 export const TEACH_EN: Record<keyof typeof TEACH_HE, string> = {
   'op.apply_lesson': 'Applied learned edits', 'cmd.teachApply': 'Apply the recent edits to other clips…',
-  'error.code.teach_not_built': 'Learning from a clip is not built in this build yet', 'error.code.lesson_owner_only': 'Only the project owner applies learned edits, from the editor on this computer',
+  'error.code.teach_not_built': 'Learning from a clip is not built in this build yet', 'error.code.lesson_owner_only': 'In guarded mode only the owner\'s editor window applies learned edits. Switch to open mode in Settings › Access',
   'teach.name': 'Teach once',
   'teach.chipOne': 'Learned 1 step from this clip · Apply to…', 'teach.chipMany': 'Learned {n} steps from this clip · Apply to…',
   'teach.dialogTitle': 'Apply to…', 'teach.fromClip': 'What you did in "{name}"', 'teach.targets': 'Which clips', 'teach.allOnTrack': 'All clips on the track',
@@ -61,7 +61,7 @@ export const TEACH_EN: Record<keyof typeof TEACH_HE, string> = {
   'teach.lookNoAdapter': 'There is no graphics adapter here to show the look: it is saved on the clips but will not be shown or exported on this computer',
   'teach.sameStepsNotSameLook': 'The same steps, not necessarily the same look: a clip with its own colour or effects ends differently. Want the whole look? Paste attributes (Ctrl+Alt+V)',
   'teach.absolute': 'Values are learned as they are (for example volume 70%), not as a relative change',
-  'teach.lightWarning': 'These steps have flashes of light: the shared limit of 3 flashes a second applies to the whole film',
+  'teach.lightWarning': 'These steps have flashes of light: the shared limit of 3 flashes a second applies across all the clips together, also after applying',
   'teach.nothing': 'Nothing learned from this clip yet that could be applied to other clips',
   'teach.notBuilt': 'Learning from a clip is not built in this build yet',
   'teach.notInFormat': 'While another format is shown, edits can only be applied in the main version',
@@ -79,7 +79,7 @@ export const TEACH_EN: Record<keyof typeof TEACH_HE, string> = {
   'teach.why.other_clip': 'Done on another clip', 'teach.why.param_words': 'Text you typed in an effect — it does not go along', 'teach.why.param_asset': 'A colour table from the library — not in this version yet',
   'teach.why.param_measured': 'A measurement of this clip\'s sound — it does not fit another clip', 'teach.why.font_not_in_catalogue': 'A font that is not in the font list', 'teach.why.cap': 'Beyond the number of steps learned at once',
   'teach.stop.created': 'Since the clip was made', 'teach.stop.restored': 'Since you restored a version', 'teach.stop.pasted': 'Since attributes were pasted', 'teach.stop.lesson': 'Since the last time edits were applied',
-  'teach.stop.template': 'Since a template or an automatic film built the clip', 'teach.stop.proposal': 'Since you accepted an agent\'s proposal', 'teach.stop.cap': 'The latest edits only',
+  'teach.stop.template': 'Since a template or an automatic edit built the clip', 'teach.stop.proposal': 'Since you accepted an agent\'s proposal', 'teach.stop.cap': 'The latest edits only',
   'teach.stop.scan_limit': 'The latest edits of the project only', 'teach.stop.history_start': 'From the start of the project\'s history',
   'teach.skip.no_sound': 'This clip has no linked sound, so the sound steps were skipped', 'teach.rowApplied': '{n} steps', 'teach.rowSkipped': 'Skipped: {part} — {why}',
 };
@@ -106,6 +106,6 @@ export const HE_TEACH: Say = [
   [/^none of the steps fit the chosen clips; the rows say why each clip was skipped$/, () => 'אף שלב לא מתאים לקליפים שנבחרו. בדקו בשורות למה כל קליפ דולג, ובחרו קליפים אחרים'],
   // the route and governance (LESSON_API_REFUSALS)
   [/^learning a lesson from a clip is not built in this build yet$/, () => 'הלמידה מקליפ עוד לא נבנתה בגרסה הזו. שום דבר לא נקרא ולא השתנה; בינתיים הדבקת מאפיינים מעתיקה מראה של קליפ'],
-  [/^a lesson is learned only from the owner's own edits, in the owner's own session$/, () => 'לומדים רק מהעריכות של בעלי הפרויקט, בחיבור שלהם. פתחו את הקליפ בעורך במחשב הזה'],
-  [/^only the owner applies a lesson, from the editor on this computer$/, () => 'רק בעלי הפרויקט מחילים עריכות שנלמדו, מהעורך במחשב הזה. סוכן יכול לשלוח את העריכות עצמן כפעולות רגילות'],
+  [/^a lesson is derived by the owner's editor window, or by an editing agent when the server is in open mode$/, () => 'במצב מוגן רק חלון העורך של הבעלים מלמד. אפשר לעבור למצב פתוח בהגדרות › גישה, או לעשות זאת מחלון העורך של הבעלים; הרשאת צפייה או הצעה לא לומדת'],
+  [/^a lesson is applied by the owner's editor window, or by an editing agent when the server is in open mode$/, () => 'במצב מוגן רק חלון העורך של הבעלים מחיל עריכות שנלמדו. אפשר לעבור למצב פתוח בהגדרות › גישה, או להחיל מחלון העורך של הבעלים; אפשר גם לשלוח את העריכות עצמן כפעולות רגילות או כהצעה'],
 ];

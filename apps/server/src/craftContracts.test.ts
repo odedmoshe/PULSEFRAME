@@ -83,8 +83,8 @@ describe('the craft routes are registered, documented and classified', () => {
       expect({ route, classified: route in PEOPLE_REST_SURFACES }).toEqual({ route, classified: true });
     }
     expect(PEOPLE_MCP_TOOLS.find_text).toEqual(['reader-document']);
-    // no MCP tool for versions this wave (cut by the lead)
-    expect(Object.keys(PEOPLE_MCP_TOOLS).filter((t) => /version/.test(t))).toEqual([]);
+    // ADR-0036 (autonomy first) added the five version tools to MCP; each calls its REST route's own server function
+    expect(Object.keys(PEOPLE_MCP_TOOLS).filter((t) => /version/.test(t))).toEqual(['list_versions', 'save_version', 'restore_version', 'rename_version', 'delete_version']);
   });
 });
 

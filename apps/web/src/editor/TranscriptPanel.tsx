@@ -144,6 +144,15 @@ export function TranscriptPanel() {
   const flat = useMemo(() => (transcript ? transcript.segments.flatMap((s) => s.words.map((w) => ({ w, s }))) : []), [transcript]);
   const rate = editor.rate;
 
+  // a caption cue was clicked on the timeline (editor.openSpeechAt): its phrase opens for editing; the playhead is already there
+  const asked = state.speechRequest;
+  useEffect(() => {
+    if (!asked || !transcript || !assetId) return;
+    const rec = recordingAt(clips, asked.at);
+    const seg = rec ? transcript.segments.find((s) => T.lte(s.start, rec) && T.lt(rec, T.add(s.start, s.duration))) : undefined;
+    if (seg) setEditing(seg.id);
+  }, [asked?.n, transcript, assetId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!doc) return null;
   const viewed = state.viewVariantId ? doc.variants[state.viewVariantId] : undefined;
   if (!transcript) {
@@ -615,6 +624,7 @@ function CaptionSourceLine() {
 export function CaptionControls({ editor }: { editor: Editor }) {
   const { state, t } = useEditorState();
   const { doc } = state;
+  const CC = CAP_STRINGS[state.lang];
   const [decoded, setDecoded] = useState<DecodedText | null>(null);
   if (!doc) return null;
   const track = mainTracks(doc).find((x) => x.kind === 'caption' && x.caption);
@@ -688,6 +698,31 @@ export function CaptionControls({ editor }: { editor: Editor }) {
           )}
           <ColorField label={t('caption.color')} value={style.color} testid="caption-color" onCommit={(v) => setStyle({ color: v })} />
           <ColorField label={t('caption.highlight')} value={style.highlightColor} testid="caption-highlight" onCommit={(v) => setStyle({ highlightColor: v })} />
+          <label className="row">
+            <input type="checkbox" checked={style.background !== null} data-testid="caption-bg-on" onChange={(e) => setStyle({ background: e.target.checked ? '#000000B3' : null })} />
+            {CC.bgOn}
+          </label>
+          {style.background !== null && <ColorField label={CC.bgColor} value={style.background} testid="caption-bg-color" onCommit={(v) => setStyle({ background: `${v}${style.background!.length === 9 ? style.background!.slice(7) : 'B3'}` })} />}
+          <label className="row">
+            <input type="checkbox" checked={style.stroke !== null} data-testid="caption-outline-on" onChange={(e) => setStyle({ stroke: e.target.checked ? '#000000' : null })} />
+            {CC.outlineOn}
+          </label>
+          {style.stroke !== null && (
+            <>
+              <ColorField label={CC.outlineColor} value={style.stroke} testid="caption-outline-color" onCommit={(v) => setStyle({ stroke: v })} />
+              <label>{CC.outlineWidth}
+                <input key={`${track.id}:${style.strokeFrac}`} type="range" min={0.02} max={0.3} step={0.01} defaultValue={Math.min(0.3, Math.max(0.02, style.strokeFrac))} data-testid="caption-outline-width"
+                  onPointerUp={(e) => setStyle({ strokeFrac: Number(e.currentTarget.value) })} onKeyUp={(e) => setStyle({ strokeFrac: Number(e.currentTarget.value) })} />
+              </label>
+            </>
+          )}
+          <label>{CC.align}
+            <select value={style.align ?? 'center'} onChange={(e) => setStyle({ align: e.target.value })} data-testid="caption-align">
+              <option value="center">{CC.alignCenter}</option><option value="left">{CC.alignLeft}</option><option value="right">{CC.alignRight}</option>
+            </select>
+          </label>
+          <p className="muted" style={{ fontSize: 'var(--pf-fs-xs)', margin: 0 }}>{CC.placeHint}</p>
+          <button type="button" className="ghost" data-testid="caption-place-reset" disabled={!style.offsetX && !style.offsetY} onClick={() => setStyle({ offsetX: 0, offsetY: 0 })}>{CC.placeReset}</button>
           <div className="row">
             <a className="ghost" href={`${base}?format=srt&trackId=${encodeURIComponent(track.id)}`} download data-testid="captions-export-srt">{t('captions.export.srt')}</a>
             <a className="ghost" href={`${base}?format=vtt&trackId=${encodeURIComponent(track.id)}`} download data-testid="captions-export-vtt">{t('captions.export.vtt')}</a>

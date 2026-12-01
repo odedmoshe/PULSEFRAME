@@ -1,0 +1,26 @@
+/* Colour curves block: the tokens of the speed-curve graph, nothing new. */
+.gc { display: grid; gap: var(--pf-sp-3); min-width: 0; }
+.gc-tabs { display: flex; gap: var(--pf-sp-2); flex-wrap: wrap; }
+.gc-tab { padding: var(--pf-sp-2) var(--pf-sp-4); background: var(--pf-surface-2); border: 0; border-radius: var(--pf-r-sm); box-shadow: inset 0 0 0 1px var(--pf-line-strong); color: var(--pf-text); font-size: var(--pf-fs-xs); cursor: pointer; }
+.gc-tab[aria-selected='true'] { box-shadow: inset 0 0 0 1.5px var(--pf-frame); background: var(--pf-surface-3); font-weight: var(--pf-fw-medium); }
+.gc-tab[data-has-curve='true']::after { content: ' \2022'; }
+.gc-tab:focus-visible, .gc-hit:focus-visible { outline: 2px solid var(--pf-focus); outline-offset: 2px; }
+.gc-graph { display: block; width: 100%; max-width: 280px; height: auto; aspect-ratio: 1; background: var(--pf-surface-2); box-shadow: inset 0 0 0 1px var(--pf-line-strong); border-radius: var(--pf-r-md); touch-action: none; user-select: none; overflow: visible; }
+.gc-rule { stroke: var(--pf-line-strong); stroke-width: 1; opacity: .5; }
+.gc-ident { stroke: var(--pf-text-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+.gc-line { fill: none; stroke: var(--pf-frame); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.gc-other polyline { fill: none; stroke: var(--pf-text-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.gc-other text { fill: var(--pf-text-2); font-size: 9px; }
+.gc-dot { fill: var(--pf-surface-1); stroke: var(--pf-frame); stroke-width: 2; pointer-events: none; }
+.gc-dot[data-selected] { fill: var(--pf-frame); }
+.gc-hit { fill: transparent; stroke: none; cursor: grab; }
+.gc-hit:active { cursor: grabbing; }
+.gc-hit[aria-disabled='true'] { cursor: not-allowed; }
+.gc-fields { display: flex; gap: var(--pf-sp-4); }
+.gc-fields label { display: grid; gap: var(--pf-sp-1); font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.gc-fields input { inline-size: 6ch; }
+.gc-status { min-height: 1.4em; margin: 0; }
+.gc-refusal { margin: 0; color: var(--pf-attention); font-size: var(--pf-fs-xs); }
+.gc-refusal:empty { display: none; }
+.gc-presets { display: flex; gap: var(--pf-sp-3); flex-wrap: wrap; }
+.gc-presets [aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
