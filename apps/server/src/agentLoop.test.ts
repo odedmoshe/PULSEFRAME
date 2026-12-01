@@ -6,12 +6,14 @@
 import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { AGENT_LIMITS, AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
 import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, type ScriptedTurn } from '@pulseframe/providers';
+import { createOpenAIChatAdapter } from '@pulseframe/providers/agentOpenAIChat.ts';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
@@ -448,6 +450,40 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     expect(model.requests[0]!.system).toMatch(/not sent pictures/);
     const res = (model.requests[1]!.messages.at(-1) as any).results[0];
     expect([res.images, res.text]).toEqual([undefined, expect.stringContaining('(this model is not sent pictures)')]);
+  });
+});
+
+describe('the local path end to end (a LABELLED local double on port 0 that answers like a small model; the real openai-chat adapter)', () => {
+  it('Ollama preset: a call written as text and a call with a trailing comma are repaired; the request is short (core tools, no pictures, no tool_choice, one call per turn)', async () => {
+    const bodies: any[] = [];
+    const answers = [
+      { content: 'I will read the project first.\n<tool_call>{"name": "get_summary", "arguments": {}}</tool_call>' },
+      { content: null, tool_calls: [{ id: 'c2', type: 'function', function: { name: 'finish', arguments: '{"summary": "קראתי את הפרויקט", "outcome": "done",}' } }] },
+    ];
+    const server = http.createServer((req, res) => {
+      let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
+        bodies.push(JSON.parse(b));
+        const m = answers[bodies.length - 1] ?? { content: 'no more' };
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ id: `local-${bodies.length}`, choices: [{ index: 0, finish_reason: m.tool_calls ? 'tool_calls' : 'stop', message: { role: 'assistant', ...m } }], usage: { prompt_tokens: 100, completion_tokens: 10 } }));
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const local = AGENT_PROVIDER_PRESETS.find((p) => p.id === 'ollama')!;
+      const providers: AgentProviders = { resolve: () => ({ preset: local, endpoint: { providerId: 'ollama', family: 'openai-chat', baseUrl: `http://127.0.0.1:${port}/v1`, model: 'small-local-model' }, adapter: createOpenAIChatAdapter(), key: null, row: null }), view: () => { throw new Error('not used'); } };
+      const svc = createAgentService({ store, gov, mcp, providers, sleep: async () => {} });
+      const a = await final(svc, svc.start(OWNER, pid, { goal: 'תקראו את הפרויקט / read the project' }).runId);
+      expect([a.run.status, a.run.summary]).toEqual(['succeeded', 'קראתי את הפרויקט']);
+      expect(a.steps.filter((s) => s.kind === 'tool').map((s) => [s.tool!.tool, s.status])).toEqual([['get_summary', 'done'], ['finish', 'done']]);
+      const first = bodies[0];
+      expect(first.tools.length).toBeLessThanOrEqual(20);
+      expect(first.tools.map((t: any) => t.function.name)).not.toContain('render_frame');
+      expect([first.tool_choice, first.parallel_tool_calls]).toEqual([undefined, false]);
+      expect(JSON.stringify(bodies)).not.toContain('image_url');
+      expect(JSON.stringify(first).length).toBeLessThan(40_000); // about 10,000 tokens by the chars/4 estimate: fits a small context
+    } finally { server.close(); }
   });
 });
 
