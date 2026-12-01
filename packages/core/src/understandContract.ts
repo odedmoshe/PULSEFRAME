@@ -234,6 +234,21 @@ export interface UnderstandDescriberView {
   sends: 'nothing' | 'frames';
   /** the next step in words when not ready (fixed English; the editor shows its own Hebrew by state) */
   detail: string | null;
+  /** W2 (2026-12-01, additive): what describing costs with this describer — an ESTIMATE from the model table, null when not ready */
+  estimate?: DescribeEstimate | null;
+  /** W2 (2026-12-01, additive): the spend limit of one describe job in US cents (the job stops at it; starting again continues) */
+  spendLimitCents?: number;
+}
+/** An estimate of describing (labelled: picture tokens ≈ one per 28×28 patch of a 16:9 key frame, text ≈ characters / 4, the reply at its limit). */
+export interface DescribeEstimate {
+  heuristic: true;
+  /** the key frames' long side and how many go in one request */
+  longSide: number; framesPerSpan: number;
+  /** one span (one request): input tokens, the reply's limit, and cents at the table's prices (null = the row has no prices: a local server) */
+  perSpan: { inputTokens: number; outputTokens: number; cents: number | null };
+  /** one minute of footage at the current density with no short shots: spans and cents (more spans when shots are short) */
+  perMinute: { spans: number; cents: number | null };
+  basis: string;
 }
 export interface UnderstandAssetRow {
   assetId: string;
@@ -252,7 +267,7 @@ export interface UnderstandStatusAnswer {
   describer: UnderstandDescriberView;
   settings: UnderstandSettings;
   assets: UnderstandAssetRow[];
-  job: { jobId: string; status: string; done: number; total: number } | null;
+  job: { jobId: string; status: string; done: number; total: number; /** W2 additive: cents spent or held by its calls, and its limit */ spentCents?: number; limitCents?: number } | null;
   heuristic: true;
 }
 /** POST /api/v1/projects/:id/understand (edit): start or join the project's one open job. */

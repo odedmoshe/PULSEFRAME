@@ -15,6 +15,8 @@ import { spawn } from 'node:child_process';
 import { DESCRIBE_TEST_DOUBLE } from '@pulseframe/core';
 import { AgentProviderError, type AgentModelAdapter, type AgentProbeResult, type AgentProviderErrorCode, type AgentTurnRequest, type AgentTurnResponse } from '@pulseframe/providers';
 import { readBarcodeChannel } from '../../../../packages/fixtures/src/index.ts';
+import { jpegSize } from './keyframes.ts';
+export { jpegSize };
 
 export const TEST_DESCRIBER_USAGE = { inputTokens: 1000, outputTokens: 100 } as const;
 /** Strings the failure rows plant in a reply: none of them may ever reach a stored notes file. */
@@ -33,17 +35,6 @@ export function colourOf(mean: [number, number, number]): { en: string; he: stri
   return c ? { en: c.name, he: c.he } : { en: 'grey', he: 'אפורה' };
 }
 
-/** Width and height from a baseline/progressive JPEG's SOF segment. */
-export function jpegSize(jpeg: Uint8Array): { w: number; h: number } {
-  let o = 2;
-  while (o + 9 < jpeg.length) {
-    if (jpeg[o] !== 0xff) { o++; continue; }
-    const m = jpeg[o + 1]!;
-    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (jpeg[o + 5]! << 8) | jpeg[o + 6]!, w: (jpeg[o + 7]! << 8) | jpeg[o + 8]! };
-    o += 2 + ((jpeg[o + 2]! << 8) | jpeg[o + 3]!);
-  }
-  throw new Error('TEST-DOUBLE-describer: no SOF in the JPEG');
-}
 /** One JPEG decoded to packed RGB by a local ffmpeg (no network: -protocol_whitelist pipe). */
 export function decodeJpeg(jpeg: Uint8Array): Promise<{ rgb: Uint8Array; w: number; h: number }> {
   const { w, h } = jpegSize(jpeg);

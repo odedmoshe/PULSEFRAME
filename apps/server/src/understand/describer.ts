@@ -21,7 +21,7 @@ import type { ResolvedProvider } from '../agent/contract.ts';
 import type { Principal } from '../governance.ts';
 import type { Store } from '../store.ts';
 import type { DescribeFrame, Describer } from './contract.ts';
-import { jpegSize } from './testDescriber.ts';
+import { jpegSize } from './keyframes.ts';
 
 export const describerKindOf = (family: ResolvedProvider['adapter']['family']): DescriberKind => (family === 'mock-scripted' ? 'TEST-DOUBLE-describer' : family);
 

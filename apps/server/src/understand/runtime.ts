@@ -8,30 +8,15 @@
  *   automatic run never spends money by itself — shots always; descriptions only with a LOCAL describer (job.ts).
  * - Creating the runtime opens no process and no file except the tables (notesDb.ensureNotesTables).
  */
-import { UNDERSTAND_ACTOR, UnderstandNotBuilt, type AssetUnderstandState, type FootageNotesData, type ProjectDocument, type StartUnderstandAnswer, type StartUnderstandBody, type UnderstandAssetRow, type UnderstandStatusAnswer } from '@pulseframe/core';
+import { UNDERSTAND_ACTOR, understandStateOf, type AssetUnderstandState, type FootageNotesData, type ProjectDocument, type StartUnderstandAnswer, type StartUnderstandBody, type UnderstandAssetRow, type UnderstandStatusAnswer } from '@pulseframe/core';
 import type { Principal } from '../governance.ts';
 import type { RevisionEvent } from '../store.ts';
 import { understandError, type UnderstandDeps, type UnderstandRuntime } from './contract.ts';
-import { cutFramesOf, DESCRIBE_JOB_SPEND_LIMIT_CENTS, UNDERSTAND_CORE, UnderstandJobs, type UnderstandJobInput, type UnderstandJobOutput } from './job.ts';
+import { cutFramesOf, DESCRIBE_JOB_SPEND_LIMIT_CENTS, jobSpend, UnderstandJobs, type UnderstandJobInput, type UnderstandJobOutput } from './job.ts';
 import { ensureNotesTables, getNotes } from './notesDb.ts';
 import { applySettings, describerView, resolveDescriber } from './settings.ts';
 
 const isPicture = (a: ProjectDocument['assets'][string]) => (a.kind === 'video' && !!a.video) || a.kind === 'image';
-
-/**
- * The state of one asset when W1's understandStateOf is not in this build: a LABELLED stand-in computing what the document and
- * the notes say (it cannot tell shots_changed without W1's cutsDigest). The integrator removes it once W1 is merged.
- */
-function stateWithoutCore(doc: ProjectDocument, id: string, current: string | null, describing: boolean): AssetUnderstandState {
-  const a = doc.assets[id]!;
-  if (!isPicture(a)) return 'no_picture';
-  if (describing) return 'describing';
-  if (a.kind === 'video' && !cutFramesOf(doc, a)) return 'shots_pending';
-  const p = doc.analyses?.[id]?.notes;
-  if (!p) return 'shots_only';
-  if (current && p.producer !== current) return 'stale_model';
-  return p.failed > 0 ? 'partly_failed' : 'described';
-}
 
 /** The transaction of the latest revision whose attach_footage_notes names each asset and is not undone (C7: «ביטול התיאורים»). */
 function pointerTransactions(deps: UnderstandDeps, projectId: string): Map<string, string> {
@@ -90,14 +75,13 @@ export function createUnderstandRuntime(deps: UnderstandDeps): UnderstandRuntime
         let data: FootageNotesData | null = null;
         if (ptr) { const got = getNotes(deps.store.db, a.contentHash, ptr.producer); data = got && got.digest === ptr.data ? got.data : null; }
         const describing = !!open && open.status === 'running' && isPicture(a) && jobs.holds(open, a.id) && (!ptr || ptr.producer !== current);
-        let state: AssetUnderstandState;
-        try { state = UNDERSTAND_CORE.understandStateOf(doc, a.id, data, current, describing); }
-        catch (e) { if (!(e instanceof UnderstandNotBuilt)) throw e; state = stateWithoutCore(doc, a.id, current, describing); }
+        const state: AssetUnderstandState = understandStateOf(doc, a.id, data, current, describing);
         const cuts = a.kind === 'video' && a.video ? cutFramesOf(doc, a) : null;
         return { assetId: a.id, state, shots: cuts ? cuts.length + 1 : null, spans: ptr?.spans ?? 0, described: ptr?.described ?? 0, failed: ptr?.failed ?? 0, model: ptr?.model ?? null, transactionId: ptr ? txs.get(a.id) ?? null : null };
       });
       const o = open?.output as UnderstandJobOutput | null | undefined;
-      return { describer: describerView(r), settings: file.read(), assets, job: open ? { jobId: open.id, status: open.status, done: o?.progress.done ?? 0, total: o?.progress.total ?? 0 } : null, heuristic: true };
+      const settings = file.read();
+      return { describer: describerView(r, settings.density), settings, assets, job: open ? { jobId: open.id, status: open.status, done: o?.progress.done ?? 0, total: o?.progress.total ?? 0, spentCents: jobSpend(deps, open.id).spentCents, limitCents: (open.input as UnderstandJobInput).spendLimitCents } : null, heuristic: true };
     },
     async start(p: Principal, projectId: string, body: StartUnderstandBody): Promise<StartUnderstandAnswer> {
       const { store } = deps;
@@ -125,7 +109,7 @@ export function createUnderstandRuntime(deps: UnderstandDeps): UnderstandRuntime
       return { jobId: job.id, joined: false, describer: state };
     },
     cancel(p: Principal, jobId: string) { return jobs.cancel(jobId, p.actor); },
-    settings() { const settings = file.read(); return { settings, describer: describerView(resolveDescriber(deps.providers, settings.describer)) }; },
+    settings() { const settings = file.read(); return { settings, describer: describerView(resolveDescriber(deps.providers, settings.describer), settings.density) }; },
     setSettings(_p: Principal, body) { return applySettings(file, deps.providers, body); },
     recover() { return jobs.recover(); },
     async stop() { stopped = true; deps.store.events.off('revision', onRevision); await jobs.stop(); },

@@ -16,12 +16,12 @@
  *   Cloud key frames are DESCRIBE_LONG_SIDE.cloud (512) on the long side, local ones 768 (the 768 bound is an upper limit).
  * - Canceled, failed and spend-stopped jobs attach nothing for the pass they stop in; a restart continues a running job (rows already
  *   described are not sent again; a call in flight at the crash is sent again once and its first ledger row is `unknown`).
- * - The core functions of W1 (understandSpans, cutsDigest, understandStateOf) are read through UNDERSTAND_CORE, which tests may point
- *   at a LABELLED stand-in until W1 is merged; the product never changes it.
+ * - Spans come from W1's core functions only: cutFramesOf (the ONE derivation of cut frames), understandSpans, cutsDigest (a photo's
+ *   cuts are cutsDigest([])); the pointer's `data` is putNotes's digest (the view shows notes only when they are equal).
  */
 import * as T from '@pulseframe/time';
 import {
-  cutsDigest, sceneCutsFor, sourceFrameOfTime, understandSpans, understandStateOf, UNDERSTAND_ACTOR, UNDERSTAND_JOB_TYPE, UNDERSTAND_LANE_PREFIX, UNDERSTAND_LIMITS, UNDERSTAND_OP,
+  cutFramesOf as coreCutFramesOf, cutsDigest, sceneCutsFor, understandSpans, UNDERSTAND_ACTOR, UNDERSTAND_JOB_TYPE, UNDERSTAND_LANE_PREFIX, UNDERSTAND_LIMITS, UNDERSTAND_OP,
   validateDescribeReply, type Asset, type DescriberState, type FootageNotesData, type NoteFailure, type NoteSpan, type NotesProducer, type ProjectDocument, type SpanPlan,
 } from '@pulseframe/core';
 import { AgentProviderError } from '@pulseframe/providers';
@@ -34,16 +34,10 @@ import type { UnderstandDeps } from './contract.ts';
 import { createDescriber, describeWithLedger, frameLabel, producerOf, spanBoundCents, type LedgerCtx } from './describer.ts';
 import { decodeKeyframes } from './keyframes.ts';
 import { clearSpans, getNotes, getSpans, hasNotes, putNotes, putSpan, spanKey } from './notesDb.ts';
-import { resolveDescriber, UnderstandSettingsFile, type DescriberResolution } from './settings.ts';
+import { DESCRIBE_JOB_SPEND_LIMIT_CENTS, DESCRIBE_LONG_SIDE, resolveDescriber, UnderstandSettingsFile, type DescriberResolution } from './settings.ts';
+export { DESCRIBE_JOB_SPEND_LIMIT_CENTS, DESCRIBE_LONG_SIDE };
 import { measureShots, shotsOp, type MeasuredShots } from './shots.ts';
 
-/** W1's pure functions, read through this object (tests may point it at a LABELLED stand-in until W1 is merged; the product never does). */
-export const UNDERSTAND_CORE: { understandSpans: typeof understandSpans; cutsDigest: typeof cutsDigest; understandStateOf: typeof understandStateOf } = { understandSpans, cutsDigest, understandStateOf };
-
-/** Default spend limit of one describe job, in US cents (owner, 2026-12-01: 0.25 USD; shown in the job's output). */
-export const DESCRIBE_JOB_SPEND_LIMIT_CENTS = 25;
-/** Key frames' long side: a cloud describer pays per picture token, so its frames are smaller; 768 is the upper bound (C4). */
-export const DESCRIBE_LONG_SIDE = { cloud: 512, local: UNDERSTAND_LIMITS.longSide } as const;
 /** Bytes a stored span takes at most, roughly (the storage check before each file; a heuristic). */
 export const SPAN_BYTES = 1200;
 const RETRIES = 3;
@@ -97,13 +91,8 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, r
   signal.addEventListener('abort', on, { once: true });
 });
 
-/** Cut frames of a video (decode indices, ascending, inside the file) from its own or a time-preserving source's scene cuts; null = none. */
-export function cutFramesOf(doc: ProjectDocument, asset: Asset): number[] | null {
-  const s = sceneCutsFor(doc, asset.id);
-  if (!s) return null;
-  const n = assetFrames(asset);
-  return [...new Set(s.cuts.map((t) => sourceFrameOfTime(asset, T.sub(t, s.offset))).filter((f) => f > 0 && f < n))].sort((a, b) => a - b);
-}
+/** Cut frames of a video (decode indices, ascending, inside the file): core cutFramesOf, the ONE derivation (W1); null = none. */
+export const cutFramesOf = (doc: ProjectDocument, asset: Asset): number[] | null => coreCutFramesOf(doc, asset.id);
 
 /** Money spent so far by a job's calls (settled actual + held reserved/unknown), and the unknown calls. */
 export function jobSpend(deps: UnderstandDeps, jobId: string): { spentCents: number; unknownCalls: number; lastN: number } {
@@ -312,8 +301,8 @@ export class UnderstandJobs {
       for (const [h, a] of files) {
         const cuts = a.kind === 'image' ? [] : cutFramesOf(doc, a)!;
         const p = a.kind === 'image'
-          ? UNDERSTAND_CORE.understandSpans([], 1, null, { densitySeconds: settings.density, minSpanSeconds: UNDERSTAND_LIMITS.minSpanSeconds, framesPerSpan: producer.framesPerSpan })
-          : UNDERSTAND_CORE.understandSpans(cuts, assetFrames(a), a.video!.frameRate, { densitySeconds: settings.density, minSpanSeconds: UNDERSTAND_LIMITS.minSpanSeconds, framesPerSpan: producer.framesPerSpan });
+          ? understandSpans([], 1, null, { densitySeconds: settings.density, minSpanSeconds: UNDERSTAND_LIMITS.minSpanSeconds, framesPerSpan: producer.framesPerSpan })
+          : understandSpans(cuts, assetFrames(a), a.video!.frameRate, { densitySeconds: settings.density, minSpanSeconds: UNDERSTAND_LIMITS.minSpanSeconds, framesPerSpan: producer.framesPerSpan });
         plans.set(h, { ...p, cuts });
         out.progress.total += p.spans.length;
       }
@@ -362,7 +351,7 @@ export class UnderstandJobs {
         const spans: NoteSpan[] = plan.spans.map((s) => { const x = rows.get(spanKey(s.keys)); if (!x) throw new ApiError(500, 'understand_incomplete', 'a span of the file has no stored row', { span: s.i }); return { ...x, ...this.base(s) }; });
         const data: FootageNotesData = {
           format: 1, contentHash: h, producer, rate: a.kind === 'image' ? null : { ...a.video!.frameRate }, frameCount: a.kind === 'image' ? 1 : assetFrames(a),
-          cuts: UNDERSTAND_CORE.cutsDigest(plan.cuts), spans, ...(plan.truncated ? { truncated: true as const } : {}),
+          cuts: cutsDigest(plan.cuts), spans, ...(plan.truncated ? { truncated: true as const } : {}),
         };
         const described = spans.filter((x) => x.state === 'described').length;
         if (described + spans.filter((x) => x.state === 'failed').length !== spans.length || spans.some((x, i) => spanKey(x.keys) !== spanKey(plan.spans[i]!.keys))) throw new ApiError(500, 'understand_incomplete', 'the composed notes do not match the planned spans');

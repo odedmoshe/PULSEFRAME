@@ -83,3 +83,15 @@ export function decodeKeyframes(file: string, targets: readonly number[], signal
     });
   });
 }
+
+/** Width and height from a baseline/progressive JPEG's SOF segment. */
+export function jpegSize(jpeg: Uint8Array): { w: number; h: number } {
+  let o = 2;
+  while (o + 9 < jpeg.length) {
+    if (jpeg[o] !== 0xff) { o++; continue; }
+    const m = jpeg[o + 1]!;
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (jpeg[o + 5]! << 8) | jpeg[o + 6]!, w: (jpeg[o + 7]! << 8) | jpeg[o + 8]! };
+    o += 2 + ((jpeg[o + 2]! << 8) | jpeg[o + 3]!);
+  }
+  throw new Error('no SOF segment in the JPEG');
+}

@@ -11,7 +11,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { DEFAULT_UNDERSTAND_SETTINGS, UNDERSTAND_LIMITS, UNDERSTAND_SETTINGS_FILE, UnderstandSettingsSchema, type UnderstandDescriberChoice, type UnderstandDescriberView, type UnderstandSettings, type UnderstandSettingsBody } from '@pulseframe/core';
+import { DEFAULT_UNDERSTAND_SETTINGS, DESCRIBE_SYSTEM, describeUserText, UNDERSTAND_LIMITS, type DescribeEstimate, UNDERSTAND_SETTINGS_FILE, UnderstandSettingsSchema, type UnderstandDescriberChoice, type UnderstandDescriberView, type UnderstandSettings, type UnderstandSettingsBody } from '@pulseframe/core';
+import { costCents } from '@pulseframe/providers';
 import type { ResolvedProvider } from '../agent/contract.ts';
 import { ApiError } from '../store.ts';
 import { understandError, type UnderstandDeps } from './contract.ts';
@@ -86,8 +87,29 @@ export function resolveDescriber(providers: UnderstandDeps['providers'], choice:
   return { state: 'ready', choice, resolved, local, framesPerSpan };
 }
 
+/** Key frames' long side: a cloud describer pays per picture token, so its frames are smaller; 768 is the upper bound (C4). */
+export const DESCRIBE_LONG_SIDE = { cloud: 512, local: UNDERSTAND_LIMITS.longSide } as const;
+/** Default spend limit of one describe job, in US cents (owner, 2026-12-01: 0.25 USD). */
+export const DESCRIBE_JOB_SPEND_LIMIT_CENTS = 25;
+
+/** The labelled estimate of describing with a ready describer (DescribeEstimate's rule). */
+export function describeEstimate(row: ResolvedProvider['row'], local: boolean, framesPerSpan: number, density: number): DescribeEstimate {
+  const longSide = local ? DESCRIBE_LONG_SIDE.local : DESCRIBE_LONG_SIDE.cloud, short = Math.round((longSide * 9) / 16);
+  const labels = Array.from({ length: framesPerSpan }, () => ({ label: '00:00.0' }));
+  const inputTokens = Math.ceil((DESCRIBE_SYSTEM.length + describeUserText(labels).length) / 4) + framesPerSpan * Math.ceil(longSide / 28) * Math.ceil(short / 28);
+  const outputTokens = UNDERSTAND_LIMITS.replyMaxTokens;
+  const c = costCents(row, { inputTokens, outputTokens });
+  const spans = Math.ceil(60 / density);
+  const r4 = (x: number) => Math.round(x * 10000) / 10000;
+  return { heuristic: true, longSide, framesPerSpan, perSpan: { inputTokens, outputTokens, cents: c === null ? null : r4(c) }, perMinute: { spans, cents: c === null ? null : r4(c * spans) },
+    basis: 'An estimate: a picture ≈ one token per 28×28 pixel patch of a 16:9 key frame, text ≈ characters / 4, the reply at its 800-token limit, at the model table\'s prices; the ledger records what the provider reports.' };
+}
+
 /** The describer as GET …/understand and GET /understand/settings show it (never a key). */
-export function describerView(r: DescriberResolution): UnderstandDescriberView {
+export function describerView(r: DescriberResolution, density: number = UNDERSTAND_LIMITS.defaultDensity): UnderstandDescriberView {
+  return { ...describerViewBase(r), estimate: r.state === 'ready' ? describeEstimate(r.resolved.row, r.local, r.framesPerSpan, density) : null, spendLimitCents: DESCRIBE_JOB_SPEND_LIMIT_CENTS };
+}
+function describerViewBase(r: DescriberResolution): UnderstandDescriberView {
   if (r.state === 'none') return { state: 'none', providerId: null, model: null, local: null, framesPerSpan: 0, sends: 'nothing', detail: 'No describing model is chosen: shots are measured without a model; choose a connected model that takes pictures to describe the footage.' + r.suggestion };
   if (r.state === 'ready') return { state: 'ready', providerId: r.resolved.endpoint.providerId, model: r.resolved.endpoint.model, local: r.local, framesPerSpan: r.framesPerSpan, sends: r.local ? 'nothing' : 'frames', detail: null };
   return { state: r.state, providerId: r.choice.providerId, model: r.choice.model, local: r.local, framesPerSpan: r.framesPerSpan, sends: 'nothing', detail: r.detail };
@@ -103,5 +125,5 @@ export function applySettings(file: UnderstandSettingsFile, providers: Understan
     if (r.state === 'no_vision') throw understandError('noVision', { providerId: body.describer.providerId, model: body.describer.model });
   }
   const settings = file.write(next);
-  return { settings, describer: describerView(resolveDescriber(providers, settings.describer)) };
+  return { settings, describer: describerView(resolveDescriber(providers, settings.describer), settings.density) };
 }
