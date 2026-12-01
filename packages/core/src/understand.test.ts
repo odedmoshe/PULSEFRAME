@@ -108,7 +108,7 @@ describe('cut frames, digest, notesFor, states', () => {
   it('notesFor follows a time-preserving copy with its offset; understandStateOf gives every state', () => {
     const f = fixture();
     let doc = f.doc;
-    const copy = tx(doc, [{ op: 'import_asset', args: { asset: vid('U1-enhanced.mp4', '5', {}, { provenance: { ...prov, origin: 'provider', derived: { jobId: 'j', capabilityId: 'c', capabilityVersion: '1', graphDigest: 'g', params: {}, sourceAssetIds: [f.u1], outputName: 'o', outputRole: 'r', encoding: 'e', provider: {}, sourceRangeStart: sec(2) } } as never }) } }]);
+    const copy = tx(doc, [{ op: 'import_asset', args: { asset: vid('U1-enhanced.mp4', '5', {}, { provenance: { ...prov, origin: 'derived', derived: { jobId: 'j', capabilityId: 'c', capabilityVersion: '1', graphDigest: 'g', params: {}, sourceAssetIds: [f.u1], outputName: 'o', outputRole: 'r', encoding: 'e', provider: {}, sourceRangeStart: sec(2) } } as never }) } }]);
     doc = copy.doc;
     const cp = copy.results[0]!.output!.assetId as string;
     expect(notesFor(doc, f.u1)).toBeNull();
@@ -171,7 +171,7 @@ describe('searchNotes (C9)', () => {
   });
   it('a time-preserving copy gets its source\'s spans on its own clock; failed spans and non-picture keys are never found; a photo is the whole file', () => {
     const f = setup();
-    const copy = tx(f.doc, [{ op: 'import_asset', args: { asset: vid('copy.mp4', '7', { frameCount: 600 }, { duration: T.frameTime(600, R), provenance: { ...prov, origin: 'provider', derived: { jobId: 'j', capabilityId: 'c', capabilityVersion: '1', graphDigest: 'g', params: {}, sourceAssetIds: [f.u1], outputName: 'o', outputRole: 'r', encoding: 'e', provider: {}, sourceRangeStart: sec(2) } } as never }) } }]);
+    const copy = tx(f.doc, [{ op: 'import_asset', args: { asset: vid('copy.mp4', '7', { frameCount: 600 }, { duration: T.frameTime(600, R), provenance: { ...prov, origin: 'derived', derived: { jobId: 'j', capabilityId: 'c', capabilityVersion: '1', graphDigest: 'g', params: {}, sourceAssetIds: [f.u1], outputName: 'o', outputRole: 'r', encoding: 'e', provider: {}, sourceRangeStart: sec(2) } } as never }) } }]);
     const cp = copy.results[0]!.output!.assetId as string;
     let doc = pointer(copy.doc, [{ assetId: f.ph, spans: 1 }]);
     const notes = new Map(f.notes);
