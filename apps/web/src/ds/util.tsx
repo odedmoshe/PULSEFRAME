@@ -32,7 +32,11 @@ export const SpinnerIcon = mk(Loader);
 /** A visually hidden but readable label (for screen readers). */
 export const SrOnly = ({ children }: { children: ReactNode }) => <span className="pf-sr">{children}</span>;
 
-export const FOCUSABLE = 'a[href],button,input,select,textarea,[tabindex],[contenteditable="true"]';
+/**
+ * What the dialog's focus trap walks. `details > summary` is focusable in every browser: without it a Tab from a focused summary
+ * (the publish step's «תנאים») was "outside the list" and jumped to the first control, skipping the footer («פרסום», «סגירה»).
+ */
+export const FOCUSABLE = 'a[href],button,input,select,textarea,details > summary,[tabindex],[contenteditable="true"]';
 
 /** Number-like runs: 1080×1920, 12:30, 3.5, 100%. Wrapped so they keep their order inside a right-to-left sentence (UX_REDESIGN §4.16). */
 export const NUMERIC_RUN = /\d+(?:[×x:.,/]\d+)*%?/g;

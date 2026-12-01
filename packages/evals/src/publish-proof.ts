@@ -206,7 +206,11 @@ const CHECKS: Record<string, () => Promise<Outcome>> = {
     need(j.status === 'succeeded', 'the upload resumes and succeeds', j.err);
     const v = double.videos.get(j.out.remoteId);
     need(v && v.sha256 === sha(big.bytes) && v.bytes === big.bytes.length, 'the double\'s bytes equal the export\'s (sha256)', { got: v?.sha256, want: sha(big.bytes) });
-    need(double.counts.sessions === sessions + 1 && double.counts.statusQueries > queries && double.counts.puts - puts >= 4, 'one session, a status query after the cut, at least 4 PUTs', { sessions: double.counts.sessions - sessions, queries: double.counts.statusQueries - queries, puts: double.counts.puts - puts });
+    // the double keeps half of the cut chunk: the cut PUT, then the rest from YouTube's Range in whole chunks
+    const chunk = 8 * 1024 ** 2, kept = Math.floor(chunk / 2), wantPuts = 1 + Math.ceil((big.bytes.length - kept) / chunk);
+    const resumed = double.seen.filter((x: { method: string; headers: Record<string, unknown> }) => x.method === 'PUT' && /^bytes \d+-/.test(String(x.headers['content-range'] ?? ''))).slice(-(wantPuts - 1))[0];
+    need(double.counts.sessions === sessions + 1 && double.counts.statusQueries > queries && double.counts.puts - puts === wantPuts, `one session, a status query after the cut, ${wantPuts} PUTs`, { sessions: double.counts.sessions - sessions, queries: double.counts.statusQueries - queries, puts: double.counts.puts - puts });
+    need(String(resumed?.headers['content-range'] ?? '').startsWith(`bytes ${kept}-`), 'the upload continued from the Range YouTube answered (half of the cut chunk kept)', resumed?.headers['content-range']);
     evidence.P4 = { bytes: big.bytes.length, puts: double.counts.puts - puts, statusQueries: double.counts.statusQueries - queries, sha256: v.sha256 };
     return true;
   },
@@ -220,16 +224,22 @@ const CHECKS: Record<string, () => Promise<Outcome>> = {
     need(a.status === 202, 'the publish starts', a.body);
     await until(() => double.videos.size === videos + 1 && proxy!.held > 0, 60_000);
     const queries = double.counts.statusQueries;
+    // the final answer's id was written into the job's stage JSON at once (C17d) and the session file went with it
+    const stored = JSON.parse(s.store.getJob(a.body.jobId).stage ?? '{}') as { remoteId?: string | null };
+    const made = [...double.videos.keys()].at(-1);
+    need(stored.remoteId === made, 'the stage JSON holds the id of the final answer before the restart', { stored: stored.remoteId, made });
     await reboot('open', true); // the read-back never answered; the server is stopped and started again on the same data folder
     proxy.stall = false;
     const j = await finishedJob(a.body.jobId, 120_000);
     need(j.status === 'succeeded', 'recovery finishes the job', j.err);
-    need(double.counts.sessions === sessions + 1 && double.counts.statusQueries > queries, 'one session only; recovery asked bytes */LEN', { sessions: double.counts.sessions - sessions, queries: double.counts.statusQueries - queries });
+    // with the id stored and no session file there is nothing to ask: no second session, no PUT, the stored id is read back
+    // (the session-file path — bytes */LEN first, the id from the 200/201 — is publish/youtube.test.ts P4)
+    need(double.counts.sessions === sessions + 1, 'one session only (none opened after the restart)', { sessions: double.counts.sessions - sessions, queries: double.counts.statusQueries - queries });
     need(double.videos.has(j.out.remoteId) && [...double.videos.keys()].length === videos + 1, 'the id is the one the double made');
     need(fs.readdirSync(path.join(ddir, 'publish')).filter((n) => n.endsWith('.session')).length === 0, 'the session file is gone after success');
     await proxy.close(); proxy = null;
     await reboot('open');
-    evidence.P5 = { sessions: double.counts.sessions - sessions, statusQueriesAfterRestart: double.counts.statusQueries - queries };
+    evidence.P5 = { sessions: double.counts.sessions - sessions, statusQueriesAfterRestart: double.counts.statusQueries - queries, storedRemoteId: true };
     return true;
   },
   P6: async () => {
@@ -380,9 +390,13 @@ async function ui(): Promise<Outcome> {
     // keyboard path: from the first control of the dialog to «פרסום» by Tab alone
     await page.getByTestId(TID.destination('youtube')).focus();
     let presses = 0, reached = false;
-    for (; presses < 60 && !reached; presses++) { await page.keyboard.press('Tab'); reached = await page.evaluate((id) => (document.activeElement as HTMLElement | null)?.dataset.testid === id, TID.send); }
+    const trail: string[] = [];
+    for (; presses < 60 && !reached; presses++) { await page.keyboard.press('Tab'); const at = await page.evaluate(() => { const a = document.activeElement as HTMLElement | null; return a ? `${a.tagName.toLowerCase()}${a.dataset.testid ? `#${a.dataset.testid}` : ''}` : 'none'; }); trail.push(at); reached = at.endsWith(`#${TID.send}`); }
+    need(reached, 'Tab alone reaches «פרסום» inside the dialog', { presses, trail: trail.slice(-12) });
     await page.keyboard.press('Enter');
-    await page.getByTestId(TID.progress).or(page.getByTestId(TID.result)).first().waitFor({ timeout: 60_000 });
+    await page.getByTestId(TID.progress).or(page.getByTestId(TID.result)).or(page.getByTestId(TID.failure)).first().waitFor({ timeout: 60_000 });
+    const failed = (await page.getByTestId(TID.failure).count()) ? await page.getByTestId(TID.failure).textContent() : null;
+    need(!failed, 'the publish from the step started', failed);
     await page.getByTestId(TID.resultLink).waitFor({ timeout: 120_000 });
     const link = page.getByTestId(TID.resultLink);
     const href = (await link.getAttribute('href')) ?? '', rel = (await link.getAttribute('rel')) ?? '', target = (await link.getAttribute('target')) ?? '';
