@@ -133,7 +133,7 @@ export const ASSISTANT_DATA_SENT = ['format', 'version', 'settings', 'duration',
  * text or any op schema the tool offers changes, the server's digest differs, the setup state becomes prompt_digest_mismatch
  * and nothing is sent until the new prompt is reviewed and this pin is updated (prompt.test.ts prints the new digest).
  */
-export const ASSISTANT_PROMPT_DIGEST = 'sha256:b7177418555b33e64a8c1b94cec6853d7aaad539319979971aa9898e5beb9f3c'; // wave 8 growing: re-pinned after review; the only change is add_clip's optional freeze argument
+export const ASSISTANT_PROMPT_DIGEST = 'sha256:8c9b1b420d916cb36df72a26eb223c08c7f6981e599a0ca15afebd3a1ad93501'; // fx-lane 2026-12-01: re-pinned; the only change is add_effect's description (a named time goes to add_adjustment span / add_effect_in_range)
 /**
  * The chat capability of wave 1 (plan §7.1): a DRAFT. No adapter exists, so it was never executed, and nothing about its
  * quality is claimed; only its schema is checked (chat.test.ts). Hosts are empty here: they come from the owner's config.

@@ -2763,7 +2763,7 @@ defineOp({
   name: 'add_effect',
   version: 1,
   checksOwnIds: ['lut'], // assertLutRef: Object.hasOwn, and the error lists the tables there are
-  description: 'Add an effect to a picture or title clip. Effects run in list order on the clip after it is placed (with its transform and opacity), before its mask, transition and blend mode. A time effect (time.*) is always first, and a clip carries at most one. Unspecified parameters take the effect\'s defaults. Discover effects with list_catalog.',
+  description: 'Add an effect to a picture or title clip. Effects run in list order on the clip after it is placed (with its transform and opacity), before its mask, transition and blend mode. A time effect (time.*) is always first, and a clip carries at most one. Unspecified parameters take the effect\'s defaults. Discover effects with list_catalog. It acts on the WHOLE clip: when the request names a time or a stretch ("for 3 seconds", "from 0:10"), use add_adjustment with span {start, duration} (an effect clip on its own lane) or, for a time effect, chroma key or drop shadow, add_effect_in_range.',
   args: z.object({ clipId: z.string(), type: z.string(), params: z.record(z.string(), z.unknown()).optional(), index: z.number().int().min(0).optional() }).strict(),
   apply(d, a, ctx) {
     const { clip } = pictureClip(d, a.clipId);

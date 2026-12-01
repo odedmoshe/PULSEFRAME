@@ -375,7 +375,7 @@ const L: Record<string, (e: Env) => Promise<true | string>> = {
   },
   async L15() {
     return fails([
-      ASSISTANT_PROMPT_DIGEST !== 'sha256:b7177418555b33e64a8c1b94cec6853d7aaad539319979971aa9898e5beb9f3c' && `ASSISTANT_PROMPT_DIGEST is ${ASSISTANT_PROMPT_DIGEST}`,
+      ASSISTANT_PROMPT_DIGEST !== 'sha256:8c9b1b420d916cb36df72a26eb223c08c7f6981e599a0ca15afebd3a1ad93501' && `ASSISTANT_PROMPT_DIGEST is ${ASSISTANT_PROMPT_DIGEST}`,
       assistantPrompt().digest !== ASSISTANT_PROMPT_DIGEST && `assistantPrompt().digest is ${assistantPrompt().digest}`,
       localPrompt().digest !== ASSISTANT_LOCAL_PROMPT_DIGEST && `localPrompt().digest is ${localPrompt().digest} (pinned ${ASSISTANT_LOCAL_PROMPT_DIGEST})`,
     ]);
