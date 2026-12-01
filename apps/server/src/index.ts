@@ -59,7 +59,8 @@ import { ConnectorKeyStore, readConnectorSettings } from './connectors/keys.ts';
 import { createLinkImporter } from './engines/link.ts';
 import { createEngineRunner, type EngineRuntime } from './engines/runner.ts';
 import type { PublishDeps } from './publish/contract.ts';
-import { createPublishRuntime, notBuiltYoutubeAdapter, type PublishRuntimeImpl } from './publish/runtime.ts'; // «פרסום» (wave 8 publish, W1)
+import { createPublishRuntime, type PublishRuntimeImpl } from './publish/runtime.ts'; // «פרסום» (wave 8 publish, W1)
+import { createYoutubeAdapter } from './publish/youtube.ts'; // «פרסום» (wave 8 publish, W2)
 export { loadConfig, type Config } from './config.ts';
 export interface RunningServer {
   url: string; /** Link that opens the editor as the owner (carries the launch secret). */ ownerUrl: string; cfg: Config; store: Store; auth: Auth; derivatives: Derivatives; governance: Governance; backup: BackupScheduler;
@@ -159,9 +160,10 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const agentProviders = deps.agent?.providers ?? createAgentProviders(cfg.dataDir, ...(deps.agent?.adapters ? [deps.agent.adapters] : []));
   // «מה יש בקליפ» (wave 8 understand; understand/runtime.ts, W2): shots on import without a model; notes when a describer is chosen
   const understand = createUnderstandRuntime({ cfg, store, gov: governance, lane, derivatives, providers: agentProviders, ownerBudgetCents: () => autonomy.agentBudgetCents });
-  // «פרסום» (wave 8 publish; publish/runtime.ts, W1): one runtime for REST and MCP. YouTube: W2's createYoutubeAdapter at integration;
-  // until then the LABELLED not-built adapter (YouTube shows not_built and answers 501; the folder destination works)
-  const publish = createPublishRuntime({ cfg, store, gov: governance, keys: new ConnectorKeyStore(cfg.dataDir), ...(deps.publishTest ? { test: deps.publishTest } : {}) }, notBuiltYoutubeAdapter);
+  // «פרסום» (wave 8 publish; publish/runtime.ts W1, publish/youtube.ts W2): one runtime for REST and MCP, and ONE PublishDeps shared by
+  // the runtime and the YouTube adapter (one key store, one clock, the same labelled test seams). The product passes no test timing.
+  const publishDeps: PublishDeps = { cfg, store, gov: governance, keys: new ConnectorKeyStore(cfg.dataDir), ...(deps.publishTest ? { test: deps.publishTest } : {}) };
+  const publish = createPublishRuntime(publishDeps, createYoutubeAdapter(publishDeps));
   const mcp = createMcp(store, auth, exporter, capabilities, presence, governance, speech, derivatives, { autonomy, imports, renderCache, search, standingWarnings, sources, understand, publish });
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2): its loop calls MCP in process through serveAs (C9)
   const agentService = createAgentService({ store, gov: governance, mcp, providers: agentProviders, ...(deps.agent?.adapters ? { adapters: deps.agent.adapters } : {}),

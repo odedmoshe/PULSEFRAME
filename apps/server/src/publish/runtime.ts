@@ -2,8 +2,8 @@
  * «פרסום» W1: the publish runtime (publish/contract.ts PublishRuntime). routes.ts has already run the checks (scope, project,
  * openOrOwner / the owner floor, governance, the body) before any method here; this file owns the destinations' state, the folder
  * setting, the plan, the durable job (job.ts), cancel and recovery. Everything that talks to Google is the YoutubeAdapter's (W2).
- * Until W2's adapter is wired, index.ts passes `notBuiltYoutubeAdapter` (labelled): YouTube then shows `not_built` and every YouTube
- * call answers 501 publish_not_built, while the folder destination works.
+ * index.ts passes W2's createYoutubeAdapter (one PublishDeps shared by both). `notBuiltYoutubeAdapter` (labelled) stays for tests of
+ * a build without YouTube: YouTube then shows `not_built` and every YouTube call answers 501 publish_not_built; the folder works.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -93,7 +93,12 @@ export function createPublishRuntime(deps: PublishDeps, youtube: YoutubeAdapter)
     },
     setClient: (_p, body) => { if (isNotBuilt(youtube)) nb(); youtube.setClient(body); return youtubeState(); },
     deleteClient: () => { if (isNotBuilt(youtube)) nb(); youtube.deleteClient(); return youtubeState(); },
-    signIn: async () => { if (isNotBuilt(youtube)) nb(); return youtube.signIn(); },
+    signIn: async () => {
+      if (isNotBuilt(youtube)) nb();
+      // no client stored: the route's own 409 with its next step (the adapter's job failure is for a running upload)
+      if (!youtube.state().clientSet) throw publishError('notConnected', { destination: 'youtube', state: 'needs_client' });
+      return youtube.signIn();
+    },
     signOut: () => { if (isNotBuilt(youtube)) nb(); youtube.signOut(); return youtubeState(); },
 
     async plan(_p, projectId, body) {
