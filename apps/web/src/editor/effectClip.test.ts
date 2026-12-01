@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { effectClipFrames, effectClipPlan } from './commands.ts';
+import { softFadeOps, softFades } from './effectClip.logic.ts';
+import { findClip } from '@pulseframe/core';
 
 const R = { num: 30, den: 1 };
 const f = (n: number) => T.frameTime(n, R);
@@ -97,5 +99,25 @@ describe('effect clip: the default of «+»', () => {
     const { doc } = film();
     const p = effectClipPlan(doc, { kind: 'look', lookId: 'no-such' }, { frame: 0 });
     expect(p).toEqual({ why: 'nolook' });
+  });
+});
+
+describe('soft start and end of an effect clip: its opacity keys, one op', () => {
+  it('writes, reads back, changes and clears the fades through the real op', () => {
+    const { doc } = film();
+    const d1 = tx(doc, plan(doc, 'color.grayscale', { frame: 0 }).ops).doc;
+    const id = adjustments(d1)[0]!.c.id;
+    const clip = () => findClip(cur, id)!.clip;
+    let cur = d1;
+    for (const [a, b] of [[10, 0], [10, 20], [0, 20], [89, 5], [0, 0]] as const) {
+      const op = softFadeOps(clip(), R, a, b);
+      expect(op).not.toBeNull();
+      cur = tx(cur, [op!]).doc;
+      expect(validateProject(cur)).toEqual([]);
+      const want = { inF: Math.min(a, 89), outF: Math.min(b, 89 - Math.min(a, 89)) };
+      expect(softFades(clip(), R)).toEqual(want);
+      expect(softFadeOps(clip(), R, a, b)).toBeNull();
+    }
+    expect(clip().type === 'adjustment' && clip().transform.opacity).toBe(1);
   });
 });

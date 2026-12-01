@@ -57,6 +57,7 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "apps/web/src/editor/commandBar/describe.ts", snippet: "case 'text': return t('", class: 'n/a', note: "command-bar step detail kind" },
   { file: "apps/web/src/editor/commandBar/describe.ts", snippet: "'adjustment' ? c.label : c.type === 'text' ? c.text :", class: 'wrong-placement', note: "command-bar step names the drawing by its kind" },
   { file: "apps/web/src/editor/commands.ts", snippet: "'adjustment' ? c.label : c.type === 'text' ? c.text :", class: 'wrong-placement', note: "delete toast names the drawing by its kind" },
+  { file: "apps/web/src/editor/commands.ts", snippet: "=> (t.kind === 'video' || t.kind === 'text') && !t.lock", class: 'placement', note: "effect clip: a refused effect goes on the picture, title or drawing under the playhead" },
   { file: "apps/web/src/editor/gallery.pick.ts", snippet: "if (it.kind === 'text' || it.kind", class: 'n/a', note: "gallery item kind" },
   { file: "apps/web/src/editor/inspector.model.ts", snippet: "if (f.clip.type === 'text') return 'te", class: 'carrier', note: "inspector object kind: drawn on the next line" },
   { file: "apps/web/src/editor/interactions.math.ts", snippet: "Of = (t: TR): LaneRole => t.kind === 'text' ? 't' : t.k", class: 'placement', note: "lane role of a text track" },

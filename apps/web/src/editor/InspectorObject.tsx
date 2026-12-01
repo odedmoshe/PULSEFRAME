@@ -21,6 +21,7 @@ import { effectParamLabel, type Key } from '@pulseframe/i18n';
 import { CurveChip } from './CurvePicker.tsx';
 import { chordLabel, COMMANDS, coverEditOps, keyframeProps, type Keymap } from './commands.ts';
 import { ADJUST_STRINGS } from './adjust.strings.ts';
+import { EffectClipHead } from './EffectClipHead.tsx';
 import { DerivativeLoader, thumbTileAt, type LoadedDerivative } from './mediaThumb.ts';
 import { TEMPLATE_TESTIDS as TID } from './templates.testids.ts';
 import { repeatClick, singleFlight } from './oneAtATime.ts';
@@ -109,7 +110,7 @@ export function ObjectHeader({ kind, keymap }: { kind: ObjectKind; keymap: Keyma
     } else if (c.type === 'text') { name = (c.fields ? fieldsToDisplay(state.lang, c.text, doc) : c.text).split('\n')[0] || S.kindText; tile = <span className="oh-abc" aria-hidden="true">אבג</span>; tone = 'text'; meta = <><span className="oh-part">{S.kindText} · {sec(c.duration)}</span> · <span className="oh-part">{trackName}</span></>; }
     else if (c.type === 'drawn') { const kindName = drawnName(c.drawn)[state.lang]; name = kindName || S.kindDrawn; tile = ico(Shapes, 20); tone = 'text'; meta = <><span className="oh-part">{S.kindDrawn} · {sec(c.duration)}</span> · <span className="oh-part">{trackName}</span></>; }
     else if (c.type === 'caption') { name = c.text || S.kindCaption; tile = ico(Captions, 20); tone = 'caption'; meta = <>{S.kindCaption} · {sec(c.duration)}</>; }
-    else if (c.type === 'adjustment') { name = c.label || S.kindAdjust; tile = ico(Layers, 20); tone = 'adjust'; meta = <>{S.kindAdjust} · {sec(c.duration)}</>; }
+    else if (c.type === 'adjustment') { name = c.label || (c.effects ?? []).filter((x) => x.enabled).map((x) => findEffect(x.type)?.name[state.lang] ?? x.type).join(' + ') || S.kindAdjust; tile = ico(Layers, 20); tone = 'adjust'; meta = <>{S.kindAdjust} · {sec(c.duration)}</>; }
     else {
       const a = doc.assets[c.assetId];
       name = (assetDisplayName(a, state.lang) ?? '').replace(/\.[a-z0-9]{2,5}$/i, '') || S.missing;
@@ -807,6 +808,7 @@ function EffectsTab({ clip, look }: PanelProps) {
   return (
     <div className="look-panel" data-testid="look-panel">
       <LookTarget look={look} />
+      {clip.type === 'adjustment' && <EffectClipHead clip={clip} />}
       <Section id="look" title={S.secStack} summary={S.stackCount(n)} help><EffectsBlock look={look} /></Section>
       {(clip.type === 'text' || clip.type === 'drawn') && <Section id="blend-text" title={S.secBlend} defaultOpen={false}><BlendField clip={clip} /></Section>}
     </div>

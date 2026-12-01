@@ -24,7 +24,8 @@ import { aiApi, type ApplyMode, type RunSource } from './api.ts';
 import { addAssetArgs, dropAssetArgs } from './placement.ts';
 import { injectSequenceId } from './shorts.view.ts';
 import { followFactor, followOffsetAt, layerOf, ownFromResolved } from './tracking.math.ts';
-import { wholeEditOps, type WholeEditPick } from './commands.ts';
+import { effectClipPlan, wholeEditOps, type EffectClipPlan, type WholeEditPick } from './commands.ts';
+import { EFFECT_CLIP_STRINGS } from './effectClip.strings.ts';
 import { anglePrefetchPlan } from './anglePrefetch.ts';
 import { commitParts, projectionResult, record, reportNotes, reportOf, startSession, unchangedPlaces, type MulticamSession } from './multicamSession.ts';
 import { MULTICAM_STRINGS } from './multicam.strings.ts';
@@ -1462,6 +1463,34 @@ export class Editor {
    */
   applyToWholeEdit(pick: WholeEditPick, label = 'Adjust the whole edit') {
     return this.commit(() => (this.state.doc ? wholeEditOps(this.state.doc, pick) : null), label);
+  }
+  /**
+   * The default of an effect's «+» (and of a drop on the timeline): an effect clip on its own lane, from `frame` (the playhead
+   * when left out) for 3 s or over the marked range (commands.ts effectClipPlan), decided when the write's turn comes; ONE
+   * transaction. The new clip is selected and the inspector opens on its effects; the playhead stays. An effect that must live
+   * on the clip itself goes on the stretch of the clip there, and the notice says so. Returns the plan that ran, or null.
+   */
+  async addEffectClip(pick: WholeEditPick, name: string, at: { frame?: number; range?: { in: number; out: number } | null } = {}) {
+    const S = EFFECT_CLIP_STRINGS[this.state.lang];
+    let ran: Extract<EffectClipPlan, { ops: OpCall[] }> | null = null;
+    let why: Extract<EffectClipPlan, { why: string }>['why'] | null = null;
+    const r = await this.commit(() => {
+      const doc = this.state.doc;
+      if (!doc) return null;
+      const p = effectClipPlan(doc, pick, { frame: at.frame ?? this.frame, range: at.range ?? null, selectedClipId: this.state.selection[0] ?? null });
+      if ('why' in p) { why = p.why; return null; }
+      ran = p; return p.ops;
+    }, pick.kind === 'effect' ? `Effect clip: ${pick.type}` : `Effect clip: ${pick.lookId}`);
+    if (!r || !ran) {
+      if (why) this.notify({ kind: 'info', title: S.refused(name), body: S[why === 'nolook' ? 'empty' : why] });
+      return null;
+    }
+    const plan = ran as Extract<EffectClipPlan, { ops: OpCall[] }>;
+    const id = r.results[0]?.output?.clipId;
+    if (typeof id === 'string') { this.select(id); this.openInspectorTab('effects'); }
+    const sec = (f: number) => `${(f * this.rate.den / this.rate.num).toFixed(1)}`;
+    this.notify({ kind: 'undo', title: (plan.how === 'lane' ? S.added : S.split)(name, sec(plan.start), sec(plan.start + plan.frames)), ...(r.transactionId ? { undoes: r.transactionId } : {}) });
+    return plan;
   }
   /** Expand the Templates drawer of the library and move the keyboard focus to its first card (palette, Welcome; TemplatesDrawer.tsx). */
   openTemplates() { this.set({ templatesOpen: true, templatesFocus: this.state.templatesFocus + 1 }); }

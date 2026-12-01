@@ -207,6 +207,10 @@
 .pf-bw-row:hover:not(:disabled) { background: var(--pf-surface-3); }
 .pf-bw-row:disabled { color: var(--pf-text-2); cursor: default; opacity: 1; }
 .pf-bw-row svg { flex: none; color: var(--pf-text-3); }
+.pf-bw-fxrow { display: flex; align-items: center; gap: 2px; }
+.pf-bw-fxrow > .pf-bw-row { flex: 1 1 auto; min-inline-size: 0; }
+.pf-bw-more { flex: none; display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; padding: 0; border: 0; border-radius: var(--pf-r-md); background: transparent; color: var(--pf-text-3); cursor: pointer; box-shadow: none; }
+.pf-bw-more:hover, .pf-bw-more[aria-expanded="true"] { background: var(--pf-surface-3); color: var(--pf-text); }
 .pf-bw-rowName { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-bw-rowAlt { color: var(--pf-text-3); font-size: var(--pf-fs-xs); white-space: nowrap; }
 

@@ -26,6 +26,7 @@ import { CutChip, cutSelection, useSelectedCut } from './CutChip.tsx';
 import { PulseStrip, TempoHead, type PulseModel } from './PulseStrip.tsx';
 import { RideBar } from './RideBar.tsx';
 import { SnapSwitch, ToolbarActions, ToolbarMoreMenu } from './TimelineToolbar.tsx';
+import { EFFECT_CLIP_STRINGS } from './effectClip.strings.ts';
 import { barGrid, capPlacement, catalogDragFrom, COLLAPSED_LANE_PX, cutRoom, cutsOf, FIT_ON_OPEN_MAX_S, labelsUnder, laneCollapsed, laneOrder, lastAtOrBefore, pickSpoken, rulerLabel, rulerStep, signedTimecode, type SpokenChip, type BarGrid, type CatalogDragItem, type Lane, type LaneRole } from './interactions.math.ts';
 import { fitPps } from './zoom.math.ts';
 import { TL_STRINGS, type TlStrings } from './timeline.strings.ts';
@@ -432,7 +433,7 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
           const tail = p.tails.get(c.id);
           // an adjustment clip (ADR-0016) is named by its label, else by the track kind and its effects
           const adjFx = c.type === 'adjustment' ? (c.effects ?? []).filter((x) => x.enabled).map((x) => findEffect(x.type)?.name[lang] ?? x.type) : [];
-          const label = c.type === 'adjustment' && !c.label ? `${t('track.adjustment')}${adjFx.length ? `: ${adjFx.join(', ')}` : ''}` : c.type === 'media' ? bare(clipLabel(doc, c, lang)) : clipLabel(doc, c, lang);
+          const label = c.type === 'adjustment' && !c.label ? (adjFx.length ? adjFx.join(' + ') : t('track.adjustment')) : c.type === 'media' ? bare(clipLabel(doc, c, lang)) : clipLabel(doc, c, lang);
           // multicam (ADR-0020): a tagged segment says which angle it shows, in words: «2 · רחב»
           const mcBadge = c.type === 'media' && c.multicam ? mcBadgeText(doc, c.multicam, lang) : null;
           const tailS = tail && tail.seconds >= 0.05 ? tail.seconds : 0;
@@ -516,7 +517,7 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
 // ---------- the timeline ----------
 type Drop =
   | { kind: 'asset'; frame: number; trackId: string | null }
-  | { kind: 'catalog'; item: CatalogDragItem; on: { type: 'clip' | 'cut'; clipId: string } | null; x: number; y: number };
+  | { kind: 'catalog'; item: CatalogDragItem; on: { type: 'clip' | 'cut' | 'lane'; clipId: string; frame?: number } | null; x: number; y: number };
 const RULER_KEY = 'pf.tl.ruler.v1';
 const readRuler = (): 'time' | 'bars' => { try { return localStorage.getItem(RULER_KEY) === 'bars' ? 'bars' : 'time'; } catch { return 'time'; } };
 /** The op that will store the per-project editing behaviour (main-track magnet, ripple delete). Until it is registered both are off and say why. */
@@ -697,7 +698,9 @@ export function Timeline() {
     const frame = Math.max(0, Math.round((((e.clientX - rb.left) / pps) * rate.num) / rate.den));
     return { frame, trackId: (e.target as Element).closest?.('.track')?.getAttribute('data-track-id') ?? null };
   };
-  const catalogTarget = (e: ReactDragEvent<HTMLElement>, item: CatalogDragItem): { type: 'clip' | 'cut'; clipId: string } | null => {
+  const catalogTarget = (e: ReactDragEvent<HTMLElement>, item: CatalogDragItem): { type: 'clip' | 'cut' | 'lane'; clipId: string; frame?: number } | null => {
+    // an effect or a look becomes an effect clip on its own lane where it is dropped (owner report 2026-12-01 evening)
+    if (item.kind !== 'transition') return doc ? { type: 'lane', clipId: '', frame: pointAt(e).frame } : null;
     const el = e.target as Element;
     const clipEl = el.closest?.('[data-clip-id]'), cutEl = el.closest?.('[data-cut-of]');
     const trackEl = el.closest?.('.track');
@@ -728,7 +731,7 @@ export function Timeline() {
       e.dataTransfer.dropEffect = on ? 'copy' : 'none';
       const r = e.currentTarget.getBoundingClientRect();
       const next: Drop = { kind: 'catalog', item, on, x: e.clientX - r.left, y: e.clientY - r.top };
-      setDrop((was) => (was?.kind === 'catalog' && was.on?.clipId === on?.clipId && was.on?.type === on?.type && Math.abs(was.x - next.x) < 6 && Math.abs(was.y - next.y) < 6 ? was : next));
+      setDrop((was) => (was?.kind === 'catalog' && was.on?.clipId === on?.clipId && was.on?.type === on?.type && was.on?.frame === on?.frame && Math.abs(was.x - next.x) < 6 && Math.abs(was.y - next.y) < 6 ? was : next));
       return;
     }
     if (!types.includes(ASSET_DRAG_TYPE) && !types.includes('Files')) return;
@@ -745,6 +748,7 @@ export function Timeline() {
       setDrop(null);
       if (!on || !doc) return;
       if (item.kind === 'effect' && opOnlyEffect(item.id)) return; // a living picture: the Motion tab (verifier C4)
+      if (on.type === 'lane') { void editor.addEffectClip(item.kind === 'look' ? { kind: 'look', lookId: item.id } : { kind: 'effect', type: item.id }, item.name || s.unnamedItem, { frame: on.frame ?? 0 }); return; }
       const clip = doc.sequences[doc.mainSequenceId]!.tracks.flatMap((tr) => tr.clips).find((c) => c.id === on.clipId);
       if (item.kind === 'transition') {
         const frames = clip?.type === 'media' && clip.transition ? { frames: clip.transition.frames } : {};
@@ -766,6 +770,7 @@ export function Timeline() {
     if (drop?.kind !== 'catalog' || !doc) return null;
     const name = drop.item.name || s.unnamedItem;
     if (!drop.on) return { ok: false, text: s.dropNotHere };
+    if (drop.on.type === 'lane') return { ok: true, text: EFFECT_CLIP_STRINGS[lang].dropLane(name, rulerLabel(T.toSeconds(T.frameTime(drop.on.frame ?? 0, rate)), 1)) };
     const clip = doc.sequences[doc.mainSequenceId]!.tracks.flatMap((tr) => tr.clips).find((c) => c.id === drop.on!.clipId);
     if (!clip) return { ok: false, text: s.dropNotHere };
     if (drop.on.type === 'clip') return { ok: true, text: s.dropOnClip(name, clip.type === 'media' ? bare(clipLabel(doc, clip, lang)) : clipLabel(doc, clip, lang) || t('track.adjustment')) };
