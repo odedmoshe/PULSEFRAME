@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T06:41:22.632Z",
+  "ranAt": "2026-12-01T21:33:45.940Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -34,13 +34,13 @@
     "trackingJob": {
       "status": "succeeded",
       "output": {
-        "motionTrackId": "mtk_df290742170",
-        "revision": 4,
+        "motionTrackId": "mtk_1546e898910",
+        "revision": 5,
         "from": 0,
         "to": 240,
         "frames": 240,
         "decodedFrames": 240,
-        "trackingFps": 54.91,
+        "trackingFps": 51.83,
         "input": "proxy",
         "counts": {
           "unknown": 0,
@@ -258,22 +258,22 @@
       }
     ],
     "P13": {
-      "trackingFps": 54.91,
+      "trackingFps": 51.83,
       "framesTracked": 240,
       "framesDecoded": 240,
       "input": "proxy",
       "eventLoopLagMs": {
-        "p50": 16.2,
-        "p99": 78.2,
-        "max": 89.9,
+        "p50": 11.4,
+        "p99": 93.7,
+        "max": 94.3,
         "budgetP99": 100,
         "withinBudget": true
       },
       "commitMs": {
         "samples": 43200,
         "baselineP95": 4.6,
-        "withSamplesP95": 75.7,
-        "deltaP95": 71.1,
+        "withSamplesP95": 72.2,
+        "deltaP95": 67.6,
         "budgetDelta": 15,
         "withinBudget": false
       }
@@ -374,17 +374,17 @@
       "detail": {
         "stageWhenCanceled": "reading frames",
         "cancel": {
-          "jobId": "job_vd3biy92Xg4",
+          "jobId": "job_mtXoSAXbIAg",
           "status": "cancel-requested",
           "outcome": "stopping",
           "note": "the tracker is being stopped; nothing will be attached"
         },
         "status": "canceled",
-        "ms": 7,
+        "ms": 8,
         "ffmpegLeft": 0,
         "revision": [
-          8,
-          8
+          9,
+          9
         ],
         "samples": 1
       }
@@ -830,7 +830,8 @@
               "from": 0,
               "to": 239,
               "kind": "general",
-              "flashesPerSecond": 15,
+              "flashesPerSecond": 4,
+              "busiestCellFlashesPerSecond": 15,
               "area": 0.035
             }
           ],
