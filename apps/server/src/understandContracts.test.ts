@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { FootageNotesDataSchema, UNDERSTAND_JOB_TYPE, type FootageNotesData } from '@pulseframe/core';
+import { AGENT_LIMITS, FootageNotesDataSchema, UNDERSTAND_JOB_TYPE, type FootageNotesData } from '@pulseframe/core';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
@@ -131,6 +131,21 @@ describe('the understand routes are registered, documented, classified and open'
     expect(started.jobId).toMatch(/\S/);
     const job = store.createJob(pid, UNDERSTAND_JOB_TYPE, 'agent:local', {});
     for (const text of [JSON.stringify((await rest(agent, 'POST', `/api/v1/jobs/${job.id}/cancel`)).body), (await rpc(agent, 'tools/call', { name: 'cancel_job', arguments: { jobId: job.id } })).result.content[0].text]) expect(text).not.toContain('understand_not_built');
+  });
+});
+
+describe('the in-editor agent finds and reads the understand tools (AGENT_LIMITS.toolAnswerChars)', () => {
+  it('each tool says what it does in its first sentence (find_tools shows ≤ 160 characters) with the words an agent searches by; the pages fit one answer', async () => {
+    const tools = (await rpc(agent, 'tools/list', {})).result.tools as { name: string; description: string }[];
+    const words: Record<string, RegExp> = { get_shots: /shots.*scene cuts|scene cuts.*shots/i, describe_clip: /describe.*video or photo/i, understand_footage: /footage.*shots.*describe/i };
+    for (const t of UNDERSTAND_MCP_TOOLS) {
+      const first = tools.find((x) => x.name === t)!.description.split(/(?<=\.)\s/)[0]!;
+      expect(first.length, t).toBeLessThanOrEqual(160);
+      expect(first, t).toMatch(words[t]!);
+    }
+    const d = tools.find((x) => x.name === 'describe_clip')!.description;
+    expect(d).toContain(`${AGENT_LIMITS.toolAnswerChars.toLocaleString('en-US')} characters`);
+    expect(tools.find((x) => x.name === 'understand_footage')!.description).toMatch(/IS the request to describe.*costs money.*automatic run on import never calls a cloud model/);
   });
 });
 
