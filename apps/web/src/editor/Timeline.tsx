@@ -32,7 +32,8 @@ import { TL_STRINGS, type TlStrings } from './timeline.strings.ts';
 import { assetHasBeats, timelineTempo } from './pulse.logic.ts';
 import { assetDisplayName } from './assetLabel.ts';
 import { RenderCacheLane } from './RenderCacheLane.tsx';
-import { laneCues } from './captionSource.logic.ts';
+import { captionPickAt, duplicateCaptions, laneCues } from './captionSource.logic.ts';
+import { CAP_STRINGS } from './captions.strings.ts';
 import { FilmBar } from './FilmBar.tsx';
 import { StoryBar } from './story/StoryBar.tsx';
 import { GrowingBar } from './growing/GrowingBar.tsx';
@@ -111,8 +112,15 @@ function trackFlavour(doc: ProjectDocument, tr: Track): Flavour {
   return (['music', 'voice', 'sfx'] as const).find((f) => counts[f] > 0 && counts[f] >= counts.sound) ?? 'sound';
 }
 const DEFAULT_NAME = /^(V|A|T|C|FX)\d+$/;
-function trackTitle(s: TlStrings, lane: Lane<Track>, flavour: Flavour): string {
+function trackTitle(s: TlStrings, lane: Lane<Track>, flavour: Flavour, lang?: Lang): string {
   const tr = lane.track;
+  // a caption lane says what it is (owner report 2026-12-01: two lanes called «דובר…» with the same cues): «כתוביות מהתמלול» or
+  // «כתוביות», with the track's own name after it when it has one
+  if (tr.kind === 'caption' && lang) {
+    const C = CAP_STRINGS[lang];
+    const what = tr.caption?.mode === 'transcript' ? C.laneTranscript : C.laneManual;
+    return DEFAULT_NAME.test(tr.name) ? what : `${what}: ${tr.name}`;
+  }
   if (!DEFAULT_NAME.test(tr.name)) return tr.name;
   if (tr.kind === 'video') return lane.role === 'v1' ? s.trackMain : s.trackOverlay;
   if (tr.kind === 'text') return s.trackTitles;
@@ -306,7 +314,7 @@ function TrackRename({ value, label, onCommit }: { value: string; label: string;
   return <button ref={button} type="button" className="track-btn" aria-label={label} title={label} data-testid="track-rename" onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing(true)}><Pencil size={14} strokeWidth={1.75} aria-hidden="true" /></button>;
 }
 
-const TrackHead = memo(function TrackHead({ lane, flavour, lang, target, tempo }: { lane: Lane<Track>; flavour: Flavour; lang: Lang; target: boolean; tempo: number | null }) {
+const TrackHead = memo(function TrackHead({ lane, flavour, lang, target, tempo, copy }: { lane: Lane<Track>; flavour: Flavour; lang: Lang; target: boolean; tempo: number | null; copy: boolean }) {
   const editor = useEditor();
   const t = editor.t, s = TL_STRINGS[lang];
   const tr = lane.track;
@@ -318,7 +326,9 @@ const TrackHead = memo(function TrackHead({ lane, flavour, lang, target, tempo }
       <i className="track-bar" aria-hidden="true" />
       <Icon className="track-ico" size={15} strokeWidth={1.75} aria-hidden="true" />
       <bdi className="track-code num">{lane.code}</bdi>
-      <span className="track-name" dir="auto" title={tr.name}>{tr.kind === 'adjustment' && !DEFAULT_NAME.test(tr.name) ? <><span className="track-kind">{t('track.adjustment')}</span> <bdi>{tr.name}</bdi></> : trackTitle(s, lane, flavour)}</span>
+      <span className="track-name" dir="auto" title={trackTitle(s, lane, flavour, lang)} data-testid={tr.kind === 'caption' ? 'caption-lane-name' : undefined}>{tr.kind === 'adjustment' && !DEFAULT_NAME.test(tr.name) ? <><span className="track-kind">{t('track.adjustment')}</span> <bdi>{tr.name}</bdi></> : trackTitle(s, lane, flavour, lang)}
+        {tr.kind === 'caption' && tr.hidden && <span className="track-flag" data-testid="caption-lane-hidden"> · {CAP_STRINGS[lang].laneHidden}</span>}
+        {copy && <span className="track-flag" data-testid="caption-lane-copy"> · {CAP_STRINGS[lang].laneCopy}</span>}</span>
       <span className="track-state" aria-hidden="true">
         {auto && <span title={s.trackAutoCaptions}><Sparkles size={12} strokeWidth={1.75} /></span>}
         {lane.role === 'v1' && <span className="track-magnet" title={s.mainTrack}><IconMainMagnet size={14} /></span>}
@@ -358,6 +368,10 @@ interface LaneProps {
   collapsed: boolean; onOpen: (trackId: string) => void;
   /** Assets whose stored file is missing on disk (state.missingMedia): their clips get the missing-file look, as a clip whose asset is gone. */
   missingMedia: readonly string[];
+  /** This caption lane shows the same captions as another one (duplicateCaptions): named so on its head. */
+  copy: boolean;
+  /** The chosen transcript caption (editor.pickCaption), as `trackId:sourceId`, or null. */
+  pickKey: string | null;
 }
 const TrackRow = memo(function TrackRow(p: LaneProps) {
   const editor = useEditor();
@@ -370,7 +384,12 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
   const beforeOf = useMemo(() => new Map(cuts.map((c) => [c.after.id, c.before])), [cuts]);
   // captions that come from the transcript are drawn where they play (they are not clips: they follow every cut). The engine's own
   // cues (laneCues → engine captionCues: the linked track, or every sound and picture track when none is linked, as the picture is drawn)
-  const autoCues = useMemo(() => laneCues(doc, doc.sequences[doc.mainSequenceId]!, tr, rate), [doc, tr, rate]);
+  const autoCues = useMemo(() => {
+    const sq = doc.sequences[doc.mainSequenceId]!;
+    // each cue with the phrase it shows: a click chooses that caption as the object (owner report 2026-12-01)
+    return laneCues(doc, sq, tr, rate).map((q) => ({ ...q, pick: captionPickAt(doc, sq, tr, q.frame) }));
+  }, [doc, tr, rate]);
+  const C = CAP_STRINGS[lang];
   // the level a ducked track is lowered to while there is speech, as the mixers compute it (drawn, not editable: it follows the speech)
   const duck = useMemo((): DuckShape | null => {
     const d = tr.kind === 'audio' ? tr.audio?.duck : null;
@@ -388,7 +407,7 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
       data-collapsed={p.collapsed ? 'true' : undefined} title={p.collapsed ? s.laneCollapsed(`${lane.code} · ${trackTitle(s, lane, p.flavour)}`) : undefined}
       onClick={p.collapsed ? () => p.onOpen(tr.id) : undefined}
       role="list" aria-label={`${t(`track.${tr.kind}` as Key)} ${tr.name}`} data-track-id={tr.id}>
-      <TrackHead lane={lane} flavour={p.flavour} lang={lang} target={p.target} tempo={p.tempo} />
+      <TrackHead lane={lane} flavour={p.flavour} lang={lang} target={p.target} tempo={p.tempo} copy={p.copy} />
       <div className="track-lane">
         {p.empty && lane.role === 'v1' && (
           <div className="tl-empty" data-testid="tl-empty" dir={lang === 'he' ? 'rtl' : 'ltr'}>
@@ -410,15 +429,23 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
             <span className="duck-label" style={{ left: duck.labelX, top: Math.min(height - 20, duck.low + 2) }} dir={lang === 'he' ? 'rtl' : 'ltr'}><Mic size={11} strokeWidth={1.75} /><bdi className="num">{duck.db}</bdi><span>· {s.duckUnder}</span></span>
           </div>
         )}
-        {autoCues.map((q) => (
-          <span key={q.key} className="cue-auto" data-testid="cue-auto" data-frame={q.frame} style={{ left: q.start * pps, width: Math.max(4, (q.end - q.start) * pps - 1), top: CLIP_PAD, height: clipH }} title={q.text}
-            role="button" tabIndex={0} aria-label={`${s.cueEdit}: ${q.text}`}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); editor.openSpeechAt(T.frameTime(q.frame, rate)); }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); editor.openSpeechAt(T.frameTime(q.frame, rate)); } }}>
-            <Captions size={12} strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{q.text}</span>
-          </span>
-        ))}
+        {autoCues.map((q) => {
+          // a cue of a transcript-following lane: chosen like a clip (click, Enter or Space), the playhead goes to it; it cannot be
+          // dragged or trimmed because its times follow the transcript, and its tooltip says so
+          const on = !!q.pick && p.pickKey === `${q.pick.trackId}:${q.pick.sourceId}`;
+          const choose = () => { if (q.pick) editor.pickCaption(q.pick); else editor.openSpeechAt(T.frameTime(q.frame, rate)); };
+          return (
+            <span key={q.key} className={`cue-auto${on ? ' selected' : ''}`} data-testid="cue-auto" data-frame={q.frame} data-selected={on ? 'true' : undefined}
+              style={{ left: q.start * pps, width: Math.max(4, (q.end - q.start) * pps - 1), top: CLIP_PAD, height: clipH }} title={C.cueTip(q.text)}
+              role="button" tabIndex={0} aria-pressed={on} aria-label={`${s.cueEdit}: ${q.text}`} aria-description={C.followsTranscript}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); choose(); }}
+              onDoubleClick={(e) => { e.stopPropagation(); editor.openSpeechAt(T.frameTime(q.frame, rate)); }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); choose(); } }}>
+              <Captions size={12} strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{q.text}</span>
+            </span>
+          );
+        })}
         {tr.clips.map((c) => {
           const left = T.toSeconds(c.start) * pps;
           const width = Math.max(4, T.toSeconds(c.duration) * pps - 1);
@@ -586,6 +613,8 @@ export function Timeline() {
     opened: lanesSeen.docId !== doc?.id || !lanesSeen.atOpen.has(l.track.id) || lanesSeen.opened.has(l.track.id), dragging,
   })), [lanes, lanesSeen, doc?.id, dragging]);
   const collapsedIds = lanes.filter((_, i) => collapsed[i]).map((l) => l.track.id);
+  // caption lanes that show the same captions as another (owner report 2026-12-01): named «עותק» on their heads
+  const copies = useMemo(() => new Set(doc ? duplicateCaptions(doc).flatMap((g) => g.copies) : []), [doc]);
   const heights = useMemo(() => lanes.map((l, i) => (collapsed[i] ? COLLAPSED_LANE_PX : laneHeight(metrics, l.role, mode))), [lanes, collapsed, metrics, mode]);
 
   // a short film is shown whole on the ruler when it opens (DESIGN_REVIEW I5); the zoom the viewer chooses after that stays
@@ -891,7 +920,8 @@ export function Timeline() {
               tempo={lane.track.kind === 'audio' && flavours.get(lane.track.id) === 'music' ? pulse.bpm : null}
               selection={selection} ghostSel={ghostSel} cutPending={state.cutPending} ghost={ghost} tails={tails} grid={pulse.grid} heldLights={heldLights} selectedCut={selectedCut}
               dropClip={drop?.kind === 'catalog' && drop.on?.type === 'clip' ? drop.on.clipId : null} dropCut={drop?.kind === 'catalog' && drop.on?.type === 'cut' ? drop.on.clipId : null}
-              anchorClip={anchorClip} blade={tool === 'blade'} empty={empty} onMenu={onMenu} missingMedia={state.missingMedia} collapsed={collapsed[i]!} onOpen={openLane} />
+              anchorClip={anchorClip} blade={tool === 'blade'} empty={empty} onMenu={onMenu} missingMedia={state.missingMedia} collapsed={collapsed[i]!} onOpen={openLane}
+              copy={copies.has(lane.track.id)} pickKey={lane.track.id === state.captionPick?.trackId ? `${state.captionPick.trackId}:${state.captionPick.sourceId}` : null} />
           ))}
           {drop?.kind === 'asset' && <div className="drop-line" data-testid="drop-line" data-frame={drop.frame} style={{ left: head + T.toSeconds(T.frameTime(drop.frame, rate)) * pps }} aria-hidden="true"><span className="num">{shortTimecode(drop.frame, rate)}</span></div>}
           {dropTip && drop?.kind === 'catalog' && <div className={`drop-tip${dropTip.ok ? '' : ' no'}`} data-testid="drop-tip" role="status" dir={uiDir} style={{ left: Math.max(head + 8, drop.x + 14), top: drop.y + 18 }}>{dropTip.text}</div>}

@@ -34,7 +34,8 @@ export function pagesFor(workspace: Workspace, opts: { custom: readonly Inspecto
   return opts.waiting > 0 && !pages.includes('review') ? [...pages, 'review'] : pages;
 }
 
-export type ObjectKind = 'none' | 'multi' | 'video' | 'image' | 'text' | 'drawn' | 'caption' | 'sound' | 'adjustment' | 'cut';
+/** `caption-auto`: a caption of a transcript-following track (editor.pickCaption): not a clip, its times follow the transcript. */
+export type ObjectKind = 'none' | 'multi' | 'video' | 'image' | 'text' | 'drawn' | 'caption' | 'caption-auto' | 'sound' | 'adjustment' | 'cut';
 /** The clip actions the header's ⋯ menu and the inspector's footer offer. */
 export type ObjectAction = 'duplicate' | 'split' | 'delete';
 /**
@@ -43,7 +44,7 @@ export type ObjectAction = 'duplicate' | 'split' | 'delete';
  * the bin there would act on a clip the panel does not name. A multi-selection has no single playhead split.
  */
 export function objectActions(kind: ObjectKind): ObjectAction[] {
-  if (kind === 'none' || kind === 'cut') return [];
+  if (kind === 'none' || kind === 'cut' || kind === 'caption-auto') return []; // a transcript caption is changed through the transcript
   if (kind === 'multi') return ['duplicate', 'delete'];
   return ['duplicate', 'split', 'delete'];
 }
@@ -54,7 +55,8 @@ export type ObjectTab =
   | 'drawn';
 
 /** What kind of object the selection is. A cut wins while one is chosen (it belongs to the single selected clip). */
-export function objectKind(doc: ProjectDocument | null, selection: readonly string[], cutClipId: string | null): ObjectKind {
+export function objectKind(doc: ProjectDocument | null, selection: readonly string[], cutClipId: string | null, captionPick?: { trackId: string } | null): ObjectKind {
+  if (doc && selection.length === 0 && captionPick && doc.sequences[doc.mainSequenceId]?.tracks.some((t) => t.id === captionPick.trackId && t.kind === 'caption')) return 'caption-auto';
   if (!doc || selection.length === 0) return 'none';
   if (selection.length > 1) return 'multi';
   const f = findClip(doc, selection[0]!);
@@ -75,7 +77,9 @@ const TABS: Record<ObjectKind, readonly ObjectTab[]> = {
   image: ['basic', 'motion', 'colour', 'effects', 'mask'],
   text: ['text', 'style', 'anim', 'place', 'effects'],
   drawn: ['drawn', 'place', 'effects'],
-  caption: ['cue', 'timing'],
+  // a caption opens on its look (owner report 2026-12-01: «all the options to change and style what I selected»), then its words
+  caption: ['style', 'cue', 'timing'],
+  'caption-auto': ['style', 'cue'],
   sound: ['audio', 'soundfx', 'speed', 'beat'],
   adjustment: ['effects', 'colour', 'range'],
   cut: ['cut', 'transition'],

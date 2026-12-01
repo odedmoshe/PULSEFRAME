@@ -4,8 +4,8 @@
  * and nothing could ever be drawn). Pure: the panels («כתוביות», «תמלול») and the timeline's caption lane read it.
  */
 import * as T from '@pulseframe/time';
-import { captionCues } from '@pulseframe/engine';
-import type { OpCall, ProjectDocument, Sequence, Track } from '@pulseframe/core';
+import { captionAt, captionCues } from '@pulseframe/engine';
+import { duplicateCaptionGroups, type CaptionDuplicateGroup, type OpCall, type ProjectDocument, type Sequence, type Segment, type Track } from '@pulseframe/core';
 
 export type CaptionSource =
   /** no caption track */
@@ -66,3 +66,29 @@ export function laneCues(doc: ProjectDocument, seq: Sequence, track: Track, rate
   if (track.kind !== 'caption' || track.caption?.mode !== 'transcript') return [];
   return captionCues(doc, seq, track).map((c, i) => ({ key: `${i}:${c.start.value}/${c.start.timescale}`, start: T.toSeconds(c.start), end: T.toSeconds(c.end), text: c.text, frame: T.frameIndexAt(c.start, rate) }));
 }
+
+/**
+ * The caption of a transcript-following track at `frame` as the object to choose (editor.pickCaption): the phrase it shows.
+ * Read with the track's eye open, so a cue of a hidden lane can be chosen too (it is drawn on its lane, dimmed). Null on a
+ * manual track (its cues are clips: they are selected as clips) or where the track shows nothing.
+ */
+export function captionPickAt(doc: ProjectDocument, seq: Sequence, track: Track, frame: number): { trackId: string; sourceId: string; frame: number } | null {
+  if (track.kind !== 'caption' || track.caption?.mode !== 'transcript') return null;
+  const layer = captionAt(doc, seq, { ...track, hidden: false }, T.frameTime(frame, doc.settings.frameRate));
+  return layer ? { trackId: track.id, sourceId: layer.sourceId, frame } : null;
+}
+
+/** The track and the transcript phrase of a chosen transcript caption, or null when either is gone. */
+export function pickedCaption(doc: ProjectDocument, pick: { trackId: string; sourceId: string } | null | undefined): { track: Track; assetId: string; segment: Segment } | null {
+  if (!pick) return null;
+  const track = mainTracks(doc).find((t) => t.id === pick.trackId && t.kind === 'caption' && !!t.caption);
+  if (!track) return null;
+  for (const [assetId, tr] of Object.entries(doc.transcripts)) { const segment = tr.segments.find((x) => x.id === pick.sourceId); if (segment) return { track, assetId, segment }; }
+  return null;
+}
+
+/** Caption tracks of the main sequence that show the same captions as another (core duplicateCaptionGroups): «איחוד כתוביות כפולות». */
+export const duplicateCaptions = (doc: ProjectDocument): CaptionDuplicateGroup[] => {
+  const seq = doc.sequences[doc.mainSequenceId];
+  return seq ? duplicateCaptionGroups(seq) : [];
+};

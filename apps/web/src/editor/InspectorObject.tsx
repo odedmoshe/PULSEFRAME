@@ -47,6 +47,9 @@ import { TextAnimationField } from './TextAnimationField.tsx';
 import { TextEffectsField } from './TextEffectsField.tsx';
 import { Section, SectionsContext } from './Section.tsx';
 import { FilmWhy } from './FilmWhy.tsx';
+import { CaptionCueStyleTab, CaptionPhraseTab, CaptionStyleTab } from './CaptionObject.tsx';
+import { pickedCaption } from './captionSource.logic.ts';
+import { CAP_STRINGS } from './captions.strings.ts';
 import { IconKeyframeFull, IconKeyframeHalf, IconKeyframeHollow, IconOnBeat } from './icons.tsx';
 import { Menu, ScrubField, Tabs, type MenuItem, type TabSpec } from '../ds/index.ts';
 import { isolate, NumUnit } from '../ds/util.tsx';
@@ -97,6 +100,12 @@ export function ObjectHeader({ kind, keymap }: { kind: ObjectKind; keymap: Keyma
     meta = <><bdi className="num">{doc.settings.width}×{doc.settings.height}</bdi> · {sec(editor.duration)}</>;
   } else if (kind === 'multi') {
     name = S.multi(state.selection.length); tile = ico(Layers, 20); tone = 'multi'; meta = S.sharedNote;
+  } else if (kind === 'caption-auto') {
+    // a caption of a transcript-following track (owner report 2026-12-01): the phrase it shows, and the track it belongs to
+    const picked = pickedCaption(doc, state.captionPick);
+    const C = CAP_STRINGS[state.lang];
+    name = picked?.segment.text || S.kindCaption; tile = ico(Captions, 20); tone = 'caption';
+    meta = <><span className="oh-part">{C.autoCaption}</span> · <span className="oh-part">{S.track} {picked?.track.name ?? ''}</span></>;
   } else if (sel) {
     const c = sel.clip;
     const trackName = sel.track.kind === 'video' && doc.sequences[doc.mainSequenceId]?.tracks.filter((x) => x.kind === 'video')[0]?.id === sel.track.id ? S.trackMain : `${S.track} ${sel.track.name}`;
@@ -1117,6 +1126,7 @@ export function ObjectPanels({ kind, tab, onTab, keymap, firstIsClipTab }: { kin
           {flat && tabs.length > 1 && <h3 className="insp-flat-title">{ico(TAB_ICON[id], 16)} {S[TAB_LABEL[id]] as string}</h3>}
           {kind === 'none' ? <ProjectPanel /> : kind === 'multi' ? <SharedTab /> : kind === 'cut' && clip?.type === 'media'
             ? (id === 'cut' ? <CutPanel clip={clip} /> : <TransitionPanel clip={clip} />)
+            : kind === 'caption-auto' ? (id === 'style' && state.captionPick ? <CaptionStyleTab trackId={state.captionPick.trackId} /> : <CaptionPhraseTab />)
             : clip && viewClip && sel && shown ? <ObjectTabBody id={id} kind={kind} clip={clip} viewClip={viewClip} shown={shown} keymap={keymap} trackKind={sel.track.kind} look={look} /> : null}
         </div>
       ));
@@ -1135,7 +1145,7 @@ function ObjectTabBody({ id, kind, clip, viewClip, shown, keymap, trackKind, loo
     case 'mask': return <MaskTab {...p} />;
     case 'audio': return kind === 'sound' ? <SoundAudioTab {...p} /> : <LinkedAudioTab {...p} />;
     case 'text': return <TextTab {...p} />;
-    case 'style': return <StyleTab {...p} />;
+    case 'style': return kind === 'caption' ? <CaptionCueStyleTab /> : <StyleTab {...p} />;
     case 'anim': return <AnimTab {...p} />;
     case 'place': return <PlaceTab {...p} />;
     case 'drawn': return <DrawnTab {...p} />;
