@@ -440,6 +440,15 @@ async function main() {
         states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, ...extra });
         await page.screenshot({ path: path.join(art, `state-${name}-${lang}.png`) });
       };
+      /** A group of states that must never end the run: when a step throws, every state of the group not yet recorded is a finding "not shown" with the reason, and the audit goes on. */
+      const guarded = async (names: string[], run: () => Promise<void>) => {
+        try { await run(); } catch (e) {
+          const reason = String((e as Error)?.message ?? e).split('\n')[0]!.slice(0, 240);
+          for (const n of names) if (!states.some((x) => x.state === n)) states.push({ state: n, shown: false, controls: 0, unnamed: [], lowContrast: [], tabIssues: [], noFocusRing: [], note: `not shown: ${reason}` });
+          await page.keyboard.press('Escape').catch(() => {});
+          await page.waitForTimeout(300);
+        }
+      };
       /** A modal dialog: focus starts inside, Tab never leaves it, Escape closes it, and focus goes back to what opened it. */
       const dialogBehaviour = async (dialogTestId: string, opener: () => Promise<void>, openerSelector: string) => {
         await opener();
@@ -612,18 +621,20 @@ async function main() {
       }
       // the redesign's menus (UX_REDESIGN §4.2, §4.4): the agent avatar's menu and a media card's ⋯ menu. Focus starts on the
       // first item, Escape closes the menu and gives the focus back to its button. Audited before the focus walk (Tab closes a menu).
+      // NOTE: the File menu of the header (a role=menu panel) stays in the page with the hidden attribute: only an open menu is counted below
       const menuBehaviour = async (name: string, button: string) => {
         await page.locator(button).click();
-        await page.locator('[role=menu]').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await page.locator('[role=menu]:not([hidden])').first().waitFor({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(150);
         const startsInside = await page.evaluate(() => !!document.activeElement?.closest('[role=menu]'));
-        const items = await page.locator('[role=menu] [role^=menuitem]').count();
+        const items = await page.locator('[role=menu]:not([hidden]) [role^=menuitem]').count();
         await auditState(name, { startsInside, shown: items > 0 }, true);
-        if (await page.locator('[role=menu]').count()) { await page.locator(button).focus().catch(() => {}); await page.locator(button).click(); }
-        await page.locator(button).click(); await page.locator('[role=menu]').first().waitFor({ timeout: 5000 }).catch(() => {});
+        if (await page.locator('[role=menu]:not([hidden])').count()) { await page.locator(button).focus().catch(() => {}); await page.locator(button).click(); }
+        await page.locator(button).click(); await page.locator('[role=menu]:not([hidden])').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(150); // the menu's own Escape handler is attached after it is drawn
         await page.keyboard.press('Escape');
         await page.waitForTimeout(150);
-        Object.assign(states.at(-1), { closed: (await page.locator('[role=menu]').count()) === 0, focusReturned: await page.evaluate((sel) => !!document.activeElement?.matches(sel), button) });
+        Object.assign(states.at(-1), { closed: (await page.locator('[role=menu]:not([hidden])').count()) === 0, focusReturned: await page.evaluate((sel) => !!document.activeElement?.matches(sel), button) });
       };
       await menuBehaviour('agent-menu', '[data-testid=agent-menu]');
       await menuBehaviour('media-card-menu', `[data-testid="more-${up.assetId}"]`);
@@ -850,18 +861,20 @@ async function main() {
       }
       await page.getByTestId('life-view-all').click();
       // the title with a live field: its field menu (a menu), then the people sheet opened from it (a modal dialog)
-      await page.locator(`.clip[data-clip-id="${lifeTitle}"]`).click();
-      await page.getByTestId('field-add').waitFor({ timeout: 8000 }).catch(() => {});
-      await menuBehaviour('field-menu', '[data-testid=field-add]');
-      const ps = await dialogBehaviour('life-people', async () => { await page.getByTestId('field-add').click(); await page.getByTestId('field-item-add-person').click(); }, '[data-testid=field-add]');
-      await auditState('people-sheet', { startsInside: ps.startsInside, tabStepsThatLeftTheDialog: ps.tabStepsThatLeftTheDialog, shown: (await page.locator('[data-testid^="life-person-"][data-person-id]').count()) >= 1 && (await page.getByTestId('life-people-privacy').count()) === 1 }, true);
-      Object.assign(states.at(-1), await ps.close());
-      // a toast while a modal is open (the people sheet): inside it, announced, reachable from the keyboard; Escape closes the sheet
-      await auditState('toast-in-modal', await toastInModal(page, lang), true);
-      await page.keyboard.press('Escape');
-      await page.getByTestId('life-people').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
-      Object.assign(states.at(-1), { closed: (await page.getByTestId('life-people').count()) === 0, toastBackOnPage: await page.evaluate(() => { const r = document.querySelector<HTMLElement>('[data-testid=toasts]'); return r?.dataset.host === 'page' && r.parentElement === document.body && !document.querySelector('[inert]'); }) });
-      if (states.at(-1).toastBackOnPage === false) states.at(-1).shown = false;
+      await guarded(['field-menu', 'people-sheet', 'toast-in-modal'], async () => {
+        await page.locator(`.clip[data-clip-id="${lifeTitle}"]`).click();
+        await page.getByTestId('field-add').waitFor({ timeout: 8000 }).catch(() => {});
+        await menuBehaviour('field-menu', '[data-testid=field-add]');
+        const ps = await dialogBehaviour('life-people', async () => { await page.getByTestId('field-add').click(); await page.getByTestId('field-item-add-person').click(); }, '[data-testid=field-add]');
+        await auditState('people-sheet', { startsInside: ps.startsInside, tabStepsThatLeftTheDialog: ps.tabStepsThatLeftTheDialog, shown: (await page.locator('[data-testid^="life-person-"][data-person-id]').count()) >= 1 && (await page.getByTestId('life-people-privacy').count()) === 1 }, true);
+        Object.assign(states.at(-1), await ps.close());
+        // a toast while a modal is open (the people sheet): inside it, announced, reachable from the keyboard; Escape closes the sheet
+        await auditState('toast-in-modal', await toastInModal(page, lang), true);
+        await page.keyboard.press('Escape');
+        await page.getByTestId('life-people').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+        Object.assign(states.at(-1), { closed: (await page.getByTestId('life-people').count()) === 0, toastBackOnPage: await page.evaluate(() => { const r = document.querySelector<HTMLElement>('[data-testid=toasts]'); return r?.dataset.host === 'page' && r.parentElement === document.body && !document.querySelector('[inert]'); }) });
+        if (states.at(-1).toastBackOnPage === false) states.at(-1).shown = false;
+      });
       // the live line with an anchored error and its fix: the picture under the title is replaced by the one without a date
       const lifeUnder = (await lifeTx([{ op: 'delete_clip', args: { clipId: lifePicture } }, { op: 'add_clip', args: { assetId: lifeUndated, start: f(0), duration: f(60) } }])).results[1].output.clipId as string;
       await page.locator('[data-testid=field-live] .pf-anchored').first().waitFor({ timeout: 10000 }).catch(() => {});
@@ -939,61 +952,61 @@ async function main() {
       await page.waitForFunction(() => (document.querySelector('[data-testid=file-input]') as HTMLInputElement | null)?.disabled === false, undefined, { timeout: 30000 }).catch(() => {});
       await railOn('media');
       const rcCtx = makeRenderCacheCtx({ page, lang, api: makeApi(s.url, s.auth.tokens.agent), owner: await ownerApi(s.url, s.auth.tokens.owner), pid, titleClipId });
-      for (const sc of renderCacheA11yScenarios) {
+      for (const sc of renderCacheA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare(rcCtx);
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, sc.id.startsWith('cache-sheet'));
         await sc.leave?.(rcCtx);
-      }
+      });
       // editing craft (wave 7): the time field, the paste dialog, the find panel with matches, the versions compare (a11y-craft.ts, W3)
-      for (const sc of craftA11yScenarios) {
+      for (const sc of craftA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // stabilisation (wave 7): the block's states in the inspector (a11y-stabilise.ts, W3)
-      for (const sc of stabiliseA11yScenarios) {
+      for (const sc of stabiliseA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
-      for (const sc of coverA11yScenarios) { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); } // «הפריים הכי חד» (wave 8 cover, a11y-cover.ts)
-      for (const sc of tripmapA11yScenarios) { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); } // «מפת טיול» (wave 8 tripmap, a11y-tripmap.ts)
+      });
+      for (const sc of coverA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }); // «הפריים הכי חד» (wave 8 cover, a11y-cover.ts)
+      for (const sc of tripmapA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }); // «מפת טיול» (wave 8 tripmap, a11y-tripmap.ts)
       // marked ranges «פנינים» (wave 7): the list, the pearl form, «מי בקליפ?» and the screen-time table (a11y-pearls.ts, builder C)
-      for (const sc of pearlsA11yScenarios) {
+      for (const sc of pearlsA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «ספרו מה היה» (wave 7 story): the dialog, the recorder recording and refused, the «סיפור» tab and the story bar (a11y-story.ts, integration)
-      for (const sc of storyA11yScenarios) {
+      for (const sc of storyA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «גדלים מול העיניים» (wave 8 growing): the dialog's three steps and the bar (a11y-growing.ts, integration)
-      for (const sc of growingA11yScenarios) {
+      for (const sc of growingA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «הציעו עיניים» in the marking view (wave 8 picmodels): the honest not-built state, then a labelled AUDIT FIXTURE proposal (a11y-eyes.ts)
-      for (const sc of eyesA11yScenarios) {
+      for (const sc of eyesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «חיפוש בצילומים» (wave 7 search): results, «לא נמצא דבר», the picture status line, the forget confirmation (a11y-search.ts, builder C)
-      for (const sc of searchA11yScenarios) {
+      for (const sc of searchA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «מאגר» and Settings › «חיבורים» (wave 8 sources): the tab, a result with its licence badge and quoted deed (an audit fixture), the connections section (a11y-sources.ts)
-      for (const sc of sourcesA11yScenarios) {
+      for (const sc of sourcesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // colour scopes with zebra on (wave 8 grade, scopes-zebra): the Colour workspace, the parade, the targets legend, the skin-line note and the zebra toggle checked, the overlay and its chip (grade-a11y-scopes.ts)
       {
         const r = await scopesZebraA11y(page, pid);
@@ -1001,55 +1014,55 @@ async function main() {
         await r.leave();
       }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, on a scratch project (a11y-audiences.ts)
-      for (const sc of audiencesA11yScenarios) {
+      for (const sc of audiencesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «למדו אותי פעם אחת» (wave 8 teach): the Inspector chip, the dialog, the per-clip rows, the toast after an apply (a11y-teach.ts)
-      for (const sc of teachA11yScenarios) {
+      for (const sc of teachA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // the in-editor agent «סוכן» (wave 8 autonomy Part 2): the tab not connected, the connect card after a probe, a run (a11y-agent.ts)
-      for (const sc of agentA11yScenarios) {
+      for (const sc of agentA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // music that fits the film «מוזיקה שמתאימה לסרט» (wave 7 musicfit): the fit block, the swap dialog, the impact controls (a11y-musicfit.ts)
-      for (const sc of musicfitA11yScenarios) {
+      for (const sc of musicfitA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // the local language assistant (wave 7 assistant): its Settings fields in three states of the check, and the row from «לשאול…» to «הכנס לשורה» (assistant-local-proof.ui.ts; contract-shaped fixtures)
-      for (const sc of assistantLocalA11yScenarios) {
+      for (const sc of assistantLocalA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «כלים מוקלטים» (wave 7 instruments): the «צליל» radiogroup not set, not calibrated, ready with its duties, the blind pair, a refused add (a11y-instruments.ts)
-      for (const sc of instrumentsA11yScenarios) {
+      for (const sc of instrumentsA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «תא הבדיקה» (wave 8 booth): the first screen, the self-check, a music card, a picture card or its «דורש כרטיס מסך» state, the report (a11y-booth.ts)
-      for (const sc of boothA11yScenarios) {
+      for (const sc of boothA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «שמירת הסרט כתבנית» (wave 8 owntemplate): the drawer's own section, the save dialog with its lists, a toast inside it (a11y-owntemplate.ts)
-      for (const sc of ownTemplateA11yScenarios) { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }
+      for (const sc of ownTemplateA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project (a11y-living.ts)
-      for (const sc of livingA11yScenarios) {
+      for (const sc of livingA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang });
-      }
+      });
       if (await page.getByTestId('cache-fast-switch').count() === 0) { await page.getByTestId('export').click(); await page.getByTestId('cache-fast-switch').waitFor({ timeout: 8000 }).catch(() => {}); }
       if ((await page.getByTestId('cache-fast-switch').getAttribute('aria-checked').catch(() => null)) === 'true') await page.getByTestId('cache-fast-switch').click();
       if (await page.getByTestId('export-sheet').count()) { await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); }
@@ -1269,6 +1282,14 @@ async function main() {
         states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, ...extra });
         await page.screenshot({ path: path.join(art, `state-${name}-${lang}-light.png`) });
       };
+      const guarded = async (names: string[], run: () => Promise<void>) => {
+        try { await run(); } catch (e) {
+          const reason = String((e as Error)?.message ?? e).split('\n')[0]!.slice(0, 240);
+          for (const n of names) if (!states.some((x) => x.state === n)) states.push({ state: n, shown: false, controls: 0, unnamed: [], lowContrast: [], tabIssues: [], noFocusRing: [], note: `not shown: ${reason}` });
+          await page.keyboard.press('Escape').catch(() => {});
+          await page.waitForTimeout(300);
+        }
+      };
       const closeWith = async (testId: string) => { await page.keyboard.press('Escape'); await page.getByTestId(testId).waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); await page.waitForTimeout(150); };
       // the media library: a card under the pointer (its add and ⋯ buttons and the rename pencil show), then its ⋯ menu
       await page.getByTestId(`asset-${up.assetId}`).hover();
@@ -1276,8 +1297,8 @@ async function main() {
       const pencil = await page.getByTestId(`rename-${up.assetId}`).evaluate((el) => getComputedStyle(el).opacity).catch(() => '0');
       await auditState('media-card-hover', { shown: (await page.getByTestId(`asset-${up.assetId}`).count()) === 1 && Number(pencil) > 0 });
       await openCardMenu(page, up.assetId);
-      await page.locator('[role=menu]').first().waitFor({ timeout: 5000 }).catch(() => {});
-      await auditState('media-card-menu', { shown: (await page.locator('[role=menu] [role^=menuitem]').count()) > 0 }, true);
+      await page.locator('[role=menu]:not([hidden])').first().waitFor({ timeout: 5000 }).catch(() => {});
+      await auditState('media-card-menu', { shown: (await page.locator('[role=menu]:not([hidden]) [role^=menuitem]').count()) > 0 }, true);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(150);
       // the export sheet and the settings dialog
@@ -1363,38 +1384,38 @@ async function main() {
       }
       if (await page.getByTestId('template-undo').count()) { await page.getByTestId('template-undo').click(); await page.getByTestId('template-applied').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {}); await page.waitForTimeout(500); }
       // stabilisation (wave 7) in the light theme: the same five scenarios as the dark pass (each sets up its own start state; it opens its own project)
-      for (const sc of stabiliseA11yScenarios) {
+      for (const sc of stabiliseA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «ספרו מה היה» in the light theme too: the dialog, the recorder recording and refused, the «סיפור» tab, the bar (a11y-story.ts, integration)
-      for (const sc of storyA11yScenarios) {
+      for (const sc of storyA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid: emptyPid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid: emptyPid });
-      }
+      });
       // «גדלים מול העיניים» in the light theme too (a11y-growing.ts, integration)
-      for (const sc of growingA11yScenarios) {
+      for (const sc of growingA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid: emptyPid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid: emptyPid });
-      }
+      });
       // «הציעו עיניים» in the light theme too (a11y-eyes.ts)
-      for (const sc of eyesA11yScenarios) {
+      for (const sc of eyesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid: emptyPid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid: emptyPid });
-      }
+      });
       // the start hub of an empty project
       await open(emptyPid, 'welcome');
       await auditState('start-hub', { shown: (await page.getByTestId('welcome').count()) === 1 });
       // music that fits the film (wave 7 musicfit) in the light theme: the same six scenarios as the dark pass (a11y-musicfit.ts)
-      for (const sc of musicfitA11yScenarios) {
+      for (const sc of musicfitA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // colour scopes with zebra on (wave 8 grade, scopes-zebra): the Colour workspace, the parade, the targets legend, the skin-line note and the zebra toggle checked, the overlay and its chip (grade-a11y-scopes.ts)
       {
         const r = await scopesZebraA11y(page, pid);
@@ -1402,73 +1423,73 @@ async function main() {
         await r.leave();
       }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, in the light theme, on a scratch project (a11y-audiences.ts)
-      for (const sc of audiencesA11yScenarios) {
+      for (const sc of audiencesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «למדו אותי פעם אחת» (wave 8 teach): the Inspector chip, the dialog, the per-clip rows, the toast after an apply (a11y-teach.ts)
-      for (const sc of teachA11yScenarios) {
+      for (const sc of teachA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // the in-editor agent «סוכן» (wave 8 autonomy Part 2): the tab not connected, the connect card after a probe, a run (a11y-agent.ts)
-      for (const sc of agentA11yScenarios) {
+      for (const sc of agentA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «חיפוש בצילומים» (wave 7 search) in the light theme: the same scenarios as the dark pass, each on its own scratch project (a11y-search.ts)
-      for (const sc of searchA11yScenarios) {
+      for (const sc of searchA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «מאגר» and Settings › «חיבורים» (wave 8 sources): the tab, a result with its licence badge and quoted deed (an audit fixture), the connections section (a11y-sources.ts)
-      for (const sc of sourcesA11yScenarios) {
+      for (const sc of sourcesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // the local language assistant (wave 7 assistant) in the light theme: the same nine scenarios as the dark pass (assistant-local-proof.ui.ts; contract-shaped fixtures)
-      for (const sc of assistantLocalA11yScenarios) {
+      for (const sc of assistantLocalA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «הפריים הכי חד» and «שמירת התמונה» (wave 8 cover) in the light theme: the same scenarios as the dark pass (a11y-cover.ts)
-      for (const sc of coverA11yScenarios) {
+      for (const sc of coverA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «מפת טיול» (wave 8 tripmap) in the light theme: the dialog and the picker, as in the dark pass (a11y-tripmap.ts)
-      for (const sc of tripmapA11yScenarios) {
+      for (const sc of tripmapA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «כלים מוקלטים» (wave 7 instruments) in the light theme: the same five scenarios as the dark pass; the «צליל» radiogroup not set, not calibrated, ready with its duties, the blind pair, a refused add (a11y-instruments.ts)
-      for (const sc of instrumentsA11yScenarios) {
+      for (const sc of instrumentsA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «תא הבדיקה» (wave 8 booth) in the light theme: the first screen, the self-check, a music card, a picture card or its «דורש כרטיס מסך» state, the report (a11y-booth.ts)
-      for (const sc of boothA11yScenarios) {
+      for (const sc of boothA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
-      }
+      });
       // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
       await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project in the light theme (a11y-living.ts)
-      for (const sc of livingA11yScenarios) {
+      for (const sc of livingA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang });
-      }
+      });
       for (const st of states) console.log(`[${lang} light] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.shown !== undefined ? ` shown=${st.shown}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'light', focus, states });
       console.log(`[${lang} light] controls=${found.controls} unnamed=${found.unnamed.length} lowContrast=${found.lowContrast.length} tabIssues=${found.tabIssues.length} focusReached=${focus.reached} noFocusRing=${focus.missing.length}`);

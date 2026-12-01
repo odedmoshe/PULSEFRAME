@@ -21,6 +21,7 @@ export interface CoverA11yScenario {
   leave?(ctx: CoverA11yCtx): Promise<void>;
 }
 const rt = (n: number) => ({ value: String(n), timescale: 30 });
+let passNo = 0; // each pass has a file of its own: the block remembers its measuring by the file's content, so the same file would open already measured
 let made: { origin: string; pid: string; clipId: string; assetId: string; longClipId: string } | null = null;
 
 async function api(page: Page, method: 'GET' | 'POST', p: string, body?: unknown, raw?: Buffer): Promise<any> {
@@ -29,19 +30,21 @@ async function api(page: Page, method: 'GET' | 'POST', p: string, body?: unknown
   const text = await r.text();
   try { return { status: r.status(), body: JSON.parse(text) }; } catch { return { status: r.status(), body: text }; }
 }
-async function ensureClip(page: Page) {
+/** `fresh`: a new project and clip, so the pass (language x theme) starts from a clip nothing has measured; the first scenario of a pass asks for it. */
+async function ensureClip(page: Page, fresh = false) {
   const origin = new URL(page.url()).origin;
-  if (made && made.origin === origin) return made;
-  const file = path.join(os.tmpdir(), `pf-a11y-cover-${process.pid}.mp4`);
+  if (!fresh && made && made.origin === origin) return made;
+  const n = ++passNo;
+  const file = path.join(os.tmpdir(), `pf-a11y-cover-${process.pid}-${n}.mp4`);
   process.once('exit', () => { try { fs.rmSync(file, { force: true }); } catch { /* best effort */ } }); // the fixture is deleted when the audit ends
-  if (!fs.existsSync(file)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=5', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-pix_fmt', 'yuv420p', '-g', '15', '-an', file]);
+  if (!fs.existsSync(file)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=30:duration=${5 + n / 10}`, '-metadata', `comment=a11y-pass-${n}`, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-pix_fmt', 'yuv420p', '-g', '15', '-an', file]);
   const pid = (await api(page, 'POST', '/projects', { name: 'a11y-cover', width: 640, height: 360 })).body.project.id as string;
   const up = await api(page, 'POST', `/projects/${pid}/assets`, undefined, fs.readFileSync(file));
   const assetId = up.body.assetId as string;
   const tx = await api(page, 'POST', `/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId, start: rt(0), sourceIn: rt(0), duration: rt(90), withLinkedAudio: false } }] });
   // a second, long clip (630 frames of a tiny file) for the refused state: the block refuses it with core's own
   // stills_range_too_long wording (rangeOfClip, over 600 frames), whatever the other clip has stored
-  const longFile = path.join(os.tmpdir(), `pf-a11y-cover-long-${process.pid}.mp4`);
+  const longFile = path.join(os.tmpdir(), `pf-a11y-cover-long-${process.pid}-${n}.mp4`);
   process.once('exit', () => { try { fs.rmSync(longFile, { force: true }); } catch { /* best effort */ } });
   if (!fs.existsSync(longFile)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=160x90:rate=30:duration=21', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '30', '-pix_fmt', 'yuv420p', '-an', longFile]);
   const upLong = await api(page, 'POST', `/projects/${pid}/assets`, undefined, fs.readFileSync(longFile));
@@ -49,9 +52,9 @@ async function ensureClip(page: Page) {
   made = { origin, pid, clipId: tx.body.results[0].output.clipId as string, assetId, longClipId: txLong.body.results[0].output.clipId as string };
   return made;
 }
-async function openBlock(ctx: CoverA11yCtx, which: 'clipId' | 'longClipId' = 'clipId') {
+async function openBlock(ctx: CoverA11yCtx, which: 'clipId' | 'longClipId' = 'clipId', fresh = false) {
   const { page, lang } = ctx;
-  const m = await ensureClip(page);
+  const m = await ensureClip(page, fresh);
   const clipId = m[which];
   await page.goto(`${m.origin}/?project=${m.pid}`);
   await page.getByTestId('timecode').waitFor();
@@ -73,7 +76,7 @@ async function toFound(ctx: CoverA11yCtx): Promise<string | null> {
 const why = async (page: Page) => ((await page.getByTestId('sharp-status').textContent().catch(() => '')) ?? '').trim();
 
 export const coverA11yScenarios: CoverA11yScenario[] = [
-  { id: 'cover-idle', async prepare(ctx) { await openBlock(ctx); const st = await state(ctx.page); return { shown: st === 'idle' && (await ctx.page.getByTestId('sharp-measure').count()) === 1, modal: false, detail: { blockState: st } }; } },
+  { id: 'cover-idle', async prepare(ctx) { await openBlock(ctx, 'clipId', true); const st = await state(ctx.page); return { shown: st === 'idle' && (await ctx.page.getByTestId('sharp-measure').count()) === 1, modal: false, detail: { blockState: st } }; } },
   {
     id: 'cover-measuring',
     async prepare(ctx) {
