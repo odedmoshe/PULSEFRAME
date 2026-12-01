@@ -1,0 +1,26 @@
+/* «מה יש בקליפ» (wave 8 understand): the list in the source viewer and the Settings block. Logical properties only (right to left in
+   Hebrew); tokens of the design system only; targets of at least 32 px; nothing animates; every control shows a focus ring. */
+.pf-un { display: flex; flex-direction: column; gap: var(--pf-sp-3); }
+.pf-un-h { margin: 0; font-size: var(--pf-fs-sm); font-weight: var(--pf-fw-semibold); color: var(--pf-text-2); }
+.pf-un-state { margin: 0; font-size: var(--pf-fs-sm); color: var(--pf-text); }
+.pf-un-setup, .pf-un-fine, .pf-un-problem { margin: 0; font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.pf-un-setup { padding: var(--pf-sp-3) var(--pf-sp-4); border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); font-size: var(--pf-fs-sm); }
+.pf-un-problem { color: var(--pf-danger); font-weight: 700; }
+.pf-un-progress { inline-size: 100%; block-size: 8px; }
+.pf-un-controls { display: flex; flex-wrap: wrap; gap: var(--pf-sp-3); }
+.pf-un .pf-btn, .pf-un-settings .pf-btn { white-space: normal; block-size: auto; max-inline-size: 100%; text-align: start; }
+.pf-un-list { display: flex; flex-direction: column; gap: var(--pf-sp-3); max-block-size: 32vh; overflow-y: auto; }
+.pf-un-shot { display: flex; flex-direction: column; gap: var(--pf-sp-2); }
+.pf-un-shot-name { font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.pf-un-row { display: grid; grid-template-columns: 96px 1fr; gap: var(--pf-sp-3); padding: var(--pf-sp-3); border: 1px solid var(--pf-line); border-radius: var(--pf-r-md); background: var(--pf-surface-1); cursor: pointer; }
+.pf-un-row[aria-selected='true'] { border-color: var(--pf-frame); }
+.pf-un-row:focus-visible, .pf-un .pf-btn:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
+.pf-un-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; font-size: var(--pf-fs-sm); }
+.pf-un-time, .pf-un-size, .pf-un-by, .pf-un-label { color: var(--pf-text-2); font-size: var(--pf-fs-xs); }
+.pf-un-by { font-style: italic; }
+.pf-un-caption, .pf-un-onscreen { overflow-wrap: anywhere; }
+.pf-un-onscreen q { margin-inline-end: var(--pf-sp-2); }
+.pf-un-failed { color: var(--pf-attention); font-size: var(--pf-fs-xs); }
+.pf-un-settings { display: flex; flex-direction: column; gap: var(--pf-sp-4); }
+.pf-un-select { max-inline-size: 60%; min-block-size: 32px; }
+.pf-un-check { display: flex; align-items: center; gap: var(--pf-sp-3); min-block-size: 32px; }

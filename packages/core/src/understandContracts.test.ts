@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
   applyTransaction, AnalysisSchema, createProject, DEFAULT_UNDERSTAND_SETTINGS, DESCRIBE_SYSTEM, describeUserText, diffEntities, FootageNotesDataSchema, NotesQuerySchema, OpError, producerCanonical,
-  restoreEntities, creativeProjection, StartUnderstandBodySchema, UNDERSTAND_BUILT, UNDERSTAND_LIMITS, UnderstandNotBuilt, UnderstandSettingsBodySchema, UnderstandSettingsSchema, understandSpans, validateDescribeReply, validateProject, type ProjectDocument,
+  restoreEntities, creativeProjection, cutFramesOf, cutsDigest, notesPage, searchNotes, understandStateOf, StartUnderstandBodySchema, UNDERSTAND_BUILT, UNDERSTAND_LIMITS, UnderstandNotBuilt, UnderstandSettingsBodySchema, UnderstandSettingsSchema, understandSpans, validateDescribeReply, validateProject, type ProjectDocument,
 } from './index.ts';
 
 const video = { kind: 'video' as const, name: 'v.mp4', contentHash: `sha256:${'1'.repeat(64)}`, byteSize: 1, container: 'mp4', mimeType: 'video/mp4', duration: T.rt(25, 1), video: { width: 640, height: 360, frameRate: { num: 30, den: 1 }, codec: 'h264', rotation: 0, frameCount: 750 }, provenance: { origin: 'upload' as const, importedAt: '2026-11-26T00:00:00Z', importedBy: 'test' } };
@@ -92,7 +92,32 @@ describe('schemas and limits (verify C5, C10, C12; decisions 2, 4, 5, 7)', () =>
     if (!UNDERSTAND_BUILT.core) expect(() => understandSpans([150, 270], 750, { num: 30, den: 1 }, { densitySeconds: 10, minSpanSeconds: 2, framesPerSpan: 1 })).toThrow(UnderstandNotBuilt);
     if (!UNDERSTAND_BUILT.reply) expect(() => validateDescribeReply('{}', 'stop')).toThrow(UnderstandNotBuilt);
   });
-  it.todo('W1: understandSpans — the plan\'s U1 numbers, joined short shots (C5), even keys for 3 frames, a photo, the cap with density doubling and truncated; Node and Chromium agree');
-  it.todo('W1: cutsDigest stable; notesFor follows time-preserving copies; searchNotes tokens / AND / Hebrew forms / year token on screen (C9) / order; notesPage paging and byte cap (C10); understandStateOf for every state');
+  it('W1: understandSpans — the plan\'s U1 numbers, joined short shots (C5), even keys for 3 frames, a photo (the cap and the doubling: understand.test.ts; Node and Chromium: packages/evals/src/understand-parity.test.ts)', () => {
+    const { doc, v } = project();
+    expect(cutFramesOf(doc, v)).toEqual([150, 270]);
+    const one = understandSpans(cutFramesOf(doc, v)!, 750, { num: 30, den: 1 }, { densitySeconds: 10, minSpanSeconds: 2, framesPerSpan: 1 });
+    expect(one).toEqual({ truncated: false, spans: [{ i: 0, shots: [0, 0], start: 0, end: 150, keys: [75] }, { i: 1, shots: [1, 1], start: 150, end: 270, keys: [210] }, { i: 2, shots: [2, 2], start: 270, end: 510, keys: [390] }, { i: 3, shots: [2, 2], start: 510, end: 750, keys: [630] }] });
+    expect(understandSpans([150, 270], 750, { num: 30, den: 1 }, { densitySeconds: 10, minSpanSeconds: 2, framesPerSpan: 3 }).spans[0]!.keys).toEqual([37, 75, 112]);
+    expect(understandSpans([30, 45], 750, { num: 30, den: 1 }, { densitySeconds: 30, minSpanSeconds: 2, framesPerSpan: 1 }).spans.map((s) => s.shots)).toEqual([[0, 1], [2, 2]]);
+    expect(understandSpans([], 1, null, { densitySeconds: 10, minSpanSeconds: 2, framesPerSpan: 3 }).spans).toEqual([{ i: 0, shots: [0, 0], start: 0, end: 1, keys: [0] }]);
+  });
+  it('W1: cutsDigest stable; understandStateOf; searchNotes finds a span by caption (seen) and a year on screen (onscreen); notesPage one language per row (full rows: understand.test.ts)', () => {
+    const { doc, v, ph } = project();
+    expect(cutsDigest([270, 150])).toBe(cutsDigest([150, 270]));
+    expect(understandStateOf(doc, v, null, null, false)).toBe('shots_only');
+    const d = attach(doc, [item(v, { spans: 4, described: 4, failed: 0 })]).doc;
+    const { spans } = understandSpans([150, 270], 750, { num: 30, den: 1 }, { densitySeconds: 10, minSpanSeconds: 2, framesPerSpan: 1 });
+    const data = FootageNotesDataSchema.parse({ format: 1, contentHash: video.contentHash, producer: { id: '0123456789abcdef', describer: 'TEST-DOUBLE-describer', providerId: 'test-double', model: 'TEST-DOUBLE-describer/1', modelFile: null, prompt: 'pf-describe/1', longSide: 768, density: 10, framesPerSpan: 1, minSpanSeconds: 2 }, rate: { num: 30, den: 1 }, frameCount: 750, cuts: cutsDigest([150, 270]),
+      spans: spans.map((s, i) => ({ ...s, state: 'described', caption: { he: i === 0 ? 'כפיל בדיקה: שמיים כחולים' : 'כפיל בדיקה: דשא', en: 'TEST DOUBLE' }, text: i === 2 ? ['2025'] : [] })) });
+    expect(understandStateOf(d, v, data, '0123456789abcdef', false)).toBe('described');
+    expect(understandStateOf(d, v, data, 'ffffffffffffffff', false)).toBe('stale_model');
+    const notes = new Map([[v, data]]);
+    expect(searchNotes(d, notes, 'כחולים', { lang: 'he', limit: 30 })).toEqual([{ assetId: v, start: T.normalize(T.rt(0, 1)), end: T.normalize(T.rt(5, 1)), sources: ['seen'], snippet: 'כפיל בדיקה: שמיים כחולים', by: 'TEST-DOUBLE-describer/1' }]);
+    expect(searchNotes(d, notes, '2025', { lang: 'he', limit: 30 }).map((m) => m.sources)).toEqual([['onscreen']]);
+    const page = notesPage(d, v, data, { defaultLang: 'en', limit: 2 });
+    expect(page.rows.map((r) => [r.caption, r.captionLang, 'captionOther' in r])).toEqual([['TEST DOUBLE', 'en', false], ['TEST DOUBLE', 'en', false]]);
+    expect(page.next).not.toBeNull();
+    expect(notesPage(d, ph, null, { defaultLang: 'he' }).rows).toEqual([]);
+  });
   it.todo('W2: validateDescribeReply — one fenced block unwrapped, unknown keys invalid_reply, no caption invalid_reply, non-Hebrew captionHe dropped, limits cut, length → reply_cut, refusal → refused');
 });

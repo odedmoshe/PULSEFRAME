@@ -11,6 +11,8 @@ export const UNDERSTAND_TESTIDS = {
   rowTime: 'understand-row-time', caption: 'understand-caption', otherLang: 'understand-other-lang', onScreen: 'understand-onscreen', size: 'understand-size', by: 'understand-by', failed: 'understand-failed',
   /** the line without a describing model (with the next step) and the shot detector's method line */
   setup: 'understand-setup', method: 'understand-method',
+  /** the cost lines (integration, owner 2026-12-01): the estimate before describing with a cloud model; spent of the limit while and after, and why the last run stopped */
+  costBefore: 'understand-cost-before', costAfter: 'understand-cost-after',
   /** the notes section of «חיפוש בצילומים» (search/FootageResults.tsx) */
   sectionNotes: 'footage-section-notes', notesState: 'footage-notes-state',
   /** Settings › «מה יש בקליפ» (SettingsDialog.tsx, mounted only once UNDERSTAND_UI_BUILT) */

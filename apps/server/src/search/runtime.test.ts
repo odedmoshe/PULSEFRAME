@@ -193,7 +193,8 @@ describe(`the scan, the query and the agent answer (TEST-DOUBLE embedder; ${CORE
       for (const q of ['תוויתסוד', 'אלף', 'colours', 'כחול']) {
         const r = await search(h, who, pid, q);
         expect(r.status).toBe(200);
-        expect(Object.keys(r.body).sort()).toEqual(['exact', 'heuristic', 'note', 'picture', 'pictureState']);
+        expect(Object.keys(r.body).sort()).toEqual(['exact', 'heuristic', 'note', 'notes', 'notesState', 'picture', 'pictureState']); // notes: the «לפי מה שתואר» section (wave 8 understand), the same for every credential
+        expect(r.body.notes).toEqual([]);
         expect(r.body.pictureState).toBe('owner_only');
         expect(r.body.picture).toEqual([]);
         for (const m of r.body.exact) {
@@ -209,7 +210,7 @@ describe(`the scan, the query and the agent answer (TEST-DOUBLE embedder; ${CORE
     const m = await h.rpc(full, 'tools/call', { name: 'find_in_footage', arguments: { projectId: pid, query: 'תוויתסוד' } });
     expect(JSON.stringify(m)).not.toContain('תוויתסוד');
     const mo = JSON.parse(m.result.content[0].text);
-    expect(mo).toEqual({ exact: [], picture: [], pictureState: 'owner_only', heuristic: true, note: expect.any(String) });
+    expect(mo).toEqual({ exact: [], picture: [], pictureState: 'owner_only', notes: [], notesState: 'none', heuristic: true, note: expect.any(String) });
     // the owner through MCP: the exact part only (the tool never runs the picture part)
     const ow = JSON.parse((await h.rpc(h.owner, 'tools/call', { name: 'find_in_footage', arguments: { projectId: pid, query: 'כחול' } })).result.content[0].text);
     expect(ow.picture).toEqual([]);
