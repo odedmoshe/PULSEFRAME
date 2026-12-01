@@ -131,6 +131,9 @@ Status of the report, 2026-12-01 evening:
 - `proof:incremental` did not finish on the loaded machine (I14 lag 239.6 ms against 100 ms at load 25; I12 not reached): rerun
   alone on a quiet machine or on the laptop.
 
+- **«מה יש בקליפ» (merged 2026-12-01)**: laptop rows L1–L11 open (default local model, VRAM, seconds per frame, Hebrew quality, JSON validity, real cost per minute against the estimate shown). Nobody has read a real model's description. The estimate line before the describe button is unit-tested only.
+- **Load-dependent guard failure (2026-12-01)**: one of seven guard/contract test files failed once right after the understand merge and passed on the rerun; which test was not captured.
+
 ## Owner decisions recorded on 2026-11-26 (not blockers; kept here because they change standing rules)
 
 - **A second door on the home network, by the owner's request.** In their own words: as there is a way to upload videos by QR, they want a way to export / download finished videos to the phone from the system by QR. Until now the only thing exposed beyond loopback was the upload-only phone drop (ADR-0023), and a review link on the home network had been rejected. The new door («לטלפון ב־QR», track `pickup` of wave 8) will let whoever holds a short-lived code read ONE finished export file, over plain HTTP on the home Wi-Fi. It is being designed and security-reviewed; nothing of it is built. Its ADR must amend ADR-0002 and ADR-0023 and say plainly what the door exposes.
