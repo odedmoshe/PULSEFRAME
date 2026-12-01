@@ -37,6 +37,7 @@ import { ImportCards } from './ImportCards.tsx';
 import { DropChip, ImportMenu } from './ImportHosts.tsx';
 import { collectDropped } from './imports.logic.ts';
 import { MulticamLibraryEntry } from './MulticamLibraryEntry.tsx';
+import { GrowingLibraryEntry } from './growing/GrowingLibraryEntry.tsx';
 import '../ds/chrome.css';
 import { PEARLS_UI_BUILT, PearlsList } from './pearls/PearlsList.tsx'; // «פנינים» (wave 7): the fourth view, once builder C has built it
 import { focusNow } from '../ds/focus.ts';
@@ -162,6 +163,7 @@ function MediaDrawer({ onView }: { onView: (id: string) => void }) {
           <LifeViewSwitch view={view} onChange={setLifeView} />
           <div className="pf-bw-scroll">{view === 'all' || (view === 'pearls' && !PEARLS_UI_BUILT) ? <MediaGrid onView={onView} query={q} filter={filter} /> : view === 'pearls' ? <PearlsList onView={onView} /> : <LifeLibrary view={view} onView={onView} />}</div>
           <MulticamLibraryEntry lang={state.lang} />
+          <GrowingLibraryEntry lang={state.lang} />
         </>
       )}
     </>

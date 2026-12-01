@@ -7,6 +7,9 @@
 .ch-clip { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .ch-root { position: absolute; pointer-events: none; direction: ltr; touch-action: none; overflow: visible; }
 .ch-box { position: absolute; box-sizing: border-box; border: 1.5px solid var(--pf-frame); box-shadow: 0 0 18px -4px var(--pf-frame-glow); pointer-events: none; }
+.ch-centre { position: absolute; inset-block-end: var(--pf-sp-4); inset-inline-start: var(--pf-sp-4); pointer-events: auto; padding: var(--pf-sp-2) var(--pf-sp-4); border: 1px solid var(--pf-border); border-radius: var(--pf-r-md, 6px); background: var(--pf-surface-2, var(--pf-bg)); color: var(--pf-text); font-size: var(--pf-fs-xs); cursor: pointer; }
+.ch-centre:disabled { opacity: 0.5; cursor: default; }
+.ch-centre:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
 .ch-move { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: move; pointer-events: auto; touch-action: none; }
 .ch-move:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
 .ch-handle { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border: 1px solid var(--pf-frame); background: var(--pf-text); border-radius: 2px; pointer-events: auto; touch-action: none; z-index: 1; }

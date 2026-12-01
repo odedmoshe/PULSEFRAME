@@ -70,7 +70,7 @@ export interface Config {
   backupDir: string | null;
   /** Hours between automatic backups when `backupDir` is set (default 24; 0 = off). */
   backupEveryHours: number;
-  /** Dated database snapshots to retain (default 14, at least 1). */
+  /** Dated database snapshots to retain (default 7, at least 1). */
   backupKeep: number;
   /** Python interpreter of an environment with the local speech engine installed (see docs/INTEGRATIONS.md). Unset = automatic transcription is not configured; typed and imported transcripts work without it. */
   speechPython: string | null;
@@ -207,7 +207,7 @@ export function loadConfig(env = process.env): Config {
     secureCookie: env.PF_SECURE_COOKIE === '1',
     backupDir: env.PF_BACKUP_DIR ? path.resolve(env.PF_BACKUP_DIR) : null,
     backupEveryHours: Math.max(0, Number(env.PF_BACKUP_EVERY_HOURS ?? 24)) || 0,
-    backupKeep: Math.max(1, Math.floor(Number(env.PF_BACKUP_KEEP ?? 14)) || 14),
+    backupKeep: Math.max(1, Math.floor(Number(env.PF_BACKUP_KEEP ?? 7)) || 7),
     // relative paths are taken from the repository root (pnpm runs the server from apps/server)
     speechPython: env.PF_SPEECH_PYTHON ? path.resolve(root, env.PF_SPEECH_PYTHON) : null,
     voicePython: env.PF_VOICE_PYTHON ? path.resolve(root, env.PF_VOICE_PYTHON) : null,

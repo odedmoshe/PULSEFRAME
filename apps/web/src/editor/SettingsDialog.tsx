@@ -4,6 +4,7 @@ import { Dialog, Seg } from '../ds/index.ts';
 import { CHROME_STRINGS } from './chrome.strings.ts';
 import { setSettingsOpen, useChrome } from './chromeState.ts';
 import { useEditorState } from './store.ts';
+import { BackupSettings } from './BackupSettings.tsx';
 import { RenderCacheStorage } from './RenderCacheStorage.tsx';
 import { AssistantSettings } from './commandBar/AssistantSettings.tsx';
 import { LibrarySettings } from './library/LibrarySettings.tsx';
@@ -53,6 +54,8 @@ export function SettingsDialog() {
         </ul>
         {/* the render cache of the fast export (ADR-0024): its size and «ניקוי» (the owner's own session) */}
         {settingsOpen && <RenderCacheStorage />}
+        {/* «גיבוי»: the folder, the schedule, the last good backup and a failure in words (server backup.ts) */}
+        {settingsOpen && <BackupSettings />}
         {/* the command bar's language assistant (ADR-0027): the owner's own session only (AssistantSettings decides) */}
         {settingsOpen && <AssistantSettings />}
         {/* the owner's content library folder (wave 7 library track; LibrarySettings decides what each session sees) */}

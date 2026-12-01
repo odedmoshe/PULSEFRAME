@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { drawnBox, findClip, type Clip } from '@pulseframe/core';
 import { boxToScreen, clampRotation, clampScale, clampX, edgeProxies, layerBox, rotationFromDrag, scaleFromDrag, SCALE_ANCHORS, screenDeltaToFrameFraction, type LayerHandle, type LayerTransform, type ScaleHandle } from './interactions.math.ts';
+import { CHROME_STRINGS } from './chrome.strings.ts';
+import { isCentred } from './interactions.math.ts';
 import { useEditorState, type ResolvedNow } from './store.ts';
 import { MotionPath } from './MotionPath.tsx';
 import './interactions.css';
@@ -224,6 +226,8 @@ export function CanvasHandles(props: { canvas: HTMLCanvasElement | null }) {
       <MotionPath clip={clip} doc={doc} rect={rect} k={k} editable={!state.viewVariantId && !sel.track.locked}
         view={rect.viewW > 0 && rect.viewH > 0 ? { left: -rect.left, top: -rect.top, right: rect.viewW - rect.left, bottom: rect.viewH - rect.top } : undefined}
         layerCentre={{ x: still.cx, y: still.cy }} />
+      {/* «מרכוז»: one registered edit (set_clip_transform x=0, y=0, or a keyframe where x/y are animated) puts the layer's centre on the frame's centre */}
+      {!sel.track.locked && <button type="button" className="ch-centre" data-testid="canvas-centre" disabled={isCentred(base)} onClick={() => void editor.setShownTransform(clip, shown, { x: 0, y: 0 }, 'Centre layer')}>{CHROME_STRINGS[state.lang].centreLayer}</button>}
       {proxies.map((p) => (
         <span key={p.id} className={`ch-proxy${p.mirror ? ' ch-mirror' : ''}`} data-testid="canvas-handle-proxy" data-proxy={p.id} aria-hidden="true" title={label(p.id)}
           style={{ left: p.x, top: p.y }} onPointerDown={proxyDown(p.id)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={cancel} />

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { RenderHost } from '@pulseframe/renderer';
 import type { ProviderAdapter } from '@pulseframe/providers';
 import { Auth } from './auth.ts';
-import { BackupScheduler } from './backup.ts';
+import { BackupScheduler, BackupSettingsFile, effectiveBackup } from './backup.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
 import { Derivatives } from './derive.ts';
@@ -79,7 +79,9 @@ export interface RunningServer {
 export async function startServer(overrides: Partial<Config> = {}, deps: { /** the in-editor agent (wave 8): its providers (W2's createAgentProviders at integration) and, for tests and proof:agent, the labelled MOCK adapters per family */ agent?: { providers?: AgentProviders; adapters?: AgentAdapters }; providerAdapter?: ProviderAdapter; assistant?: AssistantDeps; /** TEST only (wave 7 send proof S3/S4): a labelled size-fit fault, never from the environment */ fitFault?: SizeFitFault; /** TEST only (wave 7 search proof): the labelled test double of the picture model (search/testEmbedder.ts), never from the environment */ searchEmbedder?: Embedder; /** TEST only (wave 8 picmodels proof): the labelled fake worker, its digest, a synthetic registry and library root; never from the environment */ picmodelsTest?: PictureModelsTestSeams; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS (packages/fixtures/src/instruments.ts), never from the environment */ musicKits?: readonly MusicKit[]; /** TEST and PROOF only (wave 8 sources): the labelled doubles' base URLs and the address policy that lets the downloader reach them; never from the environment */ sourcesTest?: SourcesDeps['test']; /** TEST only (wave 8 sources): labelled free-space and timeout stand-ins */ sourcesOptions?: SourcesRuntimeOptions; /** TEST/PROOF only (wave 8 pickup proof): SHORTER link lifetimes from a launcher's own argv (pickupContracts.ts pickupLimitsWith), never from the environment */ pickupLimits?: PickupTestLimits } = {}): Promise<RunningServer> {
   const cfg = { ...loadConfig(), ...overrides };
   if (overrides.dataDir && !overrides.speechModelsDir && !process.env.PF_SPEECH_MODELS_DIR) cfg.speechModelsDir = path.join(cfg.dataDir, 'speech-models');
-  const backup = new BackupScheduler(cfg.dataDir, cfg.backupDir, cfg.backupEveryHours, cfg.backupKeep); // throws on a destination inside the data directory, before anything is opened
+  const backupSettings = new BackupSettingsFile(cfg.dataDir);
+  const eff = effectiveBackup(backupSettings.read(), cfg); // the owner's choice in Settings (backup.json), else PF_BACKUP_DIR / PF_BACKUP_EVERY_HOURS / PF_BACKUP_KEEP
+  const backup = new BackupScheduler(cfg.dataDir, eff.dir, eff.everyHours, eff.keep, undefined, { settings: backupSettings, cfg }); // throws on a destination inside the data directory, before anything is opened
   const store = new Store(cfg.dataDir, cfg.maxStorageBytes);
   const auth = new Auth(cfg);
   // the server mode (autonomy.ts): read on every authentication, so the owner's switch reaches the very next request
@@ -94,6 +96,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const lane = new FifoComputeLane();
   const exporter = new Exporter(store, host, () => `${url}/render.html`, cfg.webDist);
   exporter.lane = lane;
+  backup.isBusy = () => exporter.busy; // a backup never runs while an export runs: it waits
   if (deps.fitFault) exporter.fitFault = deps.fitFault;
   const localTools = new LocalTools(store, cfg, lane);
   const capabilities = new Capabilities(store, cfg, deps.providerAdapter, { lane, localTools });
@@ -171,7 +174,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
     // the download limit of a link import: the sources setting within the upload limit in effect (core sourcesMaxBytes, as sources/runtime.ts)
     linkMaxBytes: () => { const cap = uploadCapFor(cfg); return sourcesMaxBytes(cfg.sourcesMaxBytes ?? readConnectorSettings(cfg.dataDir).sources.maxDownloadBytes, Number.isFinite(cap) ? cap : null); } });
   // ---- end engines ----
-  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines });
+  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, standingWarnings, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines });
   const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port });
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const bound = (server.address() as AddressInfo).port;

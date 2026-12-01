@@ -22,11 +22,24 @@ export const AGENT_OWNER_MODELS_FILE = 'agent-models.json';
  * LIBRARY_INDEX_FILE): after a restore the state is «הספרייה לא מוגדרת»; the owner's review-booth answers (booth/contract.ts
  * OWNER_REVIEW_FILE: machine state of this computer, never carried to another); the in-editor agent's folder (agent/contract.ts
  * AGENT_DIR: provider keys, provider settings and the owner's model rows; wave 8 autonomy decision 3), a DIRECTORY, removed recursively;
- * the outside services' keys (connectors/keys.ts CONNECTORS_DIR: the Pixabay key, Openverse's client, Wikimedia's contact line; wave 8
+ * the backup folder setting itself (BACKUP_SETTINGS_FILE: a path on this computer and the last run's state, never carried to another); the outside services' keys (connectors/keys.ts CONNECTORS_DIR: the Pixabay key, Openverse's client, Wikimedia's contact line; wave 8
  * sources C1), a DIRECTORY too.
  */
-export const NEVER_BACKED_UP = ['assistant.key', 'assistant.json', 'library.json', 'library-index.sqlite', 'owner-review.json', 'agent', 'connectors', 'engines'] as const;
+export const NEVER_BACKED_UP = ['backup.json', 'assistant.key', 'assistant.json', 'library.json', 'library-index.sqlite', 'owner-review.json', 'agent', 'connectors', 'engines'] as const;
 export interface BackupResult { dest: string; /** Projects in the verified database copy. */ projects: number; databaseBytes: number; filesCopied: number; /** Newly copied media files whose content hash was checked against their name. */ filesVerified: number; filesSkipped: number; bytesCopied: number }
+
+/**
+ * Put a finished `.part` file in its place. A rename is tried first (the same folder, so the same drive), but a backup folder on
+ * another drive, a network share or a disk watched by a virus scanner may refuse it: then the file is copied over and its size
+ * checked before the part is removed. Never the only way: a failed rename is not a failed backup.
+ */
+function finalizeFile(part: string, final: string) {
+  try { fs.renameSync(part, final); return; } catch { /* fall through to copy and verify */ }
+  const size = fs.statSync(part).size;
+  fs.copyFileSync(part, final);
+  if (fs.statSync(final).size !== size) { fs.rmSync(final, { force: true }); throw new Error(`short copy of ${path.basename(final)}`); }
+  fs.rmSync(part, { force: true });
+}
 
 const sha256File = (file: string) => new Promise<string>((resolve, reject) => {
   const h = createHash('sha256');
@@ -57,7 +70,7 @@ async function copyTree(src: string, dest: string, r: BackupResult, root = src) 
         r.filesVerified++;
       }
     } catch (err) { fs.rmSync(part, { force: true }); throw err; }
-    fs.renameSync(part, b);
+    finalizeFile(part, b);
     r.filesCopied++; r.bytesCopied += size;
   }
 }
@@ -94,12 +107,12 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
     const part = `${ownOut}.part`;
     fs.copyFileSync(own, part);
     try { fs.chmodSync(part, 0o600); } catch { /* Windows */ }
-    fs.renameSync(part, ownOut);
+    finalizeFile(part, ownOut);
   } else fs.rmSync(ownOut, { force: true });
   // 3c. the owner's rows of the agent's model table (wave 8 agent, lead's answer 5): the owner's edits, nothing secret; copied the
   //     same way. The keys and provider settings under agent/ are NOT copied (NEVER_BACKED_UP below).
   const models = path.join(src, AGENT_OWNER_MODELS_FILE), modelsOut = path.join(dest, AGENT_OWNER_MODELS_FILE);
-  if (fs.existsSync(models)) { fs.copyFileSync(models, `${modelsOut}.part`); try { fs.chmodSync(`${modelsOut}.part`, 0o600); } catch { /* Windows */ } fs.renameSync(`${modelsOut}.part`, modelsOut); } else fs.rmSync(modelsOut, { force: true });
+  if (fs.existsSync(models)) { fs.copyFileSync(models, `${modelsOut}.part`); try { fs.chmodSync(`${modelsOut}.part`, 0o600); } catch { /* Windows */ } finalizeFile(`${modelsOut}.part`, modelsOut); } else fs.rmSync(modelsOut, { force: true });
   // 3d. the outside services' settings (wave 8 sources, D8: connectors/keys.ts CONNECTORS_FILE; the download limit, no secret): copied
   //     every time like 3b (rewritten in place); removed from the destination when the source has none. Its keys are never copied (4).
   const con = path.join(src, CONNECTORS_FILE), conOut = path.join(dest, CONNECTORS_FILE);
@@ -107,7 +120,7 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
     const part = `${conOut}.part`;
     fs.copyFileSync(con, part);
     try { fs.chmodSync(part, 0o600); } catch { /* Windows */ }
-    fs.renameSync(part, conOut);
+    finalizeFile(part, conOut);
   } else fs.rmSync(conOut, { force: true });
   // 3e. the settings of «מה יש בקליפ» (wave 8 understand: core UNDERSTAND_SETTINGS_FILE; auto, density, the chosen describing model, no
   //     secret): copied every time like 3b; removed from the destination when the source has none. The notes are database rows (step 1).
@@ -116,7 +129,7 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
     const part = `${undOut}.part`;
     fs.copyFileSync(und, part);
     try { fs.chmodSync(part, 0o600); } catch { /* Windows */ }
-    fs.renameSync(part, undOut);
+    finalizeFile(part, undOut);
   } else fs.rmSync(undOut, { force: true });
   // 4. never: the language assistant's key and config (ADR-0027, lead decision 9) — the owner enters them again after a restore.
   //    Nothing above copies them; a copy left in the destination by hand is removed so a backup never holds one.
@@ -215,27 +228,114 @@ export async function backupWithHistory(src: string, dest: string, keep: number,
   const dir = path.join(dest, 'snapshots');
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const snapshot = snapName(now);
-  fs.copyFileSync(path.join(dest, 'pulseframe.sqlite'), path.join(dir, `${snapshot}.part`));
-  fs.renameSync(path.join(dir, `${snapshot}.part`), path.join(dir, snapshot));
+  const part = path.join(dir, `${snapshot}.part`), final = path.join(dir, snapshot);
+  fs.copyFileSync(path.join(dest, 'pulseframe.sqlite'), part);
+  finalizeFile(part, final);
+  // Copy, then verify: the snapshot must open and pass SQLite's integrity check BEFORE any older one is removed. A damaged new
+  // snapshot is deleted and the run fails, so the older ones (the only good copies) stay.
+  try {
+    const db = new Database(final, { readonly: true, fileMustExist: true });
+    try {
+      const verdict = db.pragma('integrity_check', { simple: true });
+      if (verdict !== 'ok') throw new Error(`the new snapshot failed its integrity check: ${String(verdict).slice(0, 200)}`);
+      db.prepare('SELECT COUNT(*) AS n FROM projects').get();
+    } finally { db.close(); }
+  } catch (e) { fs.rmSync(final, { force: true }); throw e; }
   const all = listSnapshots(dest);
   const removed = all.slice(0, Math.max(0, all.length - Math.max(1, Math.floor(keep))));
   for (const n of removed) fs.rmSync(path.join(dir, n), { force: true });
   return { ...r, snapshot, snapshots: listSnapshots(dest), removed };
 }
 
-export interface BackupStatus { enabled: boolean; everyHours: number; keep: number; lastAt: number | null; lastOk: boolean | null; lastError: string | null; nextAt: number | null; snapshots: number; running: boolean }
+export const BACKUP_SETTINGS_FILE = 'backup.json';
+export const BACKUP_SCHEDULES = ['off', 'daily', 'weekly'] as const;
+export type BackupSchedule = (typeof BACKUP_SCHEDULES)[number];
+export const SCHEDULE_HOURS: Record<BackupSchedule, number> = { off: 0, daily: 24, weekly: 168 };
+export const DEFAULT_BACKUP_KEEP = 7;
+/** Why a run failed, as a code the editor puts in words (the raw message is kept beside it for the log). */
+export type BackupErrorCode = 'folder_missing' | 'no_space' | 'no_permission' | 'damaged' | 'other';
+export function backupErrorCode(e: unknown): BackupErrorCode {
+  const code = (e as { code?: string } | null)?.code ?? '';
+  const msg = e instanceof Error ? e.message : String(e);
+  if (['ENOENT', 'ENOTDIR', 'EEXIST', 'ENODEV', 'ENXIO', 'EIO', 'ENETUNREACH', 'EHOSTDOWN', 'ENAMETOOLONG'].includes(code)) return 'folder_missing';
+  if (code === 'ENOSPC' || code === 'EDQUOT') return 'no_space';
+  if (['EACCES', 'EPERM', 'EROFS'].includes(code)) return 'no_permission';
+  if (/integrity|content hash|short copy/.test(msg)) return 'damaged';
+  return 'other';
+}
 
-/** Runs `backupWithHistory` on an interval while the server is up. A failed run is recorded and retried at the next interval; it never stops the server. */
+/** What the owner chose in Settings (<dataDir>/backup.json, 0600) and what the last run left: never backed up, a machine's own state. */
+export interface BackupStored { dir?: string | null; schedule?: BackupSchedule; keep?: number; last?: { at: number; ok: boolean; error: string | null; errorCode: BackupErrorCode | null; okAt: number | null; bytes: number | null } }
+export class BackupSettingsFile {
+  readonly file: string;
+  constructor(dataDir: string) { this.file = path.join(dataDir, BACKUP_SETTINGS_FILE); }
+  read(): BackupStored {
+    try {
+      const j = JSON.parse(fs.readFileSync(this.file, 'utf8')) as BackupStored;
+      const last = j.last && typeof j.last.at === 'number' ? { at: j.last.at, ok: j.last.ok === true, error: typeof j.last.error === 'string' ? j.last.error : null, errorCode: (j.last.errorCode as BackupErrorCode | null) ?? null, okAt: typeof j.last.okAt === 'number' ? j.last.okAt : null, bytes: typeof j.last.bytes === 'number' ? j.last.bytes : null } : undefined;
+      return {
+        ...(typeof j.dir === 'string' || j.dir === null ? { dir: j.dir } : {}),
+        ...(BACKUP_SCHEDULES.includes(j.schedule as BackupSchedule) ? { schedule: j.schedule as BackupSchedule } : {}),
+        ...(Number.isInteger(j.keep) && j.keep! >= 1 ? { keep: j.keep } : {}),
+        ...(last ? { last } : {}),
+      };
+    } catch { return {}; }
+  }
+  write(v: BackupStored) {
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, `${JSON.stringify(v, null, 1)}\n`, { mode: 0o600 });
+    fs.renameSync(tmp, this.file);
+  }
+  update(patch: Partial<BackupStored>) { const v = { ...this.read(), ...patch }; this.write(v); return v; }
+}
+/** The folder, schedule and keep-count in force: the owner's choice in Settings, else the environment's (PF_BACKUP_DIR, PF_BACKUP_EVERY_HOURS, PF_BACKUP_KEEP). */
+export function effectiveBackup(stored: BackupStored, cfg: { backupDir: string | null; backupEveryHours: number; backupKeep: number }) {
+  const dir = stored.dir === undefined ? cfg.backupDir : stored.dir ? path.resolve(stored.dir) : null;
+  const everyHours = stored.schedule ? SCHEDULE_HOURS[stored.schedule] : cfg.backupEveryHours;
+  const schedule: BackupSchedule | 'custom' = everyHours === 0 ? 'off' : everyHours === 24 ? 'daily' : everyHours === 168 ? 'weekly' : 'custom';
+  return { dir, everyHours, schedule, keep: stored.keep ?? cfg.backupKeep, dirSource: (stored.dir === undefined ? (cfg.backupDir ? 'env' : 'none') : 'settings') as 'env' | 'settings' | 'none' };
+}
+const treeBytes = (d: string): number => { let n = 0; try { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); n += e.isDirectory() ? treeBytes(f) : e.isFile() ? fs.statSync(f).size : 0; } } catch { /* a folder that vanished counts as nothing */ } return n; };
+
+export interface BackupStatus {
+  enabled: boolean; everyHours: number; keep: number; lastAt: number | null; lastOk: boolean | null; lastError: string | null; nextAt: number | null; snapshots: number; running: boolean;
+  /** The folder (null = none chosen), where that choice came from, and the schedule word. */
+  dir: string | null; dirSource: 'env' | 'settings' | 'none'; schedule: BackupSchedule | 'custom';
+  /** The last run that succeeded (time and size of the whole backup folder) and why the last run failed, as a code the editor puts in words. */
+  lastOkAt: number | null; lastBytes: number | null; lastErrorCode: BackupErrorCode | null;
+  /** A run is due or was asked for and is waiting for a running export to finish. */
+  waiting: boolean;
+}
+
+export interface BackupSchedulerOptions { settings?: BackupSettingsFile; /** The configuration the settings file falls back to. */ cfg?: { backupDir: string | null; backupEveryHours: number; backupKeep: number }; /** True while an export runs: a backup waits (set by the server). */ isBusy?: () => boolean; /** How often a waiting backup looks again (default 15 s). */ pollMs?: number }
+
+/** Runs `backupWithHistory` on an interval while the server is up. A failed run is recorded and retried at the next interval; it never stops the server and never blocks editing. */
 export class BackupScheduler {
   private timer: NodeJS.Timeout | null = null;
   private current: Promise<void> | null = null;
-  private last: { at: number; ok: boolean; error: string | null } | null = null;
+  private last: { at: number; ok: boolean; error: string | null; errorCode: BackupErrorCode | null; okAt: number | null; bytes: number | null } | null = null;
   private nextAt: number | null = null;
-  constructor(private src: string, private dest: string | null, private everyHours: number, private keep: number, private log: (m: string) => void = (m) => console.error(m)) {
-    if (dest) { // refuse a bad destination at start, not at the first run hours later
-      const s = path.resolve(src), d = path.resolve(dest);
-      if (d === s || d.startsWith(s + path.sep)) throw new Error('PF_BACKUP_DIR must be outside the data directory');
-    }
+  private waiting = false;
+  private stopping = false;
+  isBusy: () => boolean;
+  private readonly settings: BackupSettingsFile | undefined;
+  private readonly cfg: BackupSchedulerOptions['cfg'];
+  private readonly pollMs: number;
+  private dirSource: 'env' | 'settings' | 'none' = 'env';
+  constructor(private src: string, private dest: string | null, private everyHours: number, private keep: number, private log: (m: string) => void = (m) => console.error(m), opts: BackupSchedulerOptions = {}) {
+    this.isBusy = opts.isBusy ?? (() => false);
+    this.settings = opts.settings; this.cfg = opts.cfg; this.pollMs = opts.pollMs ?? 15_000;
+    this.checkDest(dest);
+    const l = this.settings?.read().last;
+    if (l) this.last = l;
+    if (this.settings && this.cfg) this.dirSource = effectiveBackup(this.settings.read(), this.cfg).dirSource;
+    else this.dirSource = dest ? 'env' : 'none';
+  }
+  private checkDest(dest: string | null) {
+    if (!dest) return;
+    const s = path.resolve(this.src), d = path.resolve(dest);
+    if (d === s || d.startsWith(s + path.sep)) throw new Error('PF_BACKUP_DIR must be outside the data directory');
   }
   get enabled() { return !!this.dest && this.everyHours > 0; }
   start() {
@@ -252,17 +352,53 @@ export class BackupScheduler {
     };
     schedule(Math.min(ms, Math.max(1000, newestAt + ms - Date.now())));
   }
-  /** Run a backup now (also used by the timer). Concurrent calls share one run. */
+  /** The owner changed the folder, the schedule or the number kept in Settings: stored, and in force at once (the timer restarts). */
+  configure(patch: { dir?: string | null; schedule?: BackupSchedule; keep?: number }) {
+    if (!this.settings || !this.cfg) throw new Error('backup settings are not available on this server');
+    if (patch.dir) this.checkDest(patch.dir);
+    const prev = this.settings.read();
+    const next: BackupStored = { ...prev, ...(patch.dir !== undefined ? { dir: patch.dir ? path.resolve(patch.dir) : null } : {}), ...(patch.schedule ? { schedule: patch.schedule } : {}), ...(patch.keep ? { keep: patch.keep } : {}) };
+    // choosing a folder with no schedule yet means «every day» (the default), never silently off
+    if (patch.dir && !next.schedule && this.everyHours === 0 && !this.dest) next.schedule = 'daily';
+    this.settings.write(next);
+    const eff = effectiveBackup(next, this.cfg);
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null; this.nextAt = null;
+    this.dest = eff.dir; this.everyHours = eff.everyHours; this.keep = eff.keep; this.dirSource = eff.dirSource;
+    this.start();
+  }
+  private async idle() {
+    while (this.isBusy() && !this.stopping) { this.waiting = true; await new Promise((r) => setTimeout(r, this.pollMs)); }
+    this.waiting = false;
+  }
+  /** Run a backup now (also used by the timer). Concurrent calls share one run. A running export is waited for first. */
   runNow(): Promise<void> {
-    if (!this.dest) return Promise.reject(new Error('no backup destination is configured (PF_BACKUP_DIR)'));
-    this.current ??= backupWithHistory(this.src, this.dest, this.keep).then(
-      () => { this.last = { at: Date.now(), ok: true, error: null }; },
-      (e) => { this.last = { at: Date.now(), ok: false, error: String(e instanceof Error ? e.message : e) }; this.log(`[backup] failed: ${this.last.error}`); },
-    ).finally(() => { this.current = null; });
+    if (!this.dest) return Promise.reject(new Error('no backup folder is chosen'));
+    const dest = this.dest;
+    this.current ??= (async () => {
+      await this.idle();
+      if (this.stopping) return; // the server is closing: a waiting backup is dropped, not started
+      try {
+        await backupWithHistory(this.src, dest, this.keep);
+        const at = Date.now();
+        this.last = { at, ok: true, error: null, errorCode: null, okAt: at, bytes: treeBytes(dest) };
+      } catch (e) {
+        const error = String(e instanceof Error ? e.message : e);
+        this.last = { at: Date.now(), ok: false, error, errorCode: backupErrorCode(e), okAt: this.last?.okAt ?? null, bytes: this.last?.bytes ?? null };
+        this.log(`[backup] failed: ${error}`);
+      }
+      try { this.settings?.update({ last: this.last! }); } catch { /* the state file is a convenience; the run's result stands */ }
+    })().finally(() => { this.current = null; this.waiting = false; });
     return this.current;
   }
   status(): BackupStatus {
-    return { enabled: this.enabled, everyHours: this.everyHours, keep: this.keep, lastAt: this.last?.at ?? null, lastOk: this.last?.ok ?? null, lastError: this.last?.error ?? null, nextAt: this.timer ? this.nextAt : null, snapshots: this.dest ? listSnapshots(this.dest).length : 0, running: !!this.current };
+    // the time and size of the last good backup survive a restart in backup.json; a folder written by an older run still shows its newest snapshot
+    const snaps = this.dest ? listSnapshots(this.dest) : [];
+    return {
+      enabled: this.enabled, everyHours: this.everyHours, keep: this.keep, lastAt: this.last?.at ?? null, lastOk: this.last?.ok ?? null, lastError: this.last?.error ?? null, nextAt: this.timer ? this.nextAt : null, snapshots: snaps.length, running: !!this.current,
+      dir: this.dest, dirSource: this.dest ? this.dirSource : 'none', schedule: this.everyHours === 0 ? 'off' : this.everyHours === 24 ? 'daily' : this.everyHours === 168 ? 'weekly' : 'custom',
+      lastOkAt: this.last?.okAt ?? null, lastBytes: this.last?.bytes ?? null, lastErrorCode: this.last?.ok === false ? this.last.errorCode : null, waiting: this.waiting,
+    };
   }
-  async stop() { if (this.timer) clearTimeout(this.timer); this.timer = null; await this.current; }
+  async stop() { this.stopping = true; if (this.timer) clearTimeout(this.timer); this.timer = null; await this.current; }
 }

@@ -49,7 +49,7 @@ function GrowingDialogBody({ lang }: { lang: 'he' | 'en' }): ReactElement {
   const [order, setOrder] = useState<string[]>(() => cands.map((c) => c.assetId));
   // files that come in after the dialog opened (the start hub's card opens it when the import queue is idle) join the list
   useEffect(() => { setOrder((o) => mergeOrder(o, cands) as string[]); }, [cands]);
-  const [ticked, setTicked] = useState<string[]>(() => (runView ? runView.deleted.map((d) => d.assetId) : []));
+  const [ticked, setTicked] = useState<string[]>(() => (runView ? runView.deleted.map((d) => d.assetId) : (intent.assetIds ?? []).filter((id) => cands.some((c) => c.assetId === id)))); // the pictures chosen in the media panel arrive ticked
   const [step, setStep] = useState<Step>(runView ? 'mark' : 'pick');
   const [marks, setMarks] = useState<Record<string, Mark>>(() => Object.fromEntries((runView?.deleted ?? []).map((d) => [d.assetId, emptyMark(d.frame)]))); // by asset id; MEMORY ONLY (C8)
   const [cur, setCur] = useState(0);
