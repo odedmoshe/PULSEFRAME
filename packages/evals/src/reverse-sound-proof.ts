@@ -76,7 +76,7 @@ async function main() {
     const rev = (await call(`/projects/${pid}/transactions`, { ops: [{ op: 'set_clip_reverse', args: { clipId, reverse: true } }] })).body;
     const doc = (await call(`/projects/${pid}`)).body.project;
     const clipsNow = doc.sequences.seq_main.tracks.flatMap((t: any) => t.clips);
-    check('one transaction reverses the picture and its linked sound together; they stay linked', rev.revision === added.revision + 1 && clipsNow.find((c: any) => c.id === clipId).reverse === true && clipsNow.find((c: any) => c.id === audioId).reverse === true && clipsNow.find((c: any) => c.id === clipId).linkGroupId === clipsNow.find((c: any) => c.id === audioId).linkGroupId);
+    check('one transaction reverses the picture and its linked sound together; they stay linked', rev.committed === true && !!rev.transactionId && [clipId, audioId].every((id) => rev.affectedIds.includes(id)) && clipsNow.find((c: any) => c.id === clipId).reverse === true && clipsNow.find((c: any) => c.id === audioId).reverse === true && clipsNow.find((c: any) => c.id === clipId).linkGroupId === clipsNow.find((c: any) => c.id === audioId).linkGroupId);
     const srv = await exportTo(pid, 'reversed-server.mp4');
     const srvCodes = codesOf(srv), srvBursts = bursts(srv);
     const near = (got: [number, number][], tol: number) => got.length === want.length && got.every((g, i) => Math.abs(g[0] - want[i]![0]) <= tol && Math.abs(g[1] - want[i]![1]) <= tol);

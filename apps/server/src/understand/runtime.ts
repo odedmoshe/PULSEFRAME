@@ -21,7 +21,7 @@ const isPicture = (a: ProjectDocument['assets'][string]) => (a.kind === 'video' 
 /** The transaction of the latest revision whose attach_footage_notes names each asset and is not undone (C7: «ביטול התיאורים»). */
 function pointerTransactions(deps: UnderstandDeps, projectId: string): Map<string, string> {
   const out = new Map<string, string>();
-  const rows = deps.store.db.prepare("SELECT id, ops FROM transactions WHERE project_id = ? AND undone_by IS NULL AND (kind IS NULL OR kind = 'edit') AND ops LIKE '%attach_footage_notes%' ORDER BY revision DESC").all(projectId) as { id: string; ops: string }[];
+  const rows = deps.store.db.prepare("SELECT id, ops FROM transactions WHERE project_id = ? AND undone_by IS NULL AND (kind IS NULL OR kind IN ('edit','background')) AND ops LIKE '%attach_footage_notes%' ORDER BY revision DESC").all(projectId) as { id: string; ops: string }[];
   for (const r of rows) {
     let ops: { op: string; args?: { items?: { assetId: string }[] } }[];
     try { ops = JSON.parse(r.ops); } catch { continue; }

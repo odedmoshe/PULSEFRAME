@@ -27,6 +27,7 @@ import { describeMoment } from '@pulseframe/engine';
 import { startServer } from '@pulseframe/server';
 import { steadyFixture, writeSteadyFixture, type SteadyFixture, type SteadyVariant } from '../../fixtures/src/steady.ts';
 import { seekTo } from './seek.ts';
+import { settleAutoAnalysis } from './settle-understand.ts';
 
 export const STABILISE_PROOF_BUILT = true;
 export const STABILISE_CHECKS: Readonly<Record<string, string>> = {
@@ -238,6 +239,7 @@ async function main() {
     const up = await upload(pid, file);
     const assetId = up.assetId as string;
     if (o.proxy !== false) await waitProxy(pid, assetId);
+    await settleAutoAnalysis(s.store, pid); // the import's automatic scene cuts land before any "before" hash
     const added = await txs(pid, [{ op: 'add_clip', args: { assetId, start: f(0), sourceIn: f(o.from ?? 0), duration: f(o.n ?? 180), withLinkedAudio: false } }]);
     return { pid, assetId, clipId: added.results[0].output.clipId as string, trackId: added.results[0].output.trackId as string };
   }

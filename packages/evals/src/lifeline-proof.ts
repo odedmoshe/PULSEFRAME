@@ -79,6 +79,7 @@ import { startServer } from '@pulseframe/server';
 import { PLACE_PHOTO, PLACE_VIDEO, placeLeak, withExif } from '../../../apps/server/src/captureMeta.fixtures.ts';
 import { PEOPLE_REST_SURFACES } from '../../../apps/server/src/peopleSurfaces.ts';
 import { seekTo } from './seek.ts';
+import { settleAutoAnalysis } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/lifeline-proof');
@@ -447,6 +448,7 @@ async function main() {
       const pid = await newProject('8 exact undo');
       const a = await upload(pid, tagged('undo-a.mp4', ['creation_time=2024-12-25T15:30:00Z'])), b = await upload(pid, tagged('undo-b.mp4', ['creation_time=2024-12-25T16:00:00Z'])), c = await upload(pid, tagged('undo-c.mp4', ['creation_time=2024-07-01T15:30:00Z']));
       const { titleId } = await titled(pid, a.assetId, '{date}');
+      await settleAutoAnalysis(s.store, pid); // the three imports' automatic scene cuts land before the first "before"
       const projection = async () => JSON.stringify(creativeProjection(await getDoc(pid)));
       const rows: { op: string; undoExact: boolean; redoExact: boolean; changed: boolean }[] = [];
       /** Commit through `act`, then undo and redo, comparing the creative projection each time. */
