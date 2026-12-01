@@ -9,6 +9,7 @@
  */
 import type { Page } from 'playwright';
 import { OWN_TEMPLATE_TESTIDS as ID } from '../../../apps/web/src/editor/owntemplate/ownTemplate.testids.ts';
+import { toastInOpenModal } from './a11y-lib.ts';
 
 export interface OwnTemplateA11yCtx { page: Page; lang: 'he' | 'en'; pid: string }
 export interface OwnTemplateA11yScenario {
@@ -94,14 +95,10 @@ export const ownTemplateA11yScenarios: OwnTemplateA11yScenario[] = [
     async prepare(ctx) {
       const m = await ensure(ctx);
       const lists = await openDialog(ctx, m.pid);
-      // the editor's own notice path: Ctrl+Z with the focus in the dialog undoes the last edit of this audit project and raises its
-      // "undone" notice; if the editor ignores the key while a modal is open nothing is raised and the state is reported as not shown
-      await ctx.page.getByTestId(ID.name).focus();
-      await ctx.page.keyboard.press('Control+KeyZ');
-      const sel = `[data-testid=${ID.dialog}] [data-testid=toasts] [role=status]`;
-      const inside = await ctx.page.locator(sel).first().waitFor({ timeout: 4000 }).then(() => 1, () => 0);
-      const outside = await ctx.page.locator('[data-testid=toasts] [role=status]').count();
-      return { shown: lists && inside === 1, modal: true, detail: { lists, toastInsideDialog: inside, toastsInPage: outside, how: 'Ctrl+Z with the focus in the dialog' } };
+      // the editor's own toast path (window.__pfToast, as every toast-in-modal state of the audit): a Ctrl+Z typed in the name field is the
+      // field's own undo and raises no notice, so it cannot be the trigger (integration, 2026-12-01: that state was never shown)
+      const t = await toastInOpenModal(ctx.page, ctx.lang, ID.dialog);
+      return { shown: lists && t.inModal === true, modal: true, detail: { lists, ...t } };
     },
     leave: closeDialog,
   },
