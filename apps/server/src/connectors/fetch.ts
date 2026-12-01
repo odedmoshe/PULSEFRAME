@@ -134,9 +134,12 @@ export function contentTypeVerdict(ct: string | undefined): 'media' | 'not-media
 export interface SafeOpenOptions {
   userAgent: string;
   policy?: AddressPolicy;
-  method?: 'GET' | 'POST';
+  /** PUT and a Buffer body: the publish track's resumable upload (wave 8 publish pre-pass) goes through the same floor */
+  method?: 'GET' | 'POST' | 'PUT';
   headers?: Record<string, string>;
-  body?: string;
+  body?: string | Buffer;
+  /** 'manual': a 3xx answer is returned as it is and its Location never followed (a resumable upload's 308 is an answer) */
+  redirect?: 'follow' | 'manual';
   /** a service's API call: every hop must be one of these hosts (C10); null/absent = any host that passes the address floor */
   allowHosts?: readonly string[] | null;
   maxRedirects?: number;
@@ -180,7 +183,7 @@ export async function safeOpen(rawUrl: string, o: SafeOpenOptions): Promise<Safe
       if (c.verdict === 'private') warnings.add('link_private_network');
     }
     const res = await requestOnce(u, host, method, headers, body, o, policy, warnings);
-    if (REDIRECTS.has(res.statusCode ?? 0) && res.headers.location) {
+    if (o.redirect !== 'manual' && REDIRECTS.has(res.statusCode ?? 0) && res.headers.location) {
       res.resume(); res.destroy();
       if (hop >= maxRedirects) throw new FetchRefusal('too_many_redirects', `more than ${maxRedirects} redirects`, host);
       url = new URL(res.headers.location, u).href;
@@ -191,7 +194,7 @@ export async function safeOpen(rawUrl: string, o: SafeOpenOptions): Promise<Safe
   }
 }
 
-function requestOnce(u: URL, host: string, method: string, headers: Record<string, string>, body: string | undefined, o: SafeOpenOptions, policy: AddressPolicy, warnings: Set<'link_private_network'>): Promise<IncomingMessage> {
+function requestOnce(u: URL, host: string, method: string, headers: Record<string, string>, body: string | Buffer | undefined, o: SafeOpenOptions, policy: AddressPolicy, warnings: Set<'link_private_network'>): Promise<IncomingMessage> {
   const resolve = o.resolve ?? sysResolve;
   const lookup = (hostname: string, options: { all?: boolean; family?: number | string }, cb: (err: Error | null, address?: string | { address: string; family: number }[], family?: number) => void) => {
     resolve(hostname).then((list) => {

@@ -23,8 +23,12 @@ import { ApiError } from '../store.ts';
 export const CONNECTORS_DIR = 'connectors' as const;
 /** Settings without secrets; backed up by name (backup.ts, D8). */
 export const CONNECTORS_FILE = 'connectors.json' as const;
-/** Every stored value: the Pixabay key, Openverse's client (JSON {clientId, clientSecret}), Wikimedia's contact line. */
-export const CONNECTOR_KEY_IDS = ['source.pixabay', 'source.openverse.client', 'source.wikimedia.contact'] as const;
+/**
+ * Every stored value: the Pixabay key, Openverse's client (JSON {clientId, clientSecret}), Wikimedia's contact line; and the publish
+ * track's (wave 8 publish pre-pass): the owner's Google OAuth client (one-line JSON {clientId, clientSecret}) and the YouTube
+ * refresh token from the owner's own sign-in (access tokens live in memory only). Both publish rows are the key floor (C9d).
+ */
+export const CONNECTOR_KEY_IDS = ['source.pixabay', 'source.openverse.client', 'source.wikimedia.contact', 'publish.youtube.client', 'publish.youtube.token'] as const;
 export type ConnectorKeyId = (typeof CONNECTOR_KEY_IDS)[number];
 export interface ConnectorKeyState { keySet: boolean; keyAddedAt: string | null }
 /** The longest value stored (a key, a client as JSON, a contact line). */
@@ -59,9 +63,13 @@ export class ConnectorKeyStore {
     fs.rmSync(this.file(id), { force: true });
     return this.state(id);
   }
-  /** A redactor over every stored value (for anything a service answers). */
+  /** A redactor over every stored value (for anything a service answers); a JSON value's string fields are redacted one by one too. */
   redactor(): (text: string) => string {
-    const fns = CONNECTOR_KEY_IDS.map((id) => redact(this.read(id)));
+    const parts = (v: string | null): (string | null)[] => {
+      if (!v || !v.startsWith('{')) return [v];
+      try { return [v, ...Object.values(JSON.parse(v) as Record<string, unknown>).filter((x): x is string => typeof x === 'string' && x.length >= 6)]; } catch { return [v]; }
+    };
+    const fns = CONNECTOR_KEY_IDS.flatMap((id) => parts(this.read(id))).map((v) => redact(v));
     return (t) => fns.reduce((s, f) => f(s), t);
   }
 }
@@ -69,14 +77,16 @@ export class ConnectorKeyStore {
 export const ConnectorSettingsSchema = z.object({
   version: z.literal(1),
   sources: z.object({ maxDownloadBytes: z.number().int().positive().nullable() }).strict(),
+  /** the folder destination's folder (wave 8 publish; no secret, backed up with this file); absent in older files = none */
+  publish: z.object({ folder: z.string().min(1).max(1024).nullable() }).strict().default({ folder: null }),
 }).strict();
 export type ConnectorSettings = z.infer<typeof ConnectorSettingsSchema>;
-export const DEFAULT_CONNECTOR_SETTINGS: ConnectorSettings = { version: 1, sources: { maxDownloadBytes: null } };
+export const DEFAULT_CONNECTOR_SETTINGS: ConnectorSettings = { version: 1, sources: { maxDownloadBytes: null }, publish: { folder: null } };
 /** The settings file; a missing or unreadable file is the defaults (the card then shows the defaults, nothing is invented). */
 export function readConnectorSettings(dataDir: string): ConnectorSettings {
   try { const r = ConnectorSettingsSchema.safeParse(JSON.parse(fs.readFileSync(path.join(dataDir, CONNECTORS_FILE), 'utf8'))); return r.success ? r.data : DEFAULT_CONNECTOR_SETTINGS; } catch { return DEFAULT_CONNECTOR_SETTINGS; }
 }
-export function writeConnectorSettings(dataDir: string, s: ConnectorSettings): ConnectorSettings {
+export function writeConnectorSettings(dataDir: string, s: z.input<typeof ConnectorSettingsSchema>): ConnectorSettings {
   const v = ConnectorSettingsSchema.parse(s);
   writePrivateFile(path.join(dataDir, CONNECTORS_FILE), `${JSON.stringify(v, null, 1)}\n`);
   return v;

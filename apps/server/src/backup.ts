@@ -23,9 +23,10 @@ export const AGENT_OWNER_MODELS_FILE = 'agent-models.json';
  * OWNER_REVIEW_FILE: machine state of this computer, never carried to another); the in-editor agent's folder (agent/contract.ts
  * AGENT_DIR: provider keys, provider settings and the owner's model rows; wave 8 autonomy decision 3), a DIRECTORY, removed recursively;
  * the backup folder setting itself (BACKUP_SETTINGS_FILE: a path on this computer and the last run's state, never carried to another); the outside services' keys (connectors/keys.ts CONNECTORS_DIR: the Pixabay key, Openverse's client, Wikimedia's contact line; wave 8
- * sources C1), a DIRECTORY too.
+ * sources C1), a DIRECTORY too; the publish track's upload sessions (`publish/<jobId>.session`, 0600: a YouTube session address is
+ * a credential for that one upload; wave 8 publish pre-pass), a DIRECTORY.
  */
-export const NEVER_BACKED_UP = ['backup.json', 'assistant.key', 'assistant.json', 'library.json', 'library-index.sqlite', 'owner-review.json', 'agent', 'connectors', 'engines'] as const;
+export const NEVER_BACKED_UP = ['backup.json', 'assistant.key', 'assistant.json', 'library.json', 'library-index.sqlite', 'owner-review.json', 'agent', 'connectors', 'engines', 'publish'] as const;
 export interface BackupResult { dest: string; /** Projects in the verified database copy. */ projects: number; databaseBytes: number; filesCopied: number; /** Newly copied media files whose content hash was checked against their name. */ filesVerified: number; filesSkipped: number; bytesCopied: number }
 
 /**

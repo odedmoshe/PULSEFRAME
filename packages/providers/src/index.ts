@@ -23,5 +23,6 @@ export * from './agentCost.ts';
 // stock sources «מאגר» (wave 8 sources): descriptors as data, the User-Agent rule, and the pure mappings of the services' answers (W2)
 export * from './connectors/sources.ts';
 export * from './connectors/map.ts';
+export * from './connectors/destinations.ts';
 // «מנועים» (wave 8 engines): the engine registry (lead pre-pass)
 export * from './engines.ts';
