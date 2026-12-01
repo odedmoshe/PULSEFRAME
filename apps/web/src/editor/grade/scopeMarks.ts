@@ -38,25 +38,47 @@ export function vecPolar(r: number, g: number, b: number): { deg: number; radius
 }
 export const skinLineDeg = () => vecPolar(SKIN_LINE_RGB[0], SKIN_LINE_RGB[1], SKIN_LINE_RGB[2]).deg;
 
-export class ScopeAdditionNotBuilt extends Error { constructor(what: string) { super(`${what}: this scope addition is not built in this build yet`); } }
-/** W3: the parade's counts, Uint16Array(3·width·256): per channel, per column, how many pixels have each code value (filled in analyse's loop). */
+/** The parade's counts, Uint16Array(3·width·256): index (channel·width + column)·256 + code value = how many pixels of that column have it. */
 export function paradeOf(data: Uint8ClampedArray, width: number, height: number): Uint16Array {
-  void data; void width; void height;
-  throw new ScopeAdditionNotBuilt('paradeOf');
+  const out = new Uint16Array(3 * width * 256);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4;
+    for (let c = 0; c < 3; c++) out[(c * width + x) * 256 + data[i + c]!]!++;
+  }
+  return out;
 }
-/** W3: zebra's counts on an RGBA picture: luma (Scopes' rounding) ≥ ZEBRA_CLIPPED_LUMA and ≤ ZEBRA_CRUSHED_LUMA (G15: exact at the picture's own width). */
+/** Luma as Scopes' analyse rounds it (BT.709 on the stored values). */
+export const lumaOf = (r: number, g: number, b: number) => Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+/** Zebra's counts on an RGBA picture: luma ≥ ZEBRA_CLIPPED_LUMA and ≤ ZEBRA_CRUSHED_LUMA. */
 export function zebraCounts(data: Uint8ClampedArray, width: number, height: number): { clipped: number; crushed: number } {
-  void data; void width; void height;
-  throw new ScopeAdditionNotBuilt('zebraCounts');
+  let clipped = 0, crushed = 0;
+  for (let i = 0, n = width * height * 4; i < n; i += 4) {
+    const l = lumaOf(data[i]!, data[i + 1]!, data[i + 2]!);
+    if (l >= ZEBRA_CLIPPED_LUMA) clipped++;
+    else if (l <= ZEBRA_CRUSHED_LUMA) crushed++;
+  }
+  return { clipped, crushed };
 }
 /**
- * W3: the throttle (C8). `next(frame, quality)` is called for each MutationObserver record batch with the preview's data-frame and
+ * The throttle (C8). `next(frame, quality)` is called for each MutationObserver record batch with the preview's data-frame and
  * data-quality; it says whether to analyse: always when the quality is not 'draft' (paused: the full picture, never stale) and on the
  * first change; while 'draft', on every SCOPE_PLAYING_EVERY-th change of `frame` (a batch with an unchanged frame does not count).
- * `count` is what Scopes exposes as data-scope-count.
+ * `count` is what Scopes exposes as data-scope-count: the number of analyses asked for.
  */
 export interface ScopeThrottle { next(frame: string, quality: string): boolean; readonly count: number }
 export function scopeThrottle(every = SCOPE_PLAYING_EVERY): ScopeThrottle {
-  void every;
-  throw new ScopeAdditionNotBuilt('scopeThrottle');
+  let last: string | null = null, changes = 0, count = 0;
+  return {
+    next(frame, quality) {
+      const changed = frame !== last;
+      last = frame;
+      if (quality !== 'draft') { changes = 0; count++; return true; }
+      if (!changed) return false;
+      changes++;
+      if ((changes - 1) % every !== 0) return false;
+      count++;
+      return true;
+    },
+    get count() { return count; },
+  };
 }
