@@ -217,12 +217,12 @@ function CurvesInner({ clip }: { clip: Clip }) {
         {off && <p className="muted" role="note">{editor.t('look.gpu.needed')}</p>}
         <div role="tablist" aria-label={g('curves')} className="gc-tabs">
           {GRADE_CURVE_CHANNELS.map((c) => (
-            <button key={c} type="button" role="tab" ref={(el) => { tabs.current[c] = el; }} aria-selected={channel === c} aria-controls={graphId} tabIndex={channel === c ? 0 : -1} className="gc-tab" data-testid={GRADE_TESTIDS.tab} data-channel={c}
+            <button key={c} type="button" role="tab" id={`${graphId}-tab-${c}`} ref={(el) => { tabs.current[c] = el; }} aria-selected={channel === c} aria-controls={graphId} tabIndex={channel === c ? 0 : -1} className="gc-tab" data-testid={GRADE_TESTIDS.tab} data-channel={c}
               data-has-curve={!!(draft?.channel === c ? draft.curve : stored?.[c]) || undefined}
               onClick={() => { setChannel(c); setSel(null); }} onKeyDown={onTabKey}>{tabName(c)}</button>
           ))}
         </div>
-        <svg ref={svg} id={graphId} className="gc-graph" {...{ dir: 'ltr' }} style={{ direction: 'ltr' }} viewBox={`0 0 ${GS} ${GS}`} role="group" aria-label={g('graph', { channel: tabName(channel) })} data-testid={GRADE_TESTIDS.graph} data-channel={channel} data-approx={approx || undefined}>
+        <svg ref={svg} id={graphId} className="gc-graph" {...{ dir: 'ltr' }} style={{ direction: 'ltr' }} viewBox={`0 0 ${GS} ${GS}`} role="tabpanel" aria-labelledby={`${graphId}-tab-${channel}`} data-testid={GRADE_TESTIDS.graph} data-channel={channel} data-approx={approx || undefined}>
           {[0.25, 0.5, 0.75].map((f) => <g key={f}><line x1={px(255 * f)} x2={px(255 * f)} y1={py(0)} y2={py(255)} className="gc-rule" /><line x1={px(0)} x2={px(255)} y1={py(255 * f)} y2={py(255 * f)} className="gc-rule" /></g>)}
           <line x1={px(0)} y1={py(0)} x2={px(255)} y2={py(255)} className="gc-ident" />
           {GRADE_CURVE_CHANNELS.filter((c) => c !== channel && (draft?.channel === c || stored?.[c])).map((c) => (

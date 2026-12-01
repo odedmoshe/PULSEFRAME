@@ -53,6 +53,8 @@ import { tripmapA11yScenarios } from './a11y-tripmap.ts';
 import { musicfitA11yScenarios } from './a11y-musicfit.ts';
 import { instrumentsA11yScenarios } from './a11y-instruments.ts';
 import { boothA11yScenarios } from './a11y-booth.ts';
+import { understandA11yScenarios } from './a11y-understand.ts';
+import { enginesA11yScenarios } from './a11y-engines.ts';
 import { assistantLocalA11yScenarios } from './assistant-local-proof.ui.ts';
 import { pearlsA11yScenarios } from './a11y-pearls.ts';
 import { storyA11yScenarios } from './a11y-story.ts';
@@ -69,7 +71,7 @@ import { makeApi, ownerApi } from './incremental-fixtures.ts';
 import { KF_TESTIDS } from '../../../apps/web/src/editor/keyframes.testids.ts';
 import { GRADE_TESTIDS } from '../../../apps/web/src/editor/grade/grade.testids.ts';
 
-/** The state «grade-curves» (wave 8 grade): the Colour tab of a title with curves, the curves block open and a point focused. */
+/** The state «grade-curves» (wave 8 grade): the Colour tab of a picture clip with curves, the curves block open and a point focused. */
 async function gradeCurvesState(page: import('playwright').Page, lang: string, origin: string, pid: string, clipId: string, auditState: (name: string, extra?: Record<string, unknown>, modal?: boolean) => Promise<void>): Promise<void> {
   await page.goto(`${origin}&project=${pid}`);
   await page.getByTestId('timecode').waitFor();
@@ -305,7 +307,9 @@ async function main() {
     // keyframe curves (ADR-0019): a title with x keyed at 0, 15, 30 and y at 0, 30 (a strip, a path with vertices and bend grips)
     const kfPid = (await post('/projects', { name: 'a11y-keyframes', width: 640, height: 360 })).project.id as string;
     const gcPid = (await post('/projects', { name: 'a11y-grade-curves', width: 640, height: 360 })).project.id as string;
-    const gcClip = (await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'עקומות', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
+    // a picture clip: a title has no Colour tab (its tabs are text, style, motion, place, effects), so curves are reached only on a video or picture
+    const gcUp: any = await (await fetch(`${s.url}/api/v1/projects/${gcPid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const gcClip = (await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: gcUp.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }] })).results[0].output.clipId as string;
     await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'set_grade_curves', args: { clipId: gcClip, curves: { master: [[0, 0], [64, 56], [192, 200], [255, 255]] } } }] });
     const kfClip = (await post(`/projects/${kfPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'מסלול', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
     await post(`/projects/${kfPid}/transactions`, { ops: [[0, -0.3], [15, 0.1], [30, 0.3]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'x', time: f(k!), value: v, easing: 'linear' } })).concat([[0, -0.2], [30, 0.2]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'y', time: f(k!), value: v, easing: 'linear' } }))) });
@@ -1055,6 +1059,18 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       });
+      // «מה יש בקליפ» (wave 8 understand): the panel in the source viewer (a11y-understand.ts)
+      for (const sc of understandA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      // «מנועים» (wave 8 engines): Settings and the run dialog (a11y-engines.ts)
+      for (const sc of enginesA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // «שמירת הסרט כתבנית» (wave 8 owntemplate): the drawer's own section, the save dialog with its lists, a toast inside it (a11y-owntemplate.ts)
       for (const sc of ownTemplateA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project (a11y-living.ts)
@@ -1144,6 +1160,8 @@ async function main() {
       {
         await page.goto(`${s.ownerUrl}&project=${mcLib.id}`);
         if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
+        // the library checkboxes live in the media drawer: open it when an earlier state left another drawer (or none) open
+        if (!/\bis-on\b/.test((await page.getByTestId('rail-media').getAttribute('class')) ?? '')) await page.getByTestId('rail-media').click().catch(() => {});
         const boxes = page.locator('[data-testid^=pick-]');
         await boxes.first().waitFor({ timeout: 10000 }).catch(() => {});
         // keyboard only: focus each checkbox and press Space, then the «סנכרון וחיתוך» button with Enter
@@ -1157,7 +1175,8 @@ async function main() {
           if (await review.count()) { await review.getByRole('button').nth(1).focus(); await page.keyboard.press('Enter'); await page.waitForSelector('[data-testid=multicam-entry] [data-state=done], [data-testid=multicam-entry] [data-state=failed]', { timeout: 60000 }).catch(() => {}); }
           keyboardOk = (await page.locator('[data-testid=multicam-entry] [data-state=done]').count()) === 1;
         }
-        await auditState('multicam-keyboard-path', { keyboardOk });
+        const mcNote = await page.evaluate(() => ({ entry: document.querySelector('[data-testid=multicam-entry]')?.textContent?.slice(0, 200) ?? null, states: [...document.querySelectorAll('[data-testid=multicam-entry] [data-state]')].map((e) => e.getAttribute('data-state')), boxes: document.querySelectorAll('[data-testid^=pick-]').length, clips: document.querySelectorAll('.clip').length }));
+        await auditState('multicam-keyboard-path', { keyboardOk, ...(keyboardOk ? {} : { whereItStopped: mcNote }) });
       }
       // perform mode (ADR-0025): the view at rest, a take under review (taps injected through the view's test hook, the real
       // planner), the tap calibration dialog (modal), and the camera overlay on a selected clip; then back to the edit mode
@@ -1275,6 +1294,7 @@ async function main() {
     await post(`/projects/${missPid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: missUp.assetId, start: f(0), duration: f(30) } }] });
     const missHash = ((await (await fetch(`${s.url}/api/v1/projects/${missPid}`, { headers: h })).json()) as any).project.assets[missUp.assetId].contentHash as string;
     fs.rmSync(path.join(art, 'data', 'blobs', missHash.replace(/^sha256:/, '')));
+    console.log(`[a11y] planted on purpose: the stored file of asset ${missUp.assetId} (project a11y-missing) is removed; the server's next "[media] ... missing_media" line is that state, not a broken fixture`);
     for (const lang of ['he', 'en'] as const) {
       const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
       await page.addInitScript((l) => { try { localStorage.setItem('pf.inspector.tab.v1', 'all'); localStorage.setItem('pf.lang', l); localStorage.setItem('pf.theme', 'light'); } catch { /* storage unavailable */ } }, lang);
@@ -1500,6 +1520,17 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       });
+      // «מה יש בקליפ» and «מנועים» (wave 8) in the light theme: the same scenarios as the dark pass
+      for (const sc of understandA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      for (const sc of enginesA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
       await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project in the light theme (a11y-living.ts)
@@ -1552,6 +1583,13 @@ async function qcA11yStates(c: { page: import('playwright').Page; lang: 'he' | '
   };
   const withFlash = await make('a11y qc findings', [[0, 0, 40], [40, 50, 2], [42, 0, 40]]);
   const quiet = await make('a11y qc quiet', [[0, 0, 90]]);
+  // the quiet state needs a film with sound: a picture-only film always carries the note «אין שמע בסרטון» (it exports silent)
+  {
+    const sine = path.join(c.art, 'qc-quiet-sine.wav');
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', '-c:a', 'pcm_s16le', sine]);
+    const upSine: any = await (await fetch(`${s.url}/api/v1/projects/${quiet}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'sine.wav' }, body: fs.readFileSync(sine) })).json();
+    await post(`/projects/${quiet}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: upSine.assetId, start: { value: '0', timescale: 30 } } }] });
+  }
   const pg = await c.page.context().newPage();
   try {
     await pg.addInitScript('globalThis.__name = (f) => f');
