@@ -3423,6 +3423,27 @@ export const AddAdjustmentArgsSchema = z.object({
   label: z.string().max(80).optional(),
 }).strict();
 defineOp({
+  name: 'add_effect_in_range',
+  version: 1,
+  checksOwnIds: ['lut'],
+  description: 'Put an effect on a stretch of time of one picture or title clip, for an effect that cannot live on an adjustment layer (a time effect, a chroma key, a drop shadow): the clip is split at the start and at the end of the stretch (an edge that already is an edge of the clip is not cut; a linked sound is cut with it) and the effect goes on the middle part only. For other effects add_adjustment over the same stretch does it without cutting. One undo restores the clip.',
+  args: z.object({ clipId: z.string(), start: RT, duration: RT, type: z.string(), params: z.record(z.string(), z.unknown()).optional() }).strict(),
+  apply(d, a, ctx) {
+    const f = mustClip(d, a.clipId);
+    assertAligned(d, a.start, 'start');
+    assertAligned(d, a.duration, 'duration');
+    const end = T.add(a.start, a.duration);
+    if (!T.lt(T.ZERO, a.duration) || T.lt(a.start, f.clip.start) || T.lt(clipEnd(f.clip), end)) throw new OpError('out_of_bounds', 'the stretch must have a length and lie inside the clip', { clipId: a.clipId, start: a.start, duration: a.duration, clipStart: f.clip.start, clipEnd: clipEnd(f.clip) }, 'Choose a stretch inside the clip, or select the clip that plays there.');
+    const split = sameOp('split_clip');
+    let mid = a.clipId;
+    if (T.lt(f.clip.start, a.start)) mid = (split.apply(d, { clipId: mid, at: a.start }, ctx).output as { rightClipId: string }).rightClipId;
+    if (T.lt(end, clipEnd(mustClip(d, mid).clip))) split.apply(d, { clipId: mid, at: end }, ctx);
+    const added = sameOp('add_effect').apply(d, { clipId: mid, type: a.type, ...(a.params ? { params: a.params } : {}) }, ctx);
+    return { affectedIds: [...new Set([a.clipId, mid, ...added.affectedIds])], summary: `Added effect ${a.type} on ${fmt(a.start)} for ${fmt(a.duration)}`, output: { clipId: mid, ...(added.output as object) } };
+  },
+});
+
+defineOp({
   name: 'add_adjustment',
   version: 1,
   checksOwnIds: ['lut'], // assertLutRef: Object.hasOwn, and the error lists the tables there are
