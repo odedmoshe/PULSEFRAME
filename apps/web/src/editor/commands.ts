@@ -87,6 +87,29 @@ export function wholeEditOps(doc: ProjectDocument, pick: WholeEditPick): OpCall[
   return on ? [{ op: 'apply_look', args: { clipId: on.clip.id, lookId: look.id } }] : [{ op: 'add_adjustment', args: { span: 'edit', effects: [{ type: 'color.grade', params: { ...look.params } }] } }];
 }
 /**
+ * "Apply to a stretch of time" (owner report 2026-12-01, row 6): ONE transaction, which of two ways the effect went says in
+ * `how`. An effect (or colour look) an adjustment layer can carry becomes an adjustment clip over the stretch (add_adjustment);
+ * an effect it cannot carry (a time effect, a chroma key, a drop shadow) cuts the selected clip at the ends of the stretch and
+ * goes on the middle part (add_effect_in_range). `start` and `frames` are in frames; null `why` words say what is wrong instead.
+ */
+export type RangePlan = { ops: OpCall[]; how: 'adjustment' | 'split' } | { why: 'empty' | 'outside' | 'nolook' | 'noclip' };
+export function rangeEffectOps(doc: ProjectDocument, clipId: string, pick: WholeEditPick, start: number, frames: number): RangePlan {
+  if (frames < 1 || start < 0) return { why: 'empty' };
+  const rate = doc.settings.frameRate;
+  const span = { start: T.frameTime(start, rate), duration: T.frameTime(frames, rate) };
+  if (pick.kind === 'look') {
+    const look = COLOR_LOOKS.find((l) => l.id === pick.lookId);
+    return look ? { ops: [{ op: 'add_adjustment', args: { span, effects: [{ type: 'color.grade', params: { ...look.params } }] } }], how: 'adjustment' } : { why: 'nolook' };
+  }
+  const effect = { type: pick.type, ...(pick.params ? { params: pick.params } : {}) };
+  if (!adjustmentRefusal(pick.type)) return { ops: [{ op: 'add_adjustment', args: { span, effects: [effect] } }], how: 'adjustment' };
+  const f = findClip(doc, clipId);
+  if (!f || f.clip.type === 'caption' || f.clip.type === 'adjustment') return { why: 'noclip' };
+  const from = T.max(span.start, f.clip.start), to = T.min(T.add(span.start, span.duration), clipEnd(f.clip));
+  if (!T.lt(from, to)) return { why: 'outside' };
+  return { ops: [{ op: 'add_effect_in_range', args: { clipId, start: from, duration: T.sub(to, from), ...effect } }], how: 'split' };
+}
+/**
  * "Cover the whole edit" for an adjustment clip: trim_clip its start to 0 and its end to the end of the edit (the start
  * first, so a clip that lies after the end still has room). Null when it already covers exactly that, the edit is empty
  * or the clip is not an adjustment.

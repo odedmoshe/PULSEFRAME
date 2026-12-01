@@ -334,6 +334,16 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     const p = rev === undefined ? store.getProject(c.req.param('id')) : store.replay(c.req.param('id'), Number(rev));
     return c.json({ project: p.doc, revision: p.revision, ...peopleNote(c.var.principal, p.doc) });
   });
+  // «שכפול הפרויקט»: a copy under a new id and name («<name> — עותק»); the media files are shared, not copied (Store.duplicateProject)
+  app.post('/api/v1/projects/:id/duplicate', async (c) => {
+    const who = need(c, 'edit');
+    if (who.grant?.projectIds) throw new ApiError(403, 'out_of_scope', 'this grant is limited to specific projects and cannot create new ones');
+    gov.assertUnrestricted(who, 'duplicate a project');
+    const b = await body(c, z.object({ name: z.string().min(1).max(80).optional() }).strict());
+    const r = store.duplicateProject(c.req.param('id'), b.name);
+    for (const a of Object.values(r.doc.assets)) derivatives.ensure(a);
+    return c.json({ project: { id: r.doc.id, name: r.doc.name }, revision: r.revision, sourceId: c.req.param('id') }, 201);
+  });
   app.post('/api/v1/projects/:id/delete', async (c) => { const p = need(c, 'observe'); const b = await body(c, z.object({ confirmName: z.string() }).strict()); return c.json(deleteProject(store, p, c.req.param('id'), b.confirmName)); });
   // Automatic backups: status for anyone who may observe; running one now is the owner's action (it writes outside the data directory).
   app.get('/api/v1/backup', (c) => { need(c, 'observe'); return c.json(backup?.status() ?? { enabled: false, everyHours: 0, keep: 0, lastAt: null, lastOk: null, lastError: null, nextAt: null, snapshots: 0, running: false }); });

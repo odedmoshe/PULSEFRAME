@@ -134,6 +134,7 @@ export const api = {
   },
   session: () => call<{ actor: string }>('/session', { headers: ownerKeyHeader() }),
   listProjects: () => call<{ projects: { id: string; name: string; revision: number }[] }>('/projects'),
+  duplicateProject: (id: string) => call<{ project: { id: string; name: string }; revision: number }>(`/projects/${encodeURIComponent(id)}/duplicate`, json({})),
   createProject: (name: string) => call<{ project: ProjectDocument; revision: number }>('/projects', json({ name })),
   getProject: (id: string) => call<{ project: ProjectDocument; revision: number }>(`/projects/${id}`),
   history: (id: string) => call<{ events: RevisionEvent[] }>(`/projects/${id}/history?since=0`),
