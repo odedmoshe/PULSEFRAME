@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { SourceRecordSchema, validateProject } from '@pulseframe/core';
+import { SOURCE_TERMS, SourceRecordSchema, validateProject, YTDLP_TERMS } from '@pulseframe/core';
 import { Governance } from '../governance.ts';
 import { createImportQueue } from '../importQueue.ts';
 import { FifoComputeLane } from '../lane.ts';
@@ -39,6 +39,11 @@ describe('link import (engines/link.ts)', () => {
     expect(linkSourceRecord({ url: 'https://www.youtube.com/watch?v=zzz', info: null, sha256: 'a'.repeat(64), bytes: 1, toolVersion: 'x', fetchedAt: 'x', hasPicture: true }).itemId).not.toBe(r.itemId);
     const plain = linkSourceRecord({ url: 'https://vimeo.com/1', info: null, sha256: 'a'.repeat(64), bytes: 1, toolVersion: 'x', fetchedAt: 'x', hasPicture: false });
     expect(plain.flags.siteTerms).toBeUndefined();
+    expect(plain.terms).toBeUndefined();
+    // the YouTube record names the SOURCE_TERMS row (the asset and the export show it); the row is YTDLP_TERMS word for word
+    expect(r.terms).toEqual(['youtube.download']);
+    expect(SOURCE_TERMS['youtube.download']).toMatchObject({ quote: YTDLP_TERMS.quote, url: YTDLP_TERMS.url, readOn: YTDLP_TERMS.readOn });
+    expect(SOURCE_TERMS['youtube.download']!.he).toContain('(תרגום)');
     expect(plain).toMatchObject({ kind: 'sound', licence: { id: 'unknown', name: '', from: 'none' }, title: 'vimeo.com' });
   });
   it('through the real import queue: one asset with the source record and no engine record; the terms quoted; then.place puts the video with its linked sound as the submitter', async () => {
@@ -51,7 +56,7 @@ describe('link import (engines/link.ts)', () => {
       const job = store.createJob(pid, 'engine.run', 'user:local', { engine: 'yt-dlp' });
       const importer = createLinkImporter({ store, gov, imports });
       const out = await importer({ projectId: pid, actor: 'user:local', jobId: job.id, file: clip, bytes: fs.statSync(clip).size, info: INFO, url: 'https://www.youtube.com/watch?v=abc123', toolVersion: '2026.11.23', then: { place: { start: { value: '0', timescale: 1 } } } }) as Awaited<ReturnType<typeof importer>> & { placed?: Record<string, unknown>; placeRefusal?: unknown };
-      expect(out.warnings.map((w) => w.why)).toEqual(['linkUnchecked', 'siteTerms']);
+      expect(out.warnings.map((w) => w.why)).toEqual(['engine_link_unchecked', 'engine_site_terms']);
       expect(out.warnings[1]!.message).toContain('https://www.youtube.com/t/terms');
       expect(out.placeRefusal).toBeUndefined();
       const doc = store.getProject(pid).doc;

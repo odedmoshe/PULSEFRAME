@@ -117,6 +117,11 @@ describe('polling (labelled fake of the run route)', () => {
     let n = 0;
     expect(await pollRun({ report: async () => REPORT(), sleep: async () => {}, onReport: () => {}, stopped: () => n++ > 0 })).toBeNull();
   });
+  it('a succeeded run whose then is still being applied (autoApply waiting) is asked again until it is applied or refused', async () => {
+    const answers = [REPORT({ status: 'succeeded', stage: 'done', autoApply: { status: 'waiting' } }), REPORT({ status: 'succeeded', stage: 'done', autoApply: { status: 'applied', revision: 7 } })];
+    const fin = await pollRun({ report: async () => answers.shift()!, sleep: async () => {}, onReport: () => {}, stopped: () => false });
+    expect(fin?.autoApply).toEqual({ status: 'applied', revision: 7 });
+  });
 });
 
 describe('recent runs', () => {
@@ -141,12 +146,22 @@ describe('recent runs', () => {
 
 describe('report lines and re-make', () => {
   it('shows the measured numbers as sent and one sample of the time, labelled in words', () => {
-    const r = REPORT({ status: 'succeeded', stage: 'done', seconds: 3.2, checkSeconds: 0.5, waitedSeconds: 2, outputs: [{ name: 'out', kind: 'video', sha256: 'x', bytes: 10, meta: { width: 640, height: 360, frames: 120, alpha: true } }] });
+    // the runner's real output meta: { ext, mime, checks, describe, conform? } (job.ts runEngine; describe is what describeMedia read)
+    const r = REPORT({ status: 'succeeded', stage: 'done', seconds: 3.2, checkSeconds: 0.5, waitedSeconds: 2, outputs: [
+      { name: 'out', kind: 'video', sha256: 'x', bytes: 10, meta: { ext: 'webm', mime: 'video/webm', checks: { decodedFrames: 120, maxLuma: 200, maxAlpha: 255, alpha: true }, describe: { kind: 'video', duration: { value: '4', timescale: 1 }, video: { width: 640, height: 360, hasAlpha: true } } } },
+      { name: 'tone', kind: 'audio', sha256: 'y', bytes: 10, meta: { ext: 'wav', mime: 'audio/wav', checks: { peakDb: -6 }, describe: { kind: 'audio', duration: { value: '3', timescale: 2 }, audio: { channels: 1 } } } },
+      { name: 'pic', kind: 'image', sha256: 'z', bytes: 10, meta: { ext: 'png', mime: 'image/png', checks: { decodedFrames: 1, alpha: false }, describe: { kind: 'image', image: { width: 16, height: 9 } } } }] });
     const lines = checkLines(r, 'en').map((l) => partsText(l.parts));
     expect(lines).toContain('out: 640×360, 120 frames');
+    expect(lines).toContain('Transparency in out: yes');
+    expect(lines).toContain('tone: sound, 1.5 seconds');
+    expect(lines).toContain('pic: 16×9, 1 frames');
+    expect(lines).toContain('Transparency in pic: no');
+    // keys the runner does not write are not read (width / frames at the top of meta were a guess)
+    expect(checkLines(REPORT({ status: 'succeeded', stage: 'done', outputs: [{ name: 'g', kind: 'video', sha256: 'x', bytes: 1, meta: { width: 1, height: 1, frames: 1 } }] }), 'en')).toEqual([]);
     expect(lines.some((l) => l.includes('3.2'))).toBe(true);
     expect(lines.some((l) => l.includes('0.5'))).toBe(true);
-    expect(warningLines(REPORT({ warnings: [{ why: 'waited', message: ENGINE_WARNINGS.waited.message(2) }] }), 'en')[0]).toContain('2');
+    expect(warningLines(REPORT({ warnings: [{ why: 'engine_waited', message: ENGINE_WARNINGS.waited.message(2) }] }), 'en')[0]).toContain('2');
   });
   it('a re-make replaces every use of the old file and carries the edited script (graph) but not for argv', () => {
     const base = { engine: 'ffmpeg', mode: 'graph' as const, script: 'old', outputs: [{ name: 'o', kind: 'video' as const, ext: 'mp4' }], name: 'n', then: { library: true as const } };
@@ -175,7 +190,7 @@ describe('words', () => {
 
 describe('result card markup', () => {
   const html = renderToStaticMarkup(createElement(EngineResult, { projectId: 'p', jobId: 'j1', lang: 'he', report: REPORT({ status: 'succeeded', stage: 'done', seconds: 1.5, outputs: [
-    { name: 'clip', kind: 'video', sha256: 'x', bytes: 5, meta: { width: 64, height: 36, frames: 12 } }, { name: 'pic', kind: 'image', sha256: 'y', bytes: 5 }] }) }));
+    { name: 'clip', kind: 'video', sha256: 'x', bytes: 5, meta: { ext: 'mp4', mime: 'video/mp4', checks: { decodedFrames: 12, alpha: false }, describe: { kind: 'video', video: { width: 64, height: 36 } } } }, { name: 'pic', kind: 'image', sha256: 'y', bytes: 5 }] }) }));
   it('has the card, three stills of the picture, a video that is not set to start by itself, the log button and the unseen line', () => {
     for (const id of [ENGINES_TESTIDS.result, ENGINES_TESTIDS.log, ENGINES_TESTIDS.checks, ENGINES_TESTIDS.still('pic', 0), ENGINES_TESTIDS.still('pic', 2)]) expect(html, id).toContain(`data-testid="${id}"`);
     expect(html).toContain('אף אחד עוד לא צפה בזה');

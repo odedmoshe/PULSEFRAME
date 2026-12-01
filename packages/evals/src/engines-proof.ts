@@ -45,14 +45,16 @@ export const ENGINES_PROOF_CHECKS = [
 ] as const;
 
 /**
- * Scripts of the labelled stand-in (script mode; W1's standin.py reads a JSON list of actions: write an output, write junk, sleep, spawn a
- * grandchild, print its environment, overwrite its input). One place, so the integrator aligns the action names with W1's script.
+ * Scripts of the labelled stand-in (script mode; W1's packages/evals/fixtures/engines/standin.py reads a JSON list of actions, each an
+ * object keyed by its action: {copy: [from, to]}, {junk: path, bytes}, {json: path, value}, {overwrite: path}, {env: true},
+ * {grandchild: seconds, pidfile}, {sleep: seconds}). The runner writes pid.json ({ pid, startTime }); the grandchild's pid goes to
+ * out/grandchild.pid.
  */
 export const STANDIN = {
-  writeOutputs: (copies: Record<string, string>, extra: Record<string, string> = {}) => JSON.stringify([...Object.entries(copies).map(([to, from]) => ({ action: 'copy', from, to })), ...Object.entries(extra).map(([to, text]) => ({ action: 'write', to, text }))]),
-  sleep: (seconds: number) => JSON.stringify([{ action: 'spawn_grandchild', seconds: seconds * 2, pidFile: 'out/grandchild.pid' }, { action: 'sleep', seconds }]),
-  printEnv: () => JSON.stringify([{ action: 'print_env' }, { action: 'write', to: 'out/o.json', text: '{}' }]),
-  overwriteInput: (input: string) => JSON.stringify([{ action: 'write', to: input, text: 'overwritten by the stand-in' }, { action: 'write', to: 'out/o.json', text: '{}' }]),
+  writeOutputs: (copies: Record<string, string>, extra: Record<string, string> = {}) => JSON.stringify([...Object.entries(copies).map(([to, from]) => ({ copy: [from, to] })), ...Object.entries(extra).map(([to, text]) => ({ junk: to, bytes: Math.max(10, Buffer.byteLength(text)) }))]),
+  sleep: (seconds: number) => JSON.stringify([{ grandchild: seconds * 2, pidfile: 'out/grandchild.pid' }, { sleep: seconds }]),
+  printEnv: () => JSON.stringify([{ env: true }, { json: 'out/o.json', value: {} }]),
+  overwriteInput: (input: string) => JSON.stringify([{ overwrite: input }, { json: 'out/o.json', value: {} }]),
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();
@@ -169,7 +171,7 @@ async function main() {
       const out = rep?.outputs?.find((o) => o.name === 'wave');
       const meta = (out?.meta ?? {}) as { frames?: number; hasAlpha?: boolean; alpha?: boolean };
       const stills = rep?.status === 'succeeded' ? await saveStills(owner, pid, jobId, 'wave', 'check2-wave') : [];
-      record(ENGINES_PROOF_CHECKS[1], rep?.status === 'succeeded' && !!out && stills.length === 3 && !whys(rep).includes('black'), { submit: sub.status, status: rep?.status, failure: rep?.failure?.why, meta, warnings: whys(rep), stills, seconds: rep?.seconds, note: 'stills written for the integrator to look at; nobody has looked at them' });
+      record(ENGINES_PROOF_CHECKS[1], rep?.status === 'succeeded' && !!out && stills.length === 3 && !whys(rep).includes('engine_black'), { submit: sub.status, status: rep?.status, failure: rep?.failure?.why, meta, warnings: whys(rep), stills, seconds: rep?.seconds, note: 'stills written for the integrator to look at; nobody has looked at them' });
     });
 
     await guard(ENGINES_PROOF_CHECKS[2], async () => {
@@ -231,7 +233,7 @@ async function main() {
       const row = s.store.getJob(jobId);
       const pinned = jobPins({ type: row.type, status: row.status, output: row.output === null ? null : JSON.stringify(row.output), error: row.error === null ? null : JSON.stringify(row.error), updated_at: row.updatedAt }, Date.now());
       const tail = rep?.failure?.logTail ?? [];
-      record(ENGINES_PROOF_CHECKS[5], rep?.status === 'failed' && rep.failure?.why === 'exit' && tail.length > 0 && tail.length <= 20 && !!rep.logSha256 && pinned && (await revisionOf(pid)) === r0, { failure: rep?.failure?.why, tailLines: tail.length, logSha256: rep?.logSha256, pinned, revisionUnchanged: (await revisionOf(pid)) === r0 });
+      record(ENGINES_PROOF_CHECKS[5], rep?.status === 'failed' && rep.failure?.why === 'engine_exit' && tail.length > 0 && tail.length <= 20 && !!rep.logSha256 && pinned && (await revisionOf(pid)) === r0, { failure: rep?.failure?.why, tailLines: tail.length, logSha256: rep?.logSha256, pinned, revisionUnchanged: (await revisionOf(pid)) === r0 });
     });
 
     await guard(ENGINES_PROOF_CHECKS[6], async () => {
@@ -246,7 +248,7 @@ async function main() {
       out.black = { status: black.rep?.status, warnings: black.rep?.warnings };
       const silent = await runDone(owner, pid, { engine: 'ffmpeg', mode: 'graph', script: 'anullsrc=r=48000:cl=stereo,atrim=duration=0.5[o]', outputs: [{ name: 'o', kind: 'audio', ext: 'wav' }], name: 'silent' });
       out.silent = { status: silent.rep?.status, warnings: silent.rep?.warnings };
-      record(ENGINES_PROOF_CHECKS[6], out.missing === 'outputMissing' && out.junk === 'outputInvalid' && out.empty === 'outputEmpty' && black.rep?.status === 'succeeded' && whys(black.rep).includes('black') && silent.rep?.status === 'succeeded' && whys(silent.rep).includes('silent'), out);
+      record(ENGINES_PROOF_CHECKS[6], out.missing === 'engine_output_missing' && out.junk === 'engine_output_invalid' && out.empty === 'engine_output_empty' && black.rep?.status === 'succeeded' && whys(black.rep).includes('engine_black') && silent.rep?.status === 'succeeded' && whys(silent.rep).includes('engine_silent'), out);
     });
 
     await guard(ENGINES_PROOF_CHECKS[7], async () => {
@@ -260,7 +262,7 @@ async function main() {
       const ms = Date.now() - t0;
       const row = sub.status === 202 ? s.store.getJob(sub.body.jobId) : null;
       const inRow = JSON.stringify(row?.output ?? row?.input ?? {}).includes(String(pidJson?.pid ?? 'none'));
-      record(ENGINES_PROOF_CHECKS[7], rep?.failure?.why === 'timeout' && ms < 8_000 + 1_000 && !!pidJson?.pid && pidJson.startTime !== undefined && (grandchild === 0 ? false : !alive(grandchild)), { failure: rep?.failure?.why, ms, pidJson, grandchild, grandchildAlive: grandchild ? alive(grandchild) : null, pidInJobRow: inRow, note: 'one timing sample on this machine' });
+      record(ENGINES_PROOF_CHECKS[7], rep?.failure?.why === 'engine_timeout' && ms < 8_000 + 1_000 && !!pidJson?.pid && pidJson.startTime !== undefined && (grandchild === 0 ? false : !alive(grandchild)), { failure: rep?.failure?.why, ms, pidJson, grandchild, grandchildAlive: grandchild ? alive(grandchild) : null, pidInJobRow: inRow, note: 'one timing sample on this machine' });
     });
 
     await guard(ENGINES_PROOF_CHECKS[8], async () => {
@@ -311,7 +313,7 @@ async function main() {
       const rep = await wait(owner, pid, jobId, 20_000);
       await new Promise((ok) => setTimeout(ok, 1_500));
       const again = (s.store.getJob(jobId).attempt ?? 0);
-      record(ENGINES_PROOF_CHECKS[11], rep.status === 'failed' && rep.failure?.why === 'restarted' && pidNum > 0 && !alive(pidNum), { status: rep.status, failure: rep.failure?.why, pid: pidNum, alive: pidNum ? alive(pidNum) : null, attempt: again });
+      record(ENGINES_PROOF_CHECKS[11], rep.status === 'failed' && rep.failure?.why === 'engine_restarted' && pidNum > 0 && !alive(pidNum), { status: rep.status, failure: rep.failure?.why, pid: pidNum, alive: pidNum ? alive(pidNum) : null, attempt: again });
     });
 
     await guard(ENGINES_PROOF_CHECKS[12], async () => {
@@ -392,7 +394,7 @@ async function main() {
 
     await guard(ENGINES_PROOF_CHECKS[17], async () => {
       const { rep } = await runDone(owner, pid, { engine: 'ffmpeg', mode: 'graph', script: `color=c=black:s=${W}x${H}:r=30,trim=end_frame=60,geq=lum='if(mod(N\\,2)\\,255\\,0)':cb=128:cr=128[o]`, outputs: [{ name: 'o', kind: 'video', ext: 'mp4' }], name: 'strobe' });
-      const flash = (rep?.warnings ?? []).filter((w) => w.why === 'flash');
+      const flash = (rep?.warnings ?? []).filter((w) => w.why === 'engine_flash');
       record(ENGINES_PROOF_CHECKS[17], rep?.status === 'succeeded' && flash.length > 0, { status: rep?.status, failure: rep?.failure?.why, flash: flash.map((w) => w.message) });
     });
 
@@ -415,12 +417,12 @@ async function main() {
       const sub = await call(owner, 'POST', `/projects/${pid}/engines/runs`, { engine: 'ffmpeg', mode: 'argv', args: ['-f', 'lavfi', '-i', 'anullsrc=d=0.2', '-metadata', 'comment=/etc/hostname ../../blobs C:/x', '{out:o}'], outputs: [{ name: 'o', kind: 'audio', ext: 'wav' }], name: 'scan' });
       const g = await call(owner, 'POST', `/projects/${pid}/engines/runs`, { engine: 'ffmpeg', mode: 'graph', script: 'movie=in/none.png[x];anullsrc=d=0.2[o]', outputs: [{ name: 'o', kind: 'audio', ext: 'wav' }], name: 'scan graph' });
       const w = (sub.body?.warnings ?? []) as { why: string; at?: number }[], wg = (g.body?.warnings ?? []) as { why: string; at?: number }[];
-      record(ENGINES_PROOF_CHECKS[19], sub.status === 202 && g.status === 202 && w.filter((x) => x.why === 'path').length >= 3 && w.every((x) => typeof x.at === 'number') && wg.some((x) => x.why === 'scan'), { argv: w, graph: wg });
+      record(ENGINES_PROOF_CHECKS[19], sub.status === 202 && g.status === 202 && w.filter((x) => x.why === 'engine_path').length >= 3 && w.every((x) => typeof x.at === 'number') && wg.some((x) => x.why === 'engine_scan'), { argv: w, graph: wg });
     });
 
     await guard(ENGINES_PROOF_CHECKS[20], async () => {
       const { rep } = await runDone(owner, pid, { engine: 'ffmpeg', mode: 'argv', args: ['-i', '{in:src}', '-vf', "setpts='if(lt(N,20),N*2,N+20)/(30*TB)'", '-fps_mode', 'vfr', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '{out:o}'], inputs: { src: { assetId: camera } }, outputs: [{ name: 'o', kind: 'video', ext: 'mp4' }], name: 'vfr' });
-      record(ENGINES_PROOF_CHECKS[20], (rep?.status === 'succeeded' && whys(rep).includes('conformed')) || rep?.failure?.why === 'needsConform', { status: rep?.status, failure: rep?.failure, warnings: whys(rep) });
+      record(ENGINES_PROOF_CHECKS[20], (rep?.status === 'succeeded' && whys(rep).includes('engine_conformed')) || rep?.failure?.why === 'engine_output_needs_conform', { status: rep?.status, failure: rep?.failure, warnings: whys(rep) });
     });
 
     await guard(ENGINES_PROOF_CHECKS[21], async () => {
@@ -434,7 +436,7 @@ async function main() {
       const { rep, jobId } = await runDone(owner, pid, { engine: 'test.stand-in', mode: 'script', script: STANDIN.writeOutputs({ 'out/clip.mp4': 'in/src.mp4' }, { 'out/stray.txt': 'nobody declared me' }), inputs: { src: { assetId: camera } }, outputs: [{ name: 'clip', kind: 'video', ext: 'mp4' }], name: 'stand-in' });
       const ap = rep?.status === 'succeeded' ? await call(owner, 'POST', `/projects/${pid}/engines/runs/${jobId}/apply`, { then: { library: true } }) : null;
       const names = Object.values((await doc(pid)).assets as Record<string, { name: string }>).map((a) => a.name);
-      record(ENGINES_PROOF_CHECKS[22], rep?.status === 'succeeded' && whys(rep).includes('extraFiles') && ap?.status === 200 && !names.some((n) => n.includes('stray')), { status: rep?.status, failure: rep?.failure, warnings: whys(rep), applied: ap?.status });
+      record(ENGINES_PROOF_CHECKS[22], rep?.status === 'succeeded' && whys(rep).includes('engine_extra_files') && ap?.status === 200 && !names.some((n) => n.includes('stray')), { status: rep?.status, failure: rep?.failure, warnings: whys(rep), applied: ap?.status });
     });
   } finally {
     await s.close().catch(() => {});

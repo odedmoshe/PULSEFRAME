@@ -26,7 +26,18 @@ const owner: Principal = { actor: 'user:local', kind: 'user', scopes: ['observe'
 const ff = (...args: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', ...args], { stdio: 'ignore' });
 const linkCalls: Parameters<EngineLinkImporter>[0][] = [];
 /** LABELLED STAND-IN for W2's importLinkResult: records what it was handed (the file must still be in the run folder). */
-const importLink: EngineLinkImporter = async (a) => { linkCalls.push({ ...a, info: a.info }); expect(fs.existsSync(a.file)).toBe(true); return { assetId: 'asset_from_link', warnings: [] }; };
+const lane = new FifoComputeLane();
+/** when set, the stand-in importer takes the compute lane as the real import queue does for a file it converts (within 5 s or it fails) */
+let importerTakesLane = false;
+const importLink: EngineLinkImporter = async (a) => {
+  linkCalls.push({ ...a, info: a.info }); expect(fs.existsSync(a.file)).toBe(true);
+  if (importerTakesLane) {
+    let timer: NodeJS.Timeout | undefined;
+    const release = await Promise.race([lane.acquire('import (test)'), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('the import waited for the compute lane the run still holds')), 5_000); })]);
+    clearTimeout(timer); release();
+  }
+  return { assetId: 'asset_from_link', warnings: [] };
+};
 let linkMax: number | null = null;
 const fakeYtDlp = () => path.join(dir, 'tools', 'yt-dlp');
 
@@ -64,7 +75,7 @@ json.dump({'extractor': 'stand-in', 'webpage_url': url, 'license': 'Creative Com
   fs.chmodSync(fakeYtDlp(), 0o755);
   if (!process.env.PYTHON) { try { execFileSync('/usr/bin/env', ['python3', '--version']); } catch { /* the link tests then fail honestly */ } }
   runner = createEngineRunner({
-    store, lane: new FifoComputeLane(),
+    store, lane,
     cfg: { dataDir: store.dataDir, enginesTest: true, ytDlpPath: fakeYtDlp(), toolsPython: null, enginesExtraEnv: [] },
     importLink, linkMaxBytes: () => linkMax,
     serverEnv: { ...process.env, PF_OWNER_TOKEN: 'owner-token-must-not-leak' },
@@ -92,7 +103,7 @@ describe('engine.run with the labelled stand-in (script mode)', () => {
     expect(report.status).toBe('succeeded');
     expect(report.outputs!.map((o) => o.name)).toEqual(['still', 'tone', 'facts']);
     expect(report.outputs![0]!.stills).toHaveLength(3);
-    expect(report.warnings.map((w) => w.why)).toEqual(['extraFiles']);
+    expect(report.warnings.map((w) => w.why)).toEqual(['engine_extra_files']);
     expect(report.warnings[0]!.message).toContain('out/stray.bin');
     expect(typeof report.seconds).toBe('number'); expect(typeof report.checkSeconds).toBe('number'); expect(typeof report.waitedSeconds).toBe('number');
     // the text input went in as a blob at submit (C7): the row's input holds its hash, not the text
@@ -143,12 +154,12 @@ describe('engine.run with the labelled stand-in (script mode)', () => {
     const a = await runner.start(owner, projectId, standIn([{ print: 'about to fail', stream: 'err' }, { exit: 3 }], [{ name: 'x', kind: 'image', ext: 'png' }]), { warnings: [] });
     const r = (await finish(a.jobId)).report;
     expect(r.status).toBe('failed');
-    expect(r.failure).toMatchObject({ why: 'exit', message: 'the engine stopped with exit code 3' });
+    expect(r.failure).toMatchObject({ why: 'engine_exit', message: 'the engine stopped with exit code 3' });
     expect(r.failure!.logTail!.some((l) => l === '[err] about to fail')).toBe(true);
     expect(r.logSha256).toMatch(/^sha256:/);
     expect(store.getJob(a.jobId).error.code).toBe('engine_exit');
     const b = await runner.start(owner, projectId, standIn([{ print: 'wrote nothing' }], [{ name: 'x', kind: 'image', ext: 'png' }]), { warnings: [] });
-    expect((await finish(b.jobId)).report.failure).toMatchObject({ why: 'outputMissing' });
+    expect((await finish(b.jobId)).report.failure).toMatchObject({ why: 'engine_output_missing' });
     // a failed row names only its log (storage.ts keeps it 7 days)
     expect(Object.keys(store.getJob(b.jobId).output).sort()).toEqual(['logSha256', 'pid', 'seconds', 'waitedSeconds', 'warnings']);
     expect(fs.existsSync(runDir(b.jobId))).toBe(false);
@@ -157,7 +168,7 @@ describe('engine.run with the labelled stand-in (script mode)', () => {
   it('the time limit kills the whole tree (a grandchild included) and fails engine_timeout', async () => {
     const { jobId } = await runner.start(owner, projectId, standIn([{ grandchild: 60 }, { sleep: 60 }], [{ name: 'x', kind: 'image', ext: 'png' }], { seconds: 5 }), { warnings: [] });
     const r = (await finish(jobId)).report;
-    expect(r.failure).toMatchObject({ why: 'timeout', message: 'the engine ran longer than 5 seconds and was stopped' });
+    expect(r.failure).toMatchObject({ why: 'engine_timeout', message: 'the engine ran longer than 5 seconds and was stopped' });
     const grand = Number(/GRANDCHILD (\d+)/.exec(logOf(jobId))![1]);
     let alive = true;
     for (let i = 0; i < 50 && alive; i++) { try { process.kill(grand, 0); await new Promise((res) => setTimeout(res, 50)); } catch { alive = false; } }
@@ -172,7 +183,7 @@ describe('engine.run with the labelled stand-in (script mode)', () => {
     expect(runner.cancel(jobId, owner.actor)).toMatchObject({ status: 'cancel-requested', outcome: 'interrupt-requested' });
     const { row, report } = await finish(jobId);
     expect(row.status).toBe('canceled');
-    expect(report.failure).toMatchObject({ why: 'canceled' });
+    expect(report.failure).toMatchObject({ why: 'engine_canceled' });
     expect(report.logSha256).toMatch(/^sha256:/);
     expect(logOf(jobId)).toContain('[out] started');
     expect(fs.existsSync(runDir(jobId))).toBe(false);
@@ -243,7 +254,7 @@ describe('restart recovery (C5)', () => {
     for (const id of [a, b]) {
       const r = runner.report(projectId, id);
       expect(r.status).toBe('failed');
-      expect(r.failure!.why).toBe('restarted');
+      expect(r.failure!.why).toBe('engine_restarted');
       expect(fs.existsSync(runDir(id))).toBe(false);
       expect(logOf(id)).toContain('[out] before the crash');
     }
@@ -276,11 +287,20 @@ describe('link import (yt-dlp with the fixed command; LABELLED stand-ins for yt-
     expect(argv).toContain('--no-exec');
     expect(fs.existsSync(runDir(jobId))).toBe(false);
   }, 60_000);
+  it('lets go of the compute lane before the import: an imported file that needs converting takes the lane itself (no deadlock)', async () => {
+    linkMax = 50_000_000; importerTakesLane = true;
+    try {
+      const { jobId } = await runner.startLink(owner, projectId, { url: 'https://video.example/watch?v=2' });
+      const { report } = await finish(jobId);
+      expect(report.failure).toBeUndefined();
+      expect(report.status).toBe('succeeded');
+    } finally { importerTakesLane = false; }
+  }, 60_000);
   it('kills the tree when out/ passes the download limit: engine_link_too_large', async () => {
     linkMax = 200_000;
     const { jobId } = await runner.startLink(owner, projectId, { url: 'https://video.example/grow' });
     const r = (await finish(jobId)).report;
-    expect(r.failure).toMatchObject({ why: 'linkTooLarge' });
+    expect(r.failure).toMatchObject({ why: 'engine_link_too_large' });
     expect(fs.existsSync(runDir(jobId))).toBe(false);
   }, 60_000);
 });

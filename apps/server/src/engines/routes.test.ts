@@ -1,10 +1,10 @@
 /**
  * The engine routes and their service (engines/routes.ts, W2) through the real app and the real MCP handler, with a LABELLED STAND-IN
- * runner (no engine runs here; W1's runner is built in parallel against contract.ts EngineRunner) and labelled stand-ins of W1's two
- * pure helpers substituteArgs / scanScript (core engineCheck.ts, still bodies of W1 in this worktree). What is checked is the routes'
+ * runner (no engine runs here; W1's runner has its own tests in job.test.ts) and W1's real pure helpers substituteArgs / scanScript
+ * (core engineCheck.ts). What is checked is the routes'
  * own part: recipe expansion, the facts as 422 engine_bad_request with details.problems, 404 engine_unknown / engine_unknown_recipe,
- * the scan as warnings with offsets (never a refusal), 429 engine_busy with Retry-After, the script / argument template / text inputs
- * stored as blobs at submit (C7), `then` applied as the submitter when the job succeeds (C3; a refusal leaves the job succeeded with
+ * the scan as warnings with offsets (never a refusal), 429 engine_busy with Retry-After (the script / argument template / text inputs
+ * are stored as blobs at submit by the runner, C7: job.test.ts), `then` applied as the submitter when the job succeeds (C3; a refusal leaves the job succeeded with
  * the reason in autoApply), apply with expectedRevision and the engine_sound_unlinked warning, the link address check (127.0.0.1
  * refused by the DEFAULT policy, engine_link_address; a home-network address is the source warning link_private_network; YouTube's
  * terms quoted), the recipe of an asset rebuilt from its record and blobs with missing inputs named, and view_engine_run's log page and
@@ -14,21 +14,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-
-vi.mock('@pulseframe/core', async (importOriginal) => {
-  const core = await importOriginal<typeof import('@pulseframe/core')>();
-  return {
-    ...core,
-    /** LABELLED STAND-IN of W1's substituteArgs (only what the routes need: unknown names are problems) */
-    substituteArgs: (args: readonly string[], ctx: { inputs: Record<string, unknown>; outputs: Record<string, unknown> }) => {
-      const problems: { placeholder: string; item: number }[] = [];
-      args.forEach((a, item) => { for (const m of a.matchAll(/\{(in|out):([a-z][a-z0-9_]{0,23})\}|\{(script|fonts|w|h|fps|frames)\}/g)) if (m[1] && !Object.hasOwn(m[1] === 'in' ? ctx.inputs : ctx.outputs, m[2]!)) problems.push({ placeholder: m[0], item }); });
-      return problems.length ? { problems } : { argv: [...args] };
-    },
-    /** LABELLED STAND-IN of W1's scanScript (one finding kind each) */
-    scanScript: (text: string) => [...text.matchAll(/\.\.\/|\/etc\/|movie=/g)].map((m) => ({ kind: m[0] === 'movie=' ? 'scan' : 'path', what: m[0], at: m.index! })),
-  };
-});
 
 import { ENGINE_API, ENGINE_JOB_TYPE, type ApplyEngineResultOutput, type EngineApplyRequest, type EngineJobReport, type EngineLinkRequest, type EngineRunRequest } from '@pulseframe/core';
 import { Auth } from '../auth.ts';
@@ -42,7 +27,7 @@ import { createMcp } from '../mcp.ts';
 import { Presence } from '../presence.ts';
 import { ApiError, Store } from '../store.ts';
 import { engineError, type EngineRunner } from './contract.ts';
-import { createEngineService, ENGINE_BUSY_RETRY_SECONDS, logPageOf } from './routes.ts';
+import { createEngineService, ENGINE_BUSY_RETRY_SECONDS, engineJobEventFields, logPageOf } from './routes.ts';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const hash = (c: string) => `sha256:${c.repeat(64)}`;
@@ -125,26 +110,22 @@ describe('engine routes (W2) with a labelled stand-in runner', () => {
     expect(r.status).toBe(200);
     expect(r.body.recipes.map((x: any) => x.id)).toEqual(['engines.waveform', 'engines.ass', 'engines.denoise']);
   });
-  it('a recipe run is expanded against the project, its script stored as a blob at submit, and handed to the runner with its recipe id and version', async () => {
+  it('a recipe run is expanded against the project, and handed to the runner (which stores its script as a blob) with its recipe id and version', async () => {
     const r = await rest(owner, 'POST', `${P()}/engines/runs`, { recipe: { id: 'engines.waveform', values: { colour: '#00ff00' } }, inputs: { sound: { assetId: song } } });
     expect(r.status).toBe(202);
     const s = stand.calls.start.at(-1)!;
     expect(s.req.script).toBe('[0:a]aformat=channel_layouts=mono,showwaves=s=640x240:mode=cline:rate=30/1:colors=0x00FF00,format=yuva420p[wave]');
     expect(s.meta).toEqual({ recipe: { id: 'engines.waveform', version: 1 }, warnings: [] });
-    const { createHash } = await import('node:crypto');
-    expect(fs.existsSync(store.blobPath(`sha256:${createHash('sha256').update(s.req.script!, 'utf8').digest('hex')}`))).toBe(true);
     expect((await rest(owner, 'POST', `${P()}/engines/runs`, { recipe: { id: 'engines.nope', values: {} } })).body.error.code).toBe(ENGINE_API.unknownRecipe.code);
     const bad = await rest(owner, 'POST', `${P()}/engines/runs`, { recipe: { id: 'engines.waveform', values: { colour: 'green' } }, inputs: { sound: { assetId: cam } } });
     expect({ status: bad.status, code: bad.body.error.code, problems: bad.body.error.details.problems }).toEqual({ status: 422, code: 'engine_bad_request', problems: ['the field colour needs a colour as #RRGGBB, not "green"'] });
   });
-  it('the ASS recipe stores its text input as a blob at submit and stages Heebo by default', async () => {
+  it('the ASS recipe hands its text input to the runner and stages Heebo by default', async () => {
     const ass = 'Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,שלום';
     const r = await rest(owner, 'POST', `${P()}/engines/runs`, { recipe: { id: 'engines.ass', values: {} }, text: ass });
     expect(r.status).toBe(202);
     const s = stand.calls.start.at(-1)!;
     expect(s.req.inputs).toEqual({ subs: { text: ass, ext: 'ass' }, font: { font: 'Heebo' } });
-    const { createHash } = await import('node:crypto');
-    expect(fs.existsSync(store.blobPath(`sha256:${createHash('sha256').update(ass, 'utf8').digest('hex')}`))).toBe(true);
   });
   it('facts the schema cannot see are 422 engine_bad_request with every problem listed; an unknown engine is 404; yt-dlp offers no run_engine mode', async () => {
     const r = await rest(owner, 'POST', `${P()}/engines/runs`, ARGV({ args: ['-i', '{in:nope}', '{out:o}'], inputs: { src: { assetId: 'ast_none' }, f: { font: 'Comic Sans' } }, primary: 'zz' } as never));
@@ -168,8 +149,8 @@ describe('engine routes (W2) with a labelled stand-in runner', () => {
   it('the text scan never refuses: its findings come back as warnings with offsets in the 202 answer and go to the runner', async () => {
     const r = await rest(owner, 'POST', `${P()}/engines/runs`, ARGV({ args: ['-i', '{in:src}', '-vf', 'movie=../x.png', '{out:o}'] }));
     expect(r.status).toBe(202);
-    expect(r.body.warnings.map((w: any) => [w.why, w.at])).toEqual([['scan', 16], ['path', 22]]);
-    expect(r.body.warnings[1].message).toMatch(/outside its run folder: \.\.\/ \(at character 22\)/);
+    expect(r.body.warnings.map((w: any) => [w.why, w.at])).toEqual([['engine_scan', 16], ['engine_path', 22]]);
+    expect(r.body.warnings[1].message).toMatch(/outside its run folder: \.\. \(at character 22\)/); // W1's real scanScript names the '..' it found
     expect((stand.calls.start.at(-1)!.meta as any).warnings).toEqual(r.body.warnings);
   });
   it(`capacity, not permission: a credential with ${4} queued runs gets 429 engine_busy with Retry-After`, async () => {
@@ -205,7 +186,7 @@ describe('engine routes (W2) with a labelled stand-in runner', () => {
     const a = await rest(owner, 'POST', `${P()}/engines/runs/${r.body.jobId}/apply`, { then: { replaceAssetId: cam }, expectedRevision: 3 });
     expect(a.status).toBe(200);
     expect(stand.calls.apply.at(-1)!.req).toEqual({ then: { replaceAssetId: cam }, expectedRevision: 3 });
-    expect(a.body.warnings).toEqual([{ why: 'soundUnlinked', message: 'the result has no sound, so the linked sound clips clp_a keep the old file and are no longer linked' }]);
+    expect(a.body.warnings).toEqual([{ why: 'engine_sound_unlinked', message: 'the result has no sound, so the linked sound clips clp_a keep the old file and are no longer linked' }]);
     stand.setApply(() => ({ revision: 1, output: { assetIds: { o: 'ast_x' }, primaryAssetId: 'ast_x', deduplicated: false }, warnings: [] }));
   });
   it('link: the DEFAULT address policy refuses 127.0.0.1 and ::1 (engine_link_address, nothing started); a public host starts with engine_link_unchecked', async () => {
@@ -216,7 +197,7 @@ describe('engine routes (W2) with a labelled stand-in runner', () => {
     expect(stand.calls.startLink).toEqual([]);
     const r = await rest(owner, 'POST', `${P()}/engines/link`, { url: 'http://93.184.216.34/video' });
     expect(r.status).toBe(202);
-    expect(r.body.warnings.map((w: any) => w.why)).toEqual(['linkUnchecked']);
+    expect(r.body.warnings.map((w: any) => w.why)).toEqual(['engine_link_unchecked']);
   });
   it('link through the service: every resolved address is checked (one loopback address refuses), a home-network address is the source warning link_private_network, YouTube\'s terms are quoted', async () => {
     const owners: Principal = { actor: 'user:local', kind: 'user', scopes: ['observe', 'edit'] };
@@ -227,7 +208,7 @@ describe('engine routes (W2) with a labelled stand-in runner', () => {
     const nas = await svc.link(owners, pid, { url: 'https://nas.example/v' });
     expect(nas.sourceWarnings).toEqual([{ code: 'link_private_network', termIds: [], message: 'the link leads to a home-network address (nas.example)' }]);
     const yt = await svc.link(owners, pid, { url: 'https://www.youtube.com/watch?v=abc' });
-    expect(yt.warnings.map((w) => w.why)).toEqual(['linkUnchecked', 'siteTerms']);
+    expect(yt.warnings.map((w) => w.why)).toEqual(['engine_link_unchecked', 'engine_site_terms']);
     expect(yt.warnings[1]!.message).toContain('You are not allowed to: access, reproduce, download');
   });
   it('the recipe of an asset is rebuilt from its engine record and blobs; an input no longer in the project is named; a file without a record is 404 engine_no_recipe', async () => {
@@ -287,3 +268,24 @@ describe('log pages (logPageOf)', () => {
   });
 });
 
+describe('the event stream carries what «הרצות אחרונות» reads (integration join g)', () => {
+  it('an engine.run job event names its project, submitter, run name and engine; nothing of the script or inputs; other jobs get nothing', () => {
+    const f = engineJobEventFields({ type: ENGINE_JOB_TYPE, projectId: 'prj_1', actor: 'agent:a1', input: { name: 'waveform', engine: 'ffmpeg', scriptSha256: 'sha256:x', inputs: { a: { assetId: 'ast_1' } } } });
+    expect(f).toEqual({ projectId: 'prj_1', actor: 'agent:a1', name: 'waveform', engine: 'ffmpeg' });
+    expect(engineJobEventFields({ type: 'export', projectId: 'prj_1', actor: 'x', input: { name: 'n' } })).toBeNull();
+  });
+  it('the SSE job event of an engine.run row carries them (http.ts /events)', async () => {
+    const r = await app.fetch(new Request(`${base()}${P()}/events`, { headers: owner() }));
+    expect(r.status).toBe(200);
+    const reader = r.body!.getReader();
+    let text = '';
+    const read = async (until: (t: string) => boolean) => { const end = Date.now() + 5000; while (!until(text) && Date.now() < end) { const c = await Promise.race([reader.read(), new Promise<null>((ok) => setTimeout(() => ok(null), 200))]); if (c && !c.done) text += Buffer.from(c.value).toString('utf8'); } };
+    await read((t) => t.includes('event: hello'));
+    store.events.emit('job', { projectId: pid, id: 'job_eng_ev', type: ENGINE_JOB_TYPE, status: 'running', stage: 'running', actor: 'agent:a1', input: { name: 'by an agent', engine: 'ffmpeg' }, output: null, error: null });
+    await read((t) => t.includes('job_eng_ev'));
+    await reader.cancel();
+    const data = JSON.parse(text.split('\n').find((l) => l.startsWith('data:') && l.includes('job_eng_ev'))!.slice(5));
+    expect(data).toMatchObject({ id: 'job_eng_ev', type: ENGINE_JOB_TYPE, status: 'running', projectId: pid, actor: 'agent:a1', name: 'by an agent', engine: 'ffmpeg' });
+    expect(data.input).toBeUndefined();
+  });
+});

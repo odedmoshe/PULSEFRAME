@@ -49,7 +49,8 @@ export async function pollRun(d: PollDeps): Promise<EngineJobReport | null> {
     const r = await d.report();
     if (d.stopped()) return null;
     d.onReport(r);
-    if (r.status === 'succeeded' || r.status === 'failed' || r.status === 'canceled') return r;
+    // a succeeded run with a `then` is applied by the server's watcher just after: ask again while that is still waiting
+    if ((r.status === 'succeeded' && r.autoApply?.status !== 'waiting') || r.status === 'failed' || r.status === 'canceled') return r;
     await d.sleep(POLL_MS);
   }
 }
@@ -184,7 +185,7 @@ export function readVars(kind: 'fail' | 'warn', why: string, message: string): E
   if (!m) return names.length === 0 && re ? {} : null;
   return Object.fromEntries(names.map((n, i) => [n, m[i + 1]!]));
 }
-/** The contract types `why` as the table KEY (waited, exit) while its rows carry the code (engine_waited): both are accepted. */
+/** `why` on the wire is the row's code (engine_waited, core EngineWarning); a table key (waited) from an older row is still read. */
 const codeOf = (kind: 'fail' | 'warn', why: string): string => ((kind === 'fail' ? ENGINE_JOB_FAILURES : ENGINE_WARNINGS) as Record<string, { why: string }>)[why]?.why ?? why;
 function line(kind: 'fail' | 'warn', why0: string, message: string, lang: Lang): string {
   const why = codeOf(kind, why0);
@@ -216,17 +217,35 @@ export function errorText(e: unknown, lang: Lang): string {
 
 // ---------------------------------------------------------------- the report's lines
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
+/**
+ * The numbers the card shows, read from what the runner writes for each output (server engines/job.ts runEngine):
+ * `meta = { ext, mime, checks, describe, conform? }` — `describe` is what describeMedia read (video / image width and height, duration
+ * as an exact rational), `checks` the measured numbers (decodedFrames, alpha, maxLuma, maxAlpha, peakDb, …). Nothing else is guessed.
+ */
+export function readOutputMeta(meta: Record<string, unknown> | undefined): { width?: number; height?: number; frames?: number; seconds?: number; alpha?: boolean } {
+  const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  const checks = obj(meta?.checks), describe = obj(meta?.describe);
+  const pic = obj(describe.video ?? describe.image);
+  const d = obj(describe.duration);
+  const value = typeof d.value === 'string' && /^-?\d+$/.test(d.value) ? Number(d.value) : undefined, scale = num(d.timescale);
+  const out: { width?: number; height?: number; frames?: number; seconds?: number; alpha?: boolean } = {};
+  if (num(pic.width) !== undefined) out.width = num(pic.width)!;
+  if (num(pic.height) !== undefined) out.height = num(pic.height)!;
+  if (num(checks.decodedFrames) !== undefined) out.frames = num(checks.decodedFrames)!;
+  if (value !== undefined && scale) out.seconds = value / scale; // shown rounded to 0.01 s; never stored
+  if (typeof checks.alpha === 'boolean') out.alpha = checks.alpha;
+  return out;
+}
 /** The measured numbers of a finished run: per output size and frames or length, transparency, the engine's time and the checks' time (each one sample). */
 export function checkLines(r: EngineJobReport, lang: Lang): { key: string; parts: Part[] }[] {
   const out: { key: string; parts: Part[] }[] = [];
   const add = (key: string, tpl: string, vars: EnginesVars) => out.push({ key, parts: enginesParts(lang, tpl, vars) });
   for (const o of r.outputs ?? []) {
-    const m = (o.meta ?? {}) as Record<string, unknown>;
-    const num = (k: string) => (typeof m[k] === 'number' ? (m[k] as number) : undefined);
-    const w = num('width'), h = num('height'), frames = num('frames'), dur = num('durationSeconds') ?? num('seconds');
-    if (w !== undefined && h !== undefined && frames !== undefined) add(`out-${o.name}`, 'ui.checkOutput', { name: o.name, w, h, frames });
-    else if (o.kind === 'audio' && dur !== undefined) add(`out-${o.name}`, 'ui.checkOutputAudio', { name: o.name, sec: fmt(dur) });
-    if (typeof m.alpha === 'boolean') add(`alpha-${o.name}`, 'ui.checkAlpha', { name: o.name, yes: enginesT(lang)(m.alpha ? 'ui.yes' : 'ui.no') });
+    const m = readOutputMeta(o.meta);
+    if (m.width !== undefined && m.height !== undefined && m.frames !== undefined) add(`out-${o.name}`, 'ui.checkOutput', { name: o.name, w: m.width, h: m.height, frames: m.frames });
+    else if (o.kind === 'audio' && m.seconds !== undefined) add(`out-${o.name}`, 'ui.checkOutputAudio', { name: o.name, sec: fmt(m.seconds) });
+    if (m.alpha !== undefined) add(`alpha-${o.name}`, 'ui.checkAlpha', { name: o.name, yes: enginesT(lang)(m.alpha ? 'ui.yes' : 'ui.no') });
   }
   if (r.seconds !== undefined) add('time', 'check.time', { s: fmt(r.seconds) });
   if (r.checkSeconds !== undefined) add('checks', 'check.checks', { s: fmt(r.checkSeconds) });

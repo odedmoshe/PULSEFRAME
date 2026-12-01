@@ -15,16 +15,14 @@
  * as a fact, engine_link_address), the recipe of an asset rebuilt from provenance.engine and its blobs (missing inputs named).
  */
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import fs from 'node:fs';
-import path from 'node:path';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
 import * as T from '@pulseframe/time';
 import {
-  ENGINE_API, ENGINE_JOB_FAILURES, EngineNotBuiltError, ENGINE_JOB_TYPE, ENGINE_LIMITS, ENGINE_WARNINGS, EngineApplyRequestSchema, EngineLinkRequestSchema, EngineRecipeRunRequestSchema,
-  EngineRunRequestSchema, engineInputFile, engineOutputFile, findFont, scanScript, sequenceDuration, substituteArgs, YTDLP_TERMS,
+  ENGINE_API, ENGINE_JOB_FAILURES, ENGINE_JOB_TYPE, ENGINE_LIMITS, ENGINE_WARNINGS, EngineApplyRequestSchema, EngineLinkRequestSchema, EngineRecipeRunRequestSchema,
+  EngineRunRequestSchema, engineInputFile, engineOutputFile, findFont, scanScript, sequenceDuration, substituteArgs,
   type ApplyEngineResultOutput, type EngineAssetRecipe, type EngineInput, type EngineJobReport, type EngineRecord, type EngineRunRequest, type EngineThen, type EngineViewQuery,
   type EngineWarning, type ProjectDocument, type SourceWarning,
 } from '@pulseframe/core';
@@ -36,6 +34,8 @@ import { classifyAddress, defaultAddressPolicy } from '../connectors/fetch.ts';
 import type { AddressPolicy } from '../sources/contract.ts';
 import { ApiError, type Store } from '../store.ts';
 import { engineError, engineOutputHeaders, notBuiltEngineRunner, type EngineApp, type EngineListAnswer, type EngineRecipesAnswer, type EngineRouteDeps, type EngineRunAnswer, type EngineRunner } from './contract.ts';
+import { assetExt } from './folders.ts';
+import { isYouTubeHost, youTubeTermsWarning } from './link.ts';
 import { ENGINE_RECIPES, expandRecipe } from './recipes/index.ts';
 
 type SubmitWarning = EngineRunAnswer['warnings'][number];
@@ -76,17 +76,12 @@ const parse = <S extends z.ZodType>(schema: S, body: unknown): z.infer<S> => {
   if (!r.success) throw new ApiError(400, 'invalid_request', z.prettifyError(r.error), { issues: r.error.issues });
   return r.data;
 };
-const sha = (b: Buffer) => `sha256:${createHash('sha256').update(b).digest('hex')}`;
 const bad = (problems: string[], extra: Record<string, unknown> = {}) => engineError('badRequest', { problems, ...extra });
 /** The statuses that hold a queue place (capacity, not permission). */
 const ACTIVE = ['queued', 'running', 'cancel-requested'] as const;
 const thenSequence = (then: EngineThen | undefined) => (then && 'sequenceId' in then ? then.sequenceId : undefined);
 const defaultLookup = async (host: string) => (await dnsLookup(host, { all: true, verbatim: true })).map((a) => a.address);
 
-/** W1's pure helpers (core engineCheck.ts) until they are built: an honest 501 engine_not_built, never a 500. */
-const notBuiltAs501 = <R>(fn: () => R): R => {
-  try { return fn(); } catch (e) { if (e instanceof EngineNotBuiltError) throw engineError('notBuilt', { part: e.fn }); throw e; }
-};
 /** The checks of a run request that the schema cannot see (each a fact in words; empty = it may start). */
 export function runProblems(req: EngineRunRequest, doc: ProjectDocument, opts: { enginesTest?: boolean } = {}): { problems: string[]; unknownEngine?: true } {
   const problems: string[] = [];
@@ -121,14 +116,15 @@ export function runProblems(req: EngineRunRequest, doc: ProjectDocument, opts: {
     const rate = doc.settings.frameRate;
     const ctx = {
       inputs: Object.fromEntries(Object.entries(inputs).flatMap(([n, inp]) => {
-        const ext = 'assetId' in inp ? (path.extname(doc.assets[inp.assetId]?.name ?? '').slice(1).toLowerCase() || doc.assets[inp.assetId]?.container) : undefined;
+        const asset = 'assetId' in inp && Object.hasOwn(doc.assets, inp.assetId) ? doc.assets[inp.assetId] : undefined;
+        const ext = asset ? assetExt(asset) : undefined; // the name the runner stages the copy under (folders.ts assetExt)
         const file = engineInputFile(n, inp, ext);
         return file ? [[n, { file }]] : [];
       })),
       outputs: Object.fromEntries(req.outputs.map((o) => [o.name, { file: engineOutputFile(o) }])),
       sequence: { width: seq.format?.width ?? doc.settings.width, height: seq.format?.height ?? doc.settings.height, fps: rate, frames: T.frameCount(sequenceDuration(doc, seq.id), rate) },
     };
-    const r = notBuiltAs501(() => substituteArgs(req.args!, ctx));
+    const r = substituteArgs(req.args!, ctx);
     if ('problems' in r) for (const x of r.problems) problems.push(ENGINE_JOB_FAILURES.badPlaceholder.message(x.placeholder) + ` (argument ${x.item + 1})`);
   }
   return { problems };
@@ -137,7 +133,7 @@ export function runProblems(req: EngineRunRequest, doc: ProjectDocument, opts: {
 /** The scan of the command or script as warnings with offsets (verify C15: never a refusal). */
 export function scanWarnings(req: Pick<EngineRunRequest, 'mode' | 'script' | 'args'>): SubmitWarning[] {
   const text = req.mode === 'argv' ? (req.args ?? []).join(' ') : req.script ?? '';
-  return notBuiltAs501(() => scanScript(text, req.mode)).map((f) => ({ why: f.kind, message: (f.kind === 'path' ? ENGINE_WARNINGS.path : ENGINE_WARNINGS.scan).message(f.what, f.at), at: f.at }));
+  return scanScript(text, req.mode).map((f) => { const row = f.kind === 'path' ? ENGINE_WARNINGS.path : ENGINE_WARNINGS.scan; return { why: row.why, message: row.message(f.what, f.at), at: f.at }; });
 }
 
 export function createEngineService(store: Store, gov: Governance, runner: EngineRunner, opts: EngineServiceOptions = {}): EngineService {
@@ -163,21 +159,6 @@ export function createEngineService(store: Store, gov: Governance, runner: Engin
     const mine = actors.filter((a) => a === p.actor).length;
     if (mine >= ENGINE_QUEUE_LIMITS.perCredential || actors.length >= ENGINE_QUEUE_LIMITS.total)
       throw engineError('busy', { retryAfterSeconds: ENGINE_BUSY_RETRY_SECONDS, queued: actors.length, queuedForYou: mine, limits: ENGINE_QUEUE_LIMITS });
-  };
-  /** C7: the script, the argument template and each text input are content-addressed blobs from the moment of submit */
-  const keepBlob = (bytes: Buffer, mime: string): string => {
-    const hash = sha(bytes);
-    if (fs.existsSync(store.blobPath(hash))) return hash;
-    fs.mkdirSync(store.tmpDir, { recursive: true });
-    const tmp = path.join(store.tmpDir, `engine-submit-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    fs.writeFileSync(tmp, bytes);
-    store.putBlob(hash, tmp, bytes.length, mime);
-    return hash;
-  };
-  const keepSubmitted = (req: EngineRunRequest) => {
-    if (req.script !== undefined) keepBlob(Buffer.from(req.script, 'utf8'), 'text/plain');
-    if (req.args !== undefined) keepBlob(Buffer.from(JSON.stringify(req.args), 'utf8'), 'application/json');
-    for (const inp of Object.values(req.inputs ?? {})) if ('text' in inp) keepBlob(Buffer.from(inp.text, 'utf8'), 'text/plain');
   };
   /** apply `then` once the job succeeds, as the submitter, against the document at finish (C3); governance is read again then */
   const watchThen = (p: Principal, projectId: string, jobId: string, then: EngineThen, primary: string | undefined) => {
@@ -248,7 +229,6 @@ export function createEngineService(store: Store, gov: Governance, runner: Engin
       if (checked.problems.length) throw bad(checked.problems);
       const warnings = scanWarnings(req);
       capacity(p);
-      keepSubmitted(req);
       starting.push(p.actor);
       let jobId: string;
       try {
@@ -266,8 +246,8 @@ export function createEngineService(store: Store, gov: Governance, runner: Engin
       starting.push(p.actor);
       let jobId: string;
       try { ({ jobId } = await runner.startLink(p, projectId, req)); } finally { starting.splice(starting.indexOf(p.actor), 1); }
-      const warnings: SubmitWarning[] = [{ why: 'linkUnchecked', message: ENGINE_WARNINGS.linkUnchecked.message() }];
-      if (host === YTDLP_TERMS.host || host.endsWith(`.${YTDLP_TERMS.host}`) || host === 'youtu.be') warnings.push({ why: 'siteTerms', message: `${ENGINE_WARNINGS.siteTerms.message(YTDLP_TERMS.host)}: "${YTDLP_TERMS.quote}" (${YTDLP_TERMS.url}, read ${YTDLP_TERMS.readOn})` });
+      const warnings: SubmitWarning[] = [{ why: ENGINE_WARNINGS.linkUnchecked.why, message: ENGINE_WARNINGS.linkUnchecked.message() }];
+      if (isYouTubeHost(host)) warnings.push(youTubeTermsWarning());
       const sourceWarnings: SourceWarning[] = privateAddress ? [{ code: 'link_private_network', termIds: [], message: `the link leads to a home-network address (${host})` }] : [];
       return { jobId, warnings, ...(sourceWarnings.length ? { sourceWarnings } : {}) };
     },
@@ -298,7 +278,7 @@ export function createEngineService(store: Store, gov: Governance, runner: Engin
       ownRun(p, projectId, jobId);
       const r = await runner.apply(p, projectId, jobId, req);
       const warnings = [...r.warnings];
-      if (r.output.unlinkedClipIds?.length && !warnings.some((w) => w.why === 'soundUnlinked')) warnings.push({ why: 'soundUnlinked', message: ENGINE_WARNINGS.soundUnlinked.message(r.output.unlinkedClipIds.join(', ')) });
+      if (r.output.unlinkedClipIds?.length && !warnings.some((w) => w.why === ENGINE_WARNINGS.soundUnlinked.why)) warnings.push({ why: ENGINE_WARNINGS.soundUnlinked.why, message: ENGINE_WARNINGS.soundUnlinked.message(r.output.unlinkedClipIds.join(', ')) });
       return { ...r, warnings };
     },
     dismiss(p, projectId, jobId) { project(p, projectId); ownRun(p, projectId, jobId); runner.dismiss(projectId, jobId, p.actor); return { dismissed: true }; },
@@ -317,6 +297,17 @@ export function createEngineService(store: Store, gov: Governance, runner: Engin
       return runner.cancel(jobId, p.actor);
     },
   };
+}
+
+/**
+ * What the project's event stream adds to an engine.run job event (http.ts /events): the project, the submitter, the run's name and
+ * its engine, so the web's «הרצות אחרונות» lists runs an agent started (web engines.logic.ts noteEngineJob reads exactly these).
+ * Nothing for other job types; never the script, the inputs or the command.
+ */
+export function engineJobEventFields(j: { type?: string; projectId?: string; actor?: string; input?: unknown }): { projectId: string; actor: string; name: string; engine: string } | null {
+  if (j.type !== ENGINE_JOB_TYPE) return null;
+  const input = (j.input ?? {}) as { name?: unknown; engine?: unknown };
+  return { projectId: String(j.projectId ?? ''), actor: String(j.actor ?? ''), name: typeof input.name === 'string' ? input.name.slice(0, 80) : '', engine: typeof input.engine === 'string' ? input.engine : '' };
 }
 
 /** One page of a log text (EngineViewQuerySchema: logFrom a line index, negative from the end; logLines ≤ viewLogLines; cut to viewLogChars). */

@@ -23,7 +23,7 @@ import {
   ENGINE_DESCRIPTOR_VERSION, ENGINE_JOB_FAILURES, ENGINE_JOB_TYPE, ENGINE_LIMITS, ENGINE_OP, ENGINE_V, ENGINE_WARNINGS, YTDLP_ARGV,
   engineGraphArgv, engineInputFile, engineOutputFile, frameOf, sequenceDuration, substituteArgs, type ApplyEngineResultArgs, type ApplyEngineResultOutput,
   type EngineApplyRequest, type EngineJobFailure, type EngineJobReport, type EngineLinkRequest, type EngineMode, type EngineOutput, type EngineRecord,
-  type EngineRunOutput, type EngineRunRequest, type EngineStage, type EngineThen, type EngineWarning,
+  type EngineRunOutput, type EngineRunRequest, type EngineStage, type EngineThen, type EngineWarning, type EngineWarningKey, type EngineJobFailureKey,
 } from '@pulseframe/core';
 import type { ComputeLane } from '../aiContracts.ts';
 import type { Config } from '../config.ts';
@@ -42,10 +42,12 @@ import { checkOutputs, type CheckWarning } from './validate.ts';
 type WarningOut = { why: EngineWarning; message: string; at?: number };
 export interface EngineFailureOut { code: string; why: EngineJobFailure; message: string; hint: string; detail?: string; logTail?: string[] }
 const msg = (row: { message: (...a: never[]) => string }, args: readonly unknown[]): string => (row.message as (...x: unknown[]) => string)(...args);
-export const engineWarn = (k: EngineWarning, ...a: unknown[]): WarningOut => ({ why: k, message: msg(ENGINE_WARNINGS[k], a) });
-export const engineFail = (k: EngineJobFailure, a: readonly unknown[] = [], detail?: string): EngineFailureOut => {
+/** A warning as the wire carries it: `why` is the row's code (core EngineWarning), looked up by its key. */
+export const engineWarn = (k: EngineWarningKey, ...a: unknown[]): WarningOut => ({ why: ENGINE_WARNINGS[k].why, message: msg(ENGINE_WARNINGS[k], a) });
+/** A failure as the wire carries it: `why` is the row's code (core EngineJobFailure), looked up by its key. */
+export const engineFail = (k: EngineJobFailureKey, a: readonly unknown[] = [], detail?: string): EngineFailureOut => {
   const r = ENGINE_JOB_FAILURES[k];
-  return { code: r.code, why: k, message: msg(r, a), hint: r.hint, ...(detail ? { detail: detail.slice(0, 600) } : {}) };
+  return { code: r.code, why: r.why, message: msg(r, a), hint: r.hint, ...(detail ? { detail: detail.slice(0, 600) } : {}) };
 };
 class JobFailure extends Error { constructor(readonly out: EngineFailureOut) { super(out.message); } }
 
@@ -221,7 +223,7 @@ export class EngineJobs {
     const recipe = input.recipe ? (Buffer.byteLength(JSON.stringify(input.recipe.values)) <= ENGINE_LIMITS.recipeValuesInlineBytes
       ? { id: input.recipe.id, version: input.recipe.version, values: input.recipe.values }
       : { id: input.recipe.id, version: input.recipe.version, valuesSha256: storeBytesBlob(this.d.store, Buffer.from(JSON.stringify(input.recipe.values), 'utf8'), 'application/json') }) : undefined;
-    const warningCodes = [...new Set(o.warnings.map((w) => ENGINE_WARNINGS[w.why]?.why ?? String(w.why)))].slice(0, 16);
+    const warningCodes = [...new Set(o.warnings.map((w) => ENGINE_WARNINGS[w.why as unknown as EngineWarningKey]?.why ?? w.why))].slice(0, 16);
     const now = new Date().toISOString();
     const assets = media.map((out) => {
       const m = out.meta as { describe: Record<string, unknown>; conform?: Record<string, unknown> };
@@ -285,7 +287,9 @@ export class EngineJobs {
       const folder = makeRunFolder(this.root, jobId, input.engine);
       dir = folder.dir;
       log = new EngineLog(path.join(dir, 'log.txt'));
-      const r = input.link ? await this.runLink(jobId, input, det, folder, log, ac.signal, set) : await this.runEngine(jobId, input, det, folder, log, ac.signal, set);
+      // a link import lets go of the lane before the import queue takes over: a file it converts takes the lane itself (else a deadlock)
+      const letGoOfLane = () => { release?.(); release = null; };
+      const r = input.link ? await this.runLink(jobId, input, det, folder, log, ac.signal, set, letGoOfLane) : await this.runEngine(jobId, input, det, folder, log, ac.signal, set);
       engineSeconds = r.seconds;
       success = { ...r.output, waitedSeconds, warnings: [...input.warnings, ...(waitedSeconds >= 1 ? [engineWarn('waited', Math.round(waitedSeconds))] : []), ...r.output.warnings] };
     } catch (e) {
@@ -296,7 +300,7 @@ export class EngineJobs {
         : e instanceof ConformError && e.kind === 'canceled' ? engineFail('canceled')
         : e instanceof ApiError && e.status === 507 ? engineFail('notEnoughDisk', [Math.ceil(Number(e.details.neededBytes ?? 0) / 1e6), Math.floor(Math.max(0, Number(e.details.quotaBytes ?? 0) - Number(e.details.usedBytes ?? 0)) / 1e6)], e.message)
         : engineFail('exit', [-1], `${(e as Error)?.message ?? e}`);
-      if (failure.why !== 'canceled' && e && !(e instanceof JobFailure)) log?.line(`[log] ${String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' | ')}`);
+      if (failure.why !== 'engine_canceled' && e && !(e instanceof JobFailure)) log?.line(`[log] ${String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' | ')}`);
     } finally {
       release?.();
       this.running.delete(jobId);
@@ -308,13 +312,13 @@ export class EngineJobs {
       const tail = log.lastTail();
       log.close();
       try { logSha256 = (await storeFileBlob(store, path.join(dir, 'log.txt'), 'text/plain; charset=utf-8')).sha256; } catch { /* kept on disk below */ }
-      if (failure && failure.why !== 'canceled') failure.logTail = tail;
+      if (failure && failure.why !== 'engine_canceled') failure.logTail = tail;
       try { removeRunFolder(dir, logSha256 ? [] : ['log.txt']); } catch { /* removal retried already; left for a later start */ }
     }
     if (success && logSha256) store.updateJob(jobId, { status: 'succeeded', stage: 'done', output: { ...store.getJob(jobId).output, ...success, logSha256, progress: store.getJob(jobId).output?.progress ?? null } });
     else {
       const f = failure ?? engineFail('exit', [-1], 'the log could not be stored');
-      store.updateJob(jobId, { status: f.why === 'canceled' ? 'canceled' : 'failed', stage: null, output: { ...(logSha256 ? { logSha256 } : {}), waitedSeconds, seconds: engineSeconds, warnings: input.warnings, ...(store.getJob(jobId).output?.pid ? { pid: store.getJob(jobId).output.pid } : {}) }, error: f });
+      store.updateJob(jobId, { status: f.why === 'engine_canceled' ? 'canceled' : 'failed', stage: null, output: { ...(logSha256 ? { logSha256 } : {}), waitedSeconds, seconds: engineSeconds, warnings: input.warnings, ...(store.getJob(jobId).output?.pid ? { pid: store.getJob(jobId).output.pid } : {}) }, error: f });
     }
   }
 
@@ -458,7 +462,7 @@ export class EngineJobs {
   }
 
   /** The link import: yt-dlp with the fixed command, the size watch, then the injected importer inside the job. */
-  private async runLink(jobId: string, input: EngineJobInput, det: DetectedEngine, folder: { dir: string; cacheDir: string }, log: EngineLog, signal: AbortSignal, set: (p: Parameters<Store['updateJob']>[1]) => void): Promise<{ seconds: number; output: Omit<EngineJobOutput, 'logSha256' | 'waitedSeconds'> }> {
+  private async runLink(jobId: string, input: EngineJobInput, det: DetectedEngine, folder: { dir: string; cacheDir: string }, log: EngineLog, signal: AbortSignal, set: (p: Parameters<Store['updateJob']>[1]) => void, letGoOfLane: () => void): Promise<{ seconds: number; output: Omit<EngineJobOutput, 'logSha256' | 'waitedSeconds'> }> {
     const link = input.link!;
     const ffmpeg = await this.d.detector.get('ffmpeg');
     const max = this.d.linkMaxBytes?.() ?? null;
@@ -492,6 +496,7 @@ export class EngineJobs {
     try { info = JSON.parse(fs.readFileSync(path.join(outDir, 'media.info.json'), 'utf8')) as Record<string, unknown>; } catch { /* none written */ }
     if (!this.d.importLink) throw new JobFailure(engineFail('linkFailed', [], 'the link importer is not built in this version'));
     set({ stage: 'importing' });
+    letGoOfLane();
     const j = this.d.store.getJob(jobId);
     let imported: Awaited<ReturnType<EngineLinkImporter>>;
     try {

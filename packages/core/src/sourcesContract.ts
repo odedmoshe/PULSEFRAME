@@ -145,7 +145,9 @@ export const SOURCE_TERMS: Readonly<Record<string, SourceTermRow>> = {
   'cc.nd': { provider: 'creativecommons', quote: 'If you remix, transform, or build upon the material, you may not distribute the modified material.', url: 'https://creativecommons.org/licenses/by-nd/4.0/', readOn: '2026-11-26',
     he: '«אם תעשו רמיקס, תשנו או תבנו על החומר, אינכם רשאים להפיץ את החומר ששונה» (תרגום של לשון הרישיון).', en: 'The licence\'s own words, quoted.' },
   'cc.sa': { provider: 'creativecommons', quote: 'If you remix, transform, or build upon the material, you must distribute your contributions under the same license as the original.', url: 'https://creativecommons.org/licenses/by-sa/4.0/', readOn: '2026-11-26',
-    he: '«אם תעשו רמיקס, תשנו או תבנו על החומר, עליכם להפיץ את תרומתכם תחת אותו רישיון כמו המקור» (תרגום של לשון הרישיון).', en: 'The licence\'s own words, quoted.' },
+    he: '«אם תעשו רמיקס, תשנו או תבנו על החומר, עליכם להפיץ את תרומתכם תחת אותו רישיון כמו המקור» (תרגום של לשון הרישיון).', en: 'The licence\'s own words, quoted.' },  /** a video-site link imported through yt-dlp from youtube.com / youtu.be (engines track; core engineContract.ts YTDLP_TERMS is the same row) */
+  'youtube.download': { provider: 'youtube', quote: 'You are not allowed to: access, reproduce, download, distribute, transmit, broadcast, display, sell, license, alter, modify or otherwise use any part of the Service or any Content except: (a) as expressly authorized by the Service; or (b) with prior written permission from YouTube and, if applicable, the respective rights holders', url: 'https://www.youtube.com/t/terms', readOn: '2026-11-26',
+    he: '«אסור לגשת, לשכפל, להוריד, להפיץ, לשדר, להציג, למכור, לתת רישיון, לשנות או להשתמש בכל דרך אחרת בכל חלק מהשירות או מהתוכן, אלא (א) כפי שהשירות מתיר במפורש; או (ב) באישור מראש ובכתב מ־YouTube ומבעלי הזכויות» (תרגום). הייבוא המשיך; ההחלטה שלכם.', en: 'YouTube\'s terms, quoted. The import continued; the decision is yours.' },
 };
 
 // ---------------------------------------------------------------- warnings (never refusals)

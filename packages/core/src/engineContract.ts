@@ -267,8 +267,8 @@ export interface ApplyEngineResultOutput {
 }
 
 // ---------------------------------------------------------------- refusals, job failures, warnings
-export interface EngineRow<A extends unknown[]> { code: string; why: string; message: (...a: A) => string; hint: string }
-const row = <A extends unknown[]>(code: string, why: string, message: (...a: A) => string, hint: string): EngineRow<A> => ({ code, why, message, hint });
+export interface EngineRow<A extends unknown[], W extends string = string> { code: string; why: W; message: (...a: A) => string; hint: string }
+const row = <A extends unknown[], W extends string = string>(code: string, why: W, message: (...a: A) => string, hint: string): EngineRow<A, W> => ({ code, why, message, hint });
 /** Refusals of apply_engine_result (OpError codes; `why` in details.why). Hebrew: HE_ENGINES, checked by packages/evals/src/engines-wording.test.ts. */
 export const ENGINE_OP_REFUSALS = {
   notBuilt: row('unknown_op', 'engine_not_built', () => 'apply_engine_result: engines are not built in this build yet', 'Nothing was changed. Update the editor and try again.'),
@@ -320,8 +320,18 @@ export const ENGINE_WARNINGS = {
   siteTerms: row('engine_site_terms', 'engine_site_terms', (host: string) => `${host} has its own terms of use for downloads`, 'Read the line quoted on the asset; the import continued.'),
   linkUnchecked: row('engine_link_unchecked', 'engine_link_unchecked', () => 'yt-dlp makes its own requests; the editor checked only the address you gave', 'Nothing to do for this file.'),
 } as const;
-export type EngineJobFailure = keyof typeof ENGINE_JOB_FAILURES;
-export type EngineWarning = keyof typeof ENGINE_WARNINGS;
+/** The table keys (server-side lookups only: engineFail / engineWarn take them). */
+export type EngineJobFailureKey = keyof typeof ENGINE_JOB_FAILURES;
+export type EngineWarningKey = keyof typeof ENGINE_WARNINGS;
+/**
+ * `why` ON THE WIRE (report, 202 answers, apply answers, MCP) is the row's CODE (engine_waited, engine_exit), the same spelling as the
+ * REST error codes; never the table key (integration, 2026-12-01: one spelling for the server, the MCP answers and the result card).
+ */
+export type EngineJobFailure = (typeof ENGINE_JOB_FAILURES)[EngineJobFailureKey]['why'];
+export type EngineWarning = (typeof ENGINE_WARNINGS)[EngineWarningKey]['why'];
+/** The wire code of a warning or failure key. */
+export const engineWarningCode = <K extends EngineWarningKey>(k: K): (typeof ENGINE_WARNINGS)[K]['why'] => ENGINE_WARNINGS[k].why;
+export const engineFailureCode = <K extends EngineJobFailureKey>(k: K): (typeof ENGINE_JOB_FAILURES)[K]['why'] => ENGINE_JOB_FAILURES[k].why;
 
 /** REST error codes of the engine routes (route stubs answer 501 notBuilt until W1/W2 build them). */
 export const ENGINE_API = {
@@ -396,7 +406,9 @@ export const YTDLP_ARGV = [
   '--write-info-json', '-o', 'out/media.%(ext)s', '--', '{url}',
 ] as const;
 /** YouTube's terms, quoted once in the import's result (sources-research.md B2, read 2026-11-26); the import continues (C: "then it continues"). */
+/** YouTube's terms line (the same text as core sourcesContract.ts SOURCE_TERMS['youtube.download'], which the source record names). */
 export const YTDLP_TERMS = {
+  termId: 'youtube.download',
   host: 'youtube.com', url: 'https://www.youtube.com/t/terms', readOn: '2026-11-26',
   quote: 'You are not allowed to: access, reproduce, download, distribute, transmit, broadcast, display, sell, license, alter, modify or otherwise use any part of the Service or any Content except: (a) as expressly authorized by the Service; or (b) with prior written permission from YouTube and, if applicable, the respective rights holders',
 } as const;
@@ -407,4 +419,4 @@ export class EngineNotBuiltError extends Error {
   constructor(readonly fn: string) { super(`${fn}: engines are not built in this build yet`); }
 }
 /** Whether each part is built (flipped by the builders and the integrator). */
-export const ENGINE_BUILT = { runner: true, op: true, check: true, routes: true, recipes: true, link: true, ui: false } as const;
+export const ENGINE_BUILT = { runner: true, op: true, check: true, routes: true, recipes: true, link: true, ui: true } as const;

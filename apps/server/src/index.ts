@@ -56,7 +56,7 @@ import type { SourcesDeps } from './sources/contract.ts';
 import { createSourcesRuntime, type SourcesRuntimeImpl, type SourcesRuntimeOptions } from './sources/runtime.ts';
 import { sourcesMaxBytes } from '@pulseframe/core';
 import { readConnectorSettings } from './connectors/keys.ts';
-import { engineError, type EngineLinkImporter } from './engines/contract.ts';
+import { createLinkImporter } from './engines/link.ts';
 import { createEngineRunner, type EngineRuntime } from './engines/runner.ts';
 export { loadConfig, type Config } from './config.ts';
 export interface RunningServer {
@@ -165,8 +165,8 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   // the generic cancel (REST /jobs/:id/cancel and MCP cancel_job) dispatches a made render to made.cancel (http.ts, mcp.ts bindMade)
   // ---- end made clips ----
   // ---- «מנועים» (wave 8 engines, W1): the engine.run job and its runner (engines/runner.ts); REST and MCP share it through createApp ----
-  // W2 exports importLinkResult from engines/link.ts; until it lands, this labelled stand-in answers engine_not_built (removed at integration)
-  const importLinkResult: EngineLinkImporter = async () => { throw engineError('notBuilt', { part: 'link import' }); };
+  // the last step of a link import (engines/link.ts): imports.receive copies the file into storage before the run folder is removed
+  const importLinkResult = createLinkImporter({ store, gov: governance, imports });
   const engines: EngineRuntime = createEngineRunner({ store, lane, cfg, importLink: importLinkResult,
     // the download limit of a link import: the sources setting within the upload limit in effect (core sourcesMaxBytes, as sources/runtime.ts)
     linkMaxBytes: () => { const cap = uploadCapFor(cfg); return sourcesMaxBytes(cfg.sourcesMaxBytes ?? readConnectorSettings(cfg.dataDir).sources.maxDownloadBytes, Number.isFinite(cap) ? cap : null); } });

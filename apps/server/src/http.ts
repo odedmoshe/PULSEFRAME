@@ -90,7 +90,7 @@ import { notBuiltUnderstandRuntime, type UnderstandRuntime } from './understand/
 import { createUnderstandView } from './understand/view.ts';
 import { UNDERSTAND_JOB_TYPE } from '@pulseframe/core';
 import { notBuiltSourcesRuntime, type SourcesRuntime } from './sources/contract.ts';
-import { registerEngineRoutes } from './engines/routes.ts';
+import { engineJobEventFields, registerEngineRoutes } from './engines/routes.ts';
 import type { EngineRunner } from './engines/contract.ts';
 import { ENGINE_JOB_TYPE } from '@pulseframe/core';
 import { SOURCE_JOB_TYPE } from '@pulseframe/core';
@@ -657,8 +657,9 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
       const pending: RevisionEvent[] = [];
       let live = false;
       const onEvent = (e: RevisionEvent) => (live ? later(() => revisionMessage(e)) : pending.push(e));
+      // an engine.run event also names its project, submitter, run name and engine (engines/routes.ts engineJobEventFields: «הרצות אחרונות»)
       // an assistant job reaches a listener other than the owner's session as its id, type, status and times only (assistant/visibility.ts)
-      const onJob = (j: any) => j.projectId === projectId && now({ event: 'job', data: JSON.stringify(assistantJobStub(listener, j) ?? seen({ id: j.id, type: j.type, status: j.status, stage: j.stage, output: j.output, error: j.error })) });
+      const onJob = (j: any) => j.projectId === projectId && now({ event: 'job', data: JSON.stringify(assistantJobStub(listener, j) ?? seen({ id: j.id, type: j.type, status: j.status, stage: j.stage, output: j.output, error: j.error, ...engineJobEventFields(j) })) });
       store.events.on('revision', onEvent);
       const onDerivative = (d: any) => { const a = Object.values(store.getProject(projectId).doc.assets).find((x) => x.contentHash === d.assetHash); if (a) now({ event: 'derivative', data: JSON.stringify({ assetId: a.id, kind: d.kind, status: d.status }) }); };
       store.events.on('job', onJob);

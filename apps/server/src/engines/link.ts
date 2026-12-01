@@ -11,7 +11,8 @@
  *   makes its own requests). The import continues: nothing here refuses by policy.
  * - then.place: add_clip as the submitter (the credential's own governance, read again now), a video with its sound (withLinkedAudio).
  *   A refused place leaves the import in the library and says why (placeRefusal).
- * The SOURCE_TERMS table (core sourcesContract.ts) has no YouTube row yet, so the record names no term id; the quote is in the warning.
+ * The record of a YouTube import names the SOURCE_TERMS row 'youtube.download' (core sourcesContract.ts), so the asset and the export
+ * show the quoted line with its link and date; the warning engine_site_terms quotes it once in the result too.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -35,7 +36,7 @@ const str = (v: unknown, max: number): string | undefined => (typeof v === 'stri
 /** True for youtube.com, its subdomains and youtu.be. */
 export const isYouTubeHost = (host: string) => host === YTDLP_TERMS.host || host.endsWith(`.${YTDLP_TERMS.host}`) || host === 'youtu.be';
 /** The quoted terms line of a YouTube import (warning engine_site_terms). */
-export const youTubeTermsWarning = (): Warn => ({ why: 'siteTerms', message: `${ENGINE_WARNINGS.siteTerms.message(YTDLP_TERMS.host)}: "${YTDLP_TERMS.quote}" (${YTDLP_TERMS.url}, read ${YTDLP_TERMS.readOn})` });
+export const youTubeTermsWarning = (): Warn => ({ why: ENGINE_WARNINGS.siteTerms.why, message: `${ENGINE_WARNINGS.siteTerms.message(YTDLP_TERMS.host)}: "${YTDLP_TERMS.quote}" (${YTDLP_TERMS.url}, read ${YTDLP_TERMS.readOn})` });
 
 /** The source record of a downloaded file (pure; the importer adds nothing else). */
 export function linkSourceRecord(a: { url: string; info: Record<string, unknown> | null; sha256: string; bytes: number; toolVersion: string; fetchedAt: string; name?: string; hasPicture: boolean }): SourceRecord {
@@ -53,6 +54,7 @@ export function linkSourceRecord(a: { url: string; info: Record<string, unknown>
     pageUrl: page, fetchedAt: a.fetchedAt, sha256: a.sha256, byteSize: a.bytes,
     licence: { id: 'unknown', name: siteLicence ?? '', from: siteLicence ? 'item' : 'none' },
     flags: { ...flagsFor('unknown'), ...(isYouTubeHost(host) ? { siteTerms: true as const } : {}) },
+    ...(isYouTubeHost(host) ? { terms: [YTDLP_TERMS.termId] } : {}),
     link: { via: 'downloader', host: host.slice(0, 253), tool: { name: 'yt-dlp', version: a.toolVersion.slice(0, 40) }, ...(extractor ? { extractor } : {}), ...(siteLicence ? { siteLicence } : {}) },
   };
 }
@@ -83,7 +85,7 @@ export function createLinkImporter(deps: LinkImporterDeps): EngineLinkImporter {
       throw new ApiError(422, e.code ?? 'import_failed', `the downloaded file could not be added to the project: ${e.message ?? done.status}`, { importJobId: job.id }, e.hint ?? 'Import the link again.');
     }
     const assetId = (done.output as { assetId: string }).assetId;
-    const warnings: Warn[] = [{ why: 'linkUnchecked', message: ENGINE_WARNINGS.linkUnchecked.message() }];
+    const warnings: Warn[] = [{ why: ENGINE_WARNINGS.linkUnchecked.why, message: ENGINE_WARNINGS.linkUnchecked.message() }];
     if (isYouTubeHost(record.link!.host)) warnings.push(youTubeTermsWarning());
     const result: Awaited<ReturnType<EngineLinkImporter>> & { placed?: Record<string, unknown>; placeRefusal?: { code: string; message: string; hint?: string } } = { assetId, warnings };
     if (a.then && 'place' in a.then) {
