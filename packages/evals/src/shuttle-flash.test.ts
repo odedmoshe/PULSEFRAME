@@ -281,6 +281,11 @@ describe('shuttle check, objection 3: blocked says what was measured, not why', 
     expect(blockedText(bare, 10, 2)).toMatch(/^blocked, not a pass: too few paints for the guard to be needed with a margin \(/);
     for (const t of [text, blockedText(bare, 10, 2)]) expect(t).not.toMatch(/load|quiet|busy|machine|slow/i);
   });
+  it('"by load" is said only with a loaded machine behind it (1-minute load at or above the CPUs); otherwise the words say there is no sign of load', () => {
+    const slow = measure(shuttle(new FlashGuard(), 5, 30));
+    expect(blockedText(slow, 30, 3, { load1Before: 5.9, load1After: 4.1, cpus: 4 })).toMatch(/^blocked by load \(1-minute load 5\.9 before and 4\.1 after on 4 CPUs\): too few paints/);
+    expect(blockedText(slow, 30, 3, { load1Before: 1.2, load1After: 1.5, cpus: 4 })).toMatch(/^blocked with no sign of load \(/);
+  });
   it('the CPU time of this process\'s children is a number that does not go down (or null where /proc is not there)', () => {
     const a = childCpuSeconds(), b = childCpuSeconds();
     if (a === null) expect(b).toBeNull(); else { expect(a).toBeGreaterThanOrEqual(0); expect(b!).toBeGreaterThanOrEqual(a); }

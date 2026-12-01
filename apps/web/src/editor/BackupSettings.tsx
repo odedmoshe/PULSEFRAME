@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { api, type BackupStatus } from '../api.ts';
-import { Button } from '../ds/index.ts';
+import { Button, Seg } from '../ds/index.ts';
 import { BACKUP_STRINGS, backupFailureText, formatSize } from './backupSettings.strings.ts';
 import { useEditorState } from './store.ts';
 
@@ -25,11 +25,9 @@ export function BackupSettingsView({ lang, st, folder, onFolder, keep, onKeep, b
         <input id="pf-bk-folder" data-testid="backup-folder" dir="ltr" value={folder} onChange={(e) => onFolder(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="pf-bk-folder-hint" /></label>
       <p id="pf-bk-folder-hint" className="pf-set-note">{!st.dir ? S.folderNone : st.dirSource === 'env' ? S.folderFromEnv : S.folderHint}</p>
       <div className="pf-set-row"><span>{S.schedule}{st.schedule === 'custom' && <small className="pf-set-note">{S.custom}</small>}</span>
-        <span role="group" aria-label={S.schedule} className="row">
-          {(['off', 'daily', 'weekly'] as const).map((k) => (
-            <Button key={k} size="sm" variant={st.schedule === k ? 'primary' : 'secondary'} aria-pressed={st.schedule === k} data-testid={`backup-schedule-${k}`} busy={busy} onClick={() => onSchedule(k)}>{S[k]}</Button>
-          ))}
-        </span></div>
+        <Seg size="sm" label={S.schedule} value={st.schedule === 'custom' ? ('' as never) : st.schedule} semantics="pressed"
+          onChange={(k) => { if (!busy) onSchedule(k); }}
+          options={(['off', 'daily', 'weekly'] as const).map((k) => ({ value: k, label: S[k], testId: `backup-schedule-${k}` }))} /></div>
       <label className="pf-lib-field" htmlFor="pf-bk-keep"><span>{S.keep}</span>
         <input id="pf-bk-keep" data-testid="backup-keep" type="number" dir="ltr" min={1} max={365} step={1} value={keep} onChange={(e) => onKeep(e.target.value)} /></label>
       <p className="pf-set-note">{S.keepNote}</p>

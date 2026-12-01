@@ -149,13 +149,28 @@ async function main() {
       if (byDesign) {
         if (!fieldBlockers.length) problems.push(`export refused ${started.body.error.code}, but preflight announced no field blocker`);
         row.fieldTitlesMadePlain = { refusal: started.body.error.code, titles: fieldBlockers.flatMap((b) => b.ids ?? []) };
-        for (const id of new Set(fieldBlockers.flatMap((b) => b.ids ?? []))) {
+        // a blocker's ids are the title and, when known, the picture under it (a media clip: update_text would rightly say incompatible)
+        const titleIds = new Set(Object.values((await doc()).sequences as Record<string, { tracks: { clips: { id: string; type: string }[] }[] }>).flatMap((q) => q.tracks.flatMap((t) => t.clips.filter((c) => c.type === 'text').map((c) => c.id))));
+        for (const id of new Set(fieldBlockers.flatMap((b) => b.ids ?? []).filter((x) => titleIds.has(x)))) {
           const r = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'update_text', args: { clipId: id, text: 'plain' } }, { op: 'set_text_fields', args: { clipId: id, enabled: false } }] });
           if (r.status !== 200) problems.push(`title ${id} could not be made plain text: ${r.body?.error?.code}`);
         }
         started = await call(`/projects/${pid}/exports`, { quality: 'high' });
       }
-      if (started.status >= 400) problems.push(`export refused: ${started.body?.error?.code}`);
+      // A living picture (depth.living) on a clip the session also rotated: the plan refuses, by design, with the blocker `living_unavailable`
+      // and its next step (take the rotation off). The refusal is the export plan's own, with the words and the next step (export.ts); the effect is then taken off those clips and the export must succeed.
+      const livingBlockers = ((started.body?.error?.details?.blockers ?? []) as { code: string; ids?: string[] }[]);
+      if (started.status === 422 && started.body?.error?.code === 'render_blocked' && livingBlockers.length > 0 && livingBlockers.every((b) => b.code === 'living_unavailable')) {
+        {
+          const d2 = await doc();
+          const ids = new Set(livingBlockers.flatMap((b) => b.ids ?? []));
+          const ops = Object.values(d2.sequences as Record<string, { tracks: { clips: { id: string; effects?: { id: string; type: string }[] }[] }[] }>).flatMap((q) => q.tracks.flatMap((t) => t.clips.filter((c) => ids.has(c.id)).flatMap((c) => (c.effects ?? []).filter((e) => e.type === 'depth.living').map((e) => ({ op: 'remove_effect', args: { clipId: c.id, effectId: e.id } })))));
+          row.livingTakenOff = { clips: [...ids], effects: ops.length };
+          if (ops.length) { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) problems.push(`living picture could not be taken off: ${r.body?.error?.code}`); }
+          started = await call(`/projects/${pid}/exports`, { quality: 'high' });
+        }
+      }
+      if (started.status >= 400) problems.push(`export refused: ${started.body?.error?.code}${(started.body?.error?.details?.blockers ?? []).length ? ` (${(started.body.error.details.blockers as { code: string; message?: string }[]).map((b) => `${b.code}: ${(b.message ?? '').slice(0, 160)}`).join(' | ')})` : ''}`);
       else {
         const job = await waitJob(started.body.jobId);
         if (job.status !== 'succeeded') problems.push(`export ${job.status}: ${String(job.error?.message ?? job.error?.code).slice(0, 160)}`);

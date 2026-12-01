@@ -23,16 +23,34 @@ export interface SeekGeometry {
 }
 export interface SeekPlan { x: number; scrollLeft: number }
 
+/**
+ * The product takes the NEAREST frame to the pointer (scrub.logic.ts frameAtX: Math.round), so a frame owns the x range
+ * [edge - w/2, edge + w/2] around its drawn left edge, w = px a frame. Returns that range (client px) for a frame whose edge is at `x`.
+ */
+export const frameBox = (x: number, pps: number, rate: Rate): { from: number; to: number; width: number } => {
+  const width = (rate.den / rate.num) * pps;
+  return { from: x - width / 2, to: x + width / 2, width };
+};
+
+/**
+ * The click x for a frame edge at `edge`. Where a frame is at least 2 px wide: the whole-pixel x nearest the edge, so the click lands
+ * in the middle of the frame's box whether the browser keeps, rounds or truncates a fractional pointer x (an exact fractional x on
+ * the box's edge once landed one frame early at 78.5 px/s). Narrower frames cannot be aimed at: the plain edge, and seekTo then
+ * steps the remaining frames with the editor's own frame-step key.
+ */
+export const clickX = (edge: number, pps: number, rate: Rate): number => (frameBox(edge, pps, rate).width >= 2 ? Math.round(edge) : edge);
+
 /** Where to click (client x) for `frame`, and the scroll that puts it in view (unchanged when it already is). Pure. */
 export function seekPlan(g: SeekGeometry, frame: number, rate: Rate = { num: 30, den: 1 }): SeekPlan {
   if (!(g.pps > 0)) throw new Error(`seekTo: the timeline has no scale (data-pps = ${g.pps})`);
   const offset = ((frame * rate.den) / rate.num) * g.pps; // px from the ruler's time origin
-  const x = g.rulerLeft + offset;
+  const edge = g.rulerLeft + offset;
+  const x = clickX(edge, g.pps, rate);
   const from = g.viewLeft + g.head + 2, to = g.viewLeft + g.viewWidth - 2;
   if (x >= from && x <= to) return { x, scrollLeft: g.scrollLeft };
   // put it a quarter into the visible lanes, as the editor does when it follows the playhead
   const want = Math.max(0, Math.min(g.maxScroll, g.scrollLeft + (x - from) - (to - from) / 4));
-  return { x: x - (want - g.scrollLeft), scrollLeft: want };
+  return { x: clickX(edge - (want - g.scrollLeft), g.pps, rate), scrollLeft: want };
 }
 
 const geometry = (page: Page): Promise<SeekGeometry> => page.evaluate(() => {
@@ -43,7 +61,15 @@ const geometry = (page: Page): Promise<SeekGeometry> => page.evaluate(() => {
     scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth, head: parseFloat(getComputedStyle(inner).getPropertyValue('--tl-head')) || 0 };
 });
 
-export interface SeekResult { frame: number; shown: number; pps: number; x: number; via: 'mouse' | 'pointer-event' }
+/**
+ * A press within this many px of the playhead's line is a grab of the playhead, not a jump (useScrub `jump = false`, scrub.logic GRAB_PX 24,
+ * 12 px each side of the line and wider at its cap): the playhead keeps the distance to the pointer and does not move. A frame that close to
+ * where the playhead already is (seed 7 of render-fuzz: frame 131 from 128 at 4.2 px a frame) is reached by the frame keys instead.
+ */
+export const GRAB_REACH_PX = 24;
+export const needsStepping = (current: number, frame: number, pps: number, rate: Rate): boolean => current !== frame && Math.abs(frame - current) * frameBox(0, pps, rate).width <= GRAB_REACH_PX;
+
+export interface SeekResult { frame: number; shown: number; pps: number; x: number; via: 'mouse' | 'pointer-event' | 'keys' }
 
 /**
  * Seeks the editor to `frame` through the ruler (see the file note). Throws `seekTo: asked frame A, the playhead shows B …` when
@@ -53,6 +79,14 @@ export async function seekTo(page: Page, frame: number, opts: { rate?: Rate; tim
   const rate = opts.rate ?? { num: 30, den: 1 };
   await page.getByTestId('ruler').waitFor({ timeout: opts.timeout ?? 30_000 });
   let g = await geometry(page);
+  const now = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+  if (needsStepping(now, frame, g.pps, rate)) {
+    for (let i = 0; i < Math.abs(frame - now); i++) await page.keyboard.press(frame > now ? 'ArrowRight' : 'ArrowLeft');
+    const ok = await page.waitForFunction((f) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f), frame, { timeout: opts.timeout ?? 5000 }).then(() => true, () => false);
+    const shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+    if (!ok) throw new Error(`seekTo: asked frame ${frame}, the playhead shows ${shown} (ruler at ${g.pps} px/s, stepped ${frame - now} frames with the arrow keys from ${now}: too near the playhead to click)`);
+    return { frame, shown, pps: g.pps, x: NaN, via: 'keys' };
+  }
   let plan = seekPlan(g, frame, rate);
   if (plan.scrollLeft !== g.scrollLeft) {
     await page.evaluate((left) => { document.querySelector<HTMLElement>('.tl-scroll')!.scrollLeft = left; }, plan.scrollLeft);
@@ -78,7 +112,14 @@ export async function seekTo(page: Page, frame: number, opts: { rate?: Rate; tim
     }, [plan.x, y]);
   }
   const reached = await page.waitForFunction((f) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f), frame, { timeout: opts.timeout ?? 5000 }).then(() => true, () => false);
-  const shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+  let shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+  // a miss of a frame or two (frames under 2 px cannot be aimed at): the editor's frame-step keys, as the owner would
+  if (!reached && Math.abs(shown - frame) <= 2 && shown !== frame) {
+    for (let i = 0; i < Math.abs(frame - shown); i++) await page.keyboard.press(frame > shown ? 'ArrowRight' : 'ArrowLeft');
+    await page.waitForFunction((f) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f), frame, { timeout: 2000 }).catch(() => {});
+    shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+    if (shown === frame) return { frame, shown, pps: g.pps, x: plan.x, via };
+  }
   if (!reached) throw new Error(`seekTo: asked frame ${frame}, the playhead shows ${shown} (ruler at ${g.pps} px/s, clicked x ${Math.round(plan.x - g.rulerLeft)} px from its origin, via ${via})`);
   return { frame, shown, pps: g.pps, x: plan.x, via };
 }
