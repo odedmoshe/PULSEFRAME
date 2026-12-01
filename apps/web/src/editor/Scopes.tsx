@@ -61,6 +61,9 @@ export function analyse(data: Uint8ClampedArray, width: number, height: number) 
 /** «R אדום · G ירוק · B כחול»: the channel letters with their words (colour is never the only carrier). */
 const channelWords = (g: ReturnType<typeof gradeT>) => (['r', 'g', 'b'] as const).map((c) => `${c.toUpperCase()} ${g(`parade.${c}`)}`).join(' · ');
 
+/** What the throttle is told: 'draft' whenever the picture is moving (data-playing, any size), else the preview's own quality. */
+const moving = (preview: HTMLElement): string => (preview.dataset.playing === 'true' ? 'draft' : preview.dataset.quality ?? '');
+
 export function Scopes() {
   const { t, state } = useEditorState();
   const g = gradeT(state.lang);
@@ -145,11 +148,11 @@ export function Scopes() {
         vc.restore();
       }
     };
-    if (throttle.next(preview.dataset.frame ?? '', preview.dataset.quality ?? '')) draw();
+    if (throttle.next(preview.dataset.frame ?? '', moving(preview))) draw();
     // the preview marks each painted frame on itself; redraw when that changes. While playing only every 6th CHANGE of the frame is analysed
     // (the fast picture, labelled); paused, every change is, at full quality, so the numbers are never stale
-    const mo = new MutationObserver(() => { if (throttle.next(preview.dataset.frame ?? '', preview.dataset.quality ?? '')) draw(); });
-    mo.observe(preview, { attributes: true, attributeFilter: ['data-frame', 'data-quality', 'width', 'height'] });
+    const mo = new MutationObserver(() => { if (throttle.next(preview.dataset.frame ?? '', moving(preview))) draw(); });
+    mo.observe(preview, { attributes: true, attributeFilter: ['data-frame', 'data-quality', 'width', 'height'] }); // data-playing is read, not observed: the pause's repaint (data-frame) is the one full pass
     return () => mo.disconnect();
   }, []);
   return (

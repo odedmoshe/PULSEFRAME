@@ -1,0 +1,23 @@
+/* «שמירת הסרט כתבנית» (wave 8 owntemplate): the section, the own card, the schematic and the save dialog. Design tokens only; logical properties. */
+.pf-own-section { display: flex; flex-direction: column; gap: 6px; }
+.pf-own-section h3 { margin: 0; font-size: var(--pf-fs-md, 13px); }
+.pf-own-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
+.pf-own-cardwrap { display: flex; flex-direction: column; gap: 2px; }
+.pf-own-del { align-self: flex-start; font-size: var(--pf-fs-sm, 12px); }
+.pf-own-confirm { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: var(--pf-fs-sm, 12px); }
+.pf-own-note { margin: 0; font-size: var(--pf-fs-sm, 12px); }
+.pf-own-schematic .pf-own-fill { fill: var(--pf-surface-raised); }
+.pf-own-schematic .pf-own-stripe, .pf-own-schematic .pf-own-dot { stroke: var(--pf-text-muted); fill: var(--pf-text-muted); }
+.pf-own-schematic .pf-own-block { fill: var(--pf-surface-raised); stroke: var(--pf-text); stroke-width: 1; }
+.pf-own-schematic .pf-own-tick { stroke: var(--pf-text-muted); stroke-width: 1; }
+.pf-own-schematic .pf-own-title { fill: var(--pf-accent); }
+.pf-own-schematic .pf-own-look { fill: var(--pf-text-muted); }
+.pf-own-schematic .pf-own-text { fill: var(--pf-text); }
+.pf-own-legend { font-size: 11px; display: flex; gap: 12px; }
+.pf-own-dialog { inline-size: min(720px, 94vw); }
+.pf-own-form { display: flex; flex-direction: column; gap: 8px; }
+.pf-own-field { display: flex; flex-direction: column; gap: 2px; }
+.pf-own-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.pf-own-lists h4 { margin: 0 0 2px; font-size: var(--pf-fs-md, 13px); }
+.pf-own-lists ul { margin: 0; padding-inline-start: 18px; font-size: var(--pf-fs-sm, 12px); }
+.pf-own-times { color: var(--pf-text-muted); }

@@ -170,14 +170,21 @@ export type InkPayload = z.infer<typeof InkPayloadSchema> & DrawnPayload;
 export const isInkPayload = (p: DrawnPayload | null | undefined): p is InkPayload => p?.kind === INK_KIND;
 
 // ---------- the op arguments (readable arrays, for agents and the editor) ----------
+/**
+ * Bounds of the op ARGUMENTS that only protect parsing (integration, wave 8): ten times the caps, so a stroke of 2 001 points or a
+ * drawing of 201 strokes reaches add_ink's own checks and is answered by its row (strokeTooLong / tooManyStrokes) with the wording
+ * that names the cap; anything over ten times the cap is refused by the schema with a generic invalid_args before any work.
+ */
+export const INK_ARGS_PARSE_MAX_STROKE_POINTS = 10 * MAX_STROKE_POINTS;
+export const INK_ARGS_PARSE_MAX_STROKES = 10 * MAX_CLIP_STROKES;
 export const InkStrokeInSchema = z.object({
   brush: z.enum(INK_BRUSHES),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   width: z.number().int().min(INK_WIDTH_MIN).max(INK_WIDTH_MAX).describe('1/10 000 of the frame height'),
   at: z.number().int().min(0).max(MAX_DRAW_MS).describe('ms from the start of the drawing to the first point'),
-  x: z.array(z.number().int()).min(1).max(MAX_STROKE_POINTS).describe('1/10 000 of the frame HEIGHT, from the frame centre, positive to the right'),
-  y: z.array(z.number().int()).min(1).max(MAX_STROKE_POINTS).describe('1/10 000 of the frame height, from the frame centre, positive downwards'),
-  t: z.array(z.number().int()).min(1).max(MAX_STROKE_POINTS).describe('ms since this stroke\'s first point: starts at 0, never goes back, steps of at most 65 535'),
+  x: z.array(z.number().int()).min(1).max(INK_ARGS_PARSE_MAX_STROKE_POINTS).describe('1/10 000 of the frame HEIGHT, from the frame centre, positive to the right'),
+  y: z.array(z.number().int()).min(1).max(INK_ARGS_PARSE_MAX_STROKE_POINTS).describe('1/10 000 of the frame height, from the frame centre, positive downwards'),
+  t: z.array(z.number().int()).min(1).max(INK_ARGS_PARSE_MAX_STROKE_POINTS).describe('ms since this stroke\'s first point: starts at 0, never goes back, steps of at most 65 535'),
 }).strict();
 export type InkStrokeIn = z.infer<typeof InkStrokeInSchema>;
 
@@ -204,12 +211,6 @@ export function inkRefusal<K extends InkRefusalKey>(key: K, details: Record<stri
   const r = INK_REFUSALS[key] as InkRefusalRow<unknown[]>;
   return new OpError(r.code, r.message(...values), { ink: key, ...details }, r.hint);
 }
-/** Thrown by a pure function of this track that is not built yet (the stubs below). */
-export class InkNotBuiltError extends Error {
-  readonly code = 'ink_not_built';
-  constructor(readonly fn: string) { super(`${fn}: the live drawing is not built in this build yet`); }
-}
-
 // ---------- reading a payload (complete) ----------
 /** Points of one drawing (a sum of integers; nothing is decoded). */
 export const inkPoints = (p: InkPayload): number => p.strokes.reduce((s, k) => s + k.n, 0);

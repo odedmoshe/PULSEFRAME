@@ -25,7 +25,7 @@ export const AGENT_OWNER_MODELS_FILE = 'agent-models.json';
  * the outside services' keys (connectors/keys.ts CONNECTORS_DIR: the Pixabay key, Openverse's client, Wikimedia's contact line; wave 8
  * sources C1), a DIRECTORY too.
  */
-export const NEVER_BACKED_UP = ['assistant.key', 'assistant.json', 'library.json', 'library-index.sqlite', 'owner-review.json', 'agent', 'connectors'] as const;
+export const NEVER_BACKED_UP = ['assistant.key', 'assistant.json', 'library.json', 'library-index.sqlite', 'owner-review.json', 'agent', 'connectors', 'engines'] as const;
 export interface BackupResult { dest: string; /** Projects in the verified database copy. */ projects: number; databaseBytes: number; filesCopied: number; /** Newly copied media files whose content hash was checked against their name. */ filesVerified: number; filesSkipped: number; bytesCopied: number }
 
 const sha256File = (file: string) => new Promise<string>((resolve, reject) => {
@@ -120,7 +120,7 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
   } else fs.rmSync(undOut, { force: true });
   // 4. never: the language assistant's key and config (ADR-0027, lead decision 9) — the owner enters them again after a restore.
   //    Nothing above copies them; a copy left in the destination by hand is removed so a backup never holds one.
-  for (const name of NEVER_BACKED_UP) fs.rmSync(path.join(dest, name), { force: true, recursive: true }); // 'agent' and 'connectors' are folders (C12; sources C1)
+  for (const name of NEVER_BACKED_UP) fs.rmSync(path.join(dest, name), { force: true, recursive: true }); // 'agent', 'connectors' and 'engines' are folders (C12; sources C1; engines: run folders, caches and the speech engine's install are machine state)
   return r;
 }
 

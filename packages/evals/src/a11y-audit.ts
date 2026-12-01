@@ -62,6 +62,7 @@ import { searchA11yScenarios } from './a11y-search.ts';
 import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
 import { teachA11yScenarios } from './a11y-teach.ts';
+import { ownTemplateA11yScenarios } from './a11y-owntemplate.ts';
 import { agentA11yScenarios } from './a11y-agent.ts';
 import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
@@ -467,6 +468,31 @@ async function main() {
       // marker bar (a marker sits on frame 0, where the playhead is)
       await page.locator('[data-testid=marker-bar]').waitFor({ timeout: 5000 }).catch(() => {});
       await auditState('marker-bar', { shown: (await page.getByTestId('marker-bar').count()) === 1 });
+      // «ציור» (wave 8 ink): the drawing mode on the paused frame, then its discard question after one stroke made with the mouse
+      // (shown:false when this build has no ink button: the state is then reported as absent, never as clean)
+      {
+        const toggle = page.getByTestId('ink-mode-toggle');
+        await toggle.waitFor({ timeout: 10000 }).catch(() => undefined);
+        const built = (await toggle.count()) === 1;
+        // the button works once the player is ready (ink.commands.ts / InkModeButton)
+        if (built) await page.waitForFunction(() => document.querySelector('[data-testid=ink-mode-toggle]')?.getAttribute('aria-disabled') !== 'true', undefined, { timeout: 20000 }).catch(() => undefined);
+        let atMode = false, atConfirm = false;
+        if (built) {
+          await toggle.click();
+          atMode = await page.getByTestId('ink-toolbar').waitFor({ timeout: 5000 }).then(() => true, () => false);
+          await auditState('ink-mode', { shown: atMode && (await page.getByTestId('ink-overlay').count()) === 1 });
+          const ob = await page.getByTestId('ink-overlay').boundingBox();
+          if (ob) {
+            await page.mouse.move(ob.x + ob.width * 0.3, ob.y + ob.height * 0.4); await page.mouse.down();
+            await page.mouse.move(ob.x + ob.width * 0.5, ob.y + ob.height * 0.6, { steps: 6 }); await page.mouse.up();
+          }
+          await page.keyboard.press('Escape');
+          atConfirm = await page.getByTestId('ink-discard-confirm').waitFor({ timeout: 5000 }).then(() => true, () => false);
+          await auditState('ink-discard-confirm', { shown: atConfirm && (await page.getByTestId('ink-discard-yes').count()) === 1 });
+          if (atConfirm) await page.getByTestId('ink-discard-yes').click(); else await page.keyboard.press('Escape');
+          await page.getByTestId('ink-toolbar').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+        } else { states.push({ state: 'ink-mode', shown: false, controls: 0, unnamed: [], lowContrast: [], tabIssues: [], noFocusRing: [], note: 'no ink button in this build' }); }
+      }
       // a linked format selected: format badge, safe-area guide, "edited for this format only" notes
       // the format chooser is the stage header's FormatPrism radiogroup (UX_REDESIGN §8): one chip per linked format, '' the master
       const variantId = (await formatOptions(page))[0] ?? '';
@@ -1016,6 +1042,8 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «שמירת הסרט כתבנית» (wave 8 owntemplate): the drawer's own section, the save dialog with its lists, a toast inside it (a11y-owntemplate.ts)
+      for (const sc of ownTemplateA11yScenarios) { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project (a11y-living.ts)
       for (const sc of livingA11yScenarios) {
         const r = await sc.prepare({ page, lang });

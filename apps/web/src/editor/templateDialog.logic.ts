@@ -5,6 +5,7 @@
  * regenerate are ONE transaction each on the server; nothing here keeps project state.
  */
 import * as T from '@pulseframe/time';
+import { TEMPLATE_LIMITS } from '@pulseframe/core';
 import type { Asset, ProjectDocument, TemplateApplyResult, TemplateInput, TemplatePlanView, TemplateRegenerateResult, TemplateSummary, TemplateWarning } from '@pulseframe/core';
 import { beatFacts } from './analysis.logic.ts';
 import { ApiFailure } from '../api.ts';
@@ -14,8 +15,16 @@ import { ApiFailure } from '../api.ts';
 export interface MediaItem { assetId: string; included: boolean }
 /** Library entries that can fill a picture slot: a still picture or a video (never a colour table or sound only). */
 export const pictureAssets = (doc: ProjectDocument): Asset[] => Object.values(doc.assets).filter((a) => a.kind !== 'lut' && (!!a.video || !!a.image));
-/** The starting order: the library's, everything included. */
-export const initialMedia = (doc: ProjectDocument): MediaItem[] => pictureAssets(doc).map((a) => ({ assetId: a.id, included: true }));
+/**
+ * The starting order: the library's. The first `slots` pictures are included (default and ceiling: the 120 one request holds), the rest
+ * start unticked, so a library of more than 120 pictures is no 400 (wave 8 owntemplate C8). The dialog passes the template's slot count.
+ */
+export const initialMedia = (doc: ProjectDocument, slots: number = TEMPLATE_LIMITS.media): MediaItem[] => {
+  const room = Math.max(1, Math.min(Math.trunc(slots) || 1, TEMPLATE_LIMITS.media));
+  return pictureAssets(doc).map((a, i) => ({ assetId: a.id, included: i < room }));
+};
+/** The dialog's starting order for `summary`: as many pictures included as the template has slots (capped at 120 by initialMedia). */
+export const initialMediaFor = (doc: ProjectDocument, summary: Pick<TemplateSummary, 'slots'>): MediaItem[] => initialMedia(doc, summary.slots.length);
 /** The order kept across library changes: files that are gone leave, new ones (imported in the dialog) join at the end, included. */
 export function syncMedia(items: readonly MediaItem[], doc: ProjectDocument): MediaItem[] {
   const ids = new Set(pictureAssets(doc).map((a) => a.id));

@@ -75,6 +75,7 @@ async function open(c: Ctx, name: string, file: string, frames: number, lang: 'h
   if (r.status !== 200) throw new Error(`add_clip: ${JSON.stringify(r.body).slice(0, 300)}`);
   void video;
   const ctx = await c.browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: 'reduce' });
+  await ctx.addInitScript('globalThis.__name = (f) => f'); // tsx/esbuild wraps functions passed to the page with __name
   await ctx.addInitScript(({ l }) => { try { localStorage.setItem('pf.lang', l); localStorage.removeItem('pf.zebra.v1'); } catch { /* storage unavailable */ } }, { l: lang });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 400)));
@@ -160,19 +161,21 @@ async function g16(): Promise<true | string> {
     if (off.still !== on.still) return 'render_frame bytes changed with zebra on';
     // while playing: the chip says it, no pixel is drawn
     await page.getByTestId('play').click();
-    const draftSeen = await until(async () => (await page.getByTestId('preview').getAttribute('data-quality')) === 'draft', 5000);
+    // the play state the overlay reads is data-playing (a 320-line project plays at full quality, so data-quality never says draft here)
+    const playing = async () => (await page.getByTestId('preview').getAttribute('data-playing')) === 'true';
+    const draftSeen = await until(playing, 5000);
     let drawn = 0, noteOk = true;
     if (draftSeen) {
       for (let i = 0; i < 6; i++) {
         await sleep(150);
-        if ((await page.getByTestId('preview').getAttribute('data-quality')) !== 'draft') continue;
+        if (!(await playing())) continue;
         const r = await page.getByTestId(SID.overlay).evaluate((el) => { const cv = el as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k]) n++; return n; });
         drawn += r;
         noteOk &&= (await page.getByTestId(SID.overlayNote).innerText()).includes('זברה מוצגת כשהניגון עוצר');
       }
     }
     await page.getByTestId('play').click();
-    if (!draftSeen) return 'the preview never reached data-quality=draft while playing, so the paused-only rule could not be measured';
+    if (!draftSeen) return 'the preview never reached data-playing=true while playing, so the paused-only rule could not be measured';
     if (drawn) return `${drawn} overlay pixels were drawn while playing`;
     if (!noteOk) return 'the chip did not say «זברה מוצגת כשהניגון עוצר» while playing';
     await setWorkspace(page, 'pro');
@@ -188,19 +191,21 @@ async function g17(): Promise<true | string> {
     const page = p.page;
     // paused: five seeks give five updates and the numbers belong to the frame shown
     const count = async () => Number((await page.getByTestId('scopes').getAttribute('data-scope-count')) ?? 0);
-    const box = (await page.getByTestId('ruler').boundingBox())!;
+    // the ruler is wider than the 3 s clip (it ends where the timeline does), so the seeks are placed by the clip's own box: a click
+    // past the clip's end seeks to the last frame again, which draws nothing new and rightly gives no update
+    const box = (await page.getByTestId('ruler').boundingBox())!, clip = (await page.locator('.clip').first().boundingBox())!;
     const before = await count();
     for (const f of [0.1, 0.3, 0.5, 0.7, 0.9]) {
       const c0 = await count();
-      await page.getByTestId('ruler').click({ position: { x: box.width * f, y: 5 } });
-      if (!(await until(async () => (await count()) > c0, 5000))) return `a seek at ${f} gave no scope update`;
+      await page.getByTestId('ruler').click({ position: { x: clip.x - box.x + clip.width * f, y: 5 } });
+      if (!(await until(async () => (await count()) > c0, 5000))) return `a seek at ${f} gave no scope update (frame ${await page.getByTestId('preview').getAttribute('data-frame')}, count ${c0})`;
       await until(async () => (await scopeNumbers(page)).frame === (await page.getByTestId('preview').getAttribute('data-frame')), 3000);
     }
     const paused = (await count()) - before;
     if (paused < 5) return `paused: five seeks gave ${paused} updates`;
     if ((await scopeNumbers(page)).frame !== (await page.getByTestId('preview').getAttribute('data-frame'))) return 'the scope numbers do not belong to the frame shown';
     // playing for 2 s: updates within ±1 of the data-frame changes / 6
-    await page.getByTestId('preview').evaluate((el) => { const w = window as any; w.__pfFrames = 0; let last = (el as HTMLElement).dataset.frame; w.__pfMo = new MutationObserver(() => { const f = (el as HTMLElement).dataset.frame; if (f !== last && (el as HTMLElement).dataset.quality === 'draft') w.__pfFrames++; last = f; }); w.__pfMo.observe(el, { attributes: true, attributeFilter: ['data-frame'] }); });
+    await page.getByTestId('preview').evaluate((el) => { const w = window as any; w.__pfFrames = 0; let last = (el as HTMLElement).dataset.frame; w.__pfMo = new MutationObserver(() => { const f = (el as HTMLElement).dataset.frame; if (f !== last && (el as HTMLElement).dataset.playing === 'true') w.__pfFrames++; last = f; }); w.__pfMo.observe(el, { attributes: true, attributeFilter: ['data-frame'] }); });
     await page.getByTestId('ruler').click({ position: { x: 1, y: 5 } });
     await sleep(300);
     const c0 = await count();
@@ -209,7 +214,7 @@ async function g17(): Promise<true | string> {
     await page.getByTestId('play').click();
     await sleep(300);
     const changes = await page.evaluate(() => (window as any).__pfFrames as number), updates = (await count()) - c0;
-    if (changes < 6) return `only ${changes} draft frame changes were seen while playing; the throttle could not be measured`;
+    if (changes < 6) return `only ${changes} frame changes were seen while playing; the throttle could not be measured`;
     if (Math.abs(updates - changes / 6) > 1.5) return `playing: ${updates} scope updates for ${changes} frame changes (want ${(changes / 6).toFixed(1)} ± 1; one more may be the pause's full-quality pass)`;
     return true;
   } finally { await p.close(); }
@@ -242,3 +247,17 @@ export const GRADE_PROOF_SCOPES: GradeProofPart = {
     G18: async () => { try { return await g18(); } finally { await teardown(); } },
   },
 };
+
+// This part alone: `tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/grade-proof.scopes.ts [G14 G16 …]` (no ids: all, in order).
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  const only = process.argv.slice(2);
+  let failed = 0;
+  for (const [id, run] of Object.entries(GRADE_PROOF_SCOPES.checks)) {
+    if (only.length && !only.includes(id)) continue;
+    const r = await run().catch((e: unknown) => `threw: ${String((e as Error)?.message ?? e)}`);
+    if (r === true) console.log(`PASS ${id}`); else { failed++; console.log(`FAIL ${id}: ${r}`); }
+  }
+  await teardown();
+  console.log(failed ? `grade-proof scopes: ${failed} failed` : 'grade-proof scopes: all passed');
+  process.exit(failed ? 1 : 0);
+}

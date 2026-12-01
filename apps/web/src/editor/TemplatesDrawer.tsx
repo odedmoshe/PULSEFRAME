@@ -53,7 +53,8 @@ export function TemplatesDrawer() {
     setDialog(null);
     editor.setTemplateRun({ runId: a.result.runId, templateId: s.id, name: s.name, params: a.params, alternatives: a.alternatives, created: a.result.createdIds.length, revision: a.result.revision });
   };
-  const shown = list ? filterByGenre(list, genres) : [];
+  // own templates are drawn by the section above (own cards first), not again among the built-ins
+  const shown = list ? filterByGenre(list.filter((x) => !(x as { own?: unknown }).own), genres) : [];
   const reasonOf = (s: TemplateSummary) => (s.needs.model ? t(`template.unavailable.${s.needs.model}` as Key) : null) ?? s.unavailableReason ?? '';
 
   return (

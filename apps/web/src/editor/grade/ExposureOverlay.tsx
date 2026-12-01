@@ -1,7 +1,7 @@
 /**
  * Zebra «זברה» over the viewer (wave 8 grade; grade-plan §3.7/§4.2 with grade-verify C7): a separate <canvas aria-hidden> with
  * pointer-events none and the preview's box, mounted in App.tsx `.canvas-wrap` beside CanvasHandles. Drawn ONLY while paused (hidden
- * while the preview's data-quality is 'draft'; the chip then says grade.zebraPaused), only in the Colour workspace with zebra on
+ * while the preview's data-quality is 'draft' or data-playing is 'true'; the chip then says grade.zebraPaused), only in the Colour workspace with zebra on
  * (zebraPref.ts). Static 45° stripes where luma ≥ 251 and a dot grid where luma ≤ 4 (scopeMarks.ts thresholds), drawn per pixel into
  * ImageData at the preview's width (at most 640): no fonts or filters. Exposes data-clipped-px, data-crushed-px and data-frame; never
  * read by the scopes (they select the preview by test id), never in a still or an export (it is a DOM canvas, not part of the picture).
@@ -45,7 +45,7 @@ export function ExposureOverlay() {
     };
     const paint = () => {
       place();
-      const isDraft = preview.dataset.quality === 'draft';
+      const isDraft = preview.dataset.quality === 'draft' || preview.dataset.playing === 'true'; // moving: playing, shuttling or scrubbing, at any picture size
       setDraft(isDraft);
       const ctx = out.getContext('2d');
       if (!ctx) return;
@@ -74,7 +74,7 @@ export function ExposureOverlay() {
     };
     paint();
     const mo = new MutationObserver(paint);
-    mo.observe(preview, { attributes: true, attributeFilter: ['data-frame', 'data-quality', 'width', 'height'] });
+    mo.observe(preview, { attributes: true, attributeFilter: ['data-frame', 'data-quality', 'data-playing', 'width', 'height'] });
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
     ro?.observe(preview); if (out.parentElement) ro?.observe(out.parentElement);
     return () => { mo.disconnect(); ro?.disconnect(); };
