@@ -31,7 +31,7 @@ export const LIVING_CHECKS: Readonly<Record<string, string>> = {
   4: 'a rotated photo (rotation 10°): set_living_picture refuses living_rotated; a living picture rotated afterwards is reported unavailable (preview notice, still refused naming the clip), never drawn flat',
   5: 'the effect disabled: the still equals the still without the effect byte for byte',
   6: 'the paused editor preview equals render_frame byte for byte at frames 0, 45 and 89 (gpu-proof.ts method)',
-  7: 'export (MP4): the disc\'s decoded centre at frames 0, 22, 45, 67, 89 follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR of its still',
+  7: 'export (MP4) against its stills as the export\'s pixel format carries them (4:2:0, lossless): the disc\'s centre (9×9 patch, the format\'s own bias out) follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR',
   9: 'the page\'s depthGrid digest equals Node\'s for the hand disc and the ramp',
   11: 'an agent token: set_clip_depth and set_living_picture work as ordinary edits (hand depth is document data, LD4); render_frame shows the moved disc; add_effect depth.living is refused living_use_op',
   12: 'the calm audience version: the still at frame 89 equals the master\'s (stir none, C12)',
