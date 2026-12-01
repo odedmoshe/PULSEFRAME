@@ -78,3 +78,20 @@ export function getSpans(db: Database.Database, contentHash: string, producer: s
   }
   return out;
 }
+
+// ---------- W2 additions (the job, the archive) ----------
+/** The stored text of a complete notes file exactly as written (the archive carries these bytes so the pointer's digest still matches). */
+export function getNotesJson(db: Database.Database, contentHash: string, producer: string): { json: string; digest: string } | null {
+  ensureNotesTables(db);
+  return (db.prepare('SELECT json, digest FROM footage_notes WHERE asset_hash = ? AND producer = ?').get(contentHash, producer) as { json: string; digest: string } | undefined) ?? null;
+}
+/** Whether a complete notes file exists for (content hash, producer) — no text read. */
+export function hasNotes(db: Database.Database, contentHash: string, producer: string): boolean {
+  ensureNotesTables(db);
+  return !!db.prepare('SELECT 1 FROM footage_notes WHERE asset_hash = ? AND producer = ?').get(contentHash, producer);
+}
+/** Drop the scratch rows of a file and producer («תארו שוב»: describe every span again; the complete file stays until it is replaced). */
+export function clearSpans(db: Database.Database, contentHash: string, producer: string): number {
+  ensureNotesTables(db);
+  return db.prepare('DELETE FROM footage_note_spans WHERE asset_hash = ? AND producer = ?').run(contentHash, producer).changes;
+}
