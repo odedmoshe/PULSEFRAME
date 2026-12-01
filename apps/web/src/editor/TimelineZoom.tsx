@@ -43,13 +43,26 @@ export function useWheelZoom() {
     off.current?.(); off.current = null;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      if (!e.ctrlKey && !e.metaKey) {
+        // a mouse wheel has only a vertical axis: over the lanes it moves the time axis (Shift does the same), unless the lanes themselves can still scroll that way
+        const wantsX = e.shiftKey || (Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? el.scrollTop <= 0 : el.scrollTop + el.clientHeight >= el.scrollHeight - 1));
+        if (!wantsX || el.scrollWidth <= el.clientWidth) return;
+        e.preventDefault();
+        el.scrollLeft += (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientWidth : 1) * (e.deltaY || e.deltaX);
+        return;
+      }
       e.preventDefault();
       const ax = e.clientX - el.getBoundingClientRect().left;
       zoomTo(editor, el, editor.getState().pxPerSecond * wheelFactor(e.deltaY, e.deltaMode), ax);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    off.current = () => el.removeEventListener('wheel', onWheel);
+    // the middle button drags the view (a hand): left and right, up and down, over clips and empty lanes alike
+    let pan: { id: number; x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => { if (e.button !== 1) return; e.preventDefault(); pan = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); };
+    const move = (e: PointerEvent) => { if (!pan || e.pointerId !== pan.id) return; el.scrollLeft -= e.clientX - pan.x; el.scrollTop -= e.clientY - pan.y; pan = { id: pan.id, x: e.clientX, y: e.clientY }; };
+    const up = (e: PointerEvent) => { if (pan && e.pointerId === pan.id) pan = null; };
+    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    off.current = () => { el.removeEventListener('wheel', onWheel); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
   }, [editor]);
 }
 

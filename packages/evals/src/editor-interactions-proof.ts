@@ -35,6 +35,7 @@ import { chooseFormat, openInspectorPage, startExport, openModes } from './edito
 import { MUSICFIT_TESTIDS } from '../../../apps/web/src/editor/musicfit/musicFit.testids.ts';
 import { SEARCH_TESTIDS } from '../../../apps/web/src/editor/search/search.testids.ts';
 import { libraryPanelsProbe } from './library-proof.ui.ts';
+import { runTeachUi } from './teach-proof.ui.ts';
 import { toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { generateShortsFixture } from '../../fixtures/src/shorts.ts';
 import { SHORTS_TESTIDS } from '../../../apps/web/src/editor/shorts.testids.ts';
@@ -2633,6 +2634,92 @@ async function main() {
       } finally {
         await ctx.close();
       }
+    }
+
+    // ---- Q16 (wave 8 qc, «בדיקה לפני ייצוא»): the count line, «מעבר לקטע» on a range row, the folded explained group, Tab, English ----
+    // A 2-frame clip (frames 60–62, flash_clip with its range) between two longer ones, the last of which fades to 0 over its final
+    // 0.7 s (the black there is explained fade_edge after export). Real browser, real export; numbers are read from the page and the job.
+    console.log('\n# qc: the checks before export and the explained findings after it (Q16)');
+    {
+      const qsrc = path.join(art, 'qc-src.mp4');
+      ff(['-f', 'lavfi', '-t', '6', '-i', 'testsrc2=s=640x360:r=30', '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-an', qsrc]);
+      const qp = (await call('/projects', { name: 'qc editor', width: 640, height: 360 })).body.project.id as string;
+      const qa = await upload(qp, qsrc);
+      const placed = await txs(qp, [
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(0), sourceIn: f(0), duration: f(60), withLinkedAudio: false } },
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(60), sourceIn: f(100), duration: f(2), withLinkedAudio: false } },
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(62), sourceIn: f(0), duration: f(60), withLinkedAudio: false } },
+      ]);
+      const lastClip = placed.results[2].output.clipId as string;
+      await txs(qp, [{ op: 'set_keyframe', args: { clipId: lastClip, property: 'opacity', time: f(18), value: 1 } }, { op: 'set_keyframe', args: { clipId: lastClip, property: 'opacity', time: f(39), value: 0 } }]);
+      const qcCtx = async (lang: 'he' | 'en') => {
+        const ctx = await browser.newContext({ viewport: { width: 1500, height: 3200 }, reducedMotion: 'reduce' });
+        await ctx.addInitScript(`globalThis.__name = (f) => f`);
+        await ctx.addInitScript((l: string) => { try { localStorage.setItem('pf.lang', l); localStorage.setItem('pf.inspector.tab.v1', 'all'); } catch { /* storage unavailable */ } }, lang);
+        const pg = await ctx.newPage();
+        const errs: string[] = [];
+        pg.on('pageerror', (e) => errs.push(String(e)));
+        pg.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+        await pg.goto(`${s.ownerUrl}&project=${qp}`);
+        await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+        await pg.getByTestId('export').click();
+        await pg.getByTestId('export-sheet').waitFor({ timeout: 15000 });
+        await pg.getByTestId('export-preflight-summary').waitFor({ timeout: 30000 });
+        return { ctx, pg, errs };
+      };
+      const H = await qcCtx('he');
+      const summaryHe = ((await H.pg.getByTestId('export-preflight-summary').innerText()) ?? '').replace(/\s+/g, ' ');
+      const warnHe = Number(await H.pg.getByTestId('export-preflight-summary').getAttribute('data-warnings'));
+      check('Q16 the count line is in Hebrew with its four counts as numbers («חוסמים», «לתשומת לב», «הערות», «בדיקת הקול»), and it counts the flash_clip warning', /חוסמים: ?\d/.test(summaryHe) && /לתשומת לב: ?\d/.test(summaryHe) && /הערות: ?\d/.test(summaryHe) && /בדיקת הקול/.test(summaryHe) && warnHe >= 1 && !/תקין|עבר/.test(summaryHe), { summaryHe, warnHe });
+      const flashRow = H.pg.locator('[data-testid=export-check][data-code=flash_clip]');
+      const flashText = ((await flashRow.innerText().catch(() => '')) ?? '').replace(/\s+/g, ' ');
+      const flashJump = flashRow.locator('[data-testid=export-preflight-jump]');
+      const jumpFrame = await flashJump.getAttribute('data-frame').catch(() => null);
+      check('Q16 the flash_clip row shows its frame range and numbers in words, «כלל אצבע», and a «מעבר לקטע» whose data-frame is the first frame of the clip (60)', /60.{1,3}62/.test(flashText) && /כלל אצבע/.test(flashText) && /2 פריימים/.test(flashText) && jumpFrame === '60' && ((await flashJump.innerText()).trim() === 'מעבר לקטע'), { flashText, jumpFrame });
+      // every jump of the sheet is reached with Tab
+      const jumpsInSheet = await H.pg.locator('[data-testid=export-preflight-jump], [data-testid=export-preflight-sound-jump]').count();
+      const reached = new Set<string>();
+      await H.pg.getByTestId('export-sheet').focus().catch(() => undefined);
+      for (let i = 0; i < 160; i++) {
+        await H.pg.keyboard.press('Tab');
+        const at = await H.pg.evaluate(() => { const a = document.activeElement as HTMLElement | null; return a && /export-preflight(-sound)?-jump/.test(a.dataset.testid ?? '') ? `${a.dataset.testid}:${a.dataset.frame}:${[...document.querySelectorAll(`[data-testid="${a.dataset.testid}"]`)].indexOf(a)}` : ''; });
+        if (at) reached.add(at);
+        if (reached.size >= jumpsInSheet) break;
+      }
+      check('Q16 Tab reaches every «מעבר לקטע» of the section (flash_clip and any sound finding)', jumpsInSheet >= 1 && reached.size === jumpsInSheet, { jumpsInSheet, reached: [...reached] });
+      // the keyboard jump lands on the first frame of the range and closes the sheet
+      await flashJump.focus();
+      await H.pg.keyboard.press('Enter');
+      await H.pg.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+      const tc = ((await H.pg.getByTestId('timecode').textContent()) ?? '').trim();
+      check('Q16 «מעבר לקטע» on the flash_clip row closes the sheet and puts the playhead on its first frame (frame 60 of 30 fps = 00:00:02:00)', /^00:00:02:00$/.test(tc), { tc });
+      // after the export: the explained group is folded
+      await startExport(H.pg, { timeout: 30000 });
+      await H.pg.getByTestId('export-done').waitFor({ timeout: 240000 });
+      const folded = H.pg.getByTestId('export-checks-explained');
+      const foldedCount = await folded.count();
+      const summaryText = foldedCount ? (((await folded.locator('summary').innerText()) ?? '').replace(/\s+/g, ' ')) : '';
+      const openAttr = foldedCount ? await folded.evaluate((e) => (e as HTMLDetailsElement).open) : null;
+      const items = await H.pg.locator('[data-testid=export-checks-explained-item]').evaluateAll((els) => els.map((e) => ({ why: e.getAttribute('data-why'), kind: e.getAttribute('data-kind') })));
+      const listed = await H.pg.locator('[data-testid=export-check-item]').count();
+      const found = Number(await H.pg.getByTestId('export-checks').getAttribute('data-found'));
+      check('Q16 the file card folds «יש לזה הסבר בעריכה (n)» (closed), with the black fade at the end as fade_edge, and the card\'s own count does not include it', foldedCount === 1 && /יש לזה הסבר בעריכה/.test(summaryText) && /\d/.test(summaryText) && openAttr === false && items.some((i) => i.why === 'fade_edge' && i.kind === 'black') && found === listed, { summaryText, openAttr, items, listed, found });
+      check('Q16 the page logged no script error (Hebrew)', H.errs.length === 0, { errors: H.errs.slice(0, 4) });
+      await H.ctx.close();
+      // English shows the same keys
+      const E = await qcCtx('en');
+      const summaryEn = ((await E.pg.getByTestId('export-preflight-summary').innerText()) ?? '').replace(/\s+/g, ' ');
+      const enRow = E.pg.locator('[data-testid=export-check][data-code=flash_clip]');
+      const enFrame = await enRow.locator('[data-testid=export-preflight-jump]').getAttribute('data-frame').catch(() => null);
+      const enWarn = Number(await E.pg.getByTestId('export-preflight-summary').getAttribute('data-warnings'));
+      const enLabel = ((await enRow.locator('[data-testid=export-preflight-jump]').innerText().catch(() => '')) ?? '').trim();
+      check('Q16 English shows the same keys: the count line (Blocking / Heads up / Notes / Sound check), the same warning count, the flash_clip row with the same data-frame, a jump with its English label', /Blocking: ?\d/.test(summaryEn) && /Heads up: ?\d/.test(summaryEn) && /Notes: ?\d/.test(summaryEn) && /Sound check/.test(summaryEn) && enWarn === warnHe && enFrame === '60' && /Go to/i.test(enLabel), { summaryEn, enWarn, enFrame, enLabel });
+      await E.ctx.close();
+    }
+    // «למדו אותי פעם אחת» (wave 8 teach): the browser rows of teach-proof.ui.ts, on their own server and browser, one at a time
+    {
+      const teach = await runTeachUi();
+      for (const [id, r] of Object.entries(teach)) check(`teach ${id}: ${id === 'T1' ? 'after two edits of a title the Inspector chip says 2 and the dialog lists two parts' : 'keyboard only: the chip, untick one part, tick one clip, Enter → a toast with «ביטול»; the ticked clip got exactly the ticked part, nothing else changed; one Ctrl+Z gives back the document'}`, r === true, r === true ? undefined : r);
     }
 
     await page.close();

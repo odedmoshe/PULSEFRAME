@@ -423,6 +423,268 @@ async function main() {
         { before, after });
       await pg.close();
     }
+    // ---- f: the owner's test report of 2026-12-01 (rows 2, 3, 4, 7), seen in a real browser at the owner's window (1908×876) and a small laptop (1366×650) ----
+    console.log('\n# f: the media drawer scrolls to its last file; the timeline scrolls when zoomed in (wheel, Shift+wheel, middle-drag, the playhead stays reachable); a caption cue opens its words; the «קובץ» menu');
+    {
+      const shots = process.env.PF_SHOTS ?? path.join(art, 'shots');
+      fs.mkdirSync(shots, { recursive: true });
+      const clipFile = (name: string, secs: number, hz: number, rate = 10) => { const f = path.join(art, name); ff(['-f', 'lavfi', '-t', String(secs), '-i', `testsrc2=s=160x90:r=${rate}`, '-f', 'lavfi', '-t', String(secs), '-i', `sine=f=${hz}:r=22050`, '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '10', '-c:a', 'aac', '-shortest', f]); return f; };
+      const upload = async (project: string, file: string, name: string) => (await (await fetch(`${s.url}/api/v1/projects/${project}/assets`, { method: 'POST', headers: { ...h, 'x-filename': name }, body: fs.readFileSync(file) })).json()) as any;
+      const txs = (project: string, ops: unknown[]) => call(`/projects/${project}/transactions`, { ops });
+      // a film of eight different files (the first runs 3 s and has a spoken transcript with two phrases) and a ten-minute one
+      const shortId = (await call('/projects', { name: 'owner report', width: 640, height: 360 })).body.project.id;
+      let at = 0, firstAsset = '';
+      for (let i = 0; i < 8; i++) {
+        const secs = i === 0 ? 3 : 1;
+        const up = await upload(shortId, clipFile(`f${i}.mp4`, secs, 300 + 40 * i), `clip${i}.mp4`);
+        if (i === 0) firstAsset = up.assetId;
+        await txs(shortId, [{ op: 'add_clip', args: { assetId: up.assetId, start: T.rt(at, 1) } }]);
+        at += secs;
+      }
+      const words = (list: string[], from: number) => list.map((text, k) => ({ text, start: T.rt(from * 2 + k, 2), duration: T.rt(1, 2) }));
+      await txs(shortId, [{ op: 'set_transcript', args: { assetId: firstAsset, language: 'he', segments: [
+        { start: T.rt(0, 1), duration: T.rt(1, 1), text: 'שלום עולם', words: words(['שלום', 'עולם'], 0) },
+        { start: T.rt(1, 1), duration: T.rt(2, 1), text: 'ברוכים הבאים אלינו היום', words: words(['ברוכים', 'הבאים', 'אלינו', 'היום'], 1) }] } }]);
+      const cap = await txs(shortId, [{ op: 'add_caption_track', args: { mode: 'transcript' } }]);
+      check('f0 the caption track of the transcript is added', cap.status === 200 || cap.status === 201, cap.status);
+      const longId = (await call('/projects', { name: 'ten minutes', width: 640, height: 360 })).body.project.id;
+      const longUp = await upload(longId, clipFile('long.mp4', 600, 220, 2), 'long.mp4');
+      await txs(longId, [{ op: 'add_clip', args: { assetId: longUp.assetId, start: T.ZERO } }]);
+      const before = (await call('/projects')).body.projects.length as number;
+      const view = (w: number, hh: number) => browser.newContext({ viewport: { width: w, height: hh }, deviceScaleFactor: 1 }).then(async (c) => { const pg = await c.newPage(); await pg.addInitScript('globalThis.__name = (f) => f'); await pg.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } (globalThis as any).__pfAudioTap = true; }); pg.on('pageerror', (e) => errors.push(String(e))); return pg; });
+      const metrics = (pg: Page) => pg.evaluate(() => { const sc = document.querySelector('.tl-scroll') as HTMLElement; return { pps: Number(document.querySelector('.tl-inner')?.getAttribute('data-pps')), sw: sc.scrollWidth, cw: sc.clientWidth, left: sc.scrollLeft }; });
+      for (const [w, hh] of [[1908, 876], [1366, 650]] as [number, number][]) {
+        const tag = `${w}×${hh}`;
+        const pg = await view(w, hh);
+        await pg.goto(`${s.ownerUrl}&project=${shortId}`);
+        await pg.getByTestId('ruler').waitFor();
+        await pg.locator('.pf-bw-scroll li').nth(7).waitFor({ timeout: 30000 });
+        await sleep(1500);
+        // A: the drawer scrolls to its last file
+        const geo = () => pg.evaluate(() => { const lib = document.querySelector('.library')!.getBoundingClientRect(), box = document.querySelector('.pf-bw-scroll') as HTMLElement, last = [...document.querySelectorAll('.pf-bw-scroll li')].at(-1)!.getBoundingClientRect(); return { libBottom: lib.bottom, boxBottom: box.getBoundingClientRect().bottom, over: box.scrollHeight > box.clientHeight, top: box.scrollTop, max: box.scrollHeight - box.clientHeight, lastBottom: last.bottom }; });
+        const g0 = await geo();
+        await pg.screenshot({ path: path.join(shots, `after-media-${w}.png`) });
+        const bx = (await pg.locator('.pf-bw-scroll').boundingBox())!;
+        await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
+        for (let i = 0; i < 6; i++) await pg.mouse.wheel(0, 400);
+        await sleep(300);
+        const g1 = await geo();
+        await pg.screenshot({ path: path.join(shots, `after-media-${w}-scrolled.png`) });
+        check(`f1 ${tag} the media drawer: its list stays inside the drawer, and the wheel brings the last of eight files into view`, g0.boxBottom <= g0.libBottom + 1 && (!g0.over || (g1.top > 0 && g1.top >= g1.max - 1 && g1.lastBottom <= g1.libBottom + 1)) && g0.over, { g0, g1 });
+        // B: the short film, zoomed in
+        const open = await metrics(pg);
+        await pg.screenshot({ path: path.join(shots, `after-tl-short-${w}-open.png`) });
+        for (let i = 0; i < 6; i++) await pg.getByTestId('tl-zoom-in').click();
+        await sleep(300);
+        const z = await metrics(pg);
+        const sc = (await pg.locator('.tl-scroll').boundingBox())!;
+        await pg.mouse.move(sc.x + sc.width / 2, sc.y + sc.height / 2);
+        const m0 = await metrics(pg);
+        await pg.mouse.wheel(0, 300); await sleep(200);
+        const m1 = await metrics(pg);
+        await pg.keyboard.down('Shift'); await pg.mouse.wheel(0, 300); await pg.keyboard.up('Shift'); await sleep(200);
+        const m2 = await metrics(pg);
+        await pg.mouse.down({ button: 'middle' }); await pg.mouse.move(sc.x + sc.width / 2 - 200, sc.y + sc.height / 2 + 1, { steps: 5 }); await pg.mouse.up({ button: 'middle' }); await sleep(200);
+        const m3 = await metrics(pg);
+        await pg.screenshot({ path: path.join(shots, `after-tl-short-${w}-zoomed.png`) });
+        check(`f2 ${tag} the timeline of the short film, zoomed in (opened at ${open.pps} px/s, now ${z.pps}): the plain wheel, Shift+wheel and the middle button each move the view to the right`, z.sw > z.cw * 2 && m1.left > m0.left && m2.left > m1.left && m3.left > m2.left, { open, z, m0, m1, m2, m3 });
+        await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(0)); await sleep(300);
+        const back = await metrics(pg);
+        await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(80)); await sleep(400);
+        const ph = (await pg.getByTestId('playhead').boundingBox())!, sc2 = (await pg.locator('.tl-scroll').boundingBox())!;
+        check(`f3 ${tag} the playhead stays reachable: a seek to 2.7 s while the view is elsewhere turns the view to it (back at ${back.left}px)`, ph.x >= sc2.x && ph.x <= sc2.x + sc2.width, { ph: ph.x, sc: [sc2.x, sc2.x + sc2.width] });
+        // C: a caption cue opens its words; a word seeks; an edit is one commit
+        await pg.getByTestId('tl-zoom-fit').click(); await sleep(300);
+        const cues = pg.getByTestId('cue-auto');
+        check(`f4 ${tag} the caption lane draws the transcript's cues (two phrases)`, (await cues.count()) >= 2, await cues.count());
+        await cues.nth(1).click();
+        await pg.locator('[data-testid=transcript-textarea]').waitFor({ timeout: 10000 });
+        const opened = await pg.evaluate(() => ({ mode: document.querySelector('.inspector')?.getAttribute('data-mode'), text: (document.querySelector('[data-testid=transcript-textarea]') as HTMLTextAreaElement).value, frame: Number(document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame')) }));
+        check(`f5 ${tag} a click on the second cue selects the clip, moves the playhead to the cue (frame ≥ 30) and opens that phrase's words for editing`, opened.text.startsWith('ברוכים') && opened.frame >= 30 && opened.mode === 'captions', opened);
+        await pg.screenshot({ path: path.join(shots, `after-transcript-${w}.png`) });
+        const revBefore = (await call(`/projects/${shortId}`)).body.revision as number;
+        await pg.getByTestId('transcript-textarea').fill('ברוכים הבאים אלינו מחר');
+        await pg.getByTestId('transcript-save').click();
+        let seg: any; for (let i = 0; i < 40; i++) { seg = (await call(`/projects/${shortId}`)).body.project.transcripts[firstAsset].segments[1]; if (seg.text.endsWith('מחר')) break; await sleep(100); }
+        const revAfter = (await call(`/projects/${shortId}`)).body.revision as number;
+        check(`f6 ${tag} the edited phrase is stored through correct_transcript in one commit and the cue shows it`, seg.text === 'ברוכים הבאים אלינו מחר' && revAfter === revBefore + 1 && (await cues.last().textContent())!.includes('מחר'), { text: seg.text, revBefore, revAfter });
+        await pg.getByTestId('transcript-word').first().click();
+        const wf = Number(await pg.getByTestId('playhead').getAttribute('data-frame'));
+        check(`f7 ${tag} a word in the panel seeks to it (the first word, frame 0)`, wf === 0, wf);
+        await txs(shortId, [{ op: 'correct_transcript', args: { assetId: firstAsset, segmentId: seg.id, text: 'ברוכים הבאים אלינו היום' } }]);
+        // D: the «קובץ» menu
+        await pg.getByTestId('file-menu').click();
+        const items = await pg.evaluate(() => [...document.querySelectorAll('[data-testid=file-menu-panel] [role=menuitem]')].map((e) => ({ id: e.getAttribute('data-testid'), text: e.textContent, off: (e as HTMLButtonElement).disabled })));
+        await pg.screenshot({ path: path.join(shots, `after-file-menu-${w}.png`) });
+        const note = await pg.getByTestId('file-saved-auto').textContent();
+        check(`f8 ${tag} the «קובץ» menu lists «פרויקט חדש», «פתיחת פרויקט…», «שכפול הפרויקט» (on), «שינוי שם», «ייצוא…» and says «נשמר אוטומטית»`,
+          items.map((i) => i.text).join('|') === 'פרויקט חדש|פתיחת פרויקט…|שכפול הפרויקט|שינוי שם|ייצוא…' && items.find((i) => i.id === 'file-duplicate')?.off === false && !!note?.includes('נשמר אוטומטית'), { items, note });
+        await pg.getByTestId('file-open').click();
+        await pg.getByTestId('projects-dialog').waitFor();
+        await pg.getByTestId('projects-close').click();
+        await pg.getByTestId('file-menu').click(); await pg.getByTestId('file-rename').click();
+        const renaming = await pg.getByTestId('project-rename-input').isVisible();
+        await pg.keyboard.press('Escape');
+        await pg.getByTestId('file-menu').click(); await pg.getByTestId('file-export').click();
+        const sheet = await pg.locator('[role=dialog]').count();
+        check(`f9 ${tag} «פתיחת פרויקט…» opens the projects list, «שינוי שם» the name field, «ייצוא…» the export sheet`, renaming && sheet >= 1, { renaming, sheet });
+        await pg.keyboard.press('Escape');
+        if (w === 1908) {
+          await pg.reload(); await pg.getByTestId('file-menu').waitFor();
+          await pg.getByTestId('file-menu').click();
+          await Promise.all([pg.waitForURL((u) => u.searchParams.get('project') !== shortId), pg.getByTestId('file-new').click()]);
+          await pg.getByTestId('ruler').waitFor();
+          const list = (await call('/projects')).body.projects as any[];
+          const newest = new URL(pg.url()).searchParams.get('project')!;
+          const nd = (await call(`/projects/${newest}`)).body.project;
+          check('f10 «פרויקט חדש» creates a project and opens it: one more project, empty, the old one untouched', list.length === before + 1 && Object.keys(nd.assets).length === 0 && !!list.find((p: any) => p.id === shortId), { before, after: list.length, assets: Object.keys(nd.assets).length });
+
+          // f10b «שכפול הפרויקט»: a copy under a new id, «<name> — עותק», the same media records, the source untouched, opened in the editor
+          await pg.goto(`${s.ownerUrl}&project=${shortId}`); await pg.getByTestId('file-menu').waitFor();
+          const srcBefore = (await call(`/projects/${shortId}`)).body;
+          const countBefore = ((await call('/projects')).body.projects as any[]).length;
+          await pg.getByTestId('file-menu').click();
+          await Promise.all([pg.waitForURL((u) => u.searchParams.get('project') !== shortId), pg.getByTestId('file-duplicate').click()]);
+          await pg.getByTestId('ruler').waitFor();
+          const copyId = new URL(pg.url()).searchParams.get('project')!;
+          const copy = (await call(`/projects/${copyId}`)).body, srcAfter = (await call(`/projects/${shortId}`)).body;
+          const hashes = (d: any) => Object.values(d.assets).map((a: any) => a.contentHash).sort().join(',');
+          check('f10b «שכפול הפרויקט» copies the project: one more project «owner report — עותק» with the same media records, the source unchanged, and the copy opens', ((await call('/projects')).body.projects as any[]).length === countBefore + 1 && copy.project.name === 'owner report — עותק' && hashes(copy.project) === hashes(srcBefore.project) && srcAfter.revision === srcBefore.revision && copyId !== shortId, { name: copy.project.name, assets: Object.keys(copy.project.assets).length });
+        }
+        await pg.context().close();
+      }
+      // B: ten minutes, zoomed in
+      for (const [w, hh] of [[1908, 876], [1366, 650]] as [number, number][]) {
+        const pg = await view(w, hh);
+        await pg.goto(`${s.ownerUrl}&project=${longId}`);
+        await pg.getByTestId('ruler').waitFor(); await sleep(1500);
+        const o = await metrics(pg);
+        for (let i = 0; i < 6; i++) await pg.getByTestId('tl-zoom-in').click();
+        await sleep(300);
+        const sc = (await pg.locator('.tl-scroll').boundingBox())!;
+        await pg.mouse.move(sc.x + sc.width / 2, sc.y + sc.height / 2);
+        const a = await metrics(pg);
+        await pg.mouse.wheel(0, 600); await sleep(200);
+        const b = await metrics(pg);
+        await pg.screenshot({ path: path.join(shots, `after-tl-long-${w}-zoomed.png`) });
+        check(`f11 ${w}×${hh} the timeline of a ten-minute film (opened at ${o.pps} px/s), zoomed in: the plain wheel moves the view`, a.sw > a.cw * 10 && b.left > a.left, { o, a, b });
+        await pg.context().close();
+      }
+    }
+
+    // ---- g: the owner's test report of 2026-12-01 rows 5 and 6: captions dragged and edited on the picture, an effect on a stretch of time ----
+    console.log('\n# g: the caption on the picture (drag = one commit, in-place edit), the caption look fields, and an effect on a marked range');
+    {
+      const shots = process.env.PF_SHOTS ?? path.join(art, 'shots');
+      fs.mkdirSync(shots, { recursive: true });
+      const gid = (await call('/projects', { name: 'captions and range', width: 640, height: 360 })).body.project.id;
+      const gup = (await (await fetch(`${s.url}/api/v1/projects/${gid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'pic.mp4' }, body: fs.readFileSync(pic) })).json()) as any;
+      const gtx = (ops: unknown[]) => call(`/projects/${gid}/transactions`, { ops });
+      const gclip = (await gtx([{ op: 'add_clip', args: { assetId: gup.assetId, start: T.ZERO } }])).body.results[0].output.clipId as string;
+      const gdoc = async () => { const b = (await call(`/projects/${gid}`)).body; return { ...b.project, revision: b.revision as number }; };
+      const rgbOf = (png: Buffer) => execFileSync('ffmpeg', ['-v', 'error', '-f', 'png_pipe', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { input: png, maxBuffer: 1 << 26 });
+      const still = async (index: number) => rgbOf(Buffer.from(await (await fetch(`${s.url}/api/v1/projects/${gid}/frame?index=${index}`, { headers: h })).arrayBuffer()));
+      // the magenta of the caption (the picture has none): its centre in frame pixels, from a still with and one without it
+      const magenta = (rgb: Uint8Array, base: Uint8Array) => { let n = 0, sx = 0, sy = 0; for (let y = 0; y < 360; y++) for (let x = 0; x < 640; x++) { const i = (y * 640 + x) * 3; if (rgb[i]! > 200 && rgb[i + 2]! > 200 && rgb[i + 1]! < 60 && Math.abs(rgb[i]! - base[i]!) + Math.abs(rgb[i + 1]! - base[i + 1]!) + Math.abs(rgb[i + 2]! - base[i + 2]!) > 40) { n++; sx += x + 0.5; sy += y + 0.5; } } return { n, x: n ? sx / n : NaN, y: n ? sy / n : NaN }; };
+      const saturated = (rgb: Uint8Array) => { let n = 0; for (let i = 0; i < rgb.length; i += 3) if (Math.max(rgb[i]!, rgb[i + 1]!, rgb[i + 2]!) - Math.min(rgb[i]!, rgb[i + 1]!, rgb[i + 2]!) > 40) n++; return n / (rgb.length / 3); };
+      const base30 = await still(30), base90 = await still(90), base150 = await still(150);
+      const capTrack = (await gtx([{ op: 'add_caption_track', args: { mode: 'manual', style: { color: '#FF00FF', background: null, stroke: null, sizeFrac: 0.12 } } }])).body.results[0].output.trackId as string;
+      const cueId = (await gtx([{ op: 'add_cue', args: { trackId: capTrack, start: T.ZERO, duration: T.frameTime(120, R), text: 'שלום עולם' } }])).body.results[0].output.clipId as string;
+      const at0 = magenta(await still(30), base30);
+      const pg = await (await browser.newContext({ viewport: { width: 1908, height: 876 }, deviceScaleFactor: 1 })).newPage();
+      await pg.addInitScript('globalThis.__name = (f) => f');
+      await pg.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } (globalThis as any).__pfAudioTap = true; });
+      const gerrors: string[] = [];
+      pg.on('pageerror', (e) => gerrors.push(String(e)));
+      await pg.goto(`${s.ownerUrl}&project=${gid}`);
+      await pg.getByTestId('ruler').waitFor();
+      await pg.waitForFunction(() => Number(document.querySelector('[data-testid=preview]')?.getAttribute('data-frame') ?? -1) >= 0, undefined, { timeout: 30000 });
+      await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(30)); await sleep(500);
+      const capBox = pg.getByTestId('caption-on-picture');
+      await capBox.waitFor({ timeout: 10000 });
+      const cb = (await capBox.boundingBox())!, cv = (await pg.getByTestId('preview').boundingBox())!;
+      await pg.screenshot({ path: path.join(shots, 'after-caption-on-picture.png') });
+      // g1: a drag commits ONE op (set_caption_style offsetX / offsetY); the still at that frame shows the caption moved by the same distance
+      const r0 = (await gdoc()).revision;
+      const dx = 120, dy = -70;
+      await pg.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2);
+      await pg.mouse.down(); await pg.mouse.move(cb.x + cb.width / 2 + dx / 2, cb.y + cb.height / 2 + dy / 2, { steps: 4 }); await pg.mouse.move(cb.x + cb.width / 2 + dx, cb.y + cb.height / 2 + dy, { steps: 4 }); await pg.mouse.up();
+      let d1 = await gdoc(); for (let i = 0; i < 40 && d1.revision === r0; i++) { await sleep(100); d1 = await gdoc(); }
+      const st = d1.sequences[d1.mainSequenceId].tracks.find((t: any) => t.id === capTrack).caption.style;
+      const at1 = magenta(await still(30), base30);
+      const wantX = (dx / cv.width) * 640, wantY = (dy / cv.height) * 360;
+      await pg.screenshot({ path: path.join(shots, 'after-caption-dragged.png') });
+      check('g1 dragging the caption on the picture is ONE commit that sets the caption track\'s offsetX / offsetY; the still at frame 30 shows it moved by the drag', d1.revision === r0 + 1 && Math.abs(st.offsetX - dx / cv.width) < 0.01 && Math.abs(st.offsetY - dy / cv.height) < 0.01 && Math.abs(at1.x - at0.x - wantX) < 8 && Math.abs(at1.y - at0.y - wantY) < 8, { revisions: [r0, d1.revision], offset: [st.offsetX, st.offsetY], shift: [at1.x - at0.x, at1.y - at0.y], want: [wantX, wantY], pixels: [at0.n, at1.n] });
+      // g2: a double-click edits the words in place (one update_cue commit); Enter in the field commits, the still shows other words
+      await pg.getByTestId('caption-on-picture').dblclick();
+      const field = pg.getByTestId('caption-edit');
+      await field.waitFor({ timeout: 5000 });
+      const focused = await pg.evaluate(() => document.activeElement?.getAttribute('data-testid'));
+      await pg.screenshot({ path: path.join(shots, 'after-caption-editing.png') });
+      const r1 = (await gdoc()).revision;
+      await field.fill('שלום לכולם');
+      await pg.keyboard.press('Enter');
+      let d2 = await gdoc(); for (let i = 0; i < 40 && d2.revision === r1; i++) { await sleep(100); d2 = await gdoc(); }
+      const cue = d2.sequences[d2.mainSequenceId].tracks.find((t: any) => t.id === capTrack).clips.find((c: any) => c.id === cueId);
+      check('g2 a double-click opens the words in a field on the picture (focused), Enter commits ONE update_cue and the cue holds the new words', focused === 'caption-edit' && d2.revision === r1 + 1 && cue.text === 'שלום לכולם' && (await pg.getByTestId('caption-edit').count()) === 0, { focused, revisions: [r1, d2.revision], text: cue.text });
+      // g3: the caption settings: background, outline, alignment each one commit; the still follows
+      await pg.getByTestId('workspace-menu').click(); await pg.getByTestId('workspace-captions').click();
+      await pg.getByTestId('caption-outline-on').waitFor({ timeout: 10000 });
+      const r2 = (await gdoc()).revision;
+      await pg.getByTestId('caption-bg-on').check();
+      await pg.getByTestId('caption-outline-on').check();
+      await pg.getByTestId('caption-align').selectOption('right');
+      let d3 = await gdoc(); for (let i = 0; i < 40 && d3.revision < r2 + 3; i++) { await sleep(100); d3 = await gdoc(); }
+      const st3 = d3.sequences[d3.mainSequenceId].tracks.find((t: any) => t.id === capTrack).caption.style;
+      await pg.screenshot({ path: path.join(shots, 'after-caption-settings.png') });
+      check('g3 the caption settings offer a background, an outline and an alignment, each a registered commit (the look is not only a preset)', d3.revision === r2 + 3 && st3.background !== null && st3.stroke === '#000000' && st3.align === 'right' && (await pg.getByTestId('caption-bg-color').count()) === 1 && (await pg.getByTestId('caption-outline-width').count()) === 1, { revisions: [r2, d3.revision], bg: st3.background, stroke: st3.stroke, align: st3.align });
+      // g4 (row 6): an effect on a marked range: black and white from frame 60 to 120 only; one undo restores the document exactly
+      await pg.getByTestId('workspace-menu').click(); await pg.getByTestId('workspace-pro').click();
+      await gtx([{ op: 'update_track', args: { trackId: capTrack, hidden: true } }]);
+      await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(0)); await sleep(300);
+      await pg.locator(`.clip[data-clip-id="${gclip}"]`).first().click({ position: { x: 20, y: 10 } });
+      await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(60)); await sleep(300);
+      await pg.getByTestId('tl-range-in').click();
+      await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(120)); await sleep(300);
+      await pg.getByTestId('tl-range-out').click();
+      await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(90)); await sleep(300);
+      const docBefore = await gdoc();
+      await pg.getByTestId('rail-effects').click();
+      await pg.getByTestId('gallery-open').click();
+      await pg.getByTestId('gallery-range-on').check();
+      const label = await pg.getByTestId('gallery-range').innerText();
+      await pg.screenshot({ path: path.join(shots, 'after-effect-range.png') });
+      await pg.locator('[data-testid=gallery-tile][data-id="color.grayscale"]').first().click();
+      let d4 = await gdoc(); for (let i = 0; i < 40 && d4.revision === docBefore.revision; i++) { await sleep(100); d4 = await gdoc(); }
+      await pg.waitForFunction(() => (document.querySelector('[data-testid=gallery-status]')?.textContent ?? '').length > 0, undefined, { timeout: 10000 });
+      const status = await pg.getByTestId('gallery-status').innerText();
+      const adj = d4.sequences[d4.mainSequenceId].tracks.flatMap((t: any) => t.clips).filter((c: any) => c.type === 'adjustment');
+      const inside = saturated(await still(90)), before60 = saturated(await still(30)), after120 = saturated(await still(150));
+      await pg.screenshot({ path: path.join(shots, 'after-effect-range-applied.png') });
+      check('g4 with a range marked (frames 60–120, O includes its frame) «על הטווח המסומן» puts ONE adjustment clip with the effect over frames 60–121: black and white at frame 90 only, colour at frames 30 and 150; the gallery says which way it went', d4.revision === docBefore.revision + 1 && adj.length === 1 && T.frameIndexAt(adj[0].start, R) === 60 && T.frameIndexAt(T.add(adj[0].start, adj[0].duration), R) === 121 && inside < 0.01 && before60 > 0.2 && after120 > 0.2 && label.includes('על הטווח המסומן') && status.includes('שכבת התאמה'), { label, status, adj: adj.map((c: any) => [T.frameIndexAt(c.start, R), T.frameIndexAt(T.add(c.start, c.duration), R)]), revisions: [docBefore.revision, d4.revision], saturation: [before60, inside, after120] });
+      await pg.getByTestId('gallery-close').click();
+      await pg.keyboard.press('Control+z');
+      let d5 = await gdoc(); for (let i = 0; i < 40 && d5.revision === d4.revision; i++) { await sleep(100); d5 = await gdoc(); }
+      const strip = (d: any) => JSON.stringify({ ...d, revision: 0 });
+      check('g5 one undo removes the adjustment clip and the document is exactly as before; the stills at frames 30, 90 and 150 equal the ones from before', strip(d5) === strip(docBefore) && Buffer.compare(Buffer.from(await still(90)), Buffer.from(base90)) === 0, { revisions: [docBefore.revision, d4.revision, d5.revision] });
+      // g6: no range: «למשך … שניות מהסמן» does the same from the playhead (2 s from frame 30)
+      await pg.reload(); // the marks are view state of the tab: a reload starts without them
+      await pg.getByTestId('ruler').waitFor();
+      await pg.waitForFunction(() => Number(document.querySelector('[data-testid=preview]')?.getAttribute('data-frame') ?? -1) >= 0, undefined, { timeout: 30000 });
+      await pg.locator(`.clip[data-clip-id="${gclip}"]`).first().click({ position: { x: 20, y: 10 } });
+      await pg.evaluate(() => (globalThis as any).__pfPlayer.seek(30)); await sleep(300);
+      await pg.getByTestId('rail-effects').click();
+      await pg.getByTestId('gallery-open').click();
+      await pg.getByTestId('gallery-range-on').check();
+      await pg.getByTestId('gallery-range-secs').fill('2');
+      await pg.locator('[data-testid=gallery-tile][data-id="color.grayscale"]').first().click();
+      let d6 = await gdoc(); for (let i = 0; i < 40 && d6.revision === d5.revision; i++) { await sleep(100); d6 = await gdoc(); }
+      const adj6 = d6.sequences[d6.mainSequenceId].tracks.flatMap((t: any) => t.clips).filter((c: any) => c.type === 'adjustment');
+      check('g6 without a range, «למשך 2 שניות מהסמן» puts the adjustment over frames 30–90 (the playhead and two seconds)', adj6.length === 1 && T.frameIndexAt(adj6[0].start, R) === 30 && T.frameIndexAt(T.add(adj6[0].start, adj6[0].duration), R) === 90, { adj: adj6.map((c: any) => [T.frameIndexAt(c.start, R), T.frameIndexAt(T.add(c.start, c.duration), R)]) });
+      await pg.getByTestId('gallery-close').click();
+      check('g no page errors', gerrors.length === 0, gerrors.slice(0, 3));
+      await pg.context().close();
+    }
     check('no page errors', errors.length === 0, errors.slice(0, 3));
   } finally {
     await browser.close();

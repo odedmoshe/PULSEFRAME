@@ -162,6 +162,16 @@ export class Store {
     this.events.emit('projects', { projectId: doc.id, change: 'created' }); // the set of projects changed (not part of any project's history)
     return { doc, revision: 0 };
   }
+  /**
+   * A copy of a project under a new id: the document (and so every asset record) with a new name, its own history from revision 0.
+   * No media is copied: files are content-addressed blobs shared by every project that names their hash (blobPath(hash)), and
+   * derivatives are keyed by the same hash. The stored (whole) document is copied, so nothing is lost; the answer holds no document.
+   */
+  duplicateProject(projectId: string, name?: string): { doc: ProjectDocument; revision: number } {
+    const { doc } = this.wholeProject(projectId);
+    const suffix = ' — עותק';
+    return this.importProject({ ...doc, name: (name ?? `${doc.name.slice(0, 80 - suffix.length)}${suffix}`).slice(0, 80) });
+  }
   listProjects() {
     return (this.db.prepare('SELECT id, revision, doc, updated_at FROM projects ORDER BY updated_at DESC').all() as any[]).map((r) => ({ id: r.id, name: JSON.parse(r.doc).name as string, revision: r.revision as number, updatedAt: r.updated_at as string }));
   }

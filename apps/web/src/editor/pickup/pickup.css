@@ -1,0 +1,3 @@
+/* «הורדה לטלפון» (wave 8 pickup): only what the phone drop's styles (../phoneDrop.css) do not already give. Design tokens only. */
+.pf-pk-url { font-family: var(--pf-font-mono); font-size: var(--pf-fs-sm); overflow-wrap: anywhere; word-break: break-all; max-inline-size: 100%; min-inline-size: 0; display: block; }
+.pf-pd > * { min-inline-size: 0; }

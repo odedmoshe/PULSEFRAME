@@ -7,7 +7,7 @@
  * (the adapters redact once themselves), so a provider that echoes the key back cannot put it into a step, an SSE event or a log.
  */
 import { AGENT_PROBE_DETAIL_CHARS, AGENT_REFUSAL_CODES, type AgentModelsAnswer, type AgentProbeAnswer, type AgentProvidersAnswer } from '@pulseframe/core';
-import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AgentProviderError, isUnencryptedRemote, mergeModelTable, type AgentEndpoint, type AgentModelAdapter, type AgentModelRow, type AgentProviderPreset } from '@pulseframe/providers';
+import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AgentProviderError, isUnencryptedRemote, mergeModelTable, suggestedModel, type AgentEndpoint, type AgentModelAdapter, type AgentModelRow, type AgentProviderPreset } from '@pulseframe/providers';
 import { createAnthropicAdapter } from '@pulseframe/providers/agentAnthropic.ts';
 import { createOpenAIChatAdapter } from '@pulseframe/providers/agentOpenAIChat.ts';
 import { redact } from '../assistant/credential.ts';
@@ -51,7 +51,9 @@ export function createAgentProviders(dataDir: string, adapters: AgentAdapters = 
   const keys = new AgentKeyStore(dataDir);
   const models = () => { const own = keys.readOwnerModels(); return { rows: mergeModelTable(AGENT_MODEL_TABLE, own.rows), ownerRows: own.rows, problem: own.problem }; };
   /** connected = a model is set, and a key is stored where the preset needs one */
-  const connected = (p: AgentProviderPreset) => keys.settingsOf(p.id).model !== null && (!p.needsKey || keys.keyState(p.id).keySet);
+  /** the model a run uses when none is named: the stored one, else the provider's suggested (cheapest capable) row of the table */
+  const modelFor = (p: AgentProviderPreset): string | null => keys.settingsOf(p.id).model ?? suggestedModel(models().rows, p.id)?.id ?? null;
+  const connected = (p: AgentProviderPreset) => modelFor(p) !== null && (!p.needsKey || keys.keyState(p.id).keySet);
   const defaultProviderId = (): string | null => {
     const last = keys.lastConnected();
     const lastPreset = last ? AGENT_PROVIDER_PRESETS.find((p) => p.id === last) : undefined;
@@ -71,7 +73,7 @@ export function createAgentProviders(dataDir: string, adapters: AgentAdapters = 
       if (!id) throw notConnected(null, 'no model provider is connected yet');
       const preset = presetOf(id);
       const s = keys.settingsOf(preset.id);
-      const m = model?.trim() || s.model;
+      const m = model?.trim() || modelFor(preset);
       if (!m) throw notConnected(preset.id, `${preset.id} has no model chosen`);
       const key = preset.needsKey ? keys.readKey(preset.id) : null;
       if (preset.needsKey && !key) throw notConnected(preset.id, `${preset.id} needs a key and none is stored`);

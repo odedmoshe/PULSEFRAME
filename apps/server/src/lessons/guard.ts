@@ -1,6 +1,7 @@
 /**
- * «למדו אותי פעם אחת» — the governance rule of version 1 (wave 8 teach; teach-verify C12, decisions.md Batch C): an agent's
- * apply_lesson is REFUSED, 403 lesson_owner_only, before any operation runs — for a commit, a dry run, a proposal, an MCP op tool and
+ * «למדו אותי פעם אחת» — the governance rule of version 1 (wave 8 teach; teach-verify C12, decisions.md Batch C), since ADR-0036 a
+ * GUARDED-mode rule (gate A13): in open mode (the default) an editing agent is stamped open and passes (actsAsOwner); a propose or
+ * observe credential never is. Otherwise an agent's apply_lesson is REFUSED, 403 lesson_owner_only, before any operation runs — for a commit, a dry run, a proposal, an MCP op tool and
  * inside nested operation lists (apply_transaction's ops). It sits beside the two op-name refusals of Governance.commitAs
  * (assertOwnerTagsPeople, assertMayWritePeople) and is keyed on the credential's KIND: every agent grant, whatever its mode, scopes
  * or people access. No silent conversion into a proposal (C12): a new kind of rule nobody reviewed. An agent can still send the

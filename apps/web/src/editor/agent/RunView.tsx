@@ -8,7 +8,7 @@ import type { AgentRun, AgentStep, UndoAllAnswer, UndoActorConflict } from '@pul
 import { ApiFailure, api } from '../../api.ts';
 import { Button } from '../../ds/index.ts';
 import { AGENT_TESTIDS as ID } from './agent.testids.ts';
-import { CONTINUE_STEPS, canContinue, canUndo, conflictText, conflictsOf, costLines, counterLine, failureText, framesOf, isActive, notUndoneTexts, prettyInput, statusWords, tr, type Lang } from './agentState.ts';
+import { CONTINUE_STEPS, canContinue, canUndo, conflictText, conflictsOf, costLines, counterLine, dollars, failureText, framesOf, isActive, notUndoneTexts, prettyInput, statusWords, stepCostText, tr, usageLine, usageTotals, type Lang } from './agentState.ts';
 
 export function RunView({ lang, projectId, revision, run, steps, onChanged }: { lang: Lang; projectId: string; /** the project's current revision: a looked-at picture is drawn only while it is still the one the agent saw */ revision: number; run: AgentRun; steps: AgentStep[]; onChanged: () => void }) {
   const [busy, setBusy] = useState('');
@@ -28,9 +28,10 @@ export function RunView({ lang, projectId, revision, run, steps, onChanged }: { 
         <span data-testid={ID.counter}>{counterLine(lang, run)}</span>
         {costLines(lang, run, steps).map((l, i) => <span key={i} data-testid={i === 0 ? ID.cost : undefined}> · {l}</span>)}
       </p>
+      {steps.some((s) => s.kind === 'model' && s.model?.usage) ? <p className="pf-agent-dim" data-testid={ID.usage}>{usageLine(lang, usageTotals(steps))}</p> : null}
       <div className="pf-agent-actions">
         {isActive(run.status) ? <Button variant="danger-quiet" size="sm" busy={busy === 'cancel'} onClick={() => void act('cancel', () => api.cancelAgentRun(projectId, run.id))} data-testid={ID.cancel}>{tr(lang, 'agent.cancel')}</Button> : null}
-        {canContinue(run.status) ? <Button variant="primary" size="sm" busy={busy === 'continue'} onClick={() => void act('continue', () => api.continueAgentRun(projectId, run.id, CONTINUE_STEPS))} data-testid={ID.continue}>{run.stopReason === 'step_limit' || run.stopReason === 'spend_limit' || run.stopReason === 'budget_reached' ? tr(lang, 'agent.continue', { n: CONTINUE_STEPS }) : tr(lang, 'agent.continueAfter')}</Button> : null}
+        {canContinue(run.status) ? <Button variant="primary" size="sm" busy={busy === 'continue'} onClick={() => void act('continue', () => api.continueAgentRun(projectId, run.id, CONTINUE_STEPS))} data-testid={ID.continue}>{run.stopReason === 'step_limit' || run.stopReason === 'spend_limit' || run.stopReason === 'budget_reached' ? (run.stopReason === 'spend_limit' && run.spendLimitCents !== null ? tr(lang, 'agent.continueSpend', { spend: dollars(Math.max(1, run.spendLimitCents)) }) : tr(lang, 'agent.continue', { n: CONTINUE_STEPS })) : tr(lang, 'agent.continueAfter')}</Button> : null}
       </div>
       {error ? <p className="pf-agent-warn" role="alert" data-testid={ID.error} data-code={error.code}>{error.text}</p> : null}
       <Plan lang={lang} plan={run.plan} />
@@ -67,6 +68,7 @@ function Steps({ lang, projectId, revision, steps }: { lang: Lang; projectId: st
           <details data-testid={ID.stepCall}>
             <summary>
               <span className="num">{tr(lang, 'agent.stepN', { n: s.n })}</span> · <span>{tr(lang, `agent.kind.${s.kind}`)}</span> · <bdi dir="auto">{stepTitle(lang, s)}</bdi>
+              {stepCostText(lang, s) ? <span className="pf-agent-dim" data-testid={ID.stepCost}> · {stepCostText(lang, s)}</span> : null}
               <span className="pf-agent-chip" data-status={s.status}>{tr(lang, `agent.step.${s.status}`)}</span>
             </summary>
             <StepBody lang={lang} projectId={projectId} revision={revision} s={s} />
