@@ -116,6 +116,27 @@ export function validateProject(doc: ProjectDocument): Issue[] {
       const keys = new Set(made.fields.map((f) => f.key));
       for (const k of Object.keys(made.values)) if (!keys.has(k)) issues.push({ code: 'made_provenance', message: `asset ${a.id}: the value ${k} names no field of the page`, ids: [a.id] });
     }
+    // «מנועים» (wave 8 engines): an engine result is a generated file whose record names it among its declared outputs and matches it
+    const eng = a.provenance.engine;
+    if (eng) {
+      const bad = (message: string) => issues.push({ code: 'engine_provenance', message: `asset ${a.id}: ${message}`, ids: [a.id] });
+      if (a.provenance.origin !== 'generated') bad('only a generated file records the engine run that made it');
+      if (a.provenance.made || a.provenance.library || a.provenance.source || a.provenance.upload) bad('an engine result carries no made, library, source or upload record');
+      const out = eng.outputs.find((o) => o.name === eng.output);
+      if (!out) bad(`the record names output ${eng.output}, which is not one of its declared outputs`);
+      else {
+        if (out.kind !== a.kind) bad(`the output ${out.name} was declared ${out.kind}, the file is ${a.kind}`);
+        if (a.video && out.expect?.frames !== undefined && out.expect.frames !== a.video.frameCount) bad(`the output ${out.name} was expected to have ${out.expect.frames} frames, the file has ${a.video.frameCount}`);
+        if (a.video && out.expect?.alpha !== undefined && out.expect.alpha !== !!a.video.hasAlpha) bad(`the output ${out.name} and the file disagree about transparency`);
+      }
+      if (new Set(eng.outputs.map((o) => o.name)).size !== eng.outputs.length) bad('two declared outputs share a name');
+      if ((eng.mode === 'graph' || eng.mode === 'script') && !eng.scriptSha256) bad(`a ${eng.mode} run records its script`);
+      if (eng.mode === 'argv' && !eng.argsSha256) bad('an argv run records its argument template');
+      if ((eng.scriptSha256 === undefined) !== (eng.scriptBytes === undefined)) bad('the script is recorded with its size, and only with it');
+      if ((eng.argsSha256 === undefined) !== (eng.argCount === undefined)) bad('the argument template is recorded with its count, and only with it');
+      if (eng.graphInputs && eng.mode !== 'graph') bad('only a graph run records its -i order');
+      for (const n of eng.graphInputs ?? []) { const i = eng.inputs[n]; if (!i || !('assetId' in i)) bad(`the -i order names ${n}, which is not a media input`); }
+    }
     // ADR-0023: how a file arrived through the import queue. Only uploads carry it; a phone file names its drop code (by id) and
     // only a phone file does; only a folder file has a path inside the folder.
     const up = a.provenance.upload;

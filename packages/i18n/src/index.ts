@@ -30,6 +30,7 @@ import { MUSICFIT_EN, MUSICFIT_HE } from './musicFit.ts';
 import { AUDIENCES_EN, AUDIENCES_HE } from './audiences.ts';
 import { LIVING_EN, LIVING_HE } from './living.ts';
 import { MADE_EN, MADE_HE } from './made.ts';
+import { ENGINES_EN, ENGINES_HE } from './engines.ts';
 import { SOURCES_EN, SOURCES_HE } from './sources.ts';
 import { UNDERSTAND_EN, UNDERSTAND_HE } from './understand.ts';
 import { GRADE_EN, GRADE_HE } from './grade.ts';
@@ -260,6 +261,7 @@ export const he = {
   ...AUDIENCES_HE,
   ...LIVING_HE,
   ...MADE_HE,
+  ...ENGINES_HE,
   ...SOURCES_HE,
   ...UNDERSTAND_HE,
   ...FOOTAGE_HE,
@@ -490,6 +492,7 @@ export const en: Record<keyof typeof he, string> = {
   ...AUDIENCES_EN,
   ...LIVING_EN,
   ...MADE_EN,
+  ...ENGINES_EN,
   ...SOURCES_EN,
   ...UNDERSTAND_EN,
   ...FOOTAGE_EN,
@@ -535,6 +538,7 @@ export * from './musicFit.ts';
 export * from './audiences.ts';
 export * from './living.ts';
 export * from './made.ts';
+export * from './engines.ts';
 export * from './sources.ts';
 export * from './understand.ts';
 export * from './footageSearch.ts';

@@ -75,10 +75,21 @@ function header(e: Entry): Buffer {
 }
 const pad = (size: number) => (BLOCK - (size % BLOCK)) % BLOCK;
 
-/** Hashes of every blob the document needs: edited media, for conformed assets the untouched original, and for a clip made by a page the page itself («קליפ מקוד», so it can be edited and drawn again after an import). */
+/** Hashes of every blob the document needs: edited media, for conformed assets the untouched original, for a clip made by a page the page itself («קליפ מקוד», so it can be edited and drawn again after an import), and for an engine result its script, argument template, text inputs and log («מנועים», so it can be made again after an import). */
+/** The blobs an engine result's record names (wave 8 engines): script, argument template, text inputs, recipe values kept as a blob, log. */
+export function engineBlobs(a: ProjectDocument['assets'][string]): string[] {
+  const e = a.provenance.engine;
+  if (!e) return [];
+  const out = [e.logSha256];
+  if (e.scriptSha256) out.push(e.scriptSha256);
+  if (e.argsSha256) out.push(e.argsSha256);
+  if (e.recipe && 'valuesSha256' in e.recipe) out.push(e.recipe.valuesSha256);
+  for (const i of Object.values(e.inputs)) if ('textSha256' in i) out.push(i.textSha256);
+  return out;
+}
 export function archiveBlobs(doc: ProjectDocument): string[] {
   const out = new Set<string>();
-  for (const a of Object.values(doc.assets)) { out.add(a.contentHash); if (a.conform) out.add(a.conform.originalContentHash); if (a.provenance.made) out.add(a.provenance.made.pageSha256); }
+  for (const a of Object.values(doc.assets)) { out.add(a.contentHash); if (a.conform) out.add(a.conform.originalContentHash); if (a.provenance.made) out.add(a.provenance.made.pageSha256); for (const h of engineBlobs(a)) out.add(h); }
   return [...out].sort();
 }
 
