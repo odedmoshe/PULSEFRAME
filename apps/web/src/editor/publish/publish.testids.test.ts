@@ -24,5 +24,5 @@ describe('publish test ids (wave 8 publish)', () => {
     const text = fs.readdirSync(dir).filter((n) => n.endsWith('.tsx') && !n.includes('.test.')).map((n) => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n');
     expect(Object.keys(PUBLISH_TESTIDS).filter((k) => !new RegExp(`\\bTID\\.${k}\\b`).test(text))).toEqual([]);
   });
-  it.todo('W3: the fourth step / dialog, the form from PUBLISH_RULES, the «חיבורים» cards; then PUBLISH_UI_BUILT = true');
+  it('the interface is built (the step is a dialog from «פרסום…», the cards are in Settings)', () => { expect(PUBLISH_UI_BUILT).toBe(true); });
 });
