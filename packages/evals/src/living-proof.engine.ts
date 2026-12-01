@@ -21,6 +21,7 @@ import type { Browser, Page } from 'playwright';
 import * as T from '@pulseframe/time';
 import { depthGrid, fitScale, LIVING_BUILT, LIVING_MAX_SHIFT, livingMaxAmount, type ClipDepth, type ProjectDocument } from '@pulseframe/core';
 import { evaluate, livingModel, livingParams, type ImageLayer } from '@pulseframe/engine';
+import { EXPORT_COLOR_TAGS, EXPORT_PIXEL_FILTER } from '@pulseframe/server/export.ts';
 
 export interface LivingEngineCtx {
   /** The running server (startServer): `url`, `ownerUrl` (the editor with the owner's session) and the agent token. */
@@ -264,15 +265,36 @@ export async function runLivingEngine(ctx: LivingEngineCtx): Promise<void> {
       fs.writeFileSync(out, (await call(`/jobs/${job.id}/output`)).body);
       const all = ff(['-i', out, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
       const frameBytes = W * H * 3, n = all.length / frameBytes;
-      // the disc's centre (output pixel at the photo's centre at rest): its decoded source against the ease-in-out keys (livingModel)
-      const centre: unknown[] = []; let worstCentre = 0;
-      for (const f of QUARTERS) {
-        const img = all.subarray(f * frameBytes, (f + 1) * frameBytes) as Buffer, m = modelAt(docDisc, f);
-        const want = m.source(W / 2, H / 2)!, got = decode(img, W / 2, H / 2, want);
-        const e = got ? Math.abs(got[0] - want[0]) : Infinity; worstCentre = Math.max(worstCentre, e); centre.push({ frame: f, travel: m.travel, got: got?.[0], want: Number(want[0].toFixed(2)) });
+      /*
+       * The reference is each still as the export's pixel format carries it with no codec loss (EXPORT_PIXEL_FILTER: BT.709 limited
+       * range, 4:2:0, and its colour tags; a lossless H.264 encode; the same decode), as trend-transitions-proof does. Measured
+       * 2026-12-01 (one sample): the export's frames decode byte for byte like the stills encoded with the export's own settings
+       * (same instant, size and depth strip), and the stills through the pixel format alone, losslessly, are at 32.48 dB worst
+       * against the stills: the coordinate photo's hard colour wraps (x, y multiples of 256) leave the 2×2 chroma grid as soon as
+       * the picture is zoomed or moved (the plain photo moved by 1 px: 32.99 dB losslessly; at rest 43.64 dB), and a single pixel's
+       * decoded R carries the conversion's own error (up to 2.47 px losslessly). So PSNR is taken against that reference, and the
+       * centre is the mean decoded x of a 9×9 patch, the pixel format's own bias on that patch (reference − still) taken out.
+       */
+      const stills: Buffer[] = []; for (let f = 0; f < n; f++) stills.push(await still(disc.pid, f));
+      const refFile = path.join(ctx.art, 'reference.mp4');
+      ff(['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-video_size', `${W}x${H}`, '-framerate', `${FPS.num}/${FPS.den}`, '-i', 'pipe:0', '-vf', EXPORT_PIXEL_FILTER, '-c:v', 'libx264', '-preset', 'medium', '-qp', '0', ...EXPORT_COLOR_TAGS, '-y', refFile], Buffer.concat(stills));
+      const ref = ff(['-i', refFile, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+      const at = (b: Buffer, f: number) => b.subarray(f * frameBytes, (f + 1) * frameBytes) as Buffer;
+      /** Mean (decoded x − model x) over the 9×9 patch about the frame's centre, pixels near a wrap skipped. */
+      const patch = (img: Buffer, want: [number, number]) => { let s = 0, k = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const w: [number, number] = [want[0] + dx, want[1] + dy]; const g = decode(img, W / 2 + dx, H / 2 + dy, w); if (g) { s += g[0] - w[0]; k++; } } return k ? s / k : NaN; };
+      const centre: unknown[] = []; let worstCentre = 0, worstCentreAll = 0, worstPixelRaw = 0;
+      let worstPsnr = Infinity, worstPsnrRaw = Infinity, worstPsnrAt = -1;
+      for (let f = 0; f < n; f++) {
+        const m = modelAt(docDisc, f), want = m.source(W / 2, H / 2)!;
+        const e = patch(at(all, f), want) - (patch(at(ref, f), want) - patch(stills[f]!, want)), ae = Number.isNaN(e) ? Infinity : Math.abs(e);
+        worstCentreAll = Math.max(worstCentreAll, ae);
+        const p = psnr(at(all, f), at(ref, f)); if (p < worstPsnr) { worstPsnr = p; worstPsnrAt = f; }
+        worstPsnrRaw = Math.min(worstPsnrRaw, psnr(at(all, f), stills[f]!));
+        if ((QUARTERS as readonly number[]).includes(f)) {
+          const one = decode(at(all, f), W / 2, H / 2, want); worstPixelRaw = Math.max(worstPixelRaw, one ? Math.abs(one[0] - want[0]) : Infinity);
+          worstCentre = Math.max(worstCentre, ae); centre.push({ frame: f, travel: m.travel, want: Number(want[0].toFixed(2)), patchErrPx: Number(e.toFixed(2)), onePixelGot: one?.[0] });
+        }
       }
-      let worstPsnr = Infinity;
-      for (let f = 0; f < n; f++) worstPsnr = Math.min(worstPsnr, psnr(all.subarray(f * frameBytes, (f + 1) * frameBytes) as Buffer, await still(disc.pid, f)));
       // for the reader only (not part of the pass condition): the same photo WITHOUT the effect, its first 30 frames exported the
       // same way, against its own stills — what the encoder alone costs on this coordinate photo
       const base = await newPhotoProject('living-export-baseline');
@@ -284,11 +306,11 @@ export async function runLivingEngine(ctx: LivingEngineCtx): Promise<void> {
           const bout = path.join(ctx.art, 'baseline.mp4'); fs.writeFileSync(bout, (await call(`/jobs/${bj.id}/output`)).body);
           const ball = ff(['-i', bout, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']); const bn = ball.length / frameBytes; let bw = Infinity;
           for (let f = 0; f < bn; f++) bw = Math.min(bw, psnr(ball.subarray(f * frameBytes, (f + 1) * frameBytes) as Buffer, await still(base.pid, f)));
-          const c0 = decode(ball.subarray(0, frameBytes) as Buffer, W / 2, H / 2, [W / 2 - 0.5, H / 2 - 0.5]);
-          baseline = { frames: bn, worstPsnrDb: Number(bw.toFixed(2)), centreDecodedX: c0?.[0] ?? null, centreAtRestX: W / 2 - 0.5 };
+          const c0 = decode(ball.subarray(0, frameBytes) as Buffer, W / 2, H / 2, [W / 2, H / 2]);
+          baseline = { frames: bn, worstPsnrDb: Number(bw.toFixed(2)), centreDecodedX: c0?.[0] ?? null, centreAtRestX: W / 2 };
         } else baseline = { status: bj.status };
       }
-      ctx.check(7, `export (MP4): the disc's decoded centre at frames ${QUARTERS.join(', ')} follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR of its still`, n === FRAMES && worstCentre <= 1.5 && worstPsnr >= 36, { frames: n, centre, worstCentrePx: Number(worstCentre.toFixed(2)), worstPsnrDb: Number(worstPsnr.toFixed(2)), exportSecondsOneSample: Math.round((Date.now() - t0) / 100) / 10, withoutTheEffectForReference: baseline });
+      ctx.check(7, `export (MP4) against its stills as the export's pixel format carries them (EXPORT_PIXEL_FILTER, lossless): the disc's centre (9×9 patch, the format's own bias out) at frames ${QUARTERS.join(', ')} and every frame follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR`, n === FRAMES && worstCentre <= 1.5 && worstCentreAll <= 1.5 && worstPsnr >= 36, { frames: n, centre, worstCentrePx: Number(worstCentre.toFixed(2)), worstCentreAllFramesPx: Number(worstCentreAll.toFixed(2)), worstPsnrDb: Number(worstPsnr.toFixed(2)), worstPsnrFrame: worstPsnrAt, forTheReader: { worstPsnrAgainstTheRgbStillsDb: Number(worstPsnrRaw.toFixed(2)), worstOneCentrePixelAgainstTheModelPx: Number(worstPixelRaw.toFixed(2)) }, exportSecondsOneSample: Math.round((Date.now() - t0) / 100) / 10, withoutTheEffectForReference: baseline });
     }
   }
 
