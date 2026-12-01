@@ -26,7 +26,7 @@ import { Presence } from './presence.ts';
 import { Speech } from './speech.ts';
 import { Store, type JobRow } from './store.ts';
 import { ensureAgentTables, runPrincipal } from './agent/contract.ts';
-import { plannerToolNames, loopToolSpecs } from './agent/tools.ts';
+import { coreToolNames, plannerToolNames, loopToolSpecs } from './agent/tools.ts';
 
 /** Records the scale of every still and draws a 1×1 picture; starts no export worker (the job row is what idempotency is about). */
 class RecordingExporter extends Exporter {
@@ -87,13 +87,15 @@ describe('contract pieces', () => {
     expect((db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'agent_%' ORDER BY name").all() as any[]).map((r) => r.name)).toEqual(['agent_runs', 'agent_steps']);
     expect(runPrincipal('run_abc12345')).toEqual({ actor: 'agent:run_abc12345', kind: 'agent', scopes: ['observe', 'edit'] });
   });
-  it('the planner view keeps only registered tools, then the loop\'s own three', async () => {
+  it('the core view keeps only registered tools (no picture tools without vision), then the loop\'s own six', async () => {
     const names: string[] = (await rpc('tools/list', {})).tools.map((t: any) => t.name);
-    const view = plannerToolNames(names);
-    expect(view.slice(-3)).toEqual(['update_plan', 'wait_for_job', 'finish']);
-    expect(view).toContain('apply_transaction');
-    for (const t of view.slice(0, -3)) expect(names).toContain(t);
-    expect(loopToolSpecs().map((s) => (s.inputSchema as any).type)).toEqual(['object', 'object', 'object']);
+    const view = coreToolNames(names, true);
+    expect(view.slice(-6)).toEqual(['find_tools', 'call_tool', 'read_more', 'update_plan', 'wait_for_job', 'finish']);
+    expect(view).toEqual(expect.arrayContaining(['apply_transaction', 'add_builtin_music', 'add_sound_effect', 'list_catalog']));
+    for (const t of view.slice(0, -6)) expect(names).toContain(t);
+    expect(coreToolNames(names, false)).not.toContain('render_frame');
+    expect(plannerToolNames(names).length).toBeGreaterThan(view.length);
+    expect(loopToolSpecs().map((s) => (s.inputSchema as any).type)).toEqual(Array(6).fill('object'));
   });
 });
 

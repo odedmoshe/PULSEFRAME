@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { applyTransaction, createProject, creativeProjection, diffEntities, LIBRARY_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, MAP_OPS_BUILT, SOURCE_RANGE_OPS_BUILT, STEADY_OPS_BUILT, SST, OpError, ProjectSchema, projectVariant, restoreEntities, summarize, timeline, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { applyTransaction, createProject, creativeProjection, diffEntities, LIBRARY_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, LESSON_OPS_BUILT, MAP_OPS_BUILT, SOURCE_RANGE_OPS_BUILT, STEADY_OPS_BUILT, SST, OpError, ProjectSchema, projectVariant, restoreEntities, summarize, timeline, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { audioPlan, evaluate } from '@pulseframe/engine';
 import { createFuzz } from './ops-fuzz.gen.ts';
 import { registerTestDrawnOp, testDrawn } from '@pulseframe/core/drawn.testKind.ts';
@@ -149,6 +149,24 @@ function run(seed: number, focus: () => string[] = () => []) {
     if (variantId) {
       step({ op: 'update_audience_version', args: { variantId, musicDb: -9, ...(sound ? { sound: { trackId: sound.id, role: 'music' } } : {}) } }, 'audience update');
       if (clip) { step({ op: 'set_audience_keep', args: { variantId, clipId: clip.id, rule: 'effect', keep: true } }, 'audience keep'); step({ op: 'set_audience_keep', args: { variantId, clipId: clip.id, rule: 'effect', keep: false } }, 'audience give back'); }
+    }
+  }
+  // «למדו אותי פעם אחת» (wave 8 teach): after the random steps, one fixed lesson (a trim, a transform, a look, the sound's gain and
+  // fade-in) from the first picture clip onto up to three other picture or title clips, through the same oracles (plan = commit is
+  // teach-fuzz.test.ts's); fixed choices, no draw from the random stream
+  if (LESSON_OPS_BUILT) {
+    const pictures = Object.values(doc.sequences).flatMap((sq) => sq.tracks.filter((t) => t.kind === 'video' || t.kind === 'text').flatMap((t) => t.clips));
+    const source = pictures.find((c) => c.type === 'media');
+    const targets = pictures.filter((c) => c !== source).slice(0, 3).map((c) => c.id);
+    if (source && targets.length) {
+      const slot = { $slot: 'clip' }, sound = { $slot: 'sound' };
+      step({ op: 'apply_lesson', args: { sourceClipId: source.id, targets, parts: [
+        { key: 'trim-end', kind: 'trim', steps: [{ op: 'trim_clip', args: { clipId: slot, edge: 'end', to: { $edge: 'end', by: f(-2) } } }] },
+        { key: 'transform', kind: 'transform', steps: [{ op: 'set_clip_transform', args: { clipId: slot, transform: { scale: 1.1 } } }] },
+        { key: 'look', kind: 'look', steps: [{ op: 'apply_look', args: { clipId: slot, lookId: 'warm-sun' } }] },
+        { key: 'gain', kind: 'gain', steps: [{ op: 'set_clip_gain', args: { clipId: sound, gain: 0.8 } }] },
+        { key: 'fades', kind: 'fades', steps: [{ op: 'set_clip_fades', args: { clipId: sound, fadeIn: { $dur: f(3) } } }] },
+      ] } }, 'lesson');
     }
   }
   // trip maps (wave 8 tripmap): after the random steps, one fixed add (three stops, even timing), update, retime, split and trim-start of

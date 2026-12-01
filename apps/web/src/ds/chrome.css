@@ -48,6 +48,17 @@
 .pf-top-modeBtn .pf-ico { color: var(--pf-mode-tint, var(--pf-frame)); }
 .pf-top-modeBtn:hover, .pf-top-modeBtn[aria-expanded='true'] { background: color-mix(in srgb, var(--pf-mode-tint, var(--pf-frame)) 22%, var(--pf-surface-2)); }
 .pf-top-modeBtn:focus-visible { outline: 2px solid var(--pf-focus); outline-offset: 2px; }
+/* «קובץ»: a quiet button beside the logo and its menu (same surface as the modes' panel) */
+.pf-top-file { position: relative; }
+.pf-top-fileBtn { display: inline-flex; align-items: center; gap: var(--pf-sp-2); block-size: var(--pf-h-md); padding-inline: var(--pf-sp-4); border: 0; border-radius: var(--pf-r-pill); background: transparent; color: var(--pf-text); font: inherit; font-weight: var(--pf-fw-medium); cursor: pointer; }
+.pf-top-fileBtn:hover, .pf-top-fileBtn[aria-expanded='true'] { background: var(--pf-surface-3); }
+.pf-top-fileBtn:focus-visible, .pf-top-fileItem:focus-visible { outline: 2px solid var(--pf-focus); outline-offset: 2px; }
+.pf-top-filePanel { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-start: 0; z-index: 40; display: flex; flex-direction: column; gap: 2px; min-inline-size: 220px; padding: var(--pf-sp-3); border-radius: var(--pf-r-xl); background: var(--pf-surface-2); box-shadow: var(--pf-e2), 0 0 0 1px var(--pf-line-strong); }
+.pf-top-filePanel[hidden] { display: none; }
+.pf-top-fileItem { display: flex; align-items: center; min-block-size: 32px; padding: 0 var(--pf-sp-5); border: 0; border-radius: var(--pf-r-md); background: transparent; color: var(--pf-text); font: inherit; font-size: var(--pf-fs-sm); text-align: start; cursor: pointer; box-shadow: none; }
+.pf-top-fileItem:hover:not(:disabled) { background: var(--pf-surface-3); }
+.pf-top-fileItem:disabled { color: var(--pf-text-disabled); cursor: not-allowed; }
+.pf-top-fileNote { display: flex; align-items: center; gap: var(--pf-sp-2); margin: var(--pf-sp-2) 0 0; padding: var(--pf-sp-3) var(--pf-sp-5) 0; border-block-start: 1px solid var(--pf-line); color: var(--pf-text-2); font-size: var(--pf-fs-xs); }
 .pf-top-modes { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-start: 0; z-index: 40; padding: var(--pf-sp-3); border-radius: var(--pf-r-xl); background: var(--pf-surface-2); box-shadow: var(--pf-e2), 0 0 0 1px var(--pf-line-strong); }
 .pf-top-modes[hidden] { display: none; }
 .pf-top-modes .pf-modebar { box-shadow: 0 0 0 1px var(--pf-line); background: var(--pf-surface-2); }
@@ -175,6 +186,8 @@
 .pf-bw-search input::placeholder { color: var(--pf-text-3); opacity: 1; }
 /* the field that holds the focus draws the focus ring itself (the box's frame-coloured line is only a hint) */
 .pf-bw-search input:focus-visible { outline: 2px solid var(--pf-focus); outline-offset: 3px; border-radius: var(--pf-r-xs); }
+/* The media tabs' panel sits between the pane and the file grid: a flex column that may shrink, so the grid's own scroller (.pf-bw-scroll) gets the height that is left (the owner's report of 2026-12-01: only the first rows were reachable). */
+.pf-bw-tabpanel { display: flex; flex-direction: column; gap: var(--pf-sp-5); flex: 1 1 auto; min-block-size: 0; overflow-y: auto; scrollbar-width: thin; }
 .pf-bw-chips { display: flex; flex-wrap: nowrap; gap: var(--pf-sp-3); flex: none; overflow-x: auto; scrollbar-width: none; /* one row; edge shadows (covered by the local layers at each end) say that more chips lie beyond */
   background: linear-gradient(to right, var(--pf-surface-1), transparent) left center / 20px 100% no-repeat local, linear-gradient(to left, var(--pf-surface-1), transparent) right center / 20px 100% no-repeat local, linear-gradient(to right, var(--pf-line-strong), transparent) left center / 8px 60% no-repeat scroll, linear-gradient(to left, var(--pf-line-strong), transparent) right center / 8px 60% no-repeat scroll; }
 .pf-bw-chips { padding: 2px; margin: -2px; } /* room for the focus ring that overflow would clip */

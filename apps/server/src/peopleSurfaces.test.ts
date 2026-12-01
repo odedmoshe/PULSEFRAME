@@ -204,6 +204,8 @@ const PARAMS: Record<string, () => string> = {
   kitId: () => 'kit.calm.vsco',
   // «תא הבדיקה» (wave 8 booth): the routes answer 403 owner_required to every agent before reading the id
   which: () => 'a', rowId: () => 'ffmpeg',
+  // «לטלפון ב־QR» (wave 8 pickup): the routes answer 403 owner_required to every agent before reading the id
+  pickupId: () => 'pku_none',
 };
 /** Queries and bodies that reach the part of a route that reads the project; any other POST gets a body its schema refuses. */
 const QUERY: Record<string, () => string> = {

@@ -92,6 +92,9 @@ import { UNDERSTAND_JOB_TYPE } from '@pulseframe/core';
 import { notBuiltSourcesRuntime, type SourcesRuntime } from './sources/contract.ts';
 import { SOURCE_JOB_TYPE } from '@pulseframe/core';
 import type { MadeRunner } from './made/contract.ts';
+import { exportFilePath } from './exportFile.ts';
+import type { PickupDoor } from './pickupContracts.ts';
+import { registerPickupRoutes } from './pickupRoutes.ts';
 import type { RenderHost } from '@pulseframe/renderer';
 
 const TxBody = z
@@ -181,7 +184,7 @@ export const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self';
 export const DATA_CSP = "default-src 'none'; frame-ancestors 'none'; sandbox";
 
 /** Services wired by the server (index.ts) that tests may leave out: the import queue and the phone drop (ADR-0023), the render cache (ADR-0024). */
-export interface AppExtras { /** The server mode (autonomy.ts); absent in unit tests that build an app by hand (then the config's mode, read-only). */ autonomy?: AutonomySettings; imports?: ImportQueue; door?: DropDoor | null; renderCache?: RenderCacheService; /** The command bar's assistant (ADR-0027): installed adapters (none in wave 1) and the owner's endpoint. */ assistant?: AssistantDeps; /** picture search (wave 7 search track; search/runtime.ts): absent = the not-built runtime */ search?: SearchRuntime; /** the local picture-model runtime and eyes (wave 8 picmodels; picmodels/runtime.ts): absent = the not-built runtime */ pictureModels?: PictureModelsRuntime; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS, never from the environment */ musicKits?: readonly MusicKit[]; /** The render host whose identity the export uses (wave 8 booth: self-check row export-gpu); absent in test apps without one */ renderHost?: RenderHost; /** «קליפ מקוד» (wave 8 motioncode): the render runner (made/contract.ts MadeRunner; W1's runner.ts adds cancel, which the generic cancel dispatches to); absent = 501 made_not_built */ made?: MadeRunner & { cancel?: (jobId: string, actor: string) => unknown }; /** «מאגר» (wave 8 sources): the runtime (sources/contract.ts SourcesRuntime, W2); absent = 501 sources_not_built */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand): the job runtime (understand/contract.ts UnderstandRuntime, W2); absent = 501 understand_not_built */ understand?: UnderstandRuntime }
+export interface AppExtras { /** The server mode (autonomy.ts); absent in unit tests that build an app by hand (then the config's mode, read-only). */ autonomy?: AutonomySettings; imports?: ImportQueue; door?: DropDoor | null; /** the phone pickup door (ADR-0035); absent = the routes answer 503 after the owner check */ pickup?: PickupDoor | null; renderCache?: RenderCacheService; /** The command bar's assistant (ADR-0027): installed adapters (none in wave 1) and the owner's endpoint. */ assistant?: AssistantDeps; /** picture search (wave 7 search track; search/runtime.ts): absent = the not-built runtime */ search?: SearchRuntime; /** the local picture-model runtime and eyes (wave 8 picmodels; picmodels/runtime.ts): absent = the not-built runtime */ pictureModels?: PictureModelsRuntime; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS, never from the environment */ musicKits?: readonly MusicKit[]; /** The render host whose identity the export uses (wave 8 booth: self-check row export-gpu); absent in test apps without one */ renderHost?: RenderHost; /** «קליפ מקוד» (wave 8 motioncode): the render runner (made/contract.ts MadeRunner; W1's runner.ts adds cancel, which the generic cancel dispatches to); absent = 501 made_not_built */ made?: MadeRunner & { cancel?: (jobId: string, actor: string) => unknown }; /** «מאגר» (wave 8 sources): the runtime (sources/contract.ts SourcesRuntime, W2); absent = 501 sources_not_built */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand): the job runtime (understand/contract.ts UnderstandRuntime, W2); absent = 501 understand_not_built */ understand?: UnderstandRuntime }
 export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Exporter, capabilities: Capabilities, derivatives: Derivatives, presence: Presence, mcp: (req: Request) => Promise<Response>, governance?: Governance, backup?: BackupScheduler, speechService?: Speech, extras: AppExtras = {}) {
   setMeasurementExporter(exporter); // colour-match jobs render stills, also when they are recovered after a restart
   const gov = governance ?? new Governance(store);
@@ -333,6 +336,16 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     // Both reads answer with what this credential may read about people (Store.getProject / Store.replay).
     const p = rev === undefined ? store.getProject(c.req.param('id')) : store.replay(c.req.param('id'), Number(rev));
     return c.json({ project: p.doc, revision: p.revision, ...peopleNote(c.var.principal, p.doc) });
+  });
+  // «שכפול הפרויקט»: a copy under a new id and name («<name> — עותק»); the media files are shared, not copied (Store.duplicateProject)
+  app.post('/api/v1/projects/:id/duplicate', async (c) => {
+    const who = need(c, 'edit');
+    if (who.grant?.projectIds) throw new ApiError(403, 'out_of_scope', 'this grant is limited to specific projects and cannot create new ones');
+    gov.assertUnrestricted(who, 'duplicate a project');
+    const b = await body(c, z.object({ name: z.string().min(1).max(80).optional() }).strict());
+    const r = store.duplicateProject(c.req.param('id'), b.name);
+    for (const a of Object.values(r.doc.assets)) derivatives.ensure(a);
+    return c.json({ project: { id: r.doc.id, name: r.doc.name }, revision: r.revision, sourceId: c.req.param('id') }, 201);
   });
   app.post('/api/v1/projects/:id/delete', async (c) => { const p = need(c, 'observe'); const b = await body(c, z.object({ confirmName: z.string() }).strict()); return c.json(deleteProject(store, p, c.req.param('id'), b.confirmName)); });
   // Automatic backups: status for anyone who may observe; running one now is the owner's action (it writes outside the data directory).
@@ -660,6 +673,10 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
       let endForMode: (() => void) | null = null;
       const onMode = (m: unknown) => { const end = endForMode; if (!end) return; endForMode = null; void stream.writeSSE({ event: 'mode', data: JSON.stringify(m) }).catch(() => {}).finally(end); };
       if (!ownerKeeps(listener)) autonomy.on('mode', onMode);
+      // The phone pickup's view (ADR-0035; no token, ticket, url or film name): to the owner's OWN session only, never to an agent,
+      // an observer or a propose grant (an agent never learns that a link exists).
+      const onPickup = (v: { projectId: string }) => v.projectId === projectId && now({ event: 'pickup', data: JSON.stringify(v) });
+      if (isOwnerFloor(listener)) extras.pickup?.events.on('pickup', onPickup);
       try {
         await stream.writeSSE({ event: 'hello', data: JSON.stringify({ revision: current }) });
         for (const e of store.eventsSince(projectId, since)) await send(e);
@@ -674,6 +691,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
         presence.events.off('presence', onPresence);
         extras.door?.events.off('drop', onDrop);
         autonomy.off('mode', onMode);
+        extras.pickup?.events.off('pickup', onPickup);
       }
     });
   });
@@ -960,8 +978,10 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     assertMayTakeJobOutput(who, j, 'download this export');
     if (j.status !== 'succeeded') throw new ApiError(409, 'job_not_finished', `job is ${j.status}`, { status: j.status });
     // only an export leaves a file to download; any other kind of job (an analysis, a language-assistant request) has none
-    if (typeof j.output?.file !== 'string') throw new ApiError(404, 'not_found', 'this job has no file to download', { jobId: j.id }, 'Only a finished export has a file; read other jobs with GET /api/v1/jobs/{jobId}.');
-    return sendBlob(c, path.join(store.outDir, path.basename(j.output.file)), j.output.mimeType ?? 'video/mp4', fileMissing('output_missing', 'the exported file'), `pulseframe-${j.id}${path.extname(j.output.file)}`);
+    // the stored file comes from the one helper the phone pickup door uses too (exportFile.ts; pickup-verify.md C9)
+    const file = exportFilePath(store, j);
+    if (file === null) throw new ApiError(404, 'not_found', 'this job has no file to download', { jobId: j.id }, 'Only a finished export has a file; read other jobs with GET /api/v1/jobs/{jobId}.');
+    return sendBlob(c, file, j.output.mimeType ?? 'video/mp4', fileMissing('output_missing', 'the exported file'), `pulseframe-${j.id}${path.extname(file)}`);
   });
   app.get('/api/v1/jobs/:jobId/captions', (c) => {
     need(c, 'observe');
@@ -987,6 +1007,8 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   // ----- import queue and phone drop (ADR-0023); render cache (ADR-0024) -----
   if (extras.imports) registerImportRoutes(app, { cfg, store, gov, imports: extras.imports, door: extras.door ?? null, need });
   if (extras.renderCache) registerRenderCacheRoutes(app, extras.renderCache, need);
+  // «לטלפון ב־QR» the phone pickup (ADR-0035; pickupContracts.ts PICKUP_EDITOR_ROUTES): the owner's own session only, no-store
+  registerPickupRoutes(app, { cfg, store, need, pickup: extras.pickup ?? null });
   // the content library on disk (wave 7 library track): every library route, and GET …/credits (library/contract.ts LIBRARY_ROUTES)
   registerLibraryRoutes(app, { cfg, store, gov, imports: extras.imports ?? null, need });
   // editing craft (wave 7 craft track): named versions and find (craft/contract.ts CRAFT_ROUTES; 501 craft_not_built until W2)
