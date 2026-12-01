@@ -76,6 +76,9 @@ async function main() {
   const R = { num: 30, den: 1 }, W = 320, H = 180, f = (n: number) => T.frameTime(n, R);
   const results: { check: string; pass: boolean | 'skipped'; numbers: Record<string, unknown> }[] = [];
   const ytDlp = process.env.PF_YTDLP_PATH ? path.resolve(process.env.PF_YTDLP_PATH) : null;
+  // this proof checks the open mode (the product default; checks 3, 5, 13, 19 run agents) and switches to guarded itself where a check
+  // names it (17, 19): it sets its mode like proof:autonomy, over proof-mode.ts's guarded default
+  process.env.PF_MODE = 'open';
   let s = await startServer({ port: 0, dataDir: path.join(work, 'data'), enginesDir, enginesTest: true, ytDlpPath: ytDlp });
   const OWNER = { actor: 'user:local', kind: 'user' as const, scopes: ['observe', 'edit'] as ('observe' | 'edit')[] };
   type Who = Record<string, string>;
@@ -129,7 +132,8 @@ async function main() {
   const whys = (rep: EngineJobReport | null) => (rep?.warnings ?? []).map((w) => w.why);
   const runFolder = (jobId: string) => path.join(enginesDir, 'runs', jobId);
   const alive = (pid: number) => fs.existsSync(`/proc/${pid}`) && !/\) Z /.test((() => { try { return fs.readFileSync(`/proc/${pid}/stat`, 'utf8'); } catch { return ') Z '; } })());
-  const revisionOf = async (pid: string) => (await doc(pid)).revision as number;
+  // the revision is beside the document in GET /projects/:id ({ project, revision }), not inside it
+  const revisionOf = async (pid: string) => (await call(owner, 'GET', `/projects/${pid}`)).body.revision as number;
   const decodeRgba = (file: string, w: number, h: number) => { const b = ff(['-c:v', 'libvpx-vp9', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-']); return { n: b.length / (w * h * 4), frame: (k: number) => b.subarray(k * w * h * 4, (k + 1) * w * h * 4) }; };
   const opaquePixels = (fr: Buffer) => { let n = 0; for (let i = 3; i < fr.length; i += 4) if (fr[i]! > 128) n++; return n; };
   const saveStills = async (who: Who, pid: string, jobId: string, name: string, tag: string) => {
@@ -190,7 +194,7 @@ async function main() {
       const afterRedo = await doc(pid);
       const ok = a.status === 200 && rep?.autoApply?.status === 'applied' && mine.length === 2 && mine.at(-1)!.actor.startsWith('agent:') && u.status === 200 && r.status === 200
         && Object.keys(afterUndo.assets).length === Object.keys(JSON.parse(before)).length - 1 && JSON.stringify(afterRedo.assets) === before;
-      record(ENGINES_PROOF_CHECKS[2], ok, { ownerApply: a.status, agentRun: rep?.status, autoApply: rep?.autoApply, transactions: mine.map((e) => e.actor), undo: u.status, redo: r.status });
+      record(ENGINES_PROOF_CHECKS[2], ok, { ownerApply: a.status, agentRun: rep?.status, autoApply: rep?.autoApply, transactions: mine.map((e) => e.actor), history: (hist ?? []).map((e) => [e.revision, e.actor, e.ops]), undo: u.status, redo: r.status });
     });
 
     await guard(ENGINES_PROOF_CHECKS[3], async () => {
@@ -348,7 +352,7 @@ async function main() {
       const bytes = fs.readFileSync(songFile);
       const tmp = path.join(s.store.tmpDir, `proof-song-${Date.now()}`); fs.mkdirSync(s.store.tmpDir, { recursive: true }); fs.writeFileSync(tmp, bytes);
       s.store.putBlob(sha(bytes), tmp, bytes.length, 'audio/wav');
-      const NC: LibraryRecord = { itemId: 'proof-nc/song.wav', sourceId: 'proof-nc', kind: 'music', title: 'Proof song', sourceSha256: sha(bytes).slice(7), ledger: { item: 'proof-nc' }, licence: { id: 'CC-BY-NC-4.0' }, credit: { text: 'Proof song by Nobody, CC BY-NC 4.0', placement: 'description' }, flags: { nonCommercial: true } };
+      const NC: LibraryRecord = { itemId: 'proof-nc/song.wav', sourceId: 'proof-nc', kind: 'music', title: 'Proof song', sourceSha256: sha(bytes).slice(7), ledger: { item: 'proof-nc' }, licence: { id: 'CC-BY-NC-4.0' }, credit: { text: 'Proof song by Nobody, CC BY-NC 4.0', placement: 'description' }, flags: { nonCommercial: true, diskOnly: true } }; // an NC record is disk-only too (core libraryRecordIssues)
       const c = s.store.commit({ projectId: pid, actor: 'system', allowInternal: true, ops: [{ op: 'import_asset', args: { asset: { kind: 'audio', name: 'song.wav', contentHash: sha(bytes), byteSize: bytes.length, container: 'wav', mimeType: 'audio/wav', duration: T.rt(2, 1), audio: { sampleRate: 44100, channels: 1, codec: 'pcm_s16le' }, provenance: { origin: 'upload', importedAt: new Date().toISOString(), importedBy: 'user:local', library: NC } } } }] });
       const songId = c.results![0]!.output!.assetId as string;
       const { rep, jobId } = await runDone(owner, pid, { recipe: { id: 'engines.waveform', values: {} }, inputs: { sound: { assetId: songId } } });
