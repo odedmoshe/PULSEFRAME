@@ -163,6 +163,9 @@ async function check(): Promise<true | string> {
   }
 }
 
+/** The ui part for the aggregator (understand-proof.ts): check 17. */
+export const UNDERSTAND_PROOF_UI = { built: true, checks: { '17': async (): Promise<true | string> => { try { return await check(); } catch (e) { return `threw: ${(e as Error).stack?.slice(0, 700) ?? e}`; } } }, evidence: {} as Record<string, unknown> };
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   let r: true | string;
   try { r = await check(); } catch (e) { r = `threw: ${(e as Error).stack?.slice(0, 700) ?? e}`; }

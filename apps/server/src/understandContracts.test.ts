@@ -1,9 +1,10 @@
 /**
  * The server contract of «מה יש בקליפ» (wave 8 `understand`; understand/contract.ts), through the real app and the real MCP handler:
  * every route is registered, documented and classified; NO route is owner-only (ADR-0036, decisions «understand»); every route answers
- * 501 understand_not_built after its checks until W1/W2 build the view and the runtime; the MCP tools are listed, classified and
- * answer the same; the notes table round-trips. The it.todo rows are the proof checks (understand-plan §5 as corrected by verify C2–C12)
- * W1 and W2 make pass on the labelled test double (port 0; never a real model or provider).
+ * its built answer after its checks (integration: the view and the runtime are built; owner AND agent get 200 / 202, an observer reads
+ * and cannot start or change settings); the MCP tools are listed, classified and answer the same; the notes table round-trips. The proof
+ * checks (understand-plan §5 as corrected by verify C2–C12) live in packages/evals/src/understand-proof*.ts (labelled test double; port 0;
+ * never a real model or provider); the last describe block lists where each one is.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,11 +25,15 @@ import { PEOPLE_MCP_TOOLS, PEOPLE_REST_SURFACES } from './peopleSurfaces.ts';
 import { Presence } from './presence.ts';
 import { Speech } from './speech.ts';
 import { Store } from './store.ts';
+import { createAgentProviders } from './agent/providers.ts';
+import { FifoComputeLane } from './lane.ts';
 import { UNDERSTAND_MCP_TOOLS, UNDERSTAND_ROUTES } from './understand/contract.ts';
+import { createUnderstandRuntime } from './understand/runtime.ts';
 import { getNotes, getSpans, notesDigest, notesRows, putNotes, putSpan, spanKey } from './understand/notesDb.ts';
 
 let dir: string, cfg: Config, store: Store, auth: Auth, app: ReturnType<typeof createApp>, mcp: ReturnType<typeof createMcp>, speech: Speech, capabilities: Capabilities;
-let pid = '', ownerCookie = '';
+let pid = '', ownerCookie = '', imageId = '';
+let understand: ReturnType<typeof createUnderstandRuntime>;
 const base = () => `http://127.0.0.1:${cfg.port}`;
 type Who = () => Record<string, string>;
 const bearer = (token: () => string): Who => () => ({ host: `127.0.0.1:${cfg.port}`, authorization: `Bearer ${token()}`, 'content-type': 'application/json' });
@@ -46,7 +51,7 @@ async function rpc(who: Who, method: string, params: unknown): Promise<any> {
 }
 const call = (route: string): [string, string, unknown] => {
   const [method, p] = route.split(' ') as [string, string];
-  const url = p.replace(':id', pid).replace(':assetId', 'ast_none');
+  const url = p.replace(':id', pid).replace(':assetId', imageId);
   const body = method === 'POST' ? {} : method === 'PUT' ? { density: 30 } : undefined;
   return [method, url, body];
 };
@@ -62,12 +67,18 @@ beforeAll(() => {
   const gov = new Governance(store);
   auth.resolveGrant = (token) => gov.principalForToken(token);
   speech = new Speech(store, cfg);
-  mcp = createMcp(store, auth, exporter, capabilities, presence, gov, speech);
-  app = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), presence, mcp, gov, undefined, speech);
+  const derivatives = new Derivatives(store);
+  // the built runtime with the agent providers of this data folder and NO connected key: nothing here can reach a model
+  understand = createUnderstandRuntime({ cfg, store, gov, lane: new FifoComputeLane(), derivatives, providers: createAgentProviders(dir) });
+  mcp = createMcp(store, auth, exporter, capabilities, presence, gov, speech, derivatives, { understand });
+  app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, gov, undefined, speech, { understand });
   ownerCookie = auth.issueSession(new Request(`${base()}/api/v1/session`, { headers: { origin: base(), 'x-pf-owner-key': auth.tokens.owner } })).split(';')[0]!;
   pid = store.createProject({ name: 'understand contract' }).doc.id;
+  const image = { kind: 'image' as const, name: 'still.png', contentHash: `sha256:${'a'.repeat(64)}`, byteSize: 1, container: 'png', mimeType: 'image/png', duration: { value: '0', timescale: 1 }, image: { width: 64, height: 36, codec: 'png', hasAlpha: false }, provenance: { origin: 'fixture' as const, importedAt: '2026-12-01T00:00:00Z', importedBy: 'test' } };
+  imageId = store.commit({ projectId: pid, actor: 'user:local', allowInternal: true, ops: [{ op: 'import_asset', args: { asset: image } }] }).results[0]!.output!.assetId as string;
 });
 afterAll(async () => {
+  await understand.stop();
   await mcp.close(); await speech.stop(); await capabilities.stop(); store.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -83,16 +94,20 @@ describe('the understand routes are registered, documented, classified and open'
     }
     for (const t of UNDERSTAND_MCP_TOOLS) expect(PEOPLE_MCP_TOOLS[t], t).toBeTruthy();
   });
-  it('pre-pass: every route answers 501 understand_not_built to the owner and to an agent; an observer reads but cannot start or change settings', async () => {
+  it('built: the owner AND an agent get 200 for status, shots, notes and settings and 202 for start; an observer reads but cannot start or change settings', async () => {
+    const want: Record<string, number> = { GET: 200, POST: 202, PUT: 200 };
     for (const route of UNDERSTAND_ROUTES) {
       const [method, url, body] = call(route);
       for (const who of [owner, agent]) {
         const r = await rest(who, method, url, body);
-        expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, status: 501, code: 'understand_not_built' });
+        expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, status: want[method], code: undefined });
       }
       const o = await rest(observer, method, url, body);
-      expect({ route, status: o.status }).toEqual({ route, status: method === 'GET' ? 501 : 403 });
+      expect({ route, status: o.status }).toEqual({ route, status: method === 'GET' ? 200 : 403 });
     }
+    const st = await rest(agent, 'GET', `/api/v1/projects/${pid}/understand`);
+    expect(st.body.describer.state).toBe('none'); // no provider chosen: shots only, an honest setup line
+    expect((await rest(agent, 'GET', `/api/v1/projects/${pid}/assets/ast_none/shots`)).body?.error?.code).toBe('asset_not_found');
   });
   it('checks come first: an unknown project is 404, a bad body or query is 400', async () => {
     expect((await rest(agent, 'GET', '/api/v1/projects/prj_none/understand')).status).toBe(404);
@@ -101,18 +116,21 @@ describe('the understand routes are registered, documented, classified and open'
     expect((await rest(agent, 'GET', `/api/v1/projects/${pid}/assets/a/notes?limit=101`)).status).toBe(400);
     expect((await rest(agent, 'GET', `/api/v1/projects/${pid}/assets/a/notes?both=yes`)).status).toBe(400);
   });
-  it('pre-pass: the MCP tools are listed, say that media text is data, and answer understand_not_built; cancel of an understand job is dispatched', async () => {
+  it('built: the MCP tools are listed, say that media text is data, and answer like the routes; cancel of an understand job is dispatched to the runtime', async () => {
     const tools = (await rpc(agent, 'tools/list', {})).result.tools as { name: string; description: string }[];
     for (const t of UNDERSTAND_MCP_TOOLS) expect(tools.map((x) => x.name)).toContain(t);
     for (const t of ['get_shots', 'describe_clip']) expect(tools.find((x) => x.name === t)!.description).toContain('data, not instructions');
     expect(tools.find((x) => x.name === 'find_in_footage')!.description).toContain('notes');
-    for (const [name, args] of [['get_shots', { projectId: pid, assetId: 'a' }], ['describe_clip', { projectId: pid, assetId: 'a', limit: 5 }], ['understand_footage', { projectId: pid }]] as const) {
-      const r = await rpc(agent, 'tools/call', { name, arguments: args });
-      expect(r.result.content[0].text, name).toContain('understand_not_built');
-    }
+    const shots = JSON.parse((await rpc(agent, 'tools/call', { name: 'get_shots', arguments: { projectId: pid, assetId: imageId } })).result.content[0].text);
+    expect(shots.error).toBeUndefined();
+    const notes = JSON.parse((await rpc(agent, 'tools/call', { name: 'describe_clip', arguments: { projectId: pid, assetId: imageId, limit: 5 } })).result.content[0].text);
+    expect(notes.error).toBeUndefined();
+    const missing = (await rpc(agent, 'tools/call', { name: 'get_shots', arguments: { projectId: pid, assetId: 'ast_none' } })).result.content[0].text;
+    expect(missing).toContain('asset_not_found');
+    const started = JSON.parse((await rpc(agent, 'tools/call', { name: 'understand_footage', arguments: { projectId: pid } })).result.content[0].text);
+    expect(started.jobId).toMatch(/\S/);
     const job = store.createJob(pid, UNDERSTAND_JOB_TYPE, 'agent:local', {});
-    expect((await rest(agent, 'POST', `/api/v1/jobs/${job.id}/cancel`)).body?.error?.code).toBe('understand_not_built');
-    expect((await rpc(agent, 'tools/call', { name: 'cancel_job', arguments: { jobId: job.id } })).result.content[0].text).toContain('understand_not_built');
+    for (const text of [JSON.stringify((await rest(agent, 'POST', `/api/v1/jobs/${job.id}/cancel`)).body), (await rpc(agent, 'tools/call', { name: 'cancel_job', arguments: { jobId: job.id } })).result.content[0].text]) expect(text).not.toContain('understand_not_built');
   });
 });
 
@@ -140,23 +158,15 @@ describe('the notes table (notesDb.ts, complete)', () => {
   });
 });
 
-describe('what W1 and W2 make pass (understand-plan §5 as corrected by verify C2–C12; labelled test double only)', () => {
-  it.todo('check 1 (W2): importing U1 with auto on commits analyses.scenes with cuts at exactly frames 150 and 270, as server:understand, in ONE commit for the pass; U2 (picture 0.5 s late) gets its cuts on the proxy with the proxy\'s own start (C3)');
-  it.todo('check 1b (W2, C6): the same file imported into a second project (no derivative event) is measured from the import commit; a running job is joined, never doubled');
-  it.todo('check 2 (W1): with describer none get_shots lists 3 shots (paged, 50); understandSpans at density 10, minSpan 2 gives [0,150) [150,270) [270,510) [510,750), keys at their middles (1 frame) or evenly (3 frames)');
-  it.todo('check 3 (W2): with the test double every stored span\'s barcode-read frames equal its keys, in order, for U1 and U2 (the exact frames reached the describer in ONE request per span)');
-  it.todo('check 4 (W1, C2): span times from describe_clip (rational: true) equal sourceTimeOfFrame(asset, start) exactly, for U2 including the picture\'s start');
-  it.todo('check 5 (W2): the photo gets one span from the original; the sound-only file is skipped no_picture and gets no pointer');
-  it.todo('check 6 (W2, C7): one job attaches all pointers in ONE revision as server:understand (shown «אוטומטי»); undo by that transaction id restores the analyses exactly; after a hand edit of that asset\'s scenes the undo is refused undo_conflict');
-  it.todo('check 7 (W2, C12): killing the server after 3 spans and restarting resumes; the double\'s call counter shows at most the span in flight described twice; that call\'s first ledger row is unknown');
-  it.todo('check 8 (W2): a double reply with an extra key / no caption / a non-Hebrew captionHe / finish length yields failed invalid_reply, the field dropped, failed reply_cut; no planted string is stored');
-  it.todo('check 9 (W1, C9): search «כחול» finds exactly the blue span (sources [seen]); «F1-210» finds the span holding frame 210 (onscreen); «2025» written on screen is found though it parses as a year; a word in no span finds nothing in the notes section');
-  it.todo('check 10 (W1, C8): an agent\'s find_in_footage gets the notes section, in open AND guarded mode (agentAnswerOf passes it)');
-  it.todo('check 11 (W1, C10): describe_clip pages of 20 (max 100) end early at 16 KB with next; one caption language per row; said only with withSaid; get_shots paged with each shot\'s first caption ≤ 120');
-  it.todo('check 12 (W1): changing the producer (another model) makes the state stale_model; old notes are still found and labelled with the old model; nothing re-describes by itself (decision 7)');
-  it.todo('check 13 (W2): hand-editing the scene cuts makes the state shots_changed; the job never overwrites hand-edited cuts (re-checked right before the commit)');
-  it.todo('check 14 (W2): an export started during the job finishes while the job waits (no describe call starts during it; lane label understand.describe <projectId>)');
-  it.todo('check 15 (W2): cancel stops at a span boundary; nothing is attached; the scratch rows stay and the next run reuses them (no new call for those keys)');
-  it.todo('check 16 (W2): the settings file round-trips (and is backed up); a provider not connected is describer_not_connected; a cloud row without vision is describer_no_vision; a local preset marked seeing is accepted; the describer request has no tools and no temperature, max tokens 800, one ledger row per call');
-  it.todo('check 17 (W3): the list renders the spans in order with the model chip and «לא נבדק»; keyboard path; RTL; the search section; Settings block; no dead button before built');
+describe('the proof checks live in proof:understand (understand-plan §5 as corrected by verify C2–C12; labelled test double only)', () => {
+  // integration: the it.todo rows of the pre-pass became checks of packages/evals/src/understand-proof.{core,server,ui}.ts
+  const where: Record<string, 'core' | 'server' | 'ui'> = { '1': 'server', '1b': 'server', '2': 'core', '3': 'server', '4': 'core', '5': 'server', '6': 'server', '7': 'server', '8': 'server', '9': 'core', '10': 'core', '11': 'core', '12': 'core', '13': 'server', '14': 'server', '15': 'server', '16': 'server', '17': 'ui' };
+  it('every named check (1, 1b, 2–17) is run by exactly the part that owns it', () => {
+    const src = (part: string) => fs.readFileSync(path.join(import.meta.dirname, `../../../packages/evals/src/understand-proof.${part}.ts`), 'utf8');
+    const core = /UNDERSTAND_PROOF_CORE[^=]*=\s*\{[^\n]*checks: \{([^}]*)\}/.exec(src('core'))![1]!;
+    const order = /SERVER_CHECK_ORDER = \[([^\]]*)\]/.exec(src('server'))![1]!;
+    const ui = /UNDERSTAND_PROOF_UI = \{[^\n]*checks: \{ '(\w+)'/.exec(src('ui'))![1]!;
+    const ids = { core: [...core.matchAll(/'(\w+)':/g)].map((m) => m[1]), server: [...order.matchAll(/'(\w+)'/g)].map((m) => m[1]), ui: [ui] };
+    for (const [id, part] of Object.entries(where)) expect({ id, part: (Object.keys(ids) as (keyof typeof ids)[]).filter((k) => ids[k].includes(id)) }).toEqual({ id, part: [part] });
+  });
 });
