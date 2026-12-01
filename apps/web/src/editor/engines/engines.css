@@ -12,6 +12,7 @@
 .pf-engines-rowhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .pf-engines-state { font-weight: 600; }
 .pf-engines-mono { font-family: var(--pf-font-mono, monospace); direction: ltr; text-align: left; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.pf-engines-iso { unicode-bidi: isolate; overflow-wrap: anywhere; }
 .pf-engines-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 .pf-engines-tile { min-block-size: 56px; padding: 8px 10px; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); background: var(--pf-surface-2); color: var(--pf-text); font: inherit; cursor: pointer; text-align: start; }
 .pf-engines-tile[aria-checked='true'] { border-color: var(--pf-frame); outline: 2px solid var(--pf-frame); outline-offset: -2px; }

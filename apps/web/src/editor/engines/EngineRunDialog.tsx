@@ -12,7 +12,7 @@ import { useEditorState } from '../store.ts';
 import { enginesApi } from './enginesApi.ts';
 import { ENGINES_TESTIDS as TID } from './engines.testids.ts';
 import { enginesT } from './engines.strings.ts';
-import { clipsUsing, customRequest, errorText, failureText, fieldProblems, isAgentActor, partsText, pollRun, primaryOutput, progressParts, recentRuns, recipeBlockers, recipeDefaults, recipeRequest, rememberRun, subscribeRecent, type CustomKind, type RecentRun } from './engines.logic.ts';
+import { clipsUsing, customRequest, errorText, failureText, fieldProblems, isAgentActor, partsText, pollRun, primaryOutput, progressParts, replaceOffer, recentRuns, recipeBlockers, recipeDefaults, recipeRequest, rememberRun, subscribeRecent, type CustomKind, type RecentRun } from './engines.logic.ts';
 import { EngineResult } from './EngineResult.tsx';
 import { EngineLink } from './EngineLink.tsx';
 import './engines.css';
@@ -147,13 +147,15 @@ export function EngineRunDialog({ onClose }: { onClose: () => void }): ReactElem
   };
 
   const used = replaceId && doc ? clipsUsing(doc, replaceId) : 0;
+  const offer = replaceOffer(doc, report ? primaryOutput(report) : undefined, replaceId);
+  const replaceWhy = phase === 'result' && !!report && replaceId !== null && !offer.offer && offer.why === 'kind';
   const hasMedia = !!report && !!primaryOutput(report);
   const footer = (
     <>
       {phase === 'form' && <Button variant="primary" size="md" disabled={!canRun} busy={busy} onClick={() => void start()} data-testid={TID.run}>{t('run')}</Button>}
       {phase === 'running' && <Button variant="danger" size="md" onClick={() => void stop()} data-testid={TID.stop}>{t('stop')}</Button>}
       {phase === 'result' && <Button variant="primary" size="md" disabled={busy || !hasMedia} onClick={() => void apply('place')} data-testid={TID.place}>{t('place')}</Button>}
-      {phase === 'result' && <Button variant="secondary" size="md" disabled={busy || !hasMedia || used === 0} title={hasMedia && used === 0 ? t('ui.replaceNone') : undefined} onClick={() => void apply('replace')} data-testid={TID.replace}>{t('replace')}</Button>}
+      {phase === 'result' && !replaceWhy && <Button variant="secondary" size="md" disabled={busy || !hasMedia || used === 0} title={hasMedia && used === 0 ? t('ui.replaceNone') : undefined} onClick={() => void apply('replace')} data-testid={TID.replace}>{t('replace')}</Button>}
       {phase === 'result' && <Button variant="secondary" size="md" disabled={busy || !hasMedia} onClick={() => void apply('library')} data-testid={TID.library}>{t('library')}</Button>}
       {(phase === 'result' || phase === 'failed') && <Button variant="ghost" size="md" onClick={() => { if (phase === 'result' && jobId) void enginesApi.dismiss(projectId, jobId).catch(() => {}); setPhase('form'); setReport(null); setMessage(''); setJobId(''); }} data-testid={TID.dismiss}>{t('dismiss')}</Button>}
       <Button variant="ghost" size="md" onClick={close}>{t('ui.close')}</Button>
@@ -168,6 +170,7 @@ export function EngineRunDialog({ onClose }: { onClose: () => void }): ReactElem
         <p className="pf-engines-progress" role="status" aria-live="polite" data-testid={TID.progress}>{phase === 'running' ? partsText(progressParts(report, lang)) : ''}</p>
         {message && <p className="pf-engines-error" role="alert" dir="auto">{phase === 'failed' ? `${t('ui.failedTitle')}: ` : ''}{message}</p>}
         {phase === 'failed' && report?.failure?.logTail && report.failure.logTail.length > 0 && <pre className="pf-engines-log" tabIndex={0} dir="ltr" lang="en" aria-label={t('ui.logLabel')}>{report.failure.logTail.join('\n')}</pre>}
+        {replaceWhy && <p className="pf-engines-note" role="status" data-testid={TID.replaceWhy}>{t('ui.replaceKind')}</p>}
         {phase === 'result' && report && <EngineResult projectId={projectId} jobId={jobId} report={report} lang={lang} startWarnings={startWarnings} />}
 
         {(phase === 'form' || phase === 'running') && (

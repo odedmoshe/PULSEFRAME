@@ -41,6 +41,7 @@ export function createEngineRunner(d: {
     if (!o) throw engineError('noOutput', { jobId: j.id, name });
     return o;
   };
+  let afterRecover: (() => Promise<void>) | null = null;
   return {
     jobs, detector,
     list: () => detector.list(),
@@ -63,7 +64,9 @@ export function createEngineRunner(d: {
     apply: async (p, projectId, jobId, req) => jobs.apply(p, jobOf(projectId, jobId), req),
     dismiss: (projectId, jobId, actor) => jobs.dismiss(jobOf(projectId, jobId).id, actor),
     cancel: (jobId, actor) => jobs.cancel(jobId, actor),
-    recover: () => jobs.recover(),
+    // runs cut off by the restart end failed first; then the service applies the `then` of runs that had succeeded (it reads governance again)
+    recover: async () => { const n = await jobs.recover(); if (afterRecover) await afterRecover(); return n; },
+    onRecover: (step) => { afterRecover = step; },
     stop: () => jobs.stop(),
   };
 }

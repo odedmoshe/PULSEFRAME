@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { applyMediaResult, applyTransaction, createProject, findClip, OpError, validateProject, type Asset, type MediaApplyRefusals, type ProjectDocument } from './index.ts';
+import { applyMediaResult, replaceableClips, applyTransaction, createProject, findClip, OpError, validateProject, type Asset, type MediaApplyRefusals, type ProjectDocument } from './index.ts';
 
 const R = { num: 30, den: 1 };
 const f = (n: number) => T.frameTime(n, R);
@@ -80,5 +80,17 @@ describe('shared apply body (mediaApply.ts, verify C2)', () => {
     const b = run(doc, { asset: pictureOnly('8'), place: { start: f(90) } });
     expect(b.r.output.clipId).toBeTruthy();
     expect(b.r.output.linkedClipId).toBeUndefined();
+  });
+  it('replaceableClips is the rule apply uses: a sound-only or picture-only file serves only its own kind of track', () => {
+    const { doc, cam, main } = setup();
+    const sound = { ...withSound('9'), kind: 'audio' as const, video: undefined } as Omit<Asset, 'id'>;
+    const a = replaceableClips(doc, pictureOnly('2'), cam);
+    expect(a.served.length).toBe(2);
+    expect(a.skipped.length).toBe(2);
+    const b = replaceableClips(doc, sound, cam);
+    expect(b.served.length).toBe(2);
+    expect(b.served.every((x) => x.track.kind === 'audio')).toBe(true);
+    expect(b.skipped).toContain(main.clipId);
+    expect(() => run(doc, { asset: pictureOnly('3'), replaceAssetId: 'ast_none' })).toThrow(/unused/);
   });
 });

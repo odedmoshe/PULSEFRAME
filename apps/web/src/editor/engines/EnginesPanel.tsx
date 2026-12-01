@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { Clip, EngineInfo } from '@pulseframe/core';
+import type { Lang } from '@pulseframe/i18n';
 import { Cog } from 'lucide-react';
 import { Button } from '../../ds/index.ts';
 import { useEditorState } from '../store.ts';
@@ -52,27 +53,31 @@ export function EnginesPanel(): ReactElement {
       {load.state === 'ready' && load.engines.length === 0 && <p className="pf-engines-note">{t('ui.noEngines')}</p>}
       {load.state === 'ready' && load.engines.length > 0 && (
         <ul className="pf-engines-list" aria-label={t('settings.title')}>
-          {load.engines.map((e) => {
-            const stateWord = e.state === 'planned' ? t('settings.planned') : t(`state.${e.state}`);
-            return (
-              <li key={e.id} className="pf-engines-row" data-state={e.state} data-testid={TID.row(e.id)}>
-                <div className="pf-engines-rowhead">
-                  <b dir="auto">{e.title[lang]}</b>
-                  <span className="pf-engines-state" data-testid={TID.rowState(e.id)}>{stateWord}</span>
-                  {e.version && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.version', { v: e.version })} /></span>}
-                </div>
-                {e.path && <span className="pf-engines-note">{t('ui.pathLabel')}: <bdi className="pf-engines-mono">{e.path}</bdi></span>}
-                {e.problem && <span className="pf-engines-note" dir="auto">{t('ui.problem', { text: e.problem })}</span>}
-                {e.state !== 'planned' && e.state !== 'ready' && e.looksAt && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.looksAt', { path: e.looksAt })} /></span>}
-                {e.state !== 'planned' && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.licence', { name: e.licence.name })} /> · <bdi dir="ltr">{e.licence.url}</bdi>{e.licence.readAt ? ` · ${t('ui.licenceRead', { date: e.licence.readAt })}` : ''}</span>}
-                {e.state !== 'planned' && <span className="pf-engines-note" dir="auto">{e.licence.note[lang]}</span>}
-              </li>
-            );
-          })}
+          {load.engines.map((e) => <EngineRow key={e.id} e={e} lang={lang} />)}
         </ul>
       )}
       <p className="pf-set-note pf-engines-note" data-testid={TID.access}>{t('settings.access')}</p>
     </section>
+  );
+}
+
+/** One engine row. Every left-to-right run (version, path, licence name, URL, date, what the engine printed, licence text) is its own isolate, so Hebrew punctuation around it cannot reorder it. */
+export function EngineRow({ e, lang }: { e: EngineInfo; lang: Lang }): ReactElement {
+  const t = enginesT(lang);
+  const stateWord = e.state === 'planned' ? t('settings.planned') : t(`state.${e.state}`);
+  return (
+    <li className="pf-engines-row" data-state={e.state} data-testid={TID.row(e.id)}>
+      <div className="pf-engines-rowhead">
+        <b dir="auto" className="pf-engines-iso">{e.title[lang]}</b>
+        <span className="pf-engines-state" data-testid={TID.rowState(e.id)}>{stateWord}</span>
+        {e.version && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.version', { v: e.version })} /></span>}
+      </div>
+      {e.path && <span className="pf-engines-note">{t('ui.pathLabel')}: <bdi dir="ltr" className="pf-engines-mono">{e.path}</bdi></span>}
+      {e.problem && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'ui.problem', { text: e.problem })} /></span>}
+      {e.state !== 'planned' && e.state !== 'ready' && e.looksAt && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.looksAt', { path: e.looksAt })} /></span>}
+      {e.state !== 'planned' && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.licence', { name: e.licence.name })} /> · <bdi dir="ltr" className="pf-engines-mono">{e.licence.url}</bdi>{e.licence.readAt ? <> · <Parts parts={enginesParts(lang, 'ui.licenceRead', { date: e.licence.readAt })} /></> : null}</span>}
+      {e.state !== 'planned' && <span className="pf-engines-note pf-engines-iso" dir="auto">{e.licence.note[lang]}</span>}
+    </li>
   );
 }
 

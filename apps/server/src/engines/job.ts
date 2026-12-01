@@ -72,6 +72,7 @@ export interface EngineJobOutput {
   engineVersion: string; engineSha256: string | null; graphInputs?: string[];
   /** the record inputs (fonts with their files) */ recordInputs: EngineRecord['inputs'];
   /** link import: the asset the importer made */ assetId?: string;
+  /** what `then` came to, kept by the service so a restart does not lose it (a final outcome only: applied or refused) */ autoApply?: NonNullable<EngineJobReport['autoApply']>;
 }
 
 export interface EngineJobsDeps {
@@ -200,6 +201,7 @@ export class EngineJobs {
       ...(e ? { failure: { why: e.why, message: e.message, hint: e.hint, ...(e.logTail ? { logTail: e.logTail } : {}) } } : {}),
       ...(o.logSha256 ? { logSha256: o.logSha256 } : {}),
       ...(o.appliedAssetIds ? { appliedAssetIds: o.appliedAssetIds } : {}),
+      ...(o.autoApply ? { autoApply: o.autoApply } : {}),
       ...(typeof o.seconds === 'number' ? { seconds: o.seconds } : {}),
       ...(typeof o.checkSeconds === 'number' ? { checkSeconds: o.checkSeconds } : {}),
     };
