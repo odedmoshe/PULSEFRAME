@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "fixtures": "tsx packages/fixtures/src/cli.ts",
     "probe": "tsx apps/renderer/src/probe-cli.ts",
+    "agent:costs": "tsx apps/server/src/agent-costs-cli.ts",
     "probe:gpu": "tsx apps/renderer/src/gpu-worker-probe.ts",
     "proof:gpu": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/gpu-proof.ts",
     "proof:time": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/time-proof.ts",
@@ -25,6 +26,7 @@
     "proof:made-g1": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/made-g1.ts",
     "proof:made": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/made-proof.ts",
     "proof:sources": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/sources-proof.ts",
+    "proof:understand": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/understand-proof.ts",
     "conformance:seek": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/seek-conformance.ts",
     "check:notices": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/notices-check.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build && pnpm check:notices && pnpm proof",
@@ -127,6 +129,7 @@
     "booth:ingest": "tsx tools/booth/ingest.ts",
     "proof:stills": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/stills-proof.ts",
     "proof:owntemplate": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/owntemplate-proof.ts",
+    "proof:timeline-basics": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/timeline-basics-proof.ts",
     "kit:check": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/kit-check.ts"
   },
   "devDependencies": {

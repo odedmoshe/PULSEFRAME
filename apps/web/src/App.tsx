@@ -6,6 +6,7 @@ import './editor/timeline.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ToastProvider, useToasts, type ToastInput } from './ds/index.ts';
 import { CanvasHandles } from './editor/CanvasHandles.tsx';
+import { CaptionOnPicture } from './editor/CaptionOnPicture.tsx';
 // «ציור חי» (wave 8 ink): the drawing mode over the stage and, on import, the drawing's clip panel (both only once INK_UI_BUILT)
 import { INK_UI_BUILT, InkMode } from './editor/ink/InkMode.tsx';
 import { INK_MODE } from './editor/ink/inkKeys.ts';
@@ -26,6 +27,7 @@ import { Splitter } from './editor/Splitter.tsx';
 import { StageHeader } from './editor/StageHeader.tsx';
 import { StatusBar } from './editor/StatusBar.tsx';
 import { Transport } from './editor/Transport.tsx';
+import { livingReasonText } from './editor/living/living.strings.ts';
 import { isTyping, shortcutAllowed, spaceBelongsToControl, takenFromBrowser } from './editor/shortcutGate.ts';
 import { Editor, EditorContext, useEditorState } from './editor/store.ts';
 import { toastOf } from './editor/undoToast.ts';
@@ -67,7 +69,7 @@ export function App() {
       const typing = isTyping(e.target as HTMLInputElement | null, chord) || spaceBelongsToControl(target && { tagName: target.tagName, isContentEditable: target.isContentEditable, type: (target as HTMLInputElement).type, role: target.getAttribute('role'), hasHref: target.hasAttribute('href'), focusVisible: origin.el === target ? origin.visible : target.matches(':focus-visible') }, chord);
       // a chord may belong to more than one command (the cut's , and . before the keyframe steps): the first that can run now acts
       const bound = keymap.lookupAll(chord);
-      const cmd = bound.find((c) => !c.enabled || c.enabled(editor)) ?? bound[0];
+      const cmd = bound.find((c) => (!c.keysHere || c.keysHere()) && (!c.enabled || c.enabled(editor))) ?? bound[0];
       // Ctrl+S and Ctrl+F belong to the editor while a project is open, whether or not their command may run now (wave 7 craft)
       if (editor.doc && takenFromBrowser(chord, (id) => keymap.keysFor(id))) e.preventDefault();
       if (!cmd) return;
@@ -163,7 +165,7 @@ function PreviewNotice() {
       </div>}
       {ids.length > 0 && <>
         <p>{NOTICE_STRINGS[state.lang].without}</p>
-        <ul>{ids.map((id) => <li key={id}><strong><bdi>{findEffect(id)?.name[state.lang] ?? id}</bdi></strong> — <bdi dir="ltr">{reasons[id]}</bdi></li>)}</ul>
+        <ul>{ids.map((id) => <li key={id}><strong><bdi>{findEffect(id)?.name[state.lang] ?? id}</bdi></strong> — {id === 'depth.living' ? <bdi>{livingReasonText(reasons[id]!, state.lang)}</bdi> : <bdi dir="ltr">{reasons[id]}</bdi>}</li>)}</ul>
       </>}
       {soundIds.length > 0 && <div data-testid="audio-fx-unavailable">
         <p>{t('sound.fx.unavailable.title')}</p>
@@ -190,6 +192,7 @@ function Shell({ canvasRef, keymap }: { canvasRef: React.RefObject<HTMLCanvasEle
         <div className="canvas-wrap">
           <canvas ref={(el) => { (canvasRef as React.MutableRefObject<HTMLCanvasElement | null>).current = el; setCanvasEl(el); }} aria-label={t('preview')} data-testid="preview" />
           <CanvasHandles canvas={canvasEl} />
+          <CaptionOnPicture canvas={canvasEl} />
           {INK_UI_BUILT && <InkMode canvas={canvasEl} />}
           {/* zebra over the viewer (wave 8 grade, W3): renders nothing until ZEBRA_BUILT; never in a still or an export */}
           <ExposureOverlay />

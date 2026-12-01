@@ -21,5 +21,10 @@ export const AGENT_TESTIDS = {
   continue: 'agent-continue', undoAll: 'agent-undo-all', undoPartial: 'agent-undo-partial', undoConflicts: 'agent-undo-conflicts', notUndone: 'agent-not-undone', notUndoneItem: 'agent-not-undone-item',
   // a refusal or provider failure line (data-code) and the list of earlier runs
   error: 'agent-error', runs: 'agent-runs',
+  // the provider's own words under a failed «בדיקה» (lead decision 7; key redacted by the server)
+  probeDetail: 'agent-probe-detail',
+  // cost (owner's report of 2026-12-01): the run's model choice with prices, its spend limit, «ריצה כמו הקודמת…» (an estimate),
+  // the run's tokens by part, one model step's cost
+  runModel: 'agent-run-model', spendLimit: 'agent-spend-limit', estimate: 'agent-estimate', usage: 'agent-usage', stepCost: 'agent-step-cost',
 } as const;
 export type AgentTestId = (typeof AGENT_TESTIDS)[keyof typeof AGENT_TESTIDS];

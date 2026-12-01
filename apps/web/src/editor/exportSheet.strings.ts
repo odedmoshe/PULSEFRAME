@@ -21,6 +21,11 @@ export const EXPORT_STRINGS = {
     cancel: 'ביטול', pick: 'בחרו לפחות פורמט אחד', noClips: 'אין עדיין מה לייצא', starting: 'מתחילים…',
     ambient: 'הייצוא ממשיך ברקע; אפשר להמשיך לערוך',
     checking: 'בודקים…', allClear: 'לא נמצאו בעיות', recheck: 'בדיקה מחדש',
+    // the one line next to the export button (design review I9): the counts of the checks, so nothing has to be scrolled to
+    preSummary: (b: number, w: number, n: number) => {
+      const parts = [b ? (b === 1 ? 'דבר אחד חוסם ייצוא' : `${b} דברים חוסמים ייצוא`) : '', w ? (w === 1 ? 'אזהרה אחת' : `${w} אזהרות`) : '', n ? (n === 1 ? 'הערה אחת' : `${n} הערות`) : ''].filter(Boolean);
+      return parts.length ? `בדיקה לפני ייצוא: ${parts.join(' · ')}. הפרטים בהמשך הדף.` : 'בדיקה לפני ייצוא: לא נמצאו בעיות.';
+    },
     preflightFail: 'הבדיקה לא הושלמה', retry: 'ניסיון חוזר',
     flashRow: 'בדיקת הבהובים', flashPending: 'תרוץ בסוף הייצוא ותוצג כאן, עם קפיצה לקטע אם יימצא',
     loud: 'עוצמת שמע', loudMeasuring: 'מודדים…', loudOk: (v: string) => `${v} LUFS · מתאים לרשתות`, loudLow: (v: string) => `${v} LUFS · שקט מדי לרשתות`, loudHigh: (v: string) => `${v} LUFS · חזק מדי לרשתות`, loudSet: 'יישור ל־14−', loudNone: 'אין שמע בסרטון', loudLeadOnly: 'נמדד רק הראשון מבין הפורמטים שנבחרו:',
@@ -47,6 +52,12 @@ export const EXPORT_STRINGS = {
       title_hidden: ['כותרת מוסתרת', 'תמונה מלאה מעליה מכסה אותה לכל אורכה', ''],
       ends_mid_word: ['הסרט נגמר באמצע מילה', 'לפי זמני המילים בתמליל', ''],
       cut_mid_word: ['חיתוך באמצע מילה', 'לפי זמני המילים בתמליל', ''],
+      // wave 8 sources (core PREFLIGHT_CODES_SOURCES): a headline; the detail is the server's message, quoting the licence's own words
+      licence_no_derivatives: ['קובץ ברישיון ND (בלי יצירות נגזרות)', '', ''],
+      licence_share_alike: ['קובץ ברישיון SA (שיתוף זהה)', '', ''],
+      licence_unknown: ['קובץ שהרישיון שלו לא ידוע', '', ''],
+      licence_unconfirmed: ['קובץ שהרישיון שלו לא נקרא כאן במלואו', '', ''],
+      source_terms: ['תנאים של שירות המקור', '', ''],
     } as Record<string, [string, string, string]>,
     blocker: 'חוסם', warning: 'שימו לב',
     // progress
@@ -87,6 +98,10 @@ export const EXPORT_STRINGS = {
     cancel: 'Cancel', pick: 'Pick at least one format', noClips: 'There is nothing to export yet', starting: 'Starting…',
     ambient: 'Export keeps going in the background; you can keep editing',
     checking: 'Checking…', allClear: 'No problems found', recheck: 'Check again',
+    preSummary: (b: number, w: number, n: number) => {
+      const parts = [b ? (b === 1 ? '1 thing blocks export' : `${b} things block export`) : '', w ? (w === 1 ? '1 warning' : `${w} warnings`) : '', n ? (n === 1 ? '1 note' : `${n} notes`) : ''].filter(Boolean);
+      return parts.length ? `Checks before export: ${parts.join(' · ')}. Details further down.` : 'Checks before export: no problems found.';
+    },
     preflightFail: 'The check did not finish', retry: 'Try again',
     flashRow: 'Flash check', flashPending: 'Runs at the end of the export and shows here, with a jump to the stretch if one is found',
     loud: 'Sound level', loudMeasuring: 'Measuring…', loudOk: (v: string) => `${v} LUFS · fits social networks`, loudLow: (v: string) => `${v} LUFS · too quiet for social networks`, loudHigh: (v: string) => `${v} LUFS · too loud for social networks`, loudSet: 'Set to −14', loudNone: 'The video has no sound', loudLeadOnly: 'Only the first of the chosen formats is measured:',
@@ -111,6 +126,11 @@ export const EXPORT_STRINGS = {
       title_hidden: ['A hidden title', 'A full picture above it covers it for its whole length', ''],
       ends_mid_word: ['The film ends inside a word', 'By the transcript\'s word times', ''],
       cut_mid_word: ['A cut inside a word', 'By the transcript\'s word times', ''],
+      licence_no_derivatives: ['A file under an ND (no-derivatives) licence', '', ''],
+      licence_share_alike: ['A file under an SA (share-alike) licence', '', ''],
+      licence_unknown: ['A file whose licence is unknown', '', ''],
+      licence_unconfirmed: ['A file whose licence was not read in full here', '', ''],
+      source_terms: ['Terms of the source service', '', ''],
     } as Record<string, [string, string, string]>,
     blocker: 'Blocks export', warning: 'Heads up',
     progressTitle: (label: string) => `Exporting · ${label}`, frameWord: 'frames', framesOf: (a: number, b: number) => `${a} / ${b}`,
@@ -130,3 +150,5 @@ export const EXPORT_STRINGS = {
   },
 } as const;
 export type ExportStrings = (typeof EXPORT_STRINGS)['he'] | (typeof EXPORT_STRINGS)['en'];
+/** Codes whose detail line is the server's own message (it quotes a licence or a service's terms verbatim; never reworded here). */
+export const ISSUE_DETAIL_IS_MESSAGE: ReadonlySet<string> = new Set(['licence_no_derivatives', 'licence_share_alike', 'licence_unknown', 'licence_unconfirmed', 'source_terms']);
