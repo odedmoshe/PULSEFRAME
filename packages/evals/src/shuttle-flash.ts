@@ -317,6 +317,8 @@ export function childCpuSeconds(): number | null {
 }
 
 export interface ShuttleRun {
+  /** What the page showed after each of the four presses of L. */
+  steps: { step: string; shown?: boolean; playing: string | null; label: string; frame: number }[];
   verdict: ShuttleVerdict; shuttle: string; seconds: number; held: number; measure: ShuttleMeasure; samples: ShuttleSample[];
   /** What the machine was doing, recorded and not judged: the 1-minute load average before and after, its CPUs, and the CPU time this process's children (the browsers) used during the shuttle, per second and per paint. */
   machine: { load1Before: number; load1After: number; cpus: number; childCpuPerSecond: number | null; childCpuSecondsPerPaint: number | null };
@@ -324,11 +326,14 @@ export interface ShuttleRun {
   blocked?: string;
 }
 /** The words of a `blocked` verdict: what the paints lacked. The cause is not stated: it is for the machine's numbers to tell. */
-export function blockedText(m: ShuttleMeasure, seconds: number, held: number): string {
+export function blockedText(m: ShuttleMeasure, seconds: number, held: number, machine?: { load1Before: number; load1After: number; cpus: number }): string {
   const missing = !m.guardNeeded
     ? `the frames it showed would not have flashed more than three times in a second without the guard either (${m.mostInOneSecondWithoutGuard}), so the guard had nothing it must hold (it held ${held})`
     : `the frames it showed would have flashed ${m.mostInOneSecondWithoutGuard} times in a second without the guard (the margin asks for ${MARGIN_FLASHES}), and of guards with a wrong gap of ${MARGIN_GAPS.join(' s and ')} s the same paints would have shown ${MARGIN_GAPS.filter((g) => m.wrongGapsCaught.includes(g)).map((g) => `${g} s`).join(' and ') || 'neither'} to be unsafe: a wrong guard could have looked the same (the guard held ${held})`;
-  return `blocked, not a pass: too few paints for the guard to be needed${m.guardNeeded ? ' with a margin' : ''} (${m.paintsPerSecond} paints a second) in ${seconds} s at 8x: ${missing}.`;
+  // "by load" only with the machine's own numbers behind it: a 1-minute load at or above the CPU count before or after the shuttle
+  const loaded = !!machine && Math.max(machine.load1Before, machine.load1After) >= machine.cpus;
+  const why = machine ? (loaded ? `blocked by load (1-minute load ${machine.load1Before} before and ${machine.load1After} after on ${machine.cpus} CPUs)` : `blocked with no sign of load (1-minute load ${machine.load1Before} before and ${machine.load1After} after on ${machine.cpus} CPUs), so not to be put down to the machine`) : 'blocked, not a pass';
+  return `${why}: too few paints for the guard to be needed${m.guardNeeded ? ' with a margin' : ''} (${m.paintsPerSecond} paints a second) in ${seconds} s at 8x: ${missing}.`;
 }
 /**
  * In an editor page that shows `doc` paused: sample the preview on every animation frame, put the playhead at the start,
@@ -352,9 +357,20 @@ export async function shuttleAt8(page: Page, doc: ProjectDocument, { minMs = 250
   // the window starts with the paused picture that is on screen as the shuttle begins
   const from = await page.evaluate(() => (window as unknown as { __pfFlashSamples: unknown[] }).__pfFlashSamples.length - 1);
   const load1Before = os.loadavg()[0]!, cpu0 = childCpuSeconds(), wall0 = Date.now();
+  // L four times: play, then 2x, 4x, 8x. Each press waits until the editor shows the step it asked for (the label follows the player's
+  // state through a React render, which a busy page can delay far beyond a fixed pause: a run read "▶▶ ×2" on a shuttle that had reached
+  // 8, another saw none of the three steps), so the next press is never sent into a state the previous one has not reached. What the
+  // page showed after each press is recorded; a step that does not show within 8 s is recorded and the run goes on, to be judged as it is.
+  const steps: ShuttleRun['steps'] = [];
+  const state = () => page.evaluate(() => ({ playing: document.querySelector('[data-testid=play]')?.getAttribute('data-playing') ?? null, label: (document.querySelector('[data-testid=shuttle]')?.textContent ?? '').replace(/\s+/g, ' ').trim(), frame: Number(document.querySelector('canvas[data-testid=preview]')?.getAttribute('data-frame')) }));
   await page.keyboard.press('l');
   await page.waitForFunction(() => document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'true', undefined, { timeout: 10_000 });
-  for (let i = 0; i < 3; i++) { await page.keyboard.press('l'); await sleep(60); }
+  steps.push({ step: 'play', ...(await state()) });
+  for (const rate of ['2', '4', '8']) {
+    await page.keyboard.press('l');
+    const shown = await page.waitForFunction((r) => (document.querySelector('[data-testid=shuttle]')?.textContent ?? '').includes(`×${r}`), rate, { timeout: 8000 }).then(() => true, () => false);
+    steps.push({ step: `x${rate}`, shown, ...(await state()) });
+  }
   const shuttle = ((await page.getByTestId('shuttle').textContent().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
   const t0 = Date.now();
   const read = () => page.evaluate((n) => (window as unknown as { __pfFlashSamples: ShuttleSample[] }).__pfFlashSamples.slice(n), from);
@@ -375,13 +391,14 @@ export async function shuttleAt8(page: Page, doc: ProjectDocument, { minMs = 250
   const samples = await read();
   const measure = measureShuttle(samples, doc);
   const verdict = judgeShuttle(measure, held, shuttle);
+  const load1After = os.loadavg()[0]!;
   const cpu = cpu0 !== null && cpu1 !== null ? cpu1 - cpu0 : null;
   return {
-    verdict, shuttle, seconds, held, measure, samples,
+    steps, verdict, shuttle, seconds, held, measure, samples,
     machine: {
       load1Before: Number(load1Before.toFixed(2)), load1After: Number(os.loadavg()[0]!.toFixed(2)), cpus: os.cpus().length,
       childCpuPerSecond: cpu === null ? null : Number((cpu / wall).toFixed(2)), childCpuSecondsPerPaint: cpu === null || !measure.paints ? null : Number((cpu / measure.paints).toFixed(3)),
     },
-    ...(verdict === 'blocked' ? { blocked: blockedText(measure, seconds, held) } : {}),
+    ...(verdict === 'blocked' ? { blocked: blockedText(measure, seconds, held, { load1Before: Number(load1Before.toFixed(2)), load1After: Number(load1After.toFixed(2)), cpus: os.cpus().length }) } : {}),
   };
 }

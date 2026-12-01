@@ -863,7 +863,7 @@ export class Player {
     const tick = () => {
       if (!this.playing || this.shuttleRate !== r) return;
       const f = from + Math.trunc((((performance.now() - t0) / 1000) * r * fps.num) / fps.den); // from absolute elapsed time: no accumulated rounding
-      if (f <= 0 || f >= last) { this.frame = f <= 0 ? 0 : last; this.pause(); return; }
+      if ((r < 0 && f <= 0) || (r > 0 && f >= last)) { this.frame = r < 0 ? 0 : last; this.pause(); return; } // the end it travels to (a forward shuttle from frame 0 computes frame 0 on its first tick: that is no stop)
       if (f !== this.frame) { this.frame = f; this.request(f); this.onTick(); }
       this.raf = requestAnimationFrame(tick);
     };

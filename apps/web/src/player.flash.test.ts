@@ -113,6 +113,21 @@ afterEach(() => {
 });
 
 describe('player: the flash guard on what is painted, and when', () => {
+  it('a forward shuttle started on frame 0 between two animation frames keeps going (its first tick computes frame 0, which is no stop; backwards, frame 0 is)', async () => {
+    const doc = proofDoc();
+    player.setDoc(doc);
+    await advance(300);
+    advance(4); // not on a frame boundary: the first tick comes less than a frame after the start
+    player.shuttle(2);
+    await advance(2000);
+    expect(player.shuttleRate, 'still shuttling at 2x').toBe(2);
+    expect(player.frame, 'moved on').toBeGreaterThan(30);
+    player.shuttle(-2);
+    await advance(4000);
+    expect(player.frame).toBe(0);
+    expect(player.shuttleRate, 'stopped at the start going backwards').toBe(0);
+  });
+
   it('reported: a paused frame painted without its light (GPU not ready), then an 8x shuttle with draws of 30 to 60 ms: at most three rises on screen in any second, a third of a second apart', async () => {
     const doc = proofDoc();
     const rnd = prng(11);
