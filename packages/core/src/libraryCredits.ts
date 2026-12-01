@@ -12,6 +12,7 @@
 import * as T from '@pulseframe/time';
 import type { Asset, LibraryRecord, ProjectDocument } from './schema.ts';
 import { recordNeedsCredit, recordShareable } from './libraryDuties.ts';
+import { madeFromAssetIds } from './madeFrom.ts';
 import { SourcesNotBuiltError, type SourceRecord, type SourceWarning } from './sourcesContract.ts';
 
 export interface CreditLine {
@@ -54,8 +55,8 @@ export const NON_COMMERCIAL_LINE = { he: 'לשימוש לא מסחרי בלבד'
 export const MODIFIED_LINE = { he: '(קוצר בעורך: הוסרו תיבות מהאמצע)', en: '(shortened in the editor: bars removed from the middle)' } as const;
 
 /**
- * The library files an asset stems from: itself when it carries a library record, and, through provider results
- * (provenance.derived.sourceAssetIds) and generated speech made from a reference recording (provenance.voice.referenceAssetId),
+ * The library files an asset stems from: itself when it carries a library record, and, through the files it was made from
+ * (madeFrom.ts madeFromAssetIds: provider results' provenance.derived.sourceAssetIds, an engine run's media inputs, a made page's assetIds) and generated speech made from a reference recording (provenance.voice.referenceAssetId),
  * every library file it was made from, and the instrument sources of built-in music made with recorded instruments
  * (provenance.instruments.records: one pair per record, all with that asset). A file made from a library file carries its duties: its
  * credit, its non-commercial mark and the archive rule. Cycles and missing ids are ignored. In the order met, without repeats.
@@ -70,7 +71,8 @@ export function libraryOrigins(doc: ProjectDocument, assetId: string): { asset: 
     if (a.provenance.library) out.push({ asset: a, record: a.provenance.library });
     // built-in music made with recorded instruments (wave 7 instruments): one record per library source of its kit — the union of duties
     for (const r of a.provenance.instruments?.records ?? []) out.push({ asset: a, record: r });
-    for (const s of a.provenance.derived?.sourceAssetIds ?? []) visit(s);
+    // every file it was made from (madeFrom.ts, wave 8 engines C1): provider sources, an engine run's media inputs, the media a made page read
+    for (const s of madeFromAssetIds(a)) visit(s);
     if (a.provenance.voice?.referenceAssetId) visit(a.provenance.voice.referenceAssetId);
   };
   visit(assetId);

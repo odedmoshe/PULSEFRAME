@@ -732,6 +732,40 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     return { op: 'apply_made_clip', args: { asset, ...(w < 0.45 ? { place } : w < 0.75 ? { replaceAssetId } : w < 0.9 ? {} : { place, replaceAssetId }) } };
   };
   /**
+   * «מנועים» (wave 8 engines; internal: the engine routes commit it with allowInternal from a finished run). `genEngine(doc)` returns a
+   * random apply_engine_result call: 1–3 outputs (a transparent VP9 video, an opaque video WITH sound, a sound, a picture) each with
+   * its engine record, sometimes without the record, with a primary that names no output, or a record that disagrees with its file;
+   * then place (on a new or existing track), replace a file (one on the timeline — a camera clip with linked sound included —, an
+   * unused one or an unknown id), replace one clip (picture or sound clip), library only, or several at once (refused). Not drawn by
+   * `gen`. Until W2 builds the body every call is refused with engine_not_built.
+   */
+  const genEngine = (doc: ProjectDocument): OpCall => {
+    const hex = () => Array.from({ length: 64 }, () => '0123456789abcdef'[int(16)]).join('');
+    const frames = 30 + int(90);
+    const kinds = ['video-alpha', 'video-sound', 'audio', 'image'] as const;
+    const outs = Array.from({ length: 1 + int(3) }, (_, i) => ({ name: `o${i}`, k: pick([...kinds]) }));
+    const outputs = outs.map(({ name, k }) => ({ name, kind: k.startsWith('video') ? 'video' : k, ext: k === 'video-alpha' ? 'webm' : k === 'video-sound' ? 'mp4' : k === 'audio' ? 'wav' : 'png', ...(k === 'video-alpha' ? { expect: { alpha: true, frames } } : {}) }));
+    const assets = outs.map(({ name, k }, i) => {
+      const record = { v: 1, engine: 'ffmpeg', engineVersion: '6.1.1', engineSha256: `sha256:${hex()}`, descriptorVersion: '1.0.0', mode: 'graph', scriptSha256: `sha256:${hex()}`, scriptBytes: 40 + int(400), inputs: { src: { assetId: Object.keys(doc.assets)[0] ?? 'ast_none' } }, graphInputs: ['src'], outputs, output: rnd() < 0.05 ? 'nope' : name, jobId: 'job_fuzz', logSha256: `sha256:${hex()}`, seconds: int(20), warnings: [] };
+      const prov = { origin: 'generated', importedAt: '2026-11-26T00:00:00Z', importedBy: 'fuzz', ...(rnd() < 0.1 ? {} : { engine: record }) };
+      const base = { name: `${name}.${outputs[i]!.ext}`, contentHash: `sha256:${hex()}`, byteSize: 1000 + int(9000), provenance: prov };
+      if (k === 'audio') return { ...base, kind: 'audio', container: 'wav', mimeType: 'audio/wav', duration: f(frames), audio: { sampleRate: 48000, channels: 2, codec: 'pcm_s24le' } };
+      if (k === 'image') return { ...base, kind: 'image', container: 'png', mimeType: 'image/png', duration: f(0), image: { width: 640, height: 360 } };
+      const video = { width: 640, height: 360, frameRate: rate, codec: k === 'video-alpha' ? 'vp9' : 'h264', rotation: 0, frameCount: rnd() < 0.05 ? frames + 1 : frames, ...(k === 'video-alpha' ? { hasAlpha: true } : {}) };
+      return { ...base, kind: 'video', container: k === 'video-alpha' ? 'webm' : 'mp4', mimeType: k === 'video-alpha' ? 'video/webm' : 'video/mp4', duration: f(frames), video, ...(k === 'video-sound' ? { audio: { sampleRate: 48000, channels: 2, codec: 'aac' } } : {}) };
+    });
+    const clips = Object.values(doc.sequences).flatMap((sq) => sq.tracks.flatMap((t) => t.clips));
+    const used = clips.flatMap((c) => (c.type === 'media' ? [c.assetId] : []));
+    const media = clips.filter((c) => c.type === 'media').map((c) => c.id);
+    const tracks = Object.values(doc.sequences).flatMap((sq) => sq.tracks).filter((t) => t.kind === 'video' || t.kind === 'audio');
+    const place = { start: fr(), ...(tracks.length && rnd() < 0.3 ? { trackId: pick(tracks).id } : {}), ...(rnd() < 0.3 ? { duration: f(1 + int(60)) } : {}) };
+    const replaceAssetId = used.length && rnd() < 0.7 ? pick(used) : rnd() < 0.5 ? Object.keys(doc.assets)[0] ?? 'ast_none' : 'ast_none';
+    const replaceClipId = media.length && rnd() < 0.8 ? pick(media) : 'clp_none';
+    const primary = rnd() < 0.05 ? 'zz' : pick(outs).name;
+    const w = rnd();
+    return { op: 'apply_engine_result', args: { assets, primary, ...(w < 0.3 ? { place } : w < 0.55 ? { replaceAssetId } : w < 0.75 ? { replaceClipId } : w < 0.9 ? {} : { place, replaceClipId }) } };
+  };
+  /**
    * A random apply_take call (perform mode, ADR-0025; internal: a driver commits it with allowInternal, as POST /takes does): a
    * take's steps as the planner would emit them — adjustment hits that change light or not, a title, a sound on a lane bound to
    * an add_track, a punch written with replace_clip_keyframes (range form) on a picture clip — at random frames, so the flash rule
@@ -1090,5 +1124,5 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     for (let i = 0; i < 400 && !ops.includes(call.op); i++) call = gen(doc);
     return call;
   };
-  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource };
+  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genEngine };
 }

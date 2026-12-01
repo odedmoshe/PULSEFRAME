@@ -241,3 +241,11 @@ export * from './madeOps.ts';
 export * from './sourcesContract.ts';
 export * from './sourceDuties.ts';
 export * from './sourceOps.ts';
+// «מנועים» (wave 8 engines track, round 1): the contract (limits, record, wire types, refusals, yt-dlp command), the pure-helper
+// signatures (engineCheck.ts: W1), apply_engine_result's registration (engineOps.ts: body W2), the shared "made from" helper (verify C1)
+// and the shared apply body of made clips and engine results (mediaApply.ts, verify "Lead decisions") are lead-built
+export * from './engineContract.ts';
+export * from './engineCheck.ts';
+export * from './madeFrom.ts';
+export * from './mediaApply.ts';
+export * from './engineOps.ts';

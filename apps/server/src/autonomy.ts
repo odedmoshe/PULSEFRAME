@@ -205,4 +205,8 @@ export const OPEN_GATES: readonly OpenGate[] = [
   { id: 'D1', file: 'speech.ts', needle: "const opened = warnsOpen(this.cfg) ? { admittedOpen: true", decision: 'W', reads: 'mode' },
   { id: 'M1', file: 'made/routes.ts', needle: 'if (!actsAsOwner(p) && r.submittedBy !== p.actor) throw notYours(jobId);', decision: 'O' },
   { id: 'M1', file: 'made/runner.ts', needle: 'if (actsAsOwner(p) || p.actor === j.actor) return;', decision: 'O' },
+  // «מנועים» (wave 8 engines; decisions «engines», verify C4): guarded mode closes engines to agents (guarded is the owner's chosen
+  // "today"); open mode lets every stamped agent run, link-import and apply. The reading rule is made's M1.
+  { id: 'E1', file: 'engines/routes.ts', needle: "if (!actsAsOwner(p)) throw engineError('guarded', { mode: 'guarded' });", decision: 'O' },
+  { id: 'E2', file: 'engines/routes.ts', needle: "if (!actsAsOwner(p) && r.submittedBy !== p.actor) throw engineError('notYours', { jobId });", decision: 'O' },
 ];

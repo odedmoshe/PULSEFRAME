@@ -26,6 +26,7 @@ import { TextStyles } from './TextStyles.tsx';
 import { TripMapEntry, TRIPMAP_ENTRY_SHOWN } from './tripMap/TripMapDialog.tsx';
 import { MadeEntry, MADE_UI_BUILT } from './made/MadeEntry.tsx';
 import { MediaSourcesTabs, SOURCES_UI_BUILT } from './sources/SourcesTab.tsx';
+import { EngineRunEntry, ENGINES_UI_BUILT } from './engines/EnginesPanel.tsx';
 import { LifeHost, LifeLibrary, LifeViewSwitch } from './lifeline/LifeLibrary.tsx';
 import { FontsSection, MusicTab, PacksSection } from './lifeline/PacksMount.tsx';
 import { PACKS_MOUNT_STRINGS } from './lifeline/packs.mount.strings.ts';
@@ -70,6 +71,8 @@ export function Library() {
       {viewing && doc?.assets[viewing] && <SourceViewer assetId={viewing} onClose={() => { focusNow(document.querySelector<HTMLElement>(`[data-testid="view-${viewing}"]`) ?? document.querySelector<HTMLElement>(`[data-testid="more-${viewing}"]`)); setViewing(null); }} />}
       <LifeHost />
       {rail === 'media' && <MediaDrawer onView={setViewing} />}
+      {/* «מנועים» (wave 8 engines): the run dialog's entry beside the media drawer, mounted only once built (no dead button) */}
+      {rail === 'media' && ENGINES_UI_BUILT && <EngineRunEntry />}
       {rail === 'audio' && <AudioDrawer onView={setViewing} />}
       {rail === 'text' && (
         <Pane title={S.textTitle}>

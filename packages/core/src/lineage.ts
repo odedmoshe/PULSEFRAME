@@ -8,6 +8,7 @@
 import * as T from '@pulseframe/time';
 import type { ProjectDocument, Transcript } from './schema.ts';
 import { sha256Hex } from './sha256.ts';
+import { madeFromAssetIds } from './madeFrom.ts';
 
 /** Longest chain followed; deeper chains stop there (no project should come close). */
 export const MAX_LINEAGE_DEPTH = 8;
@@ -54,7 +55,8 @@ export function transcriptFor(doc: ProjectDocument, assetId: string): { transcri
  * times (delete_transcript_range, filler and silence cuts, split_at_scenes):
  * - 'same': the asset is the anchor or shares its time lineage root (a time-preserving copy of it, the recording a time-preserving copy
  *   was made from, or a sibling copy). Moment t of the anchor is moment t + delta of the asset, exactly (rational times).
- * - 'untimed': a moving picture or sound made from the anchor's recording (directly or through other copies, along any of its sources)
+ * - 'untimed': a moving picture or sound made from the anchor's recording (directly or through other copies, along any of its sources:
+ *   madeFrom.ts madeFromAssetIds, so an engine result or a made page counts)
  *   by a derivation that records no time mapping (no sourceRangeStart: reversed, stretched or generated). Where the anchor's moments
  *   lie in it is unknown, so an edit by the anchor's times must refuse rather than guess.
  * - null: unrelated, or a still picture (a still has no time).
@@ -79,7 +81,7 @@ export function timingRelations(doc: ProjectDocument, anchorId: string): (assetI
       while (!out && level.length && depth++ < MAX_LINEAGE_DEPTH) {
         const next: typeof level = [];
         for (const a of level)
-          for (const id of a.provenance.derived?.sourceAssetIds ?? []) {
+          for (const id of madeFromAssetIds(a)) { // provider sources, engine media inputs, a made page's media (wave 8 engines C1)
             if (seen.has(id) || !Object.hasOwn(doc.assets, id)) continue;
             seen.add(id);
             if (lineage(id).rootAssetId === anchor.rootAssetId) { out = { kind: 'untimed', viaAssetId: id }; break; }

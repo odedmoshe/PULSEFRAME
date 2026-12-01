@@ -39,6 +39,7 @@ const RAW_ALLOWED: readonly { file: string; frag: string; why: string }[] = [
   { file: 'music.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
   { file: 'story.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
   { file: 'made/routes.ts', frag: 'if (p.kind === \'agent\' && gov.isPaused(projectId)) throw madeError(\'agentsPaused\'', why: 'A6 pause: the owner\'s brake, kept (K)' },
+  { file: 'engines/routes.ts', frag: 'if (p.kind === \'agent\' && gov.isPaused(projectId)) throw engineError(\'agentsPaused\'', why: 'A6 pause: the owner\'s brake, kept (K)' },
   { file: 'made/job.ts', frag: 'if (kind === \'user\') return;', why: 'capacity, not permission (decision 2): the owner\'s own renders go first on the compute lane; open agents still yield' },
   { file: 'musicfit/routes.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
   { file: 'agent/undoAll.ts', frag: 'if (!opts.dryRun && p.kind === \'agent\') d.gov.assertMayAct(p, projectId, \'edit\');', why: 'an agent\'s «ביטול הכול» passes the same governance check as its edits (pause 423, a read-only credential): not a gate' },
