@@ -43,7 +43,11 @@ export const AGENT_TABLES_SQL = `
     PRIMARY KEY (run_id, n));
 `;
 /** Complete: creates the two tables (idempotent). Called by the run service's constructor (W1). */
-export function ensureAgentTables(db: Database.Database): void { db.exec(AGENT_TABLES_SQL); }
+export function ensureAgentTables(db: Database.Database): void {
+  db.exec(AGENT_TABLES_SQL);
+  // the run's effort level (2026-12-01): a column added to databases made before it; NULL on older runs reads as the default
+  if (!(db.prepare('PRAGMA table_info(agent_runs)').all() as { name: string }[]).some((c) => c.name === 'effort')) db.exec('ALTER TABLE agent_runs ADD COLUMN effort TEXT');
+}
 
 /** The run's principal before Part 1's stamp: the built-in agent token's (auth.ts) with the run's own actor. */
 export function runPrincipal(runId: string): Principal {

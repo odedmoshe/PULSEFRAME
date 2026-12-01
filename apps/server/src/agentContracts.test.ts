@@ -11,8 +11,8 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { AGENT_PROVIDER_ERROR_CODES, AGENT_ROUTES, type ProjectDocument } from '@pulseframe/core';
-import { AGENT_ADAPTER_ERROR_CODES } from '@pulseframe/providers';
+import { AGENT_EFFORTS, AGENT_PROVIDER_ERROR_CODES, AGENT_ROUTES, type ProjectDocument } from '@pulseframe/core';
+import { AGENT_ADAPTER_ERROR_CODES, AGENT_EFFORT_LEVELS } from '@pulseframe/providers';
 import { Auth } from './auth.ts';
 import { backupDataDir, NEVER_BACKED_UP } from './backup.ts';
 import { Capabilities } from './capabilities.ts';
@@ -81,6 +81,7 @@ afterAll(async () => { (app as any).browserExport?.stop(); await (mcp as any).cl
 
 describe('contract pieces', () => {
   it('the adapters\' error codes are core\'s (providers does not import core)', () => { expect([...AGENT_ADAPTER_ERROR_CODES]).toEqual([...AGENT_PROVIDER_ERROR_CODES]); });
+  it('the effort levels are core\'s (providers does not import core)', () => { expect([...AGENT_EFFORT_LEVELS]).toEqual([...AGENT_EFFORTS]); });
   it('the tables are created idempotently; the run principal is an ordinary agent credential with its own actor', () => {
     const db = new Database(':memory:');
     ensureAgentTables(db); ensureAgentTables(db);

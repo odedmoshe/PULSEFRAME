@@ -6,7 +6,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type Database from 'better-sqlite3';
-import { AGENT_JOB_TYPE, agentJobStage, AGENT_REFUSAL_CODES, AGENT_RUN_FINAL, type AgentPlan, type AgentRun, type AgentRunStatus, type AgentStep, type AgentStepStatus, type AgentStopReason, type AgentToolCallRecord } from '@pulseframe/core';
+import { AGENT_DEFAULT_EFFORT, AGENT_EFFORTS, AGENT_JOB_TYPE, agentJobStage, AGENT_REFUSAL_CODES, AGENT_RUN_FINAL, type AgentPlan, type AgentRun, type AgentRunStatus, type AgentStep, type AgentStepStatus, type AgentStopReason, type AgentToolCallRecord } from '@pulseframe/core';
 import { ApiError, type Store } from '../store.ts';
 import { ensureAgentTables } from './contract.ts';
 
@@ -22,6 +22,7 @@ export class RunRepo {
   private toRun = (r: any): AgentRun => ({
     id: r.id, projectId: r.project_id, actor: r.actor, startedBy: r.started_by, goal: r.goal, providerId: r.provider_id, model: r.model,
     status: r.status, stopReason: r.stop_reason ?? null, stepsUsed: r.steps_used, stepLimit: r.step_limit ?? null, spendLimitCents: r.spend_limit_cents ?? null,
+    effort: (AGENT_EFFORTS as readonly string[]).includes(r.effort) ? r.effort : AGENT_DEFAULT_EFFORT,
     spentCents: Math.round(r.spent_cents * 10000) / 10000, unknownCostCalls: r.unknown_cost_calls, tokens: { input: r.tokens_in, output: r.tokens_out }, plan: JSON.parse(r.plan),
     startRevision: r.start_revision, jobId: r.job_id, summary: r.summary ?? null, createdAt: r.created_at, endedAt: r.ended_at ?? null, undoneBy: r.undone_by ?? null,
   });
@@ -30,11 +31,11 @@ export class RunRepo {
     note: r.note ? JSON.parse(r.note) : null, startedAt: r.started_at, endedAt: r.ended_at ?? null, revisionAfter: r.revision_after ?? null,
   });
 
-  create(row: { id: string; projectId: string; startedBy: string; actor: string; goal: string; providerId: string; model: string; stepLimit: number | null; spendLimitCents: number | null; startRevision: number }): AgentRun {
+  create(row: { id: string; projectId: string; startedBy: string; actor: string; goal: string; providerId: string; model: string; stepLimit: number | null; spendLimitCents: number | null; effort?: AgentRun['effort']; startRevision: number }): AgentRun {
     return this.db.transaction(() => {
       const job = this.store.createJob(row.projectId, AGENT_JOB_TYPE, row.actor, { runId: row.id });
-      this.db.prepare('INSERT INTO agent_runs (id, project_id, actor, started_by, goal, provider_id, model, status, step_limit, spend_limit_cents, start_revision, job_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(row.id, row.projectId, row.actor, row.startedBy, row.goal, row.providerId, row.model, 'queued', row.stepLimit, row.spendLimitCents, row.startRevision, job.id, now());
+      this.db.prepare('INSERT INTO agent_runs (id, project_id, actor, started_by, goal, provider_id, model, status, step_limit, spend_limit_cents, effort, start_revision, job_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(row.id, row.projectId, row.actor, row.startedBy, row.goal, row.providerId, row.model, 'queued', row.stepLimit, row.spendLimitCents, row.effort ?? AGENT_DEFAULT_EFFORT, row.startRevision, job.id, now());
       return this.get(row.id);
     })();
   }

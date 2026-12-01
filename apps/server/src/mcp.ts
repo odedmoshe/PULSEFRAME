@@ -26,6 +26,7 @@ import { ColourMatchBody, matchColour } from './colourMatch.ts';
 import { RunSourceSchema } from './aiContracts.ts';
 import { ApiError, withCommitKey, type Store } from './store.ts';
 import { preflight } from './preflight.ts';
+import { expandOpEntries, MAX_TX_OPS, OpEntrySchema } from './opsEach.ts';
 import { applyRecipe, planRecipeFor, regenerateRecipe } from './recipes.ts';
 import { applyTemplateFor, planTemplateFor, regenerateTemplateFor } from './templates.ts';
 import { PROJECT_RESOURCE_KINDS, registerResourcesAndPrompts } from './mcpResources.ts';
@@ -142,8 +143,8 @@ export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabili
     const txMeta = { projectId: pid, expectedRevision: z.number().int().optional().describe('Strict: reject if the project has moved past this revision'), baseRevision: z.number().int().optional().describe('Revision you last read. The edit is rebased if nothing it depends on changed since; otherwise a conflict lists what changed'), idempotencyKey: z.string().max(128).optional(), label: z.string().max(200).optional() };
     server.registerTool(
       'apply_transaction',
-      { description: 'Apply several operations atomically (all-or-nothing) as one revision. Set dryRun to validate without committing.', inputSchema: z.object({ ...txMeta, dryRun: z.boolean().optional(), ops: z.array(z.object({ op: z.string(), args: z.record(z.string(), z.unknown()) })).min(1).max(200) }) },
-      (a) => run('observe', () => gov.commitAs(principal, a)),
+      { description: 'Apply several operations atomically (all-or-nothing) as one revision. Set dryRun to validate without committing. Compact form: an op with `each` {key?, values} stands for one op per value (the same change on many items: key "clipId" and the ids; many similar items: values that are objects of the arguments that differ), expanded into ordinary ops in the same transaction (at most 200 in all).', inputSchema: z.object({ ...txMeta, dryRun: z.boolean().optional(), ops: z.array(OpEntrySchema).min(1).max(MAX_TX_OPS) }) },
+      (a) => run('observe', () => gov.commitAs(principal, { ...a, ops: expandOpEntries(a.ops) })),
     );
     for (const op of listOps()) {
       if (op.internal) continue;

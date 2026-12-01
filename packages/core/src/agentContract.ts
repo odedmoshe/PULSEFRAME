@@ -53,11 +53,23 @@ export const AGENT_LIMITS = Object.freeze({
   finishSummaryChars: 4000,
   /** what a step keeps of a tool's answer (the full answer is never stored: plan §2.3) */
   resultSummaryChars: 2000,
-  /** model output cap per turn the loop asks for */
-  maxOutputTokens: 8192,
+  /** the highest output cap per turn the loop ever asks for (the effort level picks a lower one: providers EFFORT_MAX_OUTPUT_TOKENS;
+   *  a turn after a cut gets twice its level's, up to this) */
+  maxOutputTokens: 32768,
+  /** a turn cut at its output limit twice in a row stops the run (stopped_at_limit, output_limit; continuable) */
+  outputCutsInARow: 2,
   /** parallel tool calls in one model turn the loop runs (in order); more are answered as an error to the model */
   toolCallsPerTurn: 8,
 });
+
+/**
+ * How hard the model thinks per turn (owner's cost report of 2026-12-01, second pass): «חסכוני / רגיל / יסודי», economical /
+ * regular / thorough. The default is the cheapest level that still uses tools. The adapter maps it per provider and model and leaves
+ * it out where the provider takes none (packages/providers EFFORT_WIRE; the same list as AGENT_EFFORT_LEVELS there).
+ */
+export const AGENT_EFFORTS = ['economical', 'regular', 'thorough'] as const;
+export type AgentRunEffort = (typeof AGENT_EFFORTS)[number];
+export const AGENT_DEFAULT_EFFORT: AgentRunEffort = 'economical';
 
 // ---------- statuses ----------
 /**
@@ -73,7 +85,7 @@ export const AGENT_RUN_CONTINUABLE: readonly AgentRunStatus[] = ['stopped_at_lim
 export const AGENT_STOP_REASONS = [
   'finished', 'step_limit', 'spend_limit', 'budget_reached', 'mode_changed', 'canceled_by_owner',
   'provider_unauthorized', 'provider_no_credit', 'provider_unreachable', 'provider_overloaded', 'local_server_down',
-  'model_no_tools', 'model_refused', 'provider_bad_request', 'unknown_after_send', 'internal_error',
+  'model_no_tools', 'model_refused', 'provider_bad_request', 'unknown_after_send', 'internal_error', 'output_limit',
 ] as const;
 export type AgentStopReason = (typeof AGENT_STOP_REASONS)[number];
 
@@ -166,6 +178,8 @@ export const AgentRunSchema = z.object({
   stepsUsed: z.number().int().nonnegative(),
   stepLimit: z.number().int().positive().max(AGENT_LIMITS.maxStepLimit).nullable(),
   spendLimitCents: z.number().int().nonnegative().nullable(),
+  /** the run's effort level (AGENT_EFFORTS); absent in records written before 2026-12-01 */
+  effort: z.enum(AGENT_EFFORTS).optional(),
   spentCents: z.number().nonnegative(),
   /** model calls whose answer was lost after sending: money unknown (C16) */
   unknownCostCalls: z.number().int().nonnegative(),
@@ -213,6 +227,7 @@ export const AgentStartBodySchema = z.object({
   model: z.string().max(128).optional(),
   stepLimit: z.number().int().positive().max(AGENT_LIMITS.maxStepLimit).nullable().optional(),
   spendLimitCents: z.number().int().nonnegative().nullable().optional(),
+  effort: z.enum(AGENT_EFFORTS).optional().describe('economical (default, the cheapest that still uses tools) / regular / thorough: how hard the model thinks per turn'),
 }).strict();
 export type AgentStartBody = z.infer<typeof AgentStartBodySchema>;
 export interface AgentStartAnswer { runId: string; jobId: string; status: AgentRunStatus }

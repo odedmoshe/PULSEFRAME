@@ -12,7 +12,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { AGENT_LIMITS, AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type EngineViewQuery, type ProjectDocument } from '@pulseframe/core';
-import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, type ScriptedTurn } from '@pulseframe/providers';
+import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, toAnthropicRequest, toolArgTokens, type ScriptedTurn } from '@pulseframe/providers';
 import { createOpenAIChatAdapter } from '@pulseframe/providers/agentOpenAIChat.ts';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
@@ -24,7 +24,8 @@ import { logPageOf } from './engines/routes.ts';
 import { Presence } from './presence.ts';
 import { Store, type JobRow } from './store.ts';
 import type { AgentProviders } from './agent/contract.ts';
-import { createAgentService, type AgentServiceDeps } from './agent/loop.ts';
+import { createAgentService, OUTPUT_CUT_TEXT, type AgentServiceDeps } from './agent/loop.ts';
+import { expandOpEntries } from './opsEach.ts';
 import { modelCallLedgerId } from './agent/contract.ts';
 
 /** Records the scale of every still and draws a 1×1 picture; starts no export worker (a job row stays queued: what idempotency and cancelling are about). */
@@ -478,6 +479,98 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     expect(model.requests[0]!.tools.length).toBeLessThanOrEqual(20);
     const b = service([{ toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
     expect((await final(b.svc, b.svc.start(OWNER, pid, { goal: 'x', spendLimitCents: null }).runId)).run.spendLimitCents).toBeNull();
+  });
+
+  it('the run\'s effort level: economical by default (stored on the run, sent on every turn, a lower output cap); the owner\'s choice reaches the request', async () => {
+    const { svc, model } = service([{ toolCalls: [{ name: 'get_summary', input: {} }] }, { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    expect(a.run.effort).toBe('economical');
+    expect(model.requests.map((r) => [r.effort, r.maxOutputTokens])).toEqual([['economical', 4096], ['economical', 4096]]);
+    const b = service([{ toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    const t = await final(b.svc, b.svc.start(OWNER, pid, { goal: 'x', effort: 'thorough' }).runId);
+    expect([t.run.effort, b.model.requests[0]!.effort, b.model.requests[0]!.maxOutputTokens]).toEqual(['thorough', 'thorough', 16384]);
+  });
+
+  it('a turn cut at its output limit: its calls are not run, the model is told and gets twice the cap once; it goes on and finishes', async () => {
+    pid = freshProject();
+    const revision = store.wholeProject(pid).revision;
+    const { svc, model } = service([
+      { text: 'adding', toolCalls: [{ name: 'apply_transaction', input: { ops: [marker('cut', 1)] } }], finish: 'length' },
+      { toolCalls: [{ name: 'apply_transaction', input: { ops: [marker('whole', 1)] } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    expect([a.run.status, a.run.stopReason]).toEqual(['succeeded', 'finished']);
+    expect(a.steps.filter((s) => s.kind === 'tool').map((s) => s.tool!.tool)).toEqual(['apply_transaction', 'finish']);
+    expect(a.steps.find((s) => s.kind === 'note')!.note!.code).toBe('output_cut');
+    expect(store.wholeProject(pid).revision).toBe(revision + 1); // only the whole turn's edit
+    expect(model.requests.map((r) => r.maxOutputTokens)).toEqual([4096, 8192, 4096]);
+    expect(model.requests[1]!.messages.at(-1)).toEqual({ role: 'user', text: OUTPUT_CUT_TEXT });
+    expect(a.run.stepsUsed).toBe(3); // a cut turn costs money and counts
+  });
+
+  it('cut twice in a row: the run stops at a limit (output_limit, continuable); continue tries once more at the doubled cap', async () => {
+    const cutTurn = { text: 'long', toolCalls: [{ name: 'get_summary', input: {} }], finish: 'length' as const };
+    const { svc, model } = service([cutTurn, cutTurn, { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    const id = svc.start(OWNER, pid, { goal: 'x' }).runId;
+    const a = await final(svc, id);
+    expect([a.run.status, a.run.stopReason]).toEqual(['stopped_at_limit', 'output_limit']);
+    expect(a.steps.filter((s) => s.kind === 'tool')).toEqual([]);
+    await svc.whenIdle(id);
+    svc.continue(OWNER, pid, id, {});
+    const b = await final(svc, id);
+    expect([b.run.status, b.run.stopReason]).toEqual(['succeeded', 'finished']);
+    expect(model.requests.map((r) => r.maxOutputTokens)).toEqual([4096, 8192, 8192]);
+  });
+
+  it('the prompt asks for less output (no narration, no restating, one turn of independent calls, a short summary) and stays the same on every step: the cached prefix holds', async () => {
+    const { svc, model } = service([
+      { toolCalls: [{ name: 'get_summary', input: {} }, { name: 'get_timeline', input: {} }] },
+      { toolCalls: [{ name: 'apply_transaction', input: { ops: [marker('a', 1)] } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    const sys = model.requests[0]!.system;
+    for (const rule of ['Between tool calls write nothing', 'do not restate or summarise tool answers', 'put all independent calls in ONE turn', 'at most four short lines']) expect(sys).toContain(rule);
+    expect(new Set(model.requests.map((r) => r.system)).size).toBe(1);
+    expect(new Set(model.requests.map((r) => JSON.stringify(r.tools))).size).toBe(1);
+    // the layout of the cached prefix is unchanged: tools (last one marked), then the system text as one marked block
+    const body = toAnthropicRequest(model.requests[2]!, row.id);
+    expect(body.tools!.at(-1)!.cache_control).toEqual({ type: 'ephemeral' });
+    expect(body.system).toEqual([{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }]);
+  });
+
+  it('apply_transaction `each`: twelve markers and one style on many items written once, expanded by the server into ordinary ops in ONE revision (undoable as one)', async () => {
+    pid = freshProject();
+    const revision = store.wholeProject(pid).revision;
+    const values = Array.from({ length: 12 }, (_, i) => ({ time: T.rt(i, 1), label: `shot ${i + 1}` }));
+    const compact = { name: 'apply_transaction', input: { ops: [{ op: 'add_marker', args: {}, each: { values } }] } };
+    const expanded = { name: 'apply_transaction', input: { ops: values.map((v) => ({ op: 'add_marker', args: v })) } };
+    const { svc } = service([
+      { toolCalls: [compact] },
+      { toolCalls: [{ name: 'apply_transaction', input: { ops: [{ op: 'add_marker', args: { label: 'x' }, each: { values: [1, 2] } }] } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    const tx = a.steps.filter((s) => s.tool?.tool === 'apply_transaction');
+    expect(tx[0]!.status).toBe('done');
+    expect(tx[0]!.tool!.transactionIds).toHaveLength(1);
+    expect(store.wholeProject(pid).revision).toBe(revision + 1);
+    const labels = [...entityMap(store.wholeProject(pid).doc).values()].filter((x: any) => x.kind === 'marker').map((x: any) => x.marker.label);
+    expect(labels.filter((l: string) => l.startsWith('shot '))).toHaveLength(12);
+    // values that are not objects need a key: refused with the reason and the next step; nothing applied
+    expect([tx[1]!.status, tx[1]!.tool!.errorCode]).toEqual(['failed', 'bad_each']);
+    // what the model writes: the compact call is shorter than the twelve ops one by one (ESTIMATE, chars / 4)
+    console.log(`apply_transaction arguments, ESTIMATE: twelve markers one by one ${toolArgTokens(expanded)} tokens, with each ${toolArgTokens(compact)} tokens`);
+    expect(toolArgTokens(compact)).toBeLessThan(toolArgTokens(expanded) * 0.8);
+    // the same change on many items (key form): one shared args object and a list of ids (expandOpEntries is what the tool runs)
+    const ids = Array.from({ length: 12 }, (_, i) => `clp_${String(i).padStart(10, '0')}`);
+    const style = { fontSize: 64, color: '#ffffff', strokeColor: '#000000', strokeWidth: 4, align: 'center' };
+    const byKey = { name: 'apply_transaction', input: { ops: [{ op: 'update_text', args: { style }, each: { key: 'clipId', values: ids } }] } };
+    const oneByOne = { name: 'apply_transaction', input: { ops: expandOpEntries(byKey.input.ops) } };
+    expect(oneByOne.input.ops).toHaveLength(12);
+    console.log(`apply_transaction arguments, ESTIMATE: one style on twelve items one by one ${toolArgTokens(oneByOne)} tokens, with each ${toolArgTokens(byKey)} tokens`);
+    expect(toolArgTokens(byKey)).toBeLessThan(toolArgTokens(oneByOne) * 0.4);
   });
 
   it('a local model without vision is sent no pictures and no picture tools, with the lean history', async () => {
