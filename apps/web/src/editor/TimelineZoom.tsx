@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import * as T from '@pulseframe/time';
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
-import { IconButton } from '../ds/index.ts';
+import { Button, IconButton } from '../ds/index.ts';
 import type { Lang } from '@pulseframe/i18n';
 import type { Editor } from './store.ts';
 import { useEditor } from './store.ts';
@@ -43,13 +43,26 @@ export function useWheelZoom() {
     off.current?.(); off.current = null;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      if (!e.ctrlKey && !e.metaKey) {
+        // a mouse wheel has only a vertical axis: over the lanes it moves the time axis (Shift does the same), unless the lanes themselves can still scroll that way
+        const wantsX = e.shiftKey || (Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.deltaY < 0 ? el.scrollTop <= 0 : el.scrollTop + el.clientHeight >= el.scrollHeight - 1));
+        if (!wantsX || el.scrollWidth <= el.clientWidth) return;
+        e.preventDefault();
+        el.scrollLeft += (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientWidth : 1) * (e.deltaY || e.deltaX);
+        return;
+      }
       e.preventDefault();
       const ax = e.clientX - el.getBoundingClientRect().left;
       zoomTo(editor, el, editor.getState().pxPerSecond * wheelFactor(e.deltaY, e.deltaMode), ax);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    off.current = () => el.removeEventListener('wheel', onWheel);
+    // the middle button drags the view (a hand): left and right, up and down, over clips and empty lanes alike
+    let pan: { id: number; x: number; y: number } | null = null;
+    const down = (e: PointerEvent) => { if (e.button !== 1) return; e.preventDefault(); pan = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); };
+    const move = (e: PointerEvent) => { if (!pan || e.pointerId !== pan.id) return; el.scrollLeft -= e.clientX - pan.x; el.scrollTop -= e.clientY - pan.y; pan = { id: pan.id, x: e.clientX, y: e.clientY }; };
+    const up = (e: PointerEvent) => { if (pan && e.pointerId === pan.id) pan = null; };
+    el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    off.current = () => { el.removeEventListener('wheel', onWheel); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
   }, [editor]);
 }
 
@@ -85,7 +98,8 @@ export const TimelineZoom = memo(function TimelineZoom({ pps, lang }: { pps: num
   const across = (() => { const sc = el(); const w = sc ? sc.clientWidth - gutterOf(sc) : 0; return w > 0 ? String(Math.round(w / pps)) : String(Math.round(1200 / pps)); })();
   return (
     <span ref={root} className="tl-zoom" role="group" aria-label={s.zoomGroup} dir="ltr" data-testid="tl-zoom">
-      <IconButton size="sm" className="tl-zoom-btn" data-testid="tl-zoom-fit" label={s.fit} keys={['Shift', 'Z']} icon={<Maximize2 size={15} strokeWidth={1.75} aria-hidden="true" />} onClick={fit} />
+      {/* the one zoom button with a word (DESIGN_REVIEW WP1): it shows the whole film */}
+      <Button size="sm" variant="ghost" className="tl-zoom-btn tl-act" data-testid="tl-zoom-fit" keys={['Shift', 'Z']} icon={<Maximize2 size={15} strokeWidth={1.75} aria-hidden="true" />} onClick={fit}>{s.fitWord}</Button>
       <IconButton size="sm" className="tl-zoom-btn" data-testid="tl-zoom-out" label={s.zoomOut} keys={['-']} icon={<ZoomOut size={15} strokeWidth={1.75} aria-hidden="true" />} onClick={() => zoomTo(editor, el(), pps / ZOOM_STEP)} />
       <input type="range" className="tl-zoom-slider" data-testid="tl-zoom-slider" min={0} max={SLIDER_MAX} step={1} value={Math.round(ppsToSlider(pps))} style={{ '--v': `${(ppsToSlider(pps) / SLIDER_MAX) * 100}%` } as React.CSSProperties}
         aria-label={s.zoomSlider} aria-valuetext={s.zoomValue(across)} onChange={(e) => zoomTo(editor, el(), sliderToPps(Number(e.target.value)))} />

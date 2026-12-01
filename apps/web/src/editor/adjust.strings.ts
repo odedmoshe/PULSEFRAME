@@ -5,6 +5,12 @@
  */
 export const ADJUST_STRINGS = {
   he: {
+    rangeLegend: 'על טווח זמן', rangeMarked: 'על הטווח המסומן ({a}–{b} שניות)', rangeFor: 'למשך', rangeSecs: 'שניות מהסמן', rangeSecsLabel: 'משך בשניות, מהסמן',
+    rangeNote: 'האפקט או המראה יחולו רק בטווח הזה, ופעולה אחת בטלה בביטול.',
+    rangeAdjusted: '{name}: נוספה שכבת התאמה על הטווח, מ־{a} עד {b} שניות. הקליפים עצמם לא שונו.',
+    rangeSplit: '{name}: האפקט הזה לא יכול לשבת על שכבת התאמה, ולכן הקליפ נחתך בקצות הטווח ({a}–{b} שניות) והאפקט הוחל על החלק האמצעי.',
+    rangeEmpty: 'הטווח ריק. סמנו טווח בציר הזמן (I ו־O) או הזינו משך בשניות.', rangeOutside: 'הקליפ הנבחר לא מתנגן בטווח הזה. בחרו את הקליפ שמתנגן שם או שנו את הטווח.',
+    rangeNoClip: 'האפקט הזה חל על קליפ של תמונה או כותרת. בחרו קליפ כזה.',
     applyTo: 'החל על',
     applyToClip: 'קליפ זה',
     applyToEdit: 'כל העריכה',
@@ -28,6 +34,12 @@ export const ADJUST_STRINGS = {
     video: 'וידאו', image: 'תמונה', audio: 'קול',
   },
   en: {
+    rangeLegend: 'On a stretch of time', rangeMarked: 'On the marked range ({a}–{b} s)', rangeFor: 'For', rangeSecs: 'seconds from the playhead', rangeSecsLabel: 'Length in seconds, from the playhead',
+    rangeNote: 'The effect or look applies only in this stretch, and one undo reverts it.',
+    rangeAdjusted: '{name}: an adjustment layer was added over the range, {a} to {b} s. The clips themselves were not changed.',
+    rangeSplit: '{name}: this effect cannot live on an adjustment layer, so the clip was cut at the ends of the range ({a}–{b} s) and the effect went on the middle part.',
+    rangeEmpty: 'The range is empty. Mark a range on the timeline (I and O) or enter a length in seconds.', rangeOutside: 'The selected clip does not play in this range. Select the clip that plays there or change the range.',
+    rangeNoClip: 'This effect applies to a picture or title clip. Select one.',
     applyTo: 'Apply to',
     applyToClip: 'This clip',
     applyToEdit: 'The whole edit',

@@ -84,13 +84,50 @@ Each is built, integrated and passes its proof in this container (final regressi
 - Until then: the kit is selectable where the library is set, labelled unheard, at the placeholder gains; the product's own validation refuses a track that fails its checks.
 - **Update 2026-11-26 (later the same day): unblocked by (a).** The owner allowed drive D; the helper cloned into `D:\\PULSEFRAME-Tools\\app` (NTFS by `Get-Volume`; `fsutil` was refused without elevation and not retried), installed, and ran the check: `SUMMARY ok` (ADR-0029, evidence file). Starting gains are committed. Still open: the run with the new gains, L3 timing, and the owner listening (L5).
 
+## Owner's test report of 2026-12-01 (the owner used the editor and the agent on the laptop; each row is the owner's words, not reproduced here yet)
+1. COST, urgent: three short videos (under a minute each) edited by the in-editor agent with Claude Opus 5.5 were billed 47.16 USD.
+   Asked: cut it sharply; which free options exist; can a free local model run it.
+2. The media panel cannot be scrolled down to reach the rest of the media.
+3. The timeline cannot be scrolled left or right; only its start is visible.
+4. After a transcript is made, the transcript line under the video is not editable or clickable (neither the words on the
+   picture nor the row under the timeline).
+5. Captions: wanted — fonts, styles and edits in the caption settings, and selecting the caption ON the picture to move it and
+   change its words there.
+6. An effect cannot be put on a stretch of time (for example 3 seconds from a given second): it applies to the whole selected clip.
+7. No «קובץ» menu (new, save …): to start a new video everything has to be deleted to reach a clean screen.
+8. Download of finished videos to the phone through a QR code is not there (the pickup track's pre-pass is not merged).
+9. Asked to add music or sounds, the agent always uses only the song the owner imported as media.
+
+Status of the report, 2026-12-01 evening:
+- Row 1 (cost): changed and merged. Measured here with ESTIMATES on a scripted 16-turn run: about 1.44 M input tokens (5.94 USD at
+  Opus 5.5 prices) before, about 0.12 M after with 88 % read from the cache (0.29 USD on Opus, about 0.14 USD on Sonnet 5.5). The
+  causes found: the whole history and an 83,000-token catalogue answer re-sent uncached on every step, 44 tool definitions per
+  request, no spend limit, 100 steps, the dearest model first; the editor's own total also left cache tokens out. New defaults:
+  Sonnet 5.5, 0.50 USD a run, 30 steps, 3 stills. NOT confirmed on a real provider: cache hits, the real numbers of the three billed
+  runs (`pnpm agent:costs --runs 3` on the laptop prints them), whether the cheaper model edits well enough, a local model on 4 GB.
+- Rows 2, 3, 4, 7: fixed and merged (`proof:timeline-basics` 37/37 here, one run); row 4 is click-to-seek and phrase editing, no
+  per-word edit; «שכפול הפרויקט» is shown disabled (no server copy yet).
+- Row 9: fixed and merged (the run's tools did not contain the music tools at all).
+- Rows 5 and 6 and the project copy: built and merged (`proof:timeline-basics` 45/45 here, one run): caption background, outline,
+  alignment and free position in the settings; the caption on the picture is dragged (one op) and edited in place; the effect
+  gallery's «על טווח זמן» puts an effect on the marked range or on N seconds from the playhead (an adjustment clip, or — for effects
+  an adjustment layer cannot carry — the new op `add_effect_in_range`, unit-tested only); «שכפול הפרויקט» works. Row 8: being built.
+
 ## Unverified after this evening's merges (2026-11-26; laptop rows)
 - Made clips: sandbox, net-log channels and alpha decode are measured in the Linux container only; the owner's Windows laptop rows
   L1–L6 of the motioncode plan remain.
-- In-editor agent: whether each provider accepts the adapters' requests (headers, `max_tokens`, images, tool calls, a probe while
-  the model thinks) is unknown until the laptop runs them with a real key typed by the owner into the connect card.
-- Sources: real Openverse, Pixabay and Wikimedia answers and their live limits, Pixabay's licence page and CDN hosts, and the
-  Windows file permissions on `connectors/keys` are unverified.
+- In-editor agent (merged; proven with a labelled scripted model). Owner's screenshot, 2026-11-26 evening, one observation: the connect card on the laptop shows «הספק ענה: אפשר להתחיל · claude-opus-5-5» — the «בדיקה» request to Claude was accepted with the key the owner typed (row 1 for Claude, and `x-api-key`). Later the same evening the owner wrote that the agent "works well" after trying it (the owner's own words; the goal, the steps and the cost were not shown to the lead, so rows 2 and 7 stay open until a run's steps are seen). The laptop list, with a key the owner types into the
+  connect card: (1) «בדיקה» on each provider's current model; (2) Claude: the walk goal, thinking blocks replayed, `x-api-key`
+  accepted; (3) newer OpenAI models: `max_tokens` against `max_completion_tokens`, Chat Completions against Responses only;
+  (4) Gemini's compatible endpoint: `max_tokens` and images; (5) Ollama: the image form, a context of at least 64k, whether small
+  models call tools at all; (6) whether a probe with `max_tokens` 1 fails while thinking is on; (7) the cost line against the
+  provider's billing page; (8) `icacls` on `<dataDir>\agent\keys`, also when the data folder is on E: (exFAT has no ACLs);
+  (9) Hebrew captions from speech inside a run.
+- Sources (merged; proven on labelled doubles only), rows S1–S7 for the laptop: real Openverse, Pixabay and Commons answers,
+  their licence fields and live limits (Openverse's deployed throttle against the 5-an-hour source default); Hebrew queries on
+  Pixabay; Pixabay's licence page and CDN hosts; one large download; Windows file names under `tmp/` with real-time virus
+  scanning; Windows file permissions on `connectors/keys`; the owner's own key and contact line typed by the owner, and the real
+  status a service gives a wrong key. Also no end-to-end DNS double for a name answering a public and a loopback address.
 - `proof:incremental` did not finish on the loaded machine (I14 lag 239.6 ms against 100 ms at load 25; I12 not reached): rerun
   alone on a quiet machine or on the laptop.
 

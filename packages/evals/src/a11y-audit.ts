@@ -29,7 +29,8 @@
  * delete (undone again). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
  * In both themes, «תא הבדיקה» (wave 8 booth, a11y-booth.ts): the first screen, the self-check, a music card, a picture card (or its
  * «דורש כרטיס מסך» state), the report.
- * delete (undone again). In both themes, wave 8: the audience panel open on a calm version (a11y-audiences.ts). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
+ * delete (undone again). In both themes, wave 8: the audience panel open on a calm version (a11y-audiences.ts); «תמונה חיה»: the block offered and
+ * on, and the depth dialog (a11y-living.ts). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
  *   pnpm build && pnpm audit:a11y
  */
 import { execFileSync } from 'node:child_process';
@@ -42,7 +43,7 @@ import { sha256Hex } from '@pulseframe/core';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { withExif } from '../../../apps/server/src/captureMeta.fixtures.ts';
-import { chooseFormat, formatOptions, openCardMenu } from './editor-ui.ts';
+import { chooseFormat, formatOptions, openCardMenu, openModes } from './editor-ui.ts';
 import { makeRenderCacheCtx, renderCacheA11yScenarios } from './a11y-render-cache.ts';
 import { craftA11yScenarios } from './a11y-craft.ts';
 import { stabiliseA11yScenarios } from './a11y-stabilise.ts';
@@ -55,8 +56,12 @@ import { assistantLocalA11yScenarios } from './assistant-local-proof.ui.ts';
 import { pearlsA11yScenarios } from './a11y-pearls.ts';
 import { storyA11yScenarios } from './a11y-story.ts';
 import { growingA11yScenarios } from './a11y-growing.ts';
+import { eyesA11yScenarios } from './a11y-eyes.ts';
 import { searchA11yScenarios } from './a11y-search.ts';
+import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
+import { agentA11yScenarios } from './a11y-agent.ts';
+import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
 import { KF_TESTIDS } from '../../../apps/web/src/editor/keyframes.testids.ts';
 import { auditInPage, focusAudit, toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
@@ -849,6 +854,40 @@ async function main() {
       await railOn('text');
       await page.locator('[data-testid=font-option]').first().waitFor({ timeout: 8000 }).catch(() => {});
       await auditState('text-drawer-fonts', { shown: (await page.locator('[data-testid=font-option]').count()) >= 1 });
+      // «קליפ מקוד» (wave 8 motioncode; integration): the dialog (a modal: focus inside, Tab stays, Escape closes, focus back to the
+      // entry), the stop path against the real server (Esc while drawing asks «לעצור את הציור?»; «עצירה» cancels the job and goes back
+      // to the form), and the result of a 1 s render of the first built-in page (stills, the paused video, the lines). Nothing is applied.
+      {
+        const entry = '[data-testid=made-entry]';
+        const jobStatus = (jobId: string) => page.evaluate(async (id) => ((await (await fetch(`/api/v1/jobs/${id}`, { credentials: 'same-origin' })).json()) as { status?: string }).status ?? 'none', jobId);
+        const md = await dialogBehaviour('made-dialog', async () => { await page.locator(entry).click(); }, entry);
+        await page.locator('[data-testid^=made-tile-]').first().waitFor({ timeout: 15000 }).catch(() => {});
+        await auditState('made-dialog', { shown: (await page.getByTestId('made-dialog').count()) === 1, tiles: await page.locator('[data-testid^=made-tile-]').count(), checkedTiles: await page.locator('[data-testid^=made-tile-][aria-checked=true]').count(), progressLive: await page.getByTestId('made-progress').getAttribute('aria-live').catch(() => null), startsInside: md.startsInside, tabStepsThatLeftTheDialog: md.tabStepsThatLeftTheDialog }, true);
+        Object.assign(states.at(-1), await md.close());
+        // the stop path: a 20 s render is started, Escape asks, «עצירה» cancels through POST /jobs/:id/cancel and dismisses
+        await page.locator(entry).click();
+        await page.locator('[data-testid^=made-tile-]').first().waitFor({ timeout: 15000 }).catch(() => {});
+        await page.getByTestId('made-length').selectOption('20').catch(() => {});
+        const started = page.waitForResponse((r) => /\/made\/render$/.test(r.url()) && r.request().method() === 'POST', { timeout: 30000 }).then((r) => r.json() as Promise<{ jobId?: string }>).catch(() => ({} as { jobId?: string }));
+        await page.getByTestId('made-render').click();
+        const stopJob = (await started).jobId ?? '';
+        await page.waitForFunction(() => (document.querySelector('[data-testid=made-progress]')?.textContent ?? '').trim().length > 0, undefined, { timeout: 60000 }).catch(() => {});
+        await page.keyboard.press('Escape');
+        await page.locator('.pf-made-ask').waitFor({ timeout: 5000 }).catch(() => {});
+        await auditState('made-stop-ask', { shown: (await page.locator('.pf-made-ask').count()) === 1, dialogStillOpen: (await page.getByTestId('made-dialog').count()) === 1, jobBeforeStop: stopJob ? await jobStatus(stopJob) : 'no job id' }, true);
+        await page.locator('.pf-made-ask button').first().click({ timeout: 5000 }).catch(() => {});
+        let stopStatus = stopJob ? await jobStatus(stopJob) : 'no job id';
+        for (let i = 0; i < 60 && stopJob && !['canceled', 'failed', 'succeeded'].includes(stopStatus); i++) { await page.waitForTimeout(500); stopStatus = await jobStatus(stopJob); }
+        Object.assign(states.at(-1), { jobAfterStop: stopStatus, backToForm: (await page.getByTestId('made-render').count()) === 1 });
+        // the result: the first built-in page for 1 s
+        await page.getByTestId('made-length').selectOption('1').catch(() => {});
+        await page.getByTestId('made-render').click({ timeout: 5000 }).catch(() => {});
+        await page.getByTestId('made-result').waitFor({ timeout: 240000 }).catch(() => {});
+        await page.getByTestId('made-still-0').waitFor({ timeout: 10000 }).catch(() => {});
+        await auditState('made-result', { shown: (await page.getByTestId('made-result').count()) === 1, stills: await page.locator('[data-testid^=made-still-]').count(), videoPaused: await page.getByTestId('made-video').evaluate((v) => (v as HTMLVideoElement).paused).catch(() => null), videoAutoplayAttr: await page.getByTestId('made-video').getAttribute('autoplay').catch(() => null), unseenLine: (await page.getByTestId('made-unseen').count()) === 1, failure: (await page.locator('.pf-made-error').allTextContents().catch(() => [])).join(' | ').slice(0, 200) }, true);
+        await page.getByTestId('made-cancel').click({ timeout: 5000 }).catch(() => {});
+        await page.getByTestId('made-dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      }
       // the fast export and the render cache (ADR-0024): the sheet line in its states and the timeline lane with its popover, on
       // the project the scenarios export and edit (the life-line states above left the page on another project)
       await page.goto(`${s.ownerUrl}&project=${pid}`);
@@ -894,14 +933,32 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «הציעו עיניים» in the marking view (wave 8 picmodels): the honest not-built state, then a labelled AUDIT FIXTURE proposal (a11y-eyes.ts)
+      for (const sc of eyesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
       // «חיפוש בצילומים» (wave 7 search): results, «לא נמצא דבר», the picture status line, the forget confirmation (a11y-search.ts, builder C)
       for (const sc of searchA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «מאגר» and Settings › «חיבורים» (wave 8 sources): the tab, a result with its licence badge and quoted deed (an audit fixture), the connections section (a11y-sources.ts)
+      for (const sc of sourcesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
+      // the in-editor agent «סוכן» (wave 8 autonomy Part 2): the tab not connected, the connect card after a probe, a run (a11y-agent.ts)
+      for (const sc of agentA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
@@ -930,6 +987,12 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project (a11y-living.ts)
+      for (const sc of livingA11yScenarios) {
+        const r = await sc.prepare({ page, lang });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang });
+      }
       if (await page.getByTestId('cache-fast-switch').count() === 0) { await page.getByTestId('export').click(); await page.getByTestId('cache-fast-switch').waitFor({ timeout: 8000 }).catch(() => {}); }
       if ((await page.getByTestId('cache-fast-switch').getAttribute('aria-checked').catch(() => null)) === 'true') await page.getByTestId('cache-fast-switch').click();
       if (await page.getByTestId('export-sheet').count()) { await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); }
@@ -946,7 +1009,7 @@ async function main() {
         await page.goto(`${s.ownerUrl}&project=${pid}`);
         await page.getByTestId('timecode').waitFor();
         if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
-        await page.getByTestId('workspace-shorts').click({ timeout: 8000 }).catch(() => {});
+        await openModes(page).catch(() => {}); await page.getByTestId('workspace-shorts').click({ timeout: 8000 }).catch(() => {});
         await page.getByTestId('shorts-panel').waitFor({ timeout: 8000 }).catch(() => {});
         await auditState('shorts-panel', { shown: (await page.getByTestId('shorts-panel').count()) === 1 && (await page.locator('[data-testid=shorts-step]').count()) === 4 });
         const made = await shApi.tx(pid, [{ op: 'add_sequence', args: { name: lang === 'he' ? 'קטע בדיקה' : 'Test short', format: { width: 720, height: 1280, fit: 'cover', profileId: 'vertical-9x16', safeArea: null } } }]).catch(() => null);
@@ -961,7 +1024,7 @@ async function main() {
           Object.assign(states.at(-1), await sd.close());
           await shApi.tx(pid, [{ op: 'remove_sequence', args: { sequenceId: shortId, withContents: true } }]).catch(() => null);
         }
-        await page.getByTestId('workspace-pro').click().catch(() => {});
+        await openModes(page).catch(() => {}); await page.getByTestId('workspace-pro').click().catch(() => {});
       }
       // keyframe curves and motion paths (ADR-0019): the strip and the path of a selected title, then the curve picker opened with
       // Enter on a strip key (focus inside, Tab kept inside, Escape closes and gives focus back to the key)
@@ -1256,6 +1319,12 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid: emptyPid });
       }
+      // «הציעו עיניים» in the light theme too (a11y-eyes.ts)
+      for (const sc of eyesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid: emptyPid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid: emptyPid });
+      }
       // the start hub of an empty project
       await open(emptyPid, 'welcome');
       await auditState('start-hub', { shown: (await page.getByTestId('welcome').count()) === 1 });
@@ -1271,8 +1340,20 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // the in-editor agent «סוכן» (wave 8 autonomy Part 2): the tab not connected, the connect card after a probe, a run (a11y-agent.ts)
+      for (const sc of agentA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
       // «חיפוש בצילומים» (wave 7 search) in the light theme: the same scenarios as the dark pass, each on its own scratch project (a11y-search.ts)
       for (const sc of searchA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
+      // «מאגר» and Settings › «חיבורים» (wave 8 sources): the tab, a result with its licence badge and quoted deed (an audit fixture), the connections section (a11y-sources.ts)
+      for (const sc of sourcesA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
@@ -1306,6 +1387,12 @@ async function main() {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
+      }
+      // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project in the light theme (a11y-living.ts)
+      for (const sc of livingA11yScenarios) {
+        const r = await sc.prepare({ page, lang });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang });
       }
       for (const st of states) console.log(`[${lang} light] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.shown !== undefined ? ` shown=${st.shown}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'light', focus, states });

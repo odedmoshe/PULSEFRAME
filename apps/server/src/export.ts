@@ -18,8 +18,10 @@ import { collectCredits, creditDue, creditsView, type CreditsView } from '@pulse
 import { AUTO_SELF_CHECK_CLEAN_EXPORTS, EXPORT_MODES, INCREMENTAL_NOT_BUILT_REASON, RENDER_CACHE_BLOCKERS, SEGMENTED_ROUTE, SELF_CHECK_MODES, type RenderCacheStatus, type SegmentedExportReport } from '@pulseframe/core';
 import { assembleChecks, explainFindings, flagsOf, pictureExpectation, planSizeFit, SEND_API_REFUSALS, SEND_FIT, SIZE_FIT_BUILT, type ExportFinding, type PictureChecks, type SizeFitFault, type SizeFitManifest, type SizeFitOutput, type SoundChecks } from '@pulseframe/core';
 import { cropFitsPaper, printFit, STILL_EXCLUSIVE_OPTIONS, STILL_EXPORT_BUILT, STILL_TRIED_MAX_PIXELS, stillDocument, STILLS_REFUSALS, StillExportSchema, StillsRefusal, sourceTimeOfFrame, type Asset, type StillCrop, type StillOutput } from '@pulseframe/core';
+import { livingUnavailable } from '@pulseframe/core';
 import { GPU_EFFECT_IDS, GPU_TRANSITION_IDS, timeOriginSeconds, findEffect, lutRef, findFont, FONT_CATALOG, OutputTargetError, OUTPUT_WARNINGS, outputWarnings, projectOutput, sequenceDuration, serializeSrt, serializeVtt, type OutputTarget, type ProjectDocument } from '@pulseframe/core';
 import type { RenderHost } from '@pulseframe/renderer';
+import { LIVING_UNAVAILABLE_WHY } from '@pulseframe/engine';
 import { AUDIO_FX_ENGINE, audioPlan, captionCues, PictureCheck, soundEnd, type AudioPlan, type FlashCells, type PlannedAudioClip } from '@pulseframe/engine';
 import { mixRoomBytes, renderMix, type MixResult } from './audiomix.ts';
 import { limiter } from './analysis.ts';
@@ -228,11 +230,25 @@ export interface Manifest {
   /** «שמירת התמונה» (wave 8 cover): the picture the still's document draws 1:1 (the stored file's own pixels) and the crop cut from it afterwards (= output size). */
   still?: { source: { width: number; height: number }; crop: StillCrop };
 }
+/** The next step for a living picture that cannot be drawn (export plan blocker `living_unavailable`). */
+const LIVING_PLAN_HINT = {
+  no_depth: 'Draw the depth (set_clip_depth), or remove the living picture (set_living_picture with remove: true).',
+  rotated: 'Set the rotation back to 0 (set_clip_transform), or remove the living picture (set_living_picture with remove: true).',
+} as const;
 /** `hint`: the fix for this blocker when it has one of its own; the refusal then offers it instead of the generic advice. */
 export interface Blocker { code: string; message: string; ids: string[]; hint?: string; /** size_fit_too_small only: the smallest target that works for this film (bytes) */ minBytes?: number }
 
 /** The export warnings of library content (wave 7 library track); preflight shows credits_for_description and stock_people as notes. */
-export const LIBRARY_EXPORT_CODES = ['non_commercial_content', 'credits_for_description', 'credit_not_on_screen', 'stock_people'] as const;
+export const LIBRARY_EXPORT_CODES = ['non_commercial_content', 'credits_for_description', 'credit_not_on_screen', 'stock_people', 'licence_no_derivatives', 'licence_share_alike', 'licence_unknown', 'licence_unconfirmed', 'source_terms'] as const;
+/** wave 8 sources (C3/C14/C15): the licence and term findings of fetched files, in this order; non-blocking warnings quoting the licence. */
+const SOURCE_EXPORT_CODES = ['licence_no_derivatives', 'licence_share_alike', 'licence_unknown', 'licence_unconfirmed', 'source_terms'] as const;
+const SOURCE_EXPORT_HINTS: Record<(typeof SOURCE_EXPORT_CODES)[number], string> = {
+  licence_no_derivatives: 'The export goes ahead. Read the licence at its link; replace the file if its words do not fit this video.',
+  licence_share_alike: 'The export goes ahead. Read the licence at its link; replace the file if its words do not fit this video.',
+  licence_unknown: 'The export goes ahead. Look for the licence on the file\'s page, or replace the file.',
+  licence_unconfirmed: 'The export goes ahead. Read the licence at its link before publishing.',
+  source_terms: 'The export goes ahead. The service\'s own words are quoted with their link.',
+};
 export const LIBRARY_EXPORT_NOTES: ReadonlySet<string> = new Set(['credits_for_description', 'stock_people']);
 const list = (xs: readonly { title: string }[]) => xs.slice(0, 8).map((x) => `"${x.title.slice(0, 60)}"`).join(', ') + (xs.length > 8 ? ` and ${xs.length - 8} more` : '');
 /**
@@ -243,16 +259,30 @@ const list = (xs: readonly { title: string }[]) => xs.slice(0, 8).map((x) => `"$
 export function libraryExportWarnings(doc: ProjectDocument): Blocker[] {
   const r = collectCredits(doc);
   const out: Blocker[] = [];
-  if (r.nonCommercial.length) out.push({ code: 'non_commercial_content', message: `this video holds library material for non-commercial use only (${list(r.nonCommercial)}); it may not be used commercially, and those files are never passed on in a shared archive`, ids: r.nonCommercial.map((n) => n.assetId), hint: 'Keep the video for non-commercial use, or replace those files.' });
+  // wave 8 sources: a fetched file (provenance.source) is named neutrally with its licence; library-only answers keep their words (golden)
+  const fetched = (assetId: string) => !!(Object.hasOwn(doc.assets, assetId) && doc.assets[assetId]!.provenance.source);
+  const ncFetched = r.nonCommercial.some((n) => fetched(n.assetId));
+  if (r.nonCommercial.length && !ncFetched) out.push({ code: 'non_commercial_content', message: `this video holds library material for non-commercial use only (${list(r.nonCommercial)}); it may not be used commercially, and those files are never passed on in a shared archive`, ids: r.nonCommercial.map((n) => n.assetId), hint: 'Keep the video for non-commercial use, or replace those files.' });
+  if (r.nonCommercial.length && ncFetched) {
+    const licenceOf = (assetId: string) => { const p = doc.assets[assetId]?.provenance; return p?.source ? (p.source.licence.name.trim() || p.source.licence.id) : (p?.library?.licence.id ?? ''); };
+    const named = r.nonCommercial.slice(0, 8).map((n) => `"${n.title.slice(0, 60)}" (${licenceOf(n.assetId).slice(0, 60)})`).join(', ') + (r.nonCommercial.length > 8 ? ` and ${r.nonCommercial.length - 8} more` : '');
+    out.push({ code: 'non_commercial_content', message: `this video holds files whose licence is marked non-commercial (${named}): for non-commercial use only; those files are never passed on in a shared archive`, ids: r.nonCommercial.map((n) => n.assetId), hint: 'Keep the video for non-commercial use, or replace those files.' });
+  }
   // ADR-0036 H1 (open mode): AI results made with a model whose licence was warned about (derived.modelLicences), told the same way
   const marked = modelLicenceResults(doc);
   if (marked.length) out.push({ code: 'non_commercial_content', message: `this video holds AI results made with a model whose recorded licence does not allow commercial use, or is not recorded (${marked.map((m) => `"${m.title.slice(0, 60)}": ${m.models}`).slice(0, 8).join(', ')})`, ids: marked.map((m) => m.assetId), hint: 'Read the model\'s licence before using the video commercially, or replace those results.' });
   // credits due (never a courtesy line of a licence that needs none) whose place is the description: a reminder with the text to
   // paste, and the credits card offered (never a required fix: the owner decided the card is offered, not added by itself)
   const described = r.lines.filter((l) => l.placement !== 'on_screen' && creditDue(doc, l));
-  if (described.length) out.push({ code: 'credits_for_description', message: `${described.length} credit line(s) of library files must go in the video's description: copy them from the credits (GET /api/v1/projects/{id}/credits) when you publish. A credits card at the end can also be added (add_credits_card); it is optional`, ids: described.map((l) => l.assetId) });
+  if (described.length && described.some((l) => fetched(l.assetId))) out.push({ code: 'credits_for_description', message: `${described.length} credit line(s) that the files' licences ask for belong in the video's description: copy them from the credits (GET /api/v1/projects/{id}/credits) when you publish. A credits card at the end can also be added (add_credits_card); it is optional`, ids: described.map((l) => l.assetId) });
+  else if (described.length) out.push({ code: 'credits_for_description', message: `${described.length} credit line(s) of library files must go in the video's description: copy them from the credits (GET /api/v1/projects/{id}/credits) when you publish. A credits card at the end can also be added (add_credits_card); it is optional`, ids: described.map((l) => l.assetId) });
   if (r.onScreenMissing.length) out.push({ code: 'credit_not_on_screen', message: `${r.onScreenMissing.length} credit(s) that the licence wants in the video itself appear in no visible title (${list(r.onScreenMissing)})`, ids: r.onScreenMissing.map((l) => l.assetId), hint: 'Add a credits card (add_credits_card), or a title of your own with the credit.' });
   if (r.people.length) out.push({ code: 'stock_people', message: `the video holds stock footage that shows people (${list(r.people)})`, ids: r.people.map((p) => p.assetId) });
+  // the licence and term findings of fetched files (sourceDuties via collectCredits): each names the licence and quotes its own words
+  for (const code of SOURCE_EXPORT_CODES) {
+    const notes = (r.licenceNotes ?? []).filter((n) => n.code === code);
+    if (notes.length) out.push({ code, message: notes.map((n) => n.message).join('; '), ids: [...new Set(notes.map((n) => n.assetId ?? ''))].filter(Boolean), hint: SOURCE_EXPORT_HINTS[code] });
+  }
   return out;
 }
 /** Assets on the main sequence's clips whose provenance carries a licence mark (open mode, H1), with the licences as recorded. */
@@ -272,7 +302,7 @@ function modelLicenceResults(doc: ProjectDocument): { assetId: string; title: st
 /** The export job's output.licence: the credits of the rendered snapshot, the text written as the <jobId>.credits.txt sidecar. Null when the video holds no library duty. */
 export function exportLicence(snapshot: ProjectDocument): (Omit<CreditsView, 'descriptionText'> & { credits: { descriptionText: string; file: string | null } }) | null {
   const view = creditsView(collectCredits(snapshot), 'he');
-  if (!view.lines.length && !view.nonCommercial.length && !view.people.length) return null;
+  if (!view.lines.length && !view.nonCommercial.length && !view.people.length && !view.licenceNotes?.length) return null;
   const { descriptionText, ...rest } = view;
   return { ...rest, credits: { descriptionText, file: null } };
 }
@@ -427,6 +457,10 @@ export class Exporter {
         if (next?.type === 'media' && next.transition) end = T.add(end, T.frameTime(next.transition.frames, frameRate));
         if (!T.lt(c.start, to) || !T.lt(from, end)) continue; // outside the exported range
         if (c.type === 'media') { used.set(c.assetId, (used.get(c.assetId) ?? 0) + 1); drawn.add(c.id); }
+        // «תמונה חיה» (wave 8 living, verifier C6): an enabled living picture that cannot be drawn (no drawn depth, a rotated picture)
+        // is never drawn flat; the export and the still stop here, naming the clip, instead of the render page refusing mid-way.
+        const livingWhy = c.type === 'media' && !tr.hidden ? livingUnavailable(c) : null;
+        if (livingWhy) blockers.push({ code: 'living_unavailable', message: `the living picture (depth.living) on clip ${c.id} cannot be drawn: ${LIVING_UNAVAILABLE_WHY[livingWhy]}`, ids: [c.id], hint: LIVING_PLAN_HINT[livingWhy] });
         for (const fx of c.effects ?? []) if (fx.enabled) {
           fxUsed.set(fx.type, (fxUsed.get(fx.type) ?? 0) + 1);
           // A colour table named by a colour-table effect is source material of the render like any clip's file.
