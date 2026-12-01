@@ -64,3 +64,33 @@ describe('the connector key store (complete)', () => {
     expect(ks.delete('source.pixabay')).toEqual({ keySet: false, keyAddedAt: null });
   });
 });
+
+describe('the publish track\'s rows in the shared connector store and backup (wave 8 publish pre-pass)', () => {
+  it('stores the Google client (one-line JSON) and the YouTube token under the allow-listed ids; the redactor hides both', () => {
+    const d = tmp('pf-con-pub-');
+    const ks = new ConnectorKeyStore(d);
+    const client = JSON.stringify({ clientId: '123-abc.apps.googleusercontent.com', clientSecret: 'GOCSPX-s3cr3t' });
+    expect(ks.write('publish.youtube.client', client).keySet).toBe(true);
+    expect(ks.write('publish.youtube.token', '1//refresh-tok').keySet).toBe(true);
+    expect(JSON.parse(ks.read('publish.youtube.client')!)).toEqual(JSON.parse(client));
+    expect(ks.redactor()(`got ${client} and 1//refresh-tok`)).toBe('got [redacted] and [redacted]');
+  });
+  it('connectors.json keeps the publish folder beside the sources setting; a file without it reads as no folder', () => {
+    const d = tmp('pf-con-pub-set-');
+    expect(readConnectorSettings(d).publish).toEqual({ folder: null });
+    writeConnectorSettings(d, { version: 1, sources: { maxDownloadBytes: 5 }, publish: { folder: '/srv/films' } });
+    expect(readConnectorSettings(d)).toEqual({ version: 1, sources: { maxDownloadBytes: 5 }, publish: { folder: '/srv/films' } });
+    writeConnectorSettings(d, { version: 1, sources: { maxDownloadBytes: 7 } });
+    expect(readConnectorSettings(d).publish).toEqual({ folder: null });
+  });
+  it('the publish folder of upload sessions (<dataDir>/publish) is never in a backup, even one left in the destination by hand', async () => {
+    expect(NEVER_BACKED_UP as readonly string[]).toContain('publish');
+    const src = dataDir(), dest = path.join(tmp('pf-bk-pub-dest-'), 'copy');
+    fs.mkdirSync(path.join(src, 'publish'), { recursive: true });
+    fs.writeFileSync(path.join(src, 'publish', 'job_1.session'), 'https://upload.example/session');
+    fs.mkdirSync(path.join(dest, 'publish'), { recursive: true });
+    fs.writeFileSync(path.join(dest, 'publish', 'job_0.session'), 'old');
+    await backupDataDir(src, dest);
+    expect(fs.existsSync(path.join(dest, 'publish'))).toBe(false);
+  });
+});

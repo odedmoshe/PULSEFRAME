@@ -102,3 +102,24 @@ describe('media checks', () => {
       .toEqual(['media', 'media', 'media', 'neutral', 'neutral', 'not-media', 'not-media', 'not-media']);
   });
 });
+
+describe('uploads through the same floor (wave 8 publish pre-pass: the YouTube resumable upload reuses safeOpen)', () => {
+  it('a PUT carries a Buffer body with its exact Content-Length, through the lookup hook, and the default policy still refuses loopback', async () => {
+    const url = host.put('/up', { bytes: Buffer.from('ok') });
+    const n = host.seen.length;
+    const r = await safeOpen(url, { userAgent: 'PULSEFRAME-Studio', policy, method: 'PUT', body: Buffer.from('chunk-bytes'), headers: { 'content-range': 'bytes 0-10/11' } });
+    r.body.resume();
+    const s = host.seen[n]!;
+    expect([s.method, s.body, s.headers['content-length'], s.headers['content-range']]).toEqual(['PUT', 'chunk-bytes', '11', 'bytes 0-10/11']);
+    expect(await refusal(safeOpen(url.replace(DOUBLE_HOST, '127.0.0.1'), { userAgent: 'u', method: 'PUT', body: Buffer.from('x') }))).toBe('link_address_refused');
+  });
+  it('redirect "manual" returns a 3xx answer as it is (a resumable upload\'s 308 is an answer, not a hop) and never follows its Location', async () => {
+    const target = host.put('/never', { bytes: Buffer.from('x') });
+    host.put('/r-manual', { bytes: Buffer.alloc(0), redirectTo: target });
+    const n = host.seen.length;
+    const r = await safeOpen(`${host.url}/r-manual`, { userAgent: 'u', policy, method: 'PUT', body: Buffer.alloc(0), redirect: 'manual' });
+    r.body.resume();
+    expect([r.status, r.headers.location]).toEqual([302, target]);
+    expect(host.seen.slice(n).map((s) => s.path)).toEqual(['/r-manual']);
+  });
+});
