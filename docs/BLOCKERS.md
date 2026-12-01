@@ -98,6 +98,18 @@ Each is built, integrated and passes its proof in this container (final regressi
 8. Download of finished videos to the phone through a QR code is not there (the pickup track's pre-pass is not merged).
 9. Asked to add music or sounds, the agent always uses only the song the owner imported as media.
 
+Status of the report, 2026-12-01 evening:
+- Row 1 (cost): changed and merged. Measured here with ESTIMATES on a scripted 16-turn run: about 1.44 M input tokens (5.94 USD at
+  Opus 5.5 prices) before, about 0.12 M after with 88 % read from the cache (0.29 USD on Opus, about 0.14 USD on Sonnet 5.5). The
+  causes found: the whole history and an 83,000-token catalogue answer re-sent uncached on every step, 44 tool definitions per
+  request, no spend limit, 100 steps, the dearest model first; the editor's own total also left cache tokens out. New defaults:
+  Sonnet 5.5, 0.50 USD a run, 30 steps, 3 stills. NOT confirmed on a real provider: cache hits, the real numbers of the three billed
+  runs (`pnpm agent:costs --runs 3` on the laptop prints them), whether the cheaper model edits well enough, a local model on 4 GB.
+- Rows 2, 3, 4, 7: fixed and merged (`proof:timeline-basics` 37/37 here, one run); row 4 is click-to-seek and phrase editing, no
+  per-word edit; «שכפול הפרויקט» is shown disabled (no server copy yet).
+- Row 9: fixed and merged (the run's tools did not contain the music tools at all).
+- Rows 5, 6 and project copy: being built. Row 8: not started.
+
 ## Unverified after this evening's merges (2026-11-26; laptop rows)
 - Made clips: sandbox, net-log channels and alpha decode are measured in the Linux container only; the owner's Windows laptop rows
   L1–L6 of the motioncode plan remain.
