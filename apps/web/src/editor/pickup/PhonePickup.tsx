@@ -21,6 +21,7 @@ import { pickupStatusWord, pickupT } from './pickup.strings.ts';
 import { PICKUP_TESTIDS as ID } from './pickup.testids.ts';
 import { PICKUP_UI_BUILT } from './PickupButton.tsx';
 import '../phoneDrop.css';
+import './pickup.css';
 
 export interface PickupFileFacts { format: string; bytes: number | null; seconds: number | null }
 export interface PickupProblem { key: string; port?: number; message?: string }
@@ -102,7 +103,7 @@ export function PhonePickupBody(props: PhonePickupBodyProps): ReactElement {
             <div className="pf-pd-code">
               <Qr url={view.url} label={t('qrLabel')} failed={t('qrFailed')} />
               <p className="pf-pd-note">{t('typeUrl')}</p>
-              <p className="pf-pd-typed"><bdi dir="ltr" className="pf-pd-addr">{view.url}</bdi></p>
+              <p className="pf-pd-typed"><bdi dir="ltr" className="pf-pk-url">{view.url}</bdi></p>
             </div>
           )}
           <div className="pf-pd-statusline">

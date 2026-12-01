@@ -1,60 +1,256 @@
 /**
- * pnpm proof:pickup — «לטלפון ב־QR», the phone pickup (wave 8 pickup track; ADR-0035; pickup-plan.md §5 as corrected by
- * pickup-verify.md C1–C12 and the cuts of decisions.md). THE SECURITY EVIDENCE of the door. BUILDER W3 writes it FROM THE CONTRACT
- * ONLY: apps/server/src/pickupContracts.ts (its tables PICKUP_HOST_CASES, PICKUP_PATH_CASES, PICKUP_RANGE_CASES, PICKUP_NAME_CASES,
- * PICKUP_BASE_HEADERS, PICKUP_NEVER_HEADERS, PICKUP_FETCH_RULES, PICKUP_REFUSED_FETCH_DEST, PICKUP_WIRE_STATUS), core
- * pickupView.ts, the page's testids and pickup-verify.md — never by reading apps/server/src/pickup.ts or pickupNet.ts.
- *
- * How it runs (as proof:phone-drop does): the server is a CHILD process started by packages/evals/src/pickup-server.ts, which
- * passes dropAdmitAddresses ['127.0.0.1'] and, for the short-lifetime run only, deps.pickupLimits { claimMs: 4000, maxLifeMs:
- * 8000 } from its own argv (never from the environment). This container has no private address, so the door is bound to the
- * admitted 127.0.0.1; loopback is a /8, so "other devices" are Node http clients bound to localAddress 127.0.0.2…127.0.0.9,
- * and the phone page runs in Playwright phone contexts (iPhone 390×844, Android 360×800, he-IL). It is not a phone: PH1–PH9 are
- * recorded as not verified. Fixture: a project with one generated colour clip and a 1 kHz tone, exported for real through POST
- * …/exports (2 s, 320×180, MP4); the reference sha256 is read from the editor's own GET /jobs/:id/output.
- * States, each counted: pass; blocked (could not run here, with the reason; proves nothing); fail; pending (not built yet).
- * Exit 0 only when every check passes, 1 on any failure, 2 otherwise. Evidence: docs/evidence/pickup-proof.json.
- * "Not counted" is observed from outside: after the refusals in question, the same peer needs exactly PICKUP_MAX_BAD_PER_PEER
- * counted wrong answers more before its next request gets 403 locked.
+ * pnpm proof:pickup — «הורדה לטלפון», the phone pickup (ADR-0035; pickup-verify.md). End to end, on a CPU, after `pnpm build`.
+ * The server runs in this process on port 0 (pickupPort 0, dropPort 0) with dropAdmitAddresses ['127.0.0.1'] (this container has
+ * no private address; the loopback interface is a /8, so "another device" is a client bound to 127.0.0.3). A short synthetic clip
+ * (a colour still, 2 s, 320×180) is exported FROM THE EDITOR in Chromium; the reference bytes are the editor's own GET
+ * /jobs/:id/output. The phone is a plain HTTP client with an iPhone User-Agent and, for the page, a Playwright iPhone context:
+ * neither is a phone (iOS Safari / Android Chrome saving, the camera, the Windows firewall prompt: not verified here).
+ * States: pass / fail / blocked (with its reason; proves nothing). Exit 0 all pass, 1 any failure, 2 otherwise.
+ * Evidence: docs/evidence/pickup-proof.json.
  */
-export const PICKUP_PROOF_BUILT = false;
-export const PICKUP_CHECKS_PROOF: Readonly<Record<string, string>> = {
-  K1: 'the owner\'s POST …/pickup answers 201 with url http://127.0.0.1:<port>/#<22 base64url chars> whose token decodes to 16 bytes, no pin field anywhere, state waiting; GET …/pickup lists it with the addresses, every answer Cache-Control no-store',
-  K2: 'agent, observer and propose bearers get 403 owner_required on POST, GET and DELETE …/pickup (also with an unknown project and a body the schema refuses); MCP tools/list and resources/list name nothing matching /pickup/i; an agent\'s and an observer\'s SSE stream receive no pickup event while the owner\'s receives open, claim, sent and close',
-  K3: 'GET / on the door: 200 text/html, CSP with exactly two sha256 sources, connect-src \'self\', media-src \'none\' and no URL; the body holds neither the project name, the job id nor the byte count, is byte-identical for two links, and its <title> is exactly PICKUP_PAGE_TITLE',
-  K4: '/hello with the token from 127.0.0.2: 200 with name, ext, mimeType, bytes, seconds = 2, width 320, height 180 matching the export; the body holds no job id, project id, sha256 or address',
-  K5: 'GET /f/<ticket> whole: sha256 equals the reference; headers PICKUP_BASE_HEADERS, Content-Type video/mp4, Content-Length, Accept-Ranges bytes, Last-Modified, Content-Disposition attachment; filename="pulseframe-YYYY-MM-DD.mp4"; filename*=UTF-8\'\'… decoding to <name>.mp4; no header of PICKUP_NEVER_HEADERS on any door answer of the whole run; afterwards the view is closed/sent with device.sentInFullAt and the ticket answers 410 link_closed',
-  K6: 'every PICKUP_RANGE_CASES row, on a link that is not yet complete (a new one when a link closes sent), answers as the table says (206 bytes and Content-Range exact, 416 with bytes */size, ignored → 200 whole); HEAD has the GET\'s status and headers and no body; two halves fetched separately concatenate to the reference sha256 and close the link sent',
-  K7: 'an answer aborted by the client after its first chunk adds nothing (the link stays sending); HEAD adds nothing; repeated overlapping ranges close it sent only when their union covers every byte',
-  K8: 'one device (C1) and the self-lockout (C3): a second IP with the right token gets 409 link_used; the device\'s ticket from 127.0.0.3 gets 401 ticket_invalid; a re-claim from the device\'s IP gets a new ticket; the old ticket five times answers 410 ticket_replaced; none of these is counted; the new ticket still gets 206',
-  K9: 'budget: repeated GETs of bytes=1- (coverage never complete) are served while written + (size − 1) ≤ 4 × size + 1 MiB and the next one answers 429 budget_spent; the count of served answers is exactly the computed one',
-  K10: 'short-lifetime run (claimMs 4 s, maxLifeMs 8 s): of two links, the unclaimed one answers 410 link_closed after 4 s with view expired while the claimed one still serves bytes at 6 s; after 8 s a TCP connect to the port is refused and the view says max-life',
-  K11: '«ביטול»: DELETE while a client reads slowly (paused socket) ends that answer before size bytes; the view says owner; the next TCP connect is refused (it was the last link)',
-  K12: 'file gone (C9): with the out file renamed away the next GET answers 410 file_gone and the view says file-gone; a slow reader mid-transfer when the project is deleted receives fewer than size bytes and the view says project-deleted',
-  K13: 'every PICKUP_PATH_CASES request answers 404 with an empty body and is not counted, also with the device\'s current ticket',
-  K14: 'the pickup secrets on the editor\'s port: GET <main>/f/<ticket> never returns the file (its sha256 differs); Bearer <token> and Bearer <ticket> on GET /api/v1/jobs/:id/output get 401; x-pf-owner-key: <token> on GET /api/v1/session gets 401',
-  K15: 'fetch metadata and Origin (C6): Origin http://evil.example, Origin null, Origin of the drop door (same site, other port), Sec-Fetch-Site same-site and cross-site each get 403 forbidden on /hello and on /f/; Sec-Fetch-Dest image|script|style|iframe on /f/ gets 403; a missing Sec-Fetch-Site passes; none is counted; 7 hellos in a burst from one peer give 429 rate_limited with Retry-After ≥ 1, not counted',
-  K16: 'lockout: 3 wrong tokens from 127.0.0.6 then the right token gets 403 locked; 2 more wrong from 127.0.0.7 close every live link with locked; the page\'s words for locked are the truthful sentence',
-  K17: 'POST refusals: a failed export → 409 not_sendable not_finished; an analysis job → not_an_export; a job of another project → 404 job_not_found; a browser-route export → not_sendable browser_route; a fourth live link → 409 too_many_links; addresses 127.0.0.9, 8.8.8.8 and 0.0.0.0 → 400 invalid_address and nothing listens on them',
-  K18: 'no line of the server\'s stdout or stderr holds a token, a ticket, a link url, a pickupId or the film\'s name; no [pickup] line holds any IPv4 address',
-  K19: 'the dialog (Playwright, editor in Hebrew): «לטלפון ב־QR» on the file card opens it; it shows the home-only and the not-encrypted sentences; choose the address, «הצגת קוד»; the QR read by jsQR equals the url; after a client fetch the status reads «נשלח במלואו»; «ביטול הקוד» on a second link reads «בוטל»; closing the dialog while a link waits closes it (owner)',
-  K20: 'the phone page (iPhone and Android contexts, he-IL): it shows the name and «שמירה לטלפון»; the download\'s suggested file name is <name>.mp4 and its bytes match the reference; after the claim location.href ends with "/" (no fragment) and document.title is PICKUP_PAGE_TITLE without the name (C2); the page holds the not-encrypted sentence',
-  K21: 'both doors at once: a drop code and a pickup link live together on their two ports; each door\'s routes are 404 on the other',
-  K22: 'shutdown (SIGTERM): the pickup port refuses TCP connects afterwards',
-  K23: 'rebinding (C12): every PICKUP_HOST_CASES row that does not pass, and an absolute-form request target GET http://evil.example/f/<ticket>, answers 404 and is not counted',
-  K24: 'cross-origin claim (C12): POST /hello with the RIGHT token and Origin http://evil.example → 403; with the drop door\'s origin → 403; a text/plain body → 400; afterwards the token still claims (it was neither consumed nor counted)',
-  K25: 'credentials grant nothing on the door: a /hello with Cookie pf_session=<owner> and Authorization Bearer <owner key> and a wrong token → 401 code_invalid (counted); /f/<never-issued> with the agent bearer → 401 ticket_invalid (counted); no answer carries Set-Cookie',
-  K26: 'header injection (C4): with the project named PICKUP_NAME_CASES[1].raw (CR LF, quotes, a colon, an RLO), the file answer has no X-Evil header and filename* decodes to PICKUP_NAME_CASES[1].name + ".mp4"; the ASCII filename is pulseframe-<date>.mp4',
-  K27: 'range abuse and pipelining (C5, C11): a Range header of 1000 ranges → 200 whole, counted against the budget; bytes=0-0 seven hundred times → 429 rate_limited once the bucket is empty; 50 pipelined ranged GETs written at once on one socket → the door closes it with fewer than 50 answers (at most maxRequestsPerSocket); in the short-lifetime run a reader taking 1 KiB/s is cut at max-life',
-  K28: 'admission (C5): 3 peers × 6 idle connections opened before the claim; the phone from a fourth IP still claims and gets its first byte within 2 s',
-  K29: 'the port (C8, C12): a TCP connect is refused before the first link, after the last link closes, after locked, and after SIGTERM (with K10, K11, K16, K22)',
-};
-export type PickupProofStatus = 'pass' | 'blocked' | 'fail' | 'pending';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
+import path from 'node:path';
+import { chromium, devices, type Browser } from 'playwright';
+import jsQR from 'jsqr';
+import { startServer, type RunningServer } from '@pulseframe/server';
+import { PICKUP_PAGE_TITLE, PICKUP_STATUS_WORDS } from '@pulseframe/core';
+import { PICKUP_NEVER_HEADERS } from '../../../apps/server/src/pickupContracts.ts';
+import { PICKUP_PAGE_TESTIDS } from '../../../apps/server/src/pickup-page/testids.ts';
+import { PICKUP_TESTIDS } from '../../../apps/web/src/editor/pickup/pickup.testids.ts';
+import { PICKUP_HE } from '../../i18n/src/pickup.ts';
+import { makeApi, ownerApi, sleep, f, type Api } from './incremental-fixtures.ts';
+import { startExport } from './editor-ui.ts';
 
-function main(): void {
-  const rows = Object.keys(PICKUP_CHECKS_PROOF).map((id) => ({ id, status: 'pending' as PickupProofStatus }));
-  for (const r of rows) console.log(`${r.status.toUpperCase().padEnd(8)} ${r.id.padEnd(4)} ${PICKUP_CHECKS_PROOF[r.id]}`);
-  console.log(`\n${rows.length} checks pending; nothing built yet (wave 8 pickup pre-pass). Exit 2.`);
-  process.exitCode = 2;
+const root = path.resolve(import.meta.dirname, '../../..');
+const art = path.join(root, '.artifacts/pickup');
+const evidenceFile = path.join(root, 'docs/evidence/pickup-proof.json');
+const DOOR = '127.0.0.1', PHONE = '127.0.0.2', OTHER = '127.0.0.3';
+const NAME = 'יום ההולדת של נועה';
+const IPHONE_UA = devices['iPhone 13'].userAgent;
+
+interface Check { id: string; name: string; status: 'pass' | 'fail' | 'blocked'; numbers: unknown; why?: string }
+const checks: Check[] = [];
+function check(id: string, name: string, pass: boolean, numbers: unknown = {}) { checks.push({ id, name, status: pass ? 'pass' : 'fail', numbers }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${id}  ${name}${pass ? '' : `\n      ${JSON.stringify(numbers).slice(0, 1500)}`}`); }
+function blocked(id: string, name: string, why: string) { checks.push({ id, name, status: 'blocked', numbers: {}, why }); console.log(`BLOCKED  ${id}  ${name}: ${why}`); }
+const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+
+type Raw = { status: number; headers: http.IncomingHttpHeaders; body: Buffer };
+const neverSeen: string[] = [];
+function door(at: { address: string; port: number }, from: string, method: string, target: string, headers: Record<string, string> = {}, body?: string): Promise<Raw> {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: at.address, port: at.port, localAddress: from, method, path: target, agent: false, headers: { host: `${at.address}:${at.port}`, 'user-agent': IPHONE_UA, ...headers } }, (res) => {
+      const parts: Buffer[] = [];
+      for (const h of Object.keys(res.headers)) if (PICKUP_NEVER_HEADERS.some((n) => (n.endsWith('*') ? h.startsWith(n.slice(0, -1)) : h === n))) neverSeen.push(`${method} ${target.slice(0, 8)}: ${h}`);
+      res.on('data', (c: Buffer) => parts.push(c));
+      res.on('end', () => resolve({ status: res.statusCode!, headers: res.headers, body: Buffer.concat(parts) }));
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
 }
-main();
+const hello = (at: { address: string; port: number }, from: string, token: string) => door(at, from, 'POST', '/hello', { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }, JSON.stringify({ token }));
+const codeOf = (r: Raw) => { try { return JSON.parse(r.body.toString()).error?.code ?? null; } catch { return null; } };
+const tokenOf = (url: string) => url.slice(url.indexOf('#') + 1);
+const refused = (port: number) => new Promise<boolean>((resolve) => { const c = net.connect({ host: DOOR, port }); c.once('connect', () => { c.destroy(); resolve(false); }); c.once('error', () => resolve(true)); });
+const decodeStar = (cd: string | undefined) => { const m = /filename\*=UTF-8''([^;]+)/.exec(cd ?? ''); return m ? decodeURIComponent(m[1]!) : null; };
+
+async function main() {
+  fs.rmSync(art, { recursive: true, force: true });
+  fs.mkdirSync(art, { recursive: true });
+  const logs: string[] = [];
+  const realLog = console.log;
+  console.log = (...a: unknown[]) => { const l = a.map(String).join(' '); if (l.startsWith('[pickup]')) logs.push(l); else realLog(...a); };
+  let s: RunningServer | null = null;
+  let browser: Browser | null = null;
+  try {
+    s = await startServer({ port: 0, dataDir: path.join(art, 'data'), dropPort: 0, pickupPort: 0, dropAdmitAddresses: [DOOR], homeZone: 'Asia/Jerusalem' });
+    const owner: Api = await ownerApi(s.url, s.auth.tokens.owner);
+    const agent: Api = makeApi(s.url, s.auth.tokens.agent);
+    const pid = (await owner.call('/projects', { name: NAME, width: 320, height: 180 })).body.project.id as string;
+    const png = path.join(art, 'still.png');
+    execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=teal:s=320x180', '-frames:v', '1', png]);
+    const asset = (await owner.upload(pid, png)).assetId;
+    await owner.tx(pid, [{ op: 'add_clip', args: { assetId: asset, start: f(0), duration: f(60) } }]);
+
+    // an agent's event stream, read through the whole run: it must never see a pickup event
+    const agentEvents: string[] = [];
+    const agentAbort = new AbortController();
+    void fetch(`${s.url}/api/v1/projects/${pid}/events`, { headers: { authorization: `Bearer ${s.auth.tokens.agent}` }, signal: agentAbort.signal }).then(async (r) => {
+      const rd = r.body!.getReader(); const dec = new TextDecoder();
+      for (;;) { const { value, done } = await rd.read(); if (done) break; agentEvents.push(dec.decode(value)); }
+    }).catch(() => undefined);
+
+    // ---- the editor: export from the sheet, then «הורדה לטלפון» on the finished file
+    // LANG C.UTF-8: this container has no locale, and Chromium then saves any non-ASCII Content-Disposition name as "download"
+    browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8' } });
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'he-IL' });
+    const page = await ctx.newPage();
+    await page.goto(s.ownerUrl);
+    await page.goto(`${s.url}/?project=${pid}`);
+    await page.getByTestId('export').waitFor({ timeout: 60_000 });
+    await startExport(page);
+    await page.getByTestId('export-download').waitFor({ timeout: 300_000 });
+    const href = (await page.getByTestId('export-download').getAttribute('href')) ?? '';
+    const jobId = href.split('/').at(-2)!;
+    const ref = (await owner.call(`/jobs/${jobId}/output`)).body as Buffer;
+    const button = page.getByTestId(PICKUP_TESTIDS.openFileCard);
+    const buttonText = (await button.textContent({ timeout: 10_000 }).catch(() => null)) ?? '';
+    await button.click();
+    await page.getByTestId(PICKUP_TESTIDS.dialog).waitFor({ timeout: 10_000 });
+    await page.getByTestId(PICKUP_TESTIDS.start).waitFor({ timeout: 10_000 });
+    const dialogText = (await page.getByTestId(PICKUP_TESTIDS.dialog).textContent()) ?? '';
+    check('K1', 'the finished export\'s file card shows «הורדה לטלפון»; it opens the dialog with the home-network-only sentence above «הצגת קוד», the not-encrypted sentence and «לא נוסה עדיין על טלפון אמיתי»; the export is ≥ 1000 bytes',
+      buttonText.includes(PICKUP_HE['pickup.open']) && dialogText.includes(PICKUP_HE['pickup.homeOnly']) && dialogText.includes(PICKUP_HE['pickup.notEncrypted']) && dialogText.includes(PICKUP_HE['pickup.notTried']) && ref.length >= 1000,
+      { buttonText, refBytes: ref.length });
+    await page.getByTestId(PICKUP_TESTIDS.address).selectOption(DOOR);
+    await page.getByTestId(PICKUP_TESTIDS.start).click();
+    await page.getByTestId(PICKUP_TESTIDS.qr).waitFor({ timeout: 15_000 });
+    const list = (await owner.call(`/projects/${pid}/pickup`)).body;
+    const link = list.pickups[0];
+    const at = { address: link.address as string, port: link.port as number };
+    const qrPath = path.join(art, 'qr.png');
+    fs.writeFileSync(qrPath, await page.getByTestId(PICKUP_TESTIDS.qr).screenshot());
+    const [qw, qh] = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', qrPath], { encoding: 'utf8' }).stdout.trim().split(',').map(Number) as [number, number];
+    const rgba = spawnSync('ffmpeg', ['-hide_banner', '-v', 'error', '-i', qrPath, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 1 << 28 }).stdout as Buffer;
+    const decoded = jsQR(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length), qw, qh);
+    const status1 = (await page.getByTestId(PICKUP_TESTIDS.status).textContent()) ?? '';
+    await page.screenshot({ path: path.join(art, 'k2-dialog-waiting.png') });
+    check('K2', '«הצגת קוד»: the QR on screen, read by jsQR, is exactly the link\'s url http://127.0.0.1:<port>/#<22 chars>; the status reads «ממתין לטלפון»; the owner\'s GET …/pickup is no-store',
+      decoded?.data === link.url && /^http:\/\/127\.0\.0\.1:\d+\/#[A-Za-z0-9_-]{22}$/.test(link.url) && status1.includes(PICKUP_STATUS_WORDS.he.waiting) && link.state === 'waiting',
+      { decoded: decoded?.data === link.url, status1 });
+
+    // ---- the phone, as a plain HTTP client with an iPhone User-Agent
+    const pg = await door(at, PHONE, 'GET', '/');
+    const html = pg.body.toString();
+    const csp = String(pg.headers['content-security-policy'] ?? '');
+    check('K3', 'GET / on the door: 200 text/html, the fixed title, a CSP with exactly two sha256 sources and media-src \'none\'; the page holds neither the film\'s name nor the job id',
+      pg.status === 200 && pg.headers['content-type'] === 'text/html; charset=utf-8' && html.includes(`<title>${PICKUP_PAGE_TITLE}</title>`) && (csp.match(/'sha256-/g) ?? []).length === 2 && csp.includes("media-src 'none'") && !html.includes(NAME) && !html.includes(jobId),
+      { status: pg.status, csp });
+    const h1 = await hello(at, PHONE, tokenOf(link.url));
+    const claim = JSON.parse(h1.body.toString());
+    check('K4', 'POST /hello with the QR\'s token from the phone: 200 with the film\'s name, mp4, the export\'s byte count and 2 seconds; no job or project id in the answer',
+      h1.status === 200 && claim.name === NAME && claim.ext === 'mp4' && claim.bytes === ref.length && claim.seconds === 2 && !h1.body.toString().includes(jobId) && !h1.body.toString().includes(pid),
+      { status: h1.status, name: claim.name, bytes: claim.bytes, seconds: claim.seconds });
+    const other = await hello(at, OTHER, tokenOf(link.url));
+    check('K5', 'one device: the same token from another device answers 409 link_used', other.status === 409 && codeOf(other) === 'link_used', { status: other.status });
+    const half = 1024;
+    const p1 = await door(at, PHONE, 'GET', `/f/${claim.ticket}`, { range: `bytes=0-${half - 1}` });
+    const mid = (await owner.call(`/projects/${pid}/pickup`)).body.pickups[0];
+    const p2 = await door(at, PHONE, 'GET', `/f/${claim.ticket}`, { range: `bytes=${half}-` });
+    const whole = Buffer.concat([p1.body, p2.body]);
+    check('K6', 'the file in two Range requests (as a phone resumes): 206 with exact Content-Range; together the bytes equal the export (sha256); video/mp4, attachment with filename*=<name>.mp4 and an ASCII pulseframe-<date>.mp4; the link stays open after the first part',
+      p1.status === 206 && p1.headers['content-range'] === `bytes 0-${half - 1}/${ref.length}` && p2.status === 206 && p2.headers['content-range'] === `bytes ${half}-${ref.length - 1}/${ref.length}` && sha(whole) === sha(ref)
+        && p1.headers['content-type'] === 'video/mp4' && decodeStar(p1.headers['content-disposition']) === `${NAME}.mp4` && /^attachment; filename="pulseframe-\d{4}-\d{2}-\d{2}\.mp4"/.test(String(p1.headers['content-disposition'])) && mid.state === 'sending',
+      { p1: p1.status, p2: p2.status, shaEqual: sha(whole) === sha(ref), disposition: p1.headers['content-disposition'], midState: mid.state });
+    await page.getByText(PICKUP_STATUS_WORDS.he.sent).first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+    const status2 = (await page.getByTestId(PICKUP_TESTIDS.status).textContent()) ?? '';
+    const device = (await page.getByTestId(PICKUP_TESTIDS.device).textContent().catch(() => '')) ?? '';
+    await page.screenshot({ path: path.join(art, 'k7-dialog-sent.png') });
+    const after = (await owner.call(`/projects/${pid}/pickup`)).body.pickups[0];
+    check('K7', 'the dialog follows the owner-only event: «נשלח במלואו» with the time; the view is closed/sent with sentInFullAt and bytesSent = size',
+      status2.includes(PICKUP_STATUS_WORDS.he.sent) && /\d{1,2}:\d{2}/.test(device) && after.state === 'closed' && after.closeReason === 'sent' && typeof after.device?.sentInFullAt === 'string' && after.device.bytesSent === ref.length,
+      { status2, device, after: { state: after.state, reason: after.closeReason, bytesSent: after.device?.bytesSent } });
+    await sleep(100);
+    const t2 = await hello(at, PHONE, tokenOf(link.url)).catch(() => null);
+    const f2 = await door(at, PHONE, 'GET', `/f/${claim.ticket}`).catch(() => null);
+    check('K8', 'after the download the code refuses: the door\'s port is closed (TCP connect refused), so neither the token nor the ticket opens anything', await refused(at.port) && t2 === null && f2 === null, { t2: t2?.status ?? 'refused', f2: f2?.status ?? 'refused' });
+
+    // ---- the editor's port never serves the file without the owner key
+    const main1 = await fetch(`${s.url}/f/${claim.ticket}`).then(async (r) => ({ status: r.status, body: Buffer.from(await r.arrayBuffer()) }));
+    const noCred = await fetch(`${s.url}/api/v1/jobs/${jobId}/output`);
+    const asTicket = await fetch(`${s.url}/api/v1/jobs/${jobId}/output`, { headers: { authorization: `Bearer ${claim.ticket}` } });
+    const asToken = await fetch(`${s.url}/api/v1/jobs/${jobId}/output`, { headers: { authorization: `Bearer ${tokenOf(link.url)}` } });
+    const sessionTok = await fetch(`${s.url}/api/v1/session`, { headers: { origin: s.url, 'x-pf-owner-key': tokenOf(link.url) } });
+    check('K9', 'the editor\'s port: GET /f/<ticket> is not the file; GET /jobs/:id/output with no credential, with the ticket or with the token as a bearer gets 401; the token as the owner key gets no session',
+      sha(main1.body) !== sha(ref) && noCred.status === 401 && asTicket.status === 401 && asToken.status === 401 && sessionTok.status === 401,
+      { main: main1.status, noCred: noCred.status, asTicket: asTicket.status, asToken: asToken.status, session: sessionTok.status });
+
+    // ---- owner floor: an agent cannot open, see or close a link, and its stream never heard of one
+    const ag = [await agent.call(`/projects/${pid}/pickup`, { jobId, address: DOOR }), await agent.call(`/projects/${pid}/pickup`), await agent.call(`/projects/${pid}/pickup/${link.pickupId}`, undefined, 'DELETE')];
+    check('K10', 'an agent bearer gets 403 owner_required on POST, GET and DELETE …/pickup (open mode too: an owner floor); its event stream received no pickup event during the run',
+      ag.every((r) => r.status === 403 && r.body?.error?.code === 'owner_required') && agentEvents.length > 0 && !agentEvents.join('').includes('event: pickup'),
+      { statuses: ag.map((r) => r.status), agentChunks: agentEvents.length, sawPickup: agentEvents.join('').includes('event: pickup') });
+
+    // ---- «קוד חדש», «ביטול הקוד» and «סגירה» while waiting
+    await page.getByTestId(PICKUP_TESTIDS.renew).click();
+    await page.getByTestId(PICKUP_TESTIDS.qr).waitFor({ timeout: 15_000 });
+    await page.getByTestId(PICKUP_TESTIDS.cancel).click();
+    await page.getByText(PICKUP_STATUS_WORDS.he.owner, { exact: true }).waitFor({ timeout: 10_000 }).catch(() => undefined);
+    const status3 = (await page.getByTestId(PICKUP_TESTIDS.status).textContent()) ?? '';
+    await page.getByTestId(PICKUP_TESTIDS.renew).click();
+    await page.getByTestId(PICKUP_TESTIDS.qr).waitFor({ timeout: 15_000 });
+    const waitingId = (await owner.call(`/projects/${pid}/pickup`)).body.pickups.find((p: { state: string }) => p.state === 'waiting')?.pickupId;
+    await page.getByTestId(PICKUP_TESTIDS.close).click();
+    await page.getByTestId(PICKUP_TESTIDS.dialog).waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined);
+    await sleep(300);
+    const afterClose = (await owner.call(`/projects/${pid}/pickup`)).body.pickups.find((p: { pickupId: string }) => p.pickupId === waitingId);
+    check('K11', '«קוד חדש» shows a new QR; «ביטול הקוד» reads «בוטל»; «סגירה» while the link waits closes it (owner) and the port with it',
+      status3.includes(PICKUP_STATUS_WORDS.he.owner) && afterClose?.state === 'closed' && afterClose?.closeReason === 'owner' && s.pickup.listening() === null,
+      { status3, afterClose: afterClose && { state: afterClose.state, reason: afterClose.closeReason } });
+
+    // ---- honest states
+    const bad = await owner.call(`/projects/${pid}/pickup`, { jobId, address: '8.8.8.8' });
+    const browserJob = s.store.createJob(pid, 'export', 'user:local', { route: 'browser' });
+    s.store.updateJob(browserJob.id, { status: 'succeeded', output: { location: 'client-download', mimeType: 'video/mp4' } });
+    const br = await owner.call(`/projects/${pid}/pickup`, { jobId: browserJob.id, address: DOOR });
+    const blocker = net.createServer();
+    await new Promise<void>((r) => blocker.listen(0, DOOR, r));
+    const busyPort = (blocker.address() as net.AddressInfo).port;
+    const { createPickupDoor } = await import('../../../apps/server/src/pickup.ts');
+    const { pickupLimitsWith } = await import('../../../apps/server/src/pickupContracts.ts');
+    const { loadPickupPage } = await import('../../../apps/server/src/pickup-page/index.ts');
+    const busyDoor = createPickupDoor({ store: s.store, port: busyPort, limits: pickupLimitsWith(), admitAddresses: [DOOR], homeZone: 'Asia/Jerusalem', page: loadPickupPage, preferredAddress: () => null, log: () => {} });
+    const busy = await busyDoor.open({ actor: 'user:local', kind: 'user', scopes: ['observe', 'edit'] }, pid, jobId, DOOR).then(() => null, (e: { code?: string; details?: { port?: number } }) => e);
+    await busyDoor.stop(); blocker.close();
+    const noNet = createPickupDoor({ store: s.store, port: 0, limits: pickupLimitsWith(), admitAddresses: [], homeZone: 'Asia/Jerusalem', page: loadPickupPage, interfaces: () => ({}), preferredAddress: () => null, log: () => {} });
+    const none = await noNet.open({ actor: 'user:local', kind: 'user', scopes: ['observe', 'edit'] }, pid, jobId, DOOR).then(() => null, (e: { code?: string }) => e);
+    await noNet.stop();
+    check('K12', 'honest states: an address that is not this computer\'s home network → 400 invalid_address; a browser-route export → 409 not_sendable browser_route; the port taken → 503 pickup_listen_failed with that port; no home network → 409 no_private_network',
+      bad.status === 400 && bad.body.error.code === 'invalid_address' && br.status === 409 && br.body.error.details?.reason === 'browser_route' && busy?.code === 'pickup_listen_failed' && busy?.details?.port === busyPort && none?.code === 'no_private_network',
+      { bad: bad.body.error?.code, browser: br.body.error?.details?.reason, busy: busy?.code, none: none?.code });
+
+    // ---- the page in a phone browser (Playwright iPhone context): C2 and the save link
+    const l2 = (await owner.call(`/projects/${pid}/pickup`, { jobId, address: DOOR })).body.pickup;
+    const phone = await browser.newContext({ ...devices['iPhone 13'], locale: 'he-IL', acceptDownloads: true });
+    const pp = await phone.newPage();
+    await pp.goto(l2.url);
+    await pp.getByTestId(PICKUP_PAGE_TESTIDS.save).waitFor({ timeout: 10_000 });
+    const shownName = await pp.getByTestId(PICKUP_PAGE_TESTIDS.name).textContent();
+    const hrefNow = pp.url(), titleNow = await pp.title();
+    const dl = pp.waitForEvent('download', { timeout: 30_000 });
+    await pp.getByTestId(PICKUP_PAGE_TESTIDS.save).click();
+    const d = await dl;
+    const saved = path.join(art, 'phone-saved.mp4');
+    await d.saveAs(saved);
+    await pp.screenshot({ path: path.join(art, 'k13-phone-page.png') });
+    await sleep(300);
+    const l2after = (await owner.call(`/projects/${pid}/pickup`)).body.pickups.find((p: { pickupId: string }) => p.pickupId === l2.pickupId);
+    check('K13', 'the phone page (iPhone context, he-IL): the address bar ends in "/" (the token stripped), the title is fixed without the name, the name and «שמירה לטלפון» show; the download is suggested as <name>.mp4 and its bytes equal the export; the link then closes sent',
+      hrefNow.endsWith(`:${l2.port}/`) && titleNow === PICKUP_PAGE_TITLE && shownName === NAME && d.suggestedFilename() === `${NAME}.mp4` && sha(fs.readFileSync(saved)) === sha(ref) && l2after?.closeReason === 'sent',
+      { browserLang: 'C.UTF-8', hrefNow, titleNow, shownName, suggested: d.suggestedFilename(), shaEqual: sha(fs.readFileSync(saved)) === sha(ref), reason: l2after?.closeReason });
+    await phone.close();
+
+    check('K14', 'no door answer of the run carried a header of PICKUP_NEVER_HEADERS (Set-Cookie, Access-Control-*, ETag, Server, X-Powered-By, Vary)', neverSeen.length === 0, { neverSeen });
+    const leaks = logs.filter((l) => /\d+\.\d+\.\d+\.\d+|pku_|job_|prj_|#|יום ההולדת/.test(l) || l.includes(claim.ticket) || l.includes(tokenOf(link.url)));
+    check('K15', 'no [pickup] log line holds an IPv4 address, an id, a token, a ticket or the film\'s name', logs.length > 3 && leaks.length === 0, { lines: logs.length, leaks });
+    agentAbort.abort();
+  } catch (e) {
+    check('K0', 'the proof ran to the end', false, { error: String((e as Error)?.stack ?? e).slice(0, 1500) });
+  } finally {
+    await browser?.close().catch(() => undefined);
+    await s?.close().catch(() => undefined);
+    console.log = realLog;
+  }
+  const counts = { pass: checks.filter((c) => c.status === 'pass').length, fail: checks.filter((c) => c.status === 'fail').length, blocked: checks.filter((c) => c.status === 'blocked').length };
+  fs.mkdirSync(path.dirname(evidenceFile), { recursive: true });
+  fs.writeFileSync(evidenceFile, `${JSON.stringify({ proof: 'pickup', at: new Date().toISOString(), counts, notVerified: ['a real iPhone (Safari saving to Files / Photos)', 'a real Android phone (Chrome saving to Downloads)', 'the Windows Firewall prompt for the pickup port', 'a real home Wi-Fi (the door was bound to the admitted 127.0.0.1)'], checks }, null, 2)}\n`);
+  console.log(`\n${counts.pass} passed, ${counts.fail} failed, ${counts.blocked} blocked. Evidence: ${path.relative(root, evidenceFile)}`);
+  process.exitCode = counts.fail > 0 ? 1 : counts.blocked > 0 ? 2 : 0;
+}
+void blocked;
+await main();

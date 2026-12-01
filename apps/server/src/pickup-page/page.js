@@ -13,7 +13,7 @@
       guidance: 'אלה הנחיות כלליות; בכל טלפון זה עשוי להיראות קצת אחרת.',
       insecure: 'אם הדפדפן מזהיר שההורדה לא מאובטחת, זה בגלל שהחיבור ברשת הביתית אינו מוצפן. ההחלטה אם לשמור היא שלכם.',
       notEncrypted: 'החיבור ברשת הביתית אינו מוצפן: מי שמחובר לאותה רשת יכול להעתיק את הקובץ בזמן שהוא עובר.',
-      footer: 'הקוד נסגר אוטומטית.', mb: 'מ״ב',
+      footer: 'הקוד נסגר אוטומטית.', mb: 'מ״ב', kb: 'ק״ב',
       'e.code_invalid': 'הקוד לא מוכר. סרקו שוב את הקוד שעל המסך של המחשב.',
       'e.link_used': 'הקוד כבר נוצל במכשיר אחר. אפשר ליצור קוד חדש במחשב.',
       'e.link_closed': 'הקוד נסגר. אפשר ליצור קוד חדש במחשב.',
@@ -36,7 +36,7 @@
       guidance: 'These are general directions; each phone may look a little different.',
       insecure: 'If the browser warns that the download is not secure, that is because the connection on the home network is not encrypted. Whether to save it is your decision.',
       notEncrypted: 'The connection on the home network is not encrypted: anyone connected to the same network can copy the file while it travels.',
-      footer: 'The code closes by itself.', mb: 'MB',
+      footer: 'The code closes by itself.', mb: 'MB', kb: 'KB',
       'e.code_invalid': 'The code is not recognised. Scan the code on the computer\'s screen again.',
       'e.link_used': 'The code was already used on another device. You can make a new code on the computer.',
       'e.link_closed': 'The code has closed. You can make a new code on the computer.',
@@ -76,9 +76,11 @@
     var f = state.file;
     if (f) {
       $('name').textContent = f.name;
-      var parts = [String(f.ext).toUpperCase(), (f.bytes / 1e6).toFixed(1) + ' ' + d.mb];
+      var size = f.bytes >= 1e6 ? (f.bytes / 1e6).toFixed(1) + ' ' + d.mb : Math.max(1, Math.round(f.bytes / 1e3)) + ' ' + d.kb;
+      var parts = [String(f.ext).toUpperCase(), size];
       if (typeof f.seconds === 'number') parts.push(mmss(f.seconds));
-      $('facts').textContent = parts.join(' · ');
+      // each part isolated (U+2068 … U+2069), so a number beside a Hebrew unit keeps its order in either direction
+      $('facts').textContent = parts.map(function (x) { return '\u2068' + x + '\u2069'; }).join(' · ');
     }
   }
   $('lang').addEventListener('click', function () { lang = lang === 'he' ? 'en' : 'he'; render(); });
