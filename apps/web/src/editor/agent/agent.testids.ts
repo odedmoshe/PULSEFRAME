@@ -26,5 +26,7 @@ export const AGENT_TESTIDS = {
   // cost (owner's report of 2026-12-01): the run's model choice with prices, its spend limit, «ריצה כמו הקודמת…» (an estimate),
   // the run's tokens by part, one model step's cost
   runModel: 'agent-run-model', spendLimit: 'agent-spend-limit', estimate: 'agent-estimate', usage: 'agent-usage', stepCost: 'agent-step-cost',
+  // the run's thinking effort «חסכוני / רגיל / יסודי» (owner's cost report of 2026-12-01, second pass)
+  effort: 'agent-effort',
 } as const;
 export type AgentTestId = (typeof AGENT_TESTIDS)[keyof typeof AGENT_TESTIDS];

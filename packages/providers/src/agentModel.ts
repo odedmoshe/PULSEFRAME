@@ -34,6 +34,7 @@ export const AGENT_ADAPTER_ERROR_CODES = ['unauthorized', 'no_credit', 'rate_lim
 export type AgentProviderErrorCode = (typeof AGENT_ADAPTER_ERROR_CODES)[number];
 
 import type { JsonSchema } from './chat.ts';
+import { EFFORT_WIRE, type AgentEffort } from './agentOutput.ts';
 
 // ---------- provider-neutral messages (what the loop rebuilds from the steps) ----------
 export interface AgentImage { mediaType: 'image/png' | 'image/jpeg'; base64: string; /** what the loop shows instead once the image is dropped (keepImages) */ label: string }
@@ -61,6 +62,8 @@ export interface AgentTurnRequest {
   cacheBreaks?: number[];
   /** false for local servers (llama.cpp parallel calls off by default, R§6) */
   parallelToolCalls: boolean;
+  /** how hard the model thinks (the run's effort level): mapped per family and model, left out where the provider takes none */
+  effort?: AgentEffort;
 }
 export interface AgentEndpoint { providerId: string; family: AgentFamily; baseUrl: string; model: string }
 export interface AgentTurnResponse {
@@ -113,6 +116,9 @@ export interface AnthropicMessagesRequest {
   /** always {type:'auto'} (forced choice is a 400 on the 5.5 models, R§1.1); disable_parallel_tool_use when parallelToolCalls is false */
   tool_choice?: { type: 'auto'; disable_parallel_tool_use?: boolean };
   messages: { role: 'user' | 'assistant'; content: string | (AnthropicTextBlock | AnthropicImageBlock | AnthropicToolUseBlock | AnthropicToolResultBlock)[] }[];
+  /** effort (GA, no beta header; the claude-api skill, Thinking & Effort): only for models anthropicTakesEffort names. `thinking` is
+   *  never sent: every such model runs adaptive thinking when it is left out, and Opus 5.5 / Sonnet 5.5 refuse `disabled` with a 400 */
+  output_config?: { effort: 'low' | 'medium' | 'high' };
   /** NEVER temperature / top_p / top_k (removed in 2026-10-21, R§1.1) */
 }
 export interface AnthropicMessagesResponse {
@@ -122,6 +128,14 @@ export interface AnthropicMessagesResponse {
   usage?: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number };
 }
 export const ANTHROPIC_VERSION = '2026-10-21';
+/**
+ * Models that take `output_config.effort` with low / medium / high (the claude-api skill's thinking table, cached 2026-11-03):
+ * Fable / Mythos 5.x, Opus 5.5, 5, 4.8, 4.7, 4.6, Sonnet 5.5, 5, 4.6, Haiku 5.5. Any other id (an older model, Haiku 4.5 or
+ * Sonnet 4.5, where effort errors, or an id the owner typed) is sent no effort: the provider's default applies.
+ */
+export function anthropicTakesEffort(model: string): boolean {
+  return /^claude-(fable-5|mythos-5|opus-5|opus-4-[678]|sonnet-5|sonnet-4-6|haiku-5)/.test(model);
+}
 
 // ---------- family C wire types (R§2.3) ----------
 /** `image_url` as a plain data-URL string only where the preset says so (Ollama's own example, R§5). */
@@ -140,6 +154,9 @@ export interface OpenAIChatRequest {
   tool_choice?: 'auto';
   parallel_tool_calls?: boolean;
   max_tokens?: number;
+  /** only where the preset says the provider documents it (preset.reasoningEffort: Gemini's compatible endpoint, R§4.8); never to a
+   *  local server or a provider whose page the research did not read it on */
+  reasoning_effort?: 'low' | 'medium' | 'high';
 }
 export interface OpenAIChatResponse {
   id?: string;
@@ -224,6 +241,7 @@ export function toAnthropicRequest(req: AgentTurnRequest, model: string): Anthro
   const body: AnthropicMessagesRequest = { model, max_tokens: req.maxOutputTokens, ...(tools.length ? { tools } : {}), messages: out };
   if (req.system) body.system = req.cache ? [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }] : req.system;
   if (tools.length) body.tool_choice = req.parallelToolCalls ? { type: 'auto' } : { type: 'auto', disable_parallel_tool_use: true };
+  if (req.effort && anthropicTakesEffort(model)) body.output_config = { effort: EFFORT_WIRE[req.effort] };
   return body;
 }
 
@@ -322,6 +340,7 @@ export function toOpenAIChatRequest(req: AgentTurnRequest, model: string, preset
   if (req.tools.length) body.tools = req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
   if (req.tools.length && preset.supportsToolChoice) body.tool_choice = 'auto';
   if (req.tools.length && (!req.parallelToolCalls || !preset.parallelToolCalls)) body.parallel_tool_calls = false;
+  if (req.effort && preset.reasoningEffort) body.reasoning_effort = EFFORT_WIRE[req.effort];
   return body;
 }
 
@@ -424,12 +443,16 @@ export interface AgentProviderPreset {
   source: string;
   /** the image part's `image_url` is the plain data-URL string (Ollama's compat page example, R§5); otherwise {url} */
   imageUrlAsString?: boolean;
+  /** the provider's compatible endpoint documents `reasoning_effort` (Gemini, R§4.8: mapped to its thinking_level). Off for the
+   *  rest: OpenAI's and xAI's Chat Completions pages as read did not name it, and a local server (Ollama, llama.cpp) runs whatever
+   *  model the owner loaded, which may reject it */
+  reasoningEffort?: boolean;
 }
 export const AGENT_PROVIDER_PRESETS: readonly AgentProviderPreset[] = Object.freeze([
   { id: 'anthropic', family: 'anthropic-messages', baseUrl: 'https://api.anthropic.com', needsKey: true, versionHeader: `anthropic-version: ${ANTHROPIC_VERSION}`, supportsToolChoice: true, parallelToolCalls: true, compatNote: false, local: false, source: 'R§1' },
   { id: 'openai', family: 'openai-chat', baseUrl: 'https://api.openai.com/v1', needsKey: true, versionHeader: null, supportsToolChoice: true, parallelToolCalls: true, compatNote: true, local: false, source: 'R§2.1, R§2.3' },
   { id: 'xai', family: 'openai-chat', baseUrl: 'https://api.x.ai/v1', needsKey: true, versionHeader: null, supportsToolChoice: true, parallelToolCalls: true, compatNote: true, local: false, source: 'R§3.1 (Chat Completions is xAI\'s legacy endpoint)' },
-  { id: 'gemini', family: 'openai-chat', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', needsKey: true, versionHeader: null, supportsToolChoice: true, parallelToolCalls: true, compatNote: true, local: false, source: 'R§4.8 (beta)' },
+  { id: 'gemini', family: 'openai-chat', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', needsKey: true, versionHeader: null, supportsToolChoice: true, parallelToolCalls: true, compatNote: true, local: false, source: 'R§4.8 (beta)', reasoningEffort: true },
   { id: 'ollama', family: 'openai-chat', baseUrl: 'http://localhost:11434/v1', needsKey: false, versionHeader: null, supportsToolChoice: false, parallelToolCalls: false, compatNote: false, local: true, source: 'R§5', imageUrlAsString: true },
   { id: 'llamacpp', family: 'openai-chat', baseUrl: 'http://127.0.0.1:9931/v1', needsKey: false, versionHeader: null, supportsToolChoice: true, parallelToolCalls: false, compatNote: false, local: true, source: 'R§6 (port of this README version; the owner types his)' },
 ]);

@@ -98,8 +98,14 @@ describe('what a run costs (owner\'s report of 2026-12-01)', () => {
     expect(modelOptionText('en', rows[1]!)).toBe('Claude Sonnet 5.5 · $2 in / $10 out per million tokens (the cheapest that fits: the default)');
     expect(readRunPrefs(null).spendLimitCents).toBe(AGENT_LIMITS.defaultSpendLimitCents);
     expect(readRunPrefs({ getItem: () => { throw new Error('blocked'); } }).spendLimitCents).toBe(50);
-    expect(readRunPrefs({ getItem: () => JSON.stringify({ spendLimitCents: null, models: { anthropic: 'claude-opus-5-5' } }) })).toEqual({ spendLimitCents: null, models: { anthropic: 'claude-opus-5-5' } });
-    expect(() => writeRunPrefs({ setItem: () => { throw new Error('full'); } }, { spendLimitCents: 10, models: {} })).not.toThrow();
+    expect(readRunPrefs({ getItem: () => JSON.stringify({ spendLimitCents: null, models: { anthropic: 'claude-opus-5-5' } }) })).toEqual({ spendLimitCents: null, models: { anthropic: 'claude-opus-5-5' }, effort: 'economical' });
+    // the effort choice «חסכוני / רגיל / יסודי»: stored with the other run settings; the default is the cheapest; an unknown word reads as it
+    expect(readRunPrefs(null).effort).toBe('economical');
+    expect(readRunPrefs({ getItem: () => JSON.stringify({ spendLimitCents: 50, models: {}, effort: 'thorough' }) }).effort).toBe('thorough');
+    expect(readRunPrefs({ getItem: () => JSON.stringify({ spendLimitCents: 50, models: {}, effort: 'max' }) }).effort).toBe('economical');
+    expect(['economical', 'regular', 'thorough'].map((x) => tr('he', `agent.run.effort.${x}`))).toEqual(['חסכוני', 'רגיל', 'יסודי']);
+    expect(['economical', 'regular', 'thorough'].map((x) => tr('en', `agent.run.effort.${x}`))).toEqual(['Economical', 'Regular', 'Thorough']);
+    expect(() => writeRunPrefs({ setItem: () => { throw new Error('full'); } }, { spendLimitCents: 10, models: {}, effort: 'economical' })).not.toThrow();
     expect([parseDollars('0.50'), parseDollars(''), parseDollars('abc'), parseDollars('2')]).toEqual([50, null, undefined, 200]);
   });
   it('the spend-limit stop says the limit and what «המשך» does', () => {

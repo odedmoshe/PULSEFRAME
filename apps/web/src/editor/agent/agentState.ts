@@ -3,7 +3,7 @@
  * step counter, cost or tokens, «לא בוטל: …», the pictures a step listed, and how a failure is worded. No DOM here, so vitest reads
  * it directly (agentState.test.ts). Strings come from packages/i18n/src/agent.ts; nothing is invented that the server did not say.
  */
-import { AGENT_PROVIDER_ERROR_CODES, AGENT_RUN_FINAL, AGENT_RUN_CONTINUABLE, AGENT_LIMITS, type AgentRun, type AgentRunStatus, type AgentStep, type NotUndoneItem, type UndoActorConflict } from '@pulseframe/core';
+import { AGENT_DEFAULT_EFFORT, AGENT_EFFORTS, AGENT_PROVIDER_ERROR_CODES, AGENT_RUN_FINAL, AGENT_RUN_CONTINUABLE, AGENT_LIMITS, type AgentRun, type AgentRunEffort, type AgentRunStatus, type AgentStep, type NotUndoneItem, type UndoActorConflict } from '@pulseframe/core';
 import { dictionaries } from '@pulseframe/i18n';
 
 export type Lang = 'he' | 'en';
@@ -90,16 +90,17 @@ export function modelOptionText(lang: Lang, r: ModelRow): string {
 }
 /** Per-viewer conveniences (never needed for a run to work): the run's spend limit and model choice in this browser. */
 export const RUN_PREFS_KEY = 'pf.agent.runPrefs';
-export interface RunPrefs { spendLimitCents: number | null; models: Record<string, string> }
+export interface RunPrefs { spendLimitCents: number | null; models: Record<string, string>; /** «חסכוני / רגיל / יסודי» (default economical) */ effort: AgentRunEffort }
 export function readRunPrefs(storage: Pick<Storage, 'getItem'> | null): RunPrefs {
-  const d: RunPrefs = { spendLimitCents: AGENT_LIMITS.defaultSpendLimitCents, models: {} };
+  const d: RunPrefs = { spendLimitCents: AGENT_LIMITS.defaultSpendLimitCents, models: {}, effort: AGENT_DEFAULT_EFFORT };
   try {
     const raw = storage?.getItem(RUN_PREFS_KEY);
     if (!raw) return d;
     const v = JSON.parse(raw) as Partial<RunPrefs>;
     const cents = v.spendLimitCents === null ? null : Number.isInteger(v.spendLimitCents) && v.spendLimitCents! >= 0 ? v.spendLimitCents! : d.spendLimitCents;
     const models = v.models && typeof v.models === 'object' ? Object.fromEntries(Object.entries(v.models).filter(([, m]) => typeof m === 'string')) as Record<string, string> : {};
-    return { spendLimitCents: cents, models };
+    const effort = (AGENT_EFFORTS as readonly unknown[]).includes(v.effort) ? v.effort! : d.effort;
+    return { spendLimitCents: cents, models, effort };
   } catch { return d; }
 }
 export function writeRunPrefs(storage: Pick<Storage, 'setItem'> | null, prefs: RunPrefs): void { try { storage?.setItem(RUN_PREFS_KEY, JSON.stringify(prefs)); } catch { /* private window: the default is used next time */ } }

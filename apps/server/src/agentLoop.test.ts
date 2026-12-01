@@ -480,6 +480,16 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     expect((await final(b.svc, b.svc.start(OWNER, pid, { goal: 'x', spendLimitCents: null }).runId)).run.spendLimitCents).toBeNull();
   });
 
+  it('the run\'s effort level: economical by default (stored on the run, sent on every turn, a lower output cap); the owner\'s choice reaches the request', async () => {
+    const { svc, model } = service([{ toolCalls: [{ name: 'get_summary', input: {} }] }, { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    expect(a.run.effort).toBe('economical');
+    expect(model.requests.map((r) => [r.effort, r.maxOutputTokens])).toEqual([['economical', 4096], ['economical', 4096]]);
+    const b = service([{ toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    const t = await final(b.svc, b.svc.start(OWNER, pid, { goal: 'x', effort: 'thorough' }).runId);
+    expect([t.run.effort, b.model.requests[0]!.effort, b.model.requests[0]!.maxOutputTokens]).toEqual(['thorough', 'thorough', 16384]);
+  });
+
   it('a local model without vision is sent no pictures and no picture tools, with the lean history', async () => {
     const model = createScriptedModel([
       { toolCalls: [{ name: 'call_tool', input: { name: 'render_frame', arguments: { frameIndex: 0 } } }] },

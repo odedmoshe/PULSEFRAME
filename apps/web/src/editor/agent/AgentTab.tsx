@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AgentProvidersAnswer, AgentRun, AgentStep } from '@pulseframe/core';
-import { AGENT_LIMITS } from '@pulseframe/core';
+import { AGENT_EFFORTS, AGENT_LIMITS } from '@pulseframe/core';
 import { Send } from 'lucide-react';
 import { ApiFailure, api } from '../../api.ts';
 import { Button } from '../../ds/index.ts';
@@ -112,7 +112,7 @@ export function AgentTab() {
     if (!projectId || reason) return;
     setStarting(true); setStartError(null);
     try {
-      const a = await api.startAgentRun(projectId, { goal: goal.trim(), ...(providerId ? { providerId } : {}), ...(runModel ? { model: runModel } : {}), stepLimit: AGENT_LIMITS.defaultStepLimit, spendLimitCents: spend ?? null });
+      const a = await api.startAgentRun(projectId, { goal: goal.trim(), ...(providerId ? { providerId } : {}), ...(runModel ? { model: runModel } : {}), stepLimit: AGENT_LIMITS.defaultStepLimit, spendLimitCents: spend ?? null, effort: prefs.effort });
       savePrefs({ ...prefs, spendLimitCents: spend ?? null });
       setGoal('');
       await refresh(a.runId);
@@ -136,9 +136,14 @@ export function AgentTab() {
             {providerRows.map((r) => <option key={r.id} value={r.id}>{modelOptionText(lang, r)}</option>)}
           </select>
         </>) : null}
+        <label htmlFor="pf-agent-effort">{tr(lang, 'agent.run.effort')}</label>
+        <select id="pf-agent-effort" value={prefs.effort} onChange={(e) => savePrefs({ ...prefs, effort: e.target.value as RunPrefs['effort'] })} aria-describedby="pf-agent-effort-hint" data-testid={ID.effort}>
+          {AGENT_EFFORTS.map((x) => <option key={x} value={x}>{tr(lang, `agent.run.effort.${x}`)}</option>)}
+        </select>
         <label htmlFor="pf-agent-spend">{tr(lang, 'agent.run.spendLimit')}</label>
         <input id="pf-agent-spend" type="text" inputMode="decimal" dir="ltr" value={spendText} onChange={(e) => setSpendText(e.target.value)} aria-describedby="pf-agent-spend-hint" data-testid={ID.spendLimit} />
       </div>
+      <p id="pf-agent-effort-hint" className="pf-agent-dim">{tr(lang, 'agent.run.effortHint')}</p>
       <p id="pf-agent-spend-hint" className="pf-agent-dim">{tr(lang, 'agent.run.spendHint')}</p>
       {estimate !== null ? <p className="pf-agent-dim" data-testid={ID.estimate}>{tr(lang, 'agent.run.estimate', { cost: dollars(estimate) })}</p> : null}
       <Button type="submit" variant="primary" size="md" busy={starting} disabledReason={reason} icon={<Send size={16} aria-hidden="true" />} data-testid={ID.start}>{tr(lang, 'agent.start')}</Button>

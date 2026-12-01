@@ -27,8 +27,8 @@
  * greps it), keep a provider payload (a step keeps the model's text, its calls and usage; a tool answer is kept to
  * AGENT_LIMITS.resultSummaryChars; pictures and whole answers live in memory for the live run only).
  */
-import { AGENT_LIMITS, AGENT_REFUSAL_CODES, AGENT_RUN_CONTINUABLE, AGENT_RUN_FINAL, agentIdempotencyKey, agentRunActor, listOps, type AgentContinueBodySchema, type AgentRun, type AgentRunAnswer, type AgentRunListAnswer, type AgentRunStatus, type AgentStartAnswer, type AgentStartBody, type AgentStep, type AgentStopReason, type AgentToolCallRecord, type UndoAllAnswer, type UndoActorBodySchema } from '@pulseframe/core';
-import { AgentProviderError, costCents, type AgentImage, type AgentMessage, type AgentModelAdapter, type AgentToolCall, type AgentToolSpec, type AgentTurnRequest } from '@pulseframe/providers';
+import { AGENT_DEFAULT_EFFORT, AGENT_LIMITS, AGENT_REFUSAL_CODES, AGENT_RUN_CONTINUABLE, AGENT_RUN_FINAL, agentIdempotencyKey, agentRunActor, listOps, type AgentContinueBodySchema, type AgentRun, type AgentRunAnswer, type AgentRunListAnswer, type AgentRunStatus, type AgentStartAnswer, type AgentStartBody, type AgentStep, type AgentStopReason, type AgentToolCallRecord, type UndoAllAnswer, type UndoActorBodySchema } from '@pulseframe/core';
+import { AgentProviderError, costCents, EFFORT_MAX_OUTPUT_TOKENS, type AgentImage, type AgentMessage, type AgentModelAdapter, type AgentToolCall, type AgentToolSpec, type AgentTurnRequest } from '@pulseframe/providers';
 import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import { actsAsOwner as actsAsOwnerPolicy } from '../autonomy.ts';
@@ -512,12 +512,12 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
       try { resolved = deps.providers.resolve(run.providerId, run.model); }
       catch (e) { end(run, ctl, 'provider_unavailable', 'provider_unauthorized', e instanceof ApiError ? e.message : String(e)); return; }
       const adapter: AgentModelAdapter = deps.adapters?.get(resolved.preset.family) ?? resolved.adapter;
-      const maxOut = Math.min(AGENT_LIMITS.maxOutputTokens, resolved.row?.maxOutputTokens ?? Infinity);
+      const maxOut = Math.min(EFFORT_MAX_OUTPUT_TOKENS[run.effort ?? AGENT_DEFAULT_EFFORT], AGENT_LIMITS.maxOutputTokens, resolved.row?.maxOutputTokens ?? Infinity);
       // a model without vision (the table says so, or an unlisted local model) is sent no pictures and no picture tools
       const vision = resolved.row?.vision ?? !resolved.preset.local;
       const profile = resolved.preset.local ? LOCAL_PROFILE(vision) : HOSTED_PROFILE(vision);
       const built = buildMessages(run, runs.steps(runId), ctl, profile);
-      const req: AgentTurnRequest = { system: systemPrompt(run, (t) => specs.has(t), profile), messages: built.messages, tools: modelTools(vision), maxOutputTokens: maxOut, cache: resolved.preset.family === 'anthropic-messages', ...(built.boundary !== null ? { cacheBreaks: [built.boundary] } : {}), parallelToolCalls: resolved.preset.parallelToolCalls };
+      const req: AgentTurnRequest = { system: systemPrompt(run, (t) => specs.has(t), profile), messages: built.messages, tools: modelTools(vision), maxOutputTokens: maxOut, cache: resolved.preset.family === 'anthropic-messages', ...(built.boundary !== null ? { cacheBreaks: [built.boundary] } : {}), parallelToolCalls: resolved.preset.parallelToolCalls, effort: run.effort ?? AGENT_DEFAULT_EFFORT };
       const bound = boundCents(resolved.row, JSON.stringify(req).length, maxOut);
       const hadTools = runs.steps(runId).some((s) => s.kind === 'tool');
       const pending: ModelRecord = { text: null, toolCalls: [], finish: 'other', usage: null, cost: { cents: null, unknown: false }, providerId: resolved.endpoint.providerId, model: resolved.endpoint.model };
@@ -618,7 +618,7 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
       const { revision } = store.wholeProject(projectId);
       const resolved = deps.providers.resolve(body.providerId, body.model); // 409 agent_provider_not_connected before anything is written
       const id = newRunId();
-      const run = runs.create({ id, projectId, startedBy: p.actor, actor: agentRunActor(id), goal: body.goal, providerId: resolved.endpoint.providerId, model: resolved.endpoint.model, stepLimit: body.stepLimit === undefined ? AGENT_LIMITS.defaultStepLimit : body.stepLimit, spendLimitCents: body.spendLimitCents === undefined ? AGENT_LIMITS.defaultSpendLimitCents : body.spendLimitCents, startRevision: revision });
+      const run = runs.create({ id, projectId, startedBy: p.actor, actor: agentRunActor(id), goal: body.goal, providerId: resolved.endpoint.providerId, model: resolved.endpoint.model, stepLimit: body.stepLimit === undefined ? AGENT_LIMITS.defaultStepLimit : body.stepLimit, spendLimitCents: body.spendLimitCents === undefined ? AGENT_LIMITS.defaultSpendLimitCents : body.spendLimitCents, effort: body.effort ?? AGENT_DEFAULT_EFFORT, startRevision: revision });
       launch(id);
       return { runId: run.id, jobId: run.jobId, status: run.status };
     },
