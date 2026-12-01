@@ -19,7 +19,7 @@ export const EFFECT_CLIP_STRINGS = {
     softLegend: 'כניסה ויציאה רכות',
     softIn: 'כניסה רכה (פריימים)', softOut: 'יציאה רכה (פריימים)',
     softNote: 'עוצמת האפקט עולה מאפס בתחילת הקליפ ויורדת לאפס בסופו. אחרי קיצור הקליפ, הגדירו שוב את היציאה.',
-    clipTime: (a: string, b: string, len: string) => `מ־${a} עד ${b} · ${len}`,
+    clipTime: (a: string, b: string, len: string) => `מ־${a} עד ${b} ש׳ · אורך ${len} ש׳`,
     scopeNote: 'האפקט חל על כל מה שמתחת לשורה שלו בזמן הזה. הגבלה לקליפ אחד בלבד עדיין לא קיימת.',
     // layers
     layers: 'שכבות',
@@ -46,7 +46,7 @@ export const EFFECT_CLIP_STRINGS = {
     softLegend: 'Soft start and end',
     softIn: 'Soft start (frames)', softOut: 'Soft end (frames)',
     softNote: 'The effect\'s strength rises from zero at the start of the clip and falls to zero at its end. After shortening the clip, set the end again.',
-    clipTime: (a: string, b: string, len: string) => `${a} to ${b} · ${len}`,
+    clipTime: (a: string, b: string, len: string) => `${a} to ${b} s · ${len} s long`,
     scopeNote: 'The effect acts on everything under its row at this time. Limiting it to one clip only does not exist yet.',
     layers: 'Layers',
     up: 'One layer up', down: 'One layer down', top: 'To the top', bottom: 'To the bottom',

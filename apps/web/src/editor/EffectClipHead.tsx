@@ -30,7 +30,7 @@ export function EffectClipHead({ clip }: { clip: Clip }) {
   );
   return (
     <div className="fields fx-clip-head" data-testid="fx-clip-head">
-      <p className="muted" data-testid="fx-clip-time"><bdi dir="ltr">{S.clipTime(sec(clip.start), sec(T.add(clip.start, clip.duration)), `${sec(clip.duration)} s`)}</bdi></p>
+      <p className="muted" data-testid="fx-clip-time">{S.clipTime(sec(clip.start), sec(T.add(clip.start, clip.duration)), sec(clip.duration))}</p>
       <fieldset className="fx-clip-soft">
         <legend>{S.softLegend}</legend>
         {field(S.softIn, inF, 'fx-soft-in', (n) => set(n, outF))}

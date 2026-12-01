@@ -46,6 +46,10 @@ import { TEMPLATE_STRINGS } from '../../../apps/web/src/editor/templates.strings
 import { IMPORTED_REVIEW_CLEARED } from '../../../apps/server/src/archive.ts';
 import { startStandIn } from '../../../apps/server/src/assistant/local/standIn.ts';
 import { COMMAND_BAR_TESTIDS as BAR_TID } from '../../../apps/web/src/editor/commandBar/commandBar.testids.ts';
+import { seekTo } from './seek.ts';
+
+/** PF_PROOF_ONLY=fxlane runs only the effect-lane and layer-order steps (owner reports of 2026-12-01 evening); the report then goes to .artifacts, not docs/evidence. */
+const ONLY = process.env.PF_PROOF_ONLY ?? '';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/editor-interactions');
@@ -92,7 +96,78 @@ async function main() {
   const txs = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body; };
   const upload = async (pid: string, file: string) => (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
   const browser = await chromium.launch();
+  /**
+   * The effect clip (owner report 2026-12-01 evening, the second time): «+» on an effect in the rail's «אפקטים» list puts it on its
+   * own lane at the playhead for 3 s, in one transaction, selected, with the inspector on it; it trims like a clip; the picture
+   * changes inside its stretch and not outside; an effect an adjustment cannot carry cuts the clip under the playhead instead.
+   */
+  const fxLane = async () => {
+    console.log('\n# effect clip on its own lane (owner report 2026-12-01 evening)');
+    const ep = (await call('/projects', { name: 'effect-lane', width: 640, height: 360 })).body.project.id as string;
+    const evid = await upload(ep, picFile);
+    const vclip = (await txs(ep, [{ op: 'add_clip', args: { assetId: evid.assetId, start: f(0), duration: f(120), withLinkedAudio: false } }])).results[0].output.clipId as string;
+    const edoc = async () => (await call(`/projects/${ep}`)).body as { project: any; revision: number };
+    const euntil = async (pred: (d: any) => boolean, ms = 10000) => { const t0 = Date.now(); for (;;) { const d = await edoc(); if (pred(d.project)) return true; if (Date.now() - t0 > ms) return false; await sleep(100); } };
+    const opsSince = async (rev: number) => ((await call(`/projects/${ep}/history?since=${rev}`)).body.events as any[]).filter((e) => e.revision > rev).map((e) => e.ops);
+    const adjOf = (d: any) => d.sequences.seq_main.tracks.filter((t: any) => t.kind === 'adjustment').flatMap((t: any) => t.clips);
+    const still = async (index: number) => Buffer.from(await (await fetch(`${s.url}/api/v1/projects/${ep}/frame?index=${index}`, { headers: h })).arrayBuffer());
+    const before = { in30: await still(30), out100: await still(100) };
+    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: 'reduce', colorScheme: 'dark' });
+    await ctx.addInitScript('globalThis.__name = (f) => f');
+    await ctx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+    const pg = await ctx.newPage();
+    const errs: string[] = [];
+    pg.on('pageerror', (e) => errs.push(String(e)));
+    try {
+      await pg.goto(`${s.ownerUrl}&project=${ep}`);
+      await pg.locator(`.clip[data-clip-id="${vclip}"]`).waitFor();
+      await pg.getByTestId('rail-effects').click();
+      await seekTo(pg, 15);
+      const r0 = (await edoc()).revision;
+      await pg.locator('[data-testid=catalogue-row][data-id="color.grayscale"]').click();
+      const made = await euntil((d) => adjOf(d).length === 1);
+      const a1 = await edoc();
+      const adj = adjOf(a1.project)[0];
+      await pg.locator(`.clip.selected[data-clip-id="${adj?.id}"]`).waitFor({ timeout: 5000 }).catch(() => {});
+      await pg.getByTestId('fx-clip-head').waitFor({ timeout: 5000 }).catch(() => {});
+      await pg.waitForTimeout(300);
+      await pg.screenshot({ path: path.join(art, 'effect-lane-plus.png') });
+      const ui = {
+        selected: await pg.locator(`.clip.selected[data-clip-id="${adj?.id}"]`).count(),
+        onFxLane: await pg.locator(`.track.adjustment .clip[data-clip-id="${adj?.id}"]`).count(),
+        label: (await pg.locator(`.clip[data-clip-id="${adj?.id}"]`).innerText().catch(() => '')).trim(),
+        head: await pg.getByTestId('fx-clip-head').count(),
+        effects: await pg.locator('[data-testid=effect-list] li').count(),
+        playhead: Number(await pg.getByTestId('playhead').getAttribute('data-frame')),
+        clipUntouched: !(a1.project.sequences.seq_main.tracks.flatMap((t: any) => t.clips).find((c: any) => c.id === vclip)?.effects?.length),
+      };
+      const ops1 = await opsSince(r0);
+      check('effect lane: «+» on «שחור-לבן» in the rail list adds ONE add_adjustment: an effect clip at the playhead (frame 15) for 3 s (90 frames) on the effects lane above the picture, the picture clip untouched; the new clip is selected, labelled with the effect\'s name, the playhead stays and the inspector shows its head and its effect',
+        made && a1.revision === r0 + 1 && JSON.stringify(ops1) === '[["add_adjustment"]]' && fr(adj.start) === 15 && fr(adj.duration) === 90 && ui.selected === 1 && ui.onFxLane === 1 && ui.label.length > 0 && !/התאמה/.test(ui.label) && ui.head === 1 && ui.effects === 1 && ui.playhead === 15 && ui.clipUntouched,
+        { ops1, start: adj && fr(adj.start), duration: adj && fr(adj.duration), ...ui });
+      // trim its end to frame 60 with ] at the playhead
+      await seekTo(pg, 60);
+      const r1 = (await edoc()).revision;
+      await pg.keyboard.press('BracketRight');
+      const trimmed = await euntil((d) => adjOf(d)[0] && fr(adjOf(d)[0].start) + fr(adjOf(d)[0].duration) === 60);
+      check('effect lane: the effect clip trims like any clip (] at frame 60: one trim_clip, it now ends at 60)', trimmed && JSON.stringify(await opsSince(r1)) === '[["trim_clip"]]', { ops: await opsSince(r1) });
+      const after = { in30: await still(30), out100: await still(100) };
+      check('effect lane: the picture at a frame inside the effect clip (30) differs from the same frame without it; at a frame outside it (100) the bytes are the same',
+        !after.in30.equals(before.in30) && after.out100.equals(before.out100), { in30: [before.in30.length, after.in30.length], out100: [before.out100.length, after.out100.length] });
+      // an effect an adjustment layer cannot carry: the clip under the playhead is cut at the stretch, with a one-line note
+      await seekTo(pg, 70);
+      const r2 = (await edoc()).revision;
+      await pg.locator('[data-testid=catalogue-row][data-id="stylize.shadow"]').click();
+      const split = await euntil((d) => d.sequences.seq_main.tracks.find((t: any) => t.kind === 'video').clips.length === 2);
+      const pics = (await edoc()).project.sequences.seq_main.tracks.find((t: any) => t.kind === 'video').clips.map((c: any) => [fr(c.start), fr(c.duration), (c.effects ?? []).map((e: any) => e.type)]);
+      const toast = await pg.waitForFunction(() => [...document.querySelectorAll('[role=status], [role=alert], .pf-toast')].map((n) => n.textContent ?? '').find((t) => t.includes('על הקליפ עצמו')) ?? null, undefined, { timeout: 5000 }).then((x) => x.jsonValue()).catch(() => null);
+      check('effect lane: «+» on «צל» (which an adjustment cannot carry) cuts the picture under the playhead at frames 70–120 and puts the shadow on that part only (one add_effect_in_range), and says in one line that it lives on the clip itself',
+        split && JSON.stringify(await opsSince(r2)) === '[["add_effect_in_range"]]' && JSON.stringify(pics) === JSON.stringify([[0, 70, []], [70, 50, ['stylize.shadow']]]) && !!toast, { ops: await opsSince(r2), pics, toast });
+      check('effect lane: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 3) });
+    } finally { await ctx.close(); }
+  };
   try {
+    if (ONLY === 'fxlane') { await fxLane(); return; }
     const pid = (await call('/projects', { name: 'interactions', width: 640, height: 360 })).body.project.id;
     const music = await upload(pid, musicFile), pic = await upload(pid, picFile);
     const mres = (await txs(pid, [{ op: 'add_clip', args: { assetId: music.assetId, start: f(0) } }])).results[0].output;
@@ -911,6 +986,8 @@ async function main() {
       check('tracking, preview: the follower\'s centre in the editor preview is within 2 px of the still of the same frame (one evaluator); no page errors', pv <= 2 && tErrors.length === 0, { px: Number(pv.toFixed(3)), preview, still: dragged, errors: tErrors.slice(0, 3) });
       await tctx.close();
     }
+
+    await fxLane();
 
     console.log('\n# adjustment layers and templates (ADR-0016)');
     {
@@ -2886,7 +2963,7 @@ async function main() {
     await s.close();
     const failed = checks.filter((x2) => !x2.ok);
     const report = { ranAt: new Date().toISOString(), result: failed.length ? 'FAILED' : 'PASSED', machine: { platform: `${os.type()} ${os.release()} ${os.arch()}`, cpu: os.cpus()[0]?.model, logicalCpus: os.cpus().length, gpu: 'none' }, scope: 'Browser interactions previously listed as unverified. Headless Chromium only. Audible fades and ducking during live playback are still not measured.', passed: checks.length - failed.length, total: checks.length, checks };
-    fs.writeFileSync(path.join(root, 'docs/evidence/editor-interactions-proof.json'), JSON.stringify(report, null, 2) + '\n');
+    fs.writeFileSync(ONLY ? path.join(art, `proof-${ONLY}.json`) : path.join(root, 'docs/evidence/editor-interactions-proof.json'), JSON.stringify(report, null, 2) + '\n');
     console.log(`\nEditor interactions proof ${report.result}: ${report.passed}/${report.total}`);
     if (failed.length) process.exitCode = 1;
   }
