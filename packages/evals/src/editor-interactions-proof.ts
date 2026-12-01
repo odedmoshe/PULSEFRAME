@@ -2244,7 +2244,8 @@ async function main() {
       const stopVisible = await spage.getByTestId('stab-stop').count();
       await spage.waitForFunction(() => { const st = document.querySelector('[data-testid=stab-panel]')?.getAttribute('data-state'); return st === 'on' || st === 'limited' || st === 'refused'; }, undefined, { timeout: 120000 });
       const sOn = await stateOf();
-      const jobRevisions = ((await call(`/projects/${sp}`)).body.revision as number) - rev0;
+      // the job's own revisions: an import's automatic analysis (kind 'background', server:understand) may land in this window too
+      const jobRevisions = (s.store.db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE project_id = ? AND revision > ? AND kind != 'background'").get(sp, rev0) as { n: number }).n;
       const read = async () => ({ zoomPm: Number(await spage.getByTestId('stab-crop').getAttribute('data-zoom-pm')), area: Number(await spage.getByTestId('stab-crop').getAttribute('data-area-percent')), strength: Number(await spage.getByTestId('stab-strength').inputValue()), text: ((await spage.getByTestId('stab-crop').textContent()) ?? '').trim() });
       const onShown = await read();
       const stored = async () => { const d = (await call(`/projects/${sp}`)).body.project as ProjectDocument; const c = Object.values(d.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).find((x) => x.id === clipId) as MediaClip; return c.stabilise; };
