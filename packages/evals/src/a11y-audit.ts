@@ -621,19 +621,20 @@ async function main() {
       }
       // the redesign's menus (UX_REDESIGN §4.2, §4.4): the agent avatar's menu and a media card's ⋯ menu. Focus starts on the
       // first item, Escape closes the menu and gives the focus back to its button. Audited before the focus walk (Tab closes a menu).
+      // NOTE: the File menu of the header (a role=menu panel) stays in the page with the hidden attribute: only an open menu is counted below
       const menuBehaviour = async (name: string, button: string) => {
         await page.locator(button).click();
-        await page.locator('[role=menu]').first().waitFor({ timeout: 5000 }).catch(() => {});
+        await page.locator('[role=menu]:not([hidden])').first().waitFor({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(150);
         const startsInside = await page.evaluate(() => !!document.activeElement?.closest('[role=menu]'));
-        const items = await page.locator('[role=menu] [role^=menuitem]').count();
+        const items = await page.locator('[role=menu]:not([hidden]) [role^=menuitem]').count();
         await auditState(name, { startsInside, shown: items > 0 }, true);
-        if (await page.locator('[role=menu]').count()) { await page.locator(button).focus().catch(() => {}); await page.locator(button).click(); }
-        await page.locator(button).click(); await page.locator('[role=menu]').first().waitFor({ timeout: 5000 }).catch(() => {});
+        if (await page.locator('[role=menu]:not([hidden])').count()) { await page.locator(button).focus().catch(() => {}); await page.locator(button).click(); }
+        await page.locator(button).click(); await page.locator('[role=menu]:not([hidden])').first().waitFor({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(150); // the menu's own Escape handler is attached after it is drawn
         await page.keyboard.press('Escape');
         await page.waitForTimeout(150);
-        Object.assign(states.at(-1), { closed: (await page.locator('[role=menu]').count()) === 0, focusReturned: await page.evaluate((sel) => !!document.activeElement?.matches(sel), button) });
+        Object.assign(states.at(-1), { closed: (await page.locator('[role=menu]:not([hidden])').count()) === 0, focusReturned: await page.evaluate((sel) => !!document.activeElement?.matches(sel), button) });
       };
       await menuBehaviour('agent-menu', '[data-testid=agent-menu]');
       await menuBehaviour('media-card-menu', `[data-testid="more-${up.assetId}"]`);
@@ -1296,8 +1297,8 @@ async function main() {
       const pencil = await page.getByTestId(`rename-${up.assetId}`).evaluate((el) => getComputedStyle(el).opacity).catch(() => '0');
       await auditState('media-card-hover', { shown: (await page.getByTestId(`asset-${up.assetId}`).count()) === 1 && Number(pencil) > 0 });
       await openCardMenu(page, up.assetId);
-      await page.locator('[role=menu]').first().waitFor({ timeout: 5000 }).catch(() => {});
-      await auditState('media-card-menu', { shown: (await page.locator('[role=menu] [role^=menuitem]').count()) > 0 }, true);
+      await page.locator('[role=menu]:not([hidden])').first().waitFor({ timeout: 5000 }).catch(() => {});
+      await auditState('media-card-menu', { shown: (await page.locator('[role=menu]:not([hidden]) [role^=menuitem]').count()) > 0 }, true);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(150);
       // the export sheet and the settings dialog

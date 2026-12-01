@@ -6,7 +6,7 @@
  * after the commit resolved. The status line is visible text without aria-live (the point's own aria-valuetext is what is announced);
  * only refusals go to the live region. The graph is LTR in both languages. Nothing here calls a curve good or checked.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   canonicalGradeCurves, findClip, gradeCurveTable, gradeCurvePreset, gradeCurvesKey, GRADE_CURVE_CHANNELS, GRADE_CURVE_GRID, GRADE_CURVE_IDENTITY, GRADE_CURVE_PRESETS,
   type Clip, type GradeCurve, type GradeCurveChannel, type GradeCurves, type OpCall,
@@ -57,6 +57,7 @@ function CurvesInner({ clip }: { clip: Clip }) {
   const want = useRef<{ channel: GradeCurveChannel; index: number } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const graphId = useId(); // the tabs' panel: the graph of the channel chosen
   const alive = useRef(true);
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; cancelAnimationFrame(frame.current); if (draftRef.current) editor.previewGrade(clip.id, null); }; }, [editor, clip.id]);
 
@@ -216,12 +217,12 @@ function CurvesInner({ clip }: { clip: Clip }) {
         {off && <p className="muted" role="note">{editor.t('look.gpu.needed')}</p>}
         <div role="tablist" aria-label={g('curves')} className="gc-tabs">
           {GRADE_CURVE_CHANNELS.map((c) => (
-            <button key={c} type="button" role="tab" ref={(el) => { tabs.current[c] = el; }} aria-selected={channel === c} tabIndex={channel === c ? 0 : -1} className="gc-tab" data-testid={GRADE_TESTIDS.tab} data-channel={c}
+            <button key={c} type="button" role="tab" ref={(el) => { tabs.current[c] = el; }} aria-selected={channel === c} aria-controls={graphId} tabIndex={channel === c ? 0 : -1} className="gc-tab" data-testid={GRADE_TESTIDS.tab} data-channel={c}
               data-has-curve={!!(draft?.channel === c ? draft.curve : stored?.[c]) || undefined}
               onClick={() => { setChannel(c); setSel(null); }} onKeyDown={onTabKey}>{tabName(c)}</button>
           ))}
         </div>
-        <svg ref={svg} className="gc-graph" {...{ dir: 'ltr' }} style={{ direction: 'ltr' }} viewBox={`0 0 ${GS} ${GS}`} role="group" aria-label={g('graph', { channel: tabName(channel) })} data-testid={GRADE_TESTIDS.graph} data-channel={channel} data-approx={approx || undefined}>
+        <svg ref={svg} id={graphId} className="gc-graph" {...{ dir: 'ltr' }} style={{ direction: 'ltr' }} viewBox={`0 0 ${GS} ${GS}`} role="group" aria-label={g('graph', { channel: tabName(channel) })} data-testid={GRADE_TESTIDS.graph} data-channel={channel} data-approx={approx || undefined}>
           {[0.25, 0.5, 0.75].map((f) => <g key={f}><line x1={px(255 * f)} x2={px(255 * f)} y1={py(0)} y2={py(255)} className="gc-rule" /><line x1={px(0)} x2={px(255)} y1={py(255 * f)} y2={py(255 * f)} className="gc-rule" /></g>)}
           <line x1={px(0)} y1={py(0)} x2={px(255)} y2={py(255)} className="gc-ident" />
           {GRADE_CURVE_CHANNELS.filter((c) => c !== channel && (draft?.channel === c || stored?.[c])).map((c) => (
