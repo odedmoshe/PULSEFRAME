@@ -24,7 +24,7 @@ import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
 import { Derivatives } from './derive.ts';
-import { Exporter } from './export.ts';
+import { Exporter, ExportOptionsSchema } from './export.ts';
 import { Governance } from './governance.ts';
 import { createApp } from './http.ts';
 import { createMcp } from './mcp.ts';
@@ -280,6 +280,15 @@ describe('the runtime rows with the real adapter against the labelled double (P1
     for (const a of answers) expect([...a].length).toBeLessThan(PUBLISH_LIMITS.toolAnswerChars);
     expect(JSON.parse(answers[0]!).descriptionCut.chars).toBeGreaterThan(PUBLISH_LIMITS.metaDescriptionChars); // the owner's text + the credit lines
     await finished(JSON.parse(answers[3]!).jobId);
+  });
+});
+
+describe('the thumbnail is made like the film (publish integration f)', () => {
+  it('GET /jobs/:id of an export shows its variant, sequence and scale in `options` (what the step reuses for the PNG of the frame)', async () => {
+    const options = ExportOptionsSchema.parse({ format: 'mp4-h264-aac', variantId: 'var_square', sequenceId: 'seq_short', scale: 0.5 });
+    const j = store.createJob(pid, 'export', 'user:local', { revision: 1, manifest: { options }, warnings: [] });
+    const r = await rest(owner, 'GET', `/api/v1/jobs/${j.id}`);
+    expect(r.body.options).toMatchObject({ variantId: 'var_square', sequenceId: 'seq_short', scale: 0.5 });
   });
 });
 
