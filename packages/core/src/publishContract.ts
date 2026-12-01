@@ -401,7 +401,7 @@ export const PUBLISH_JOB_FAILURES = {
 export type PublishJobFailure = keyof typeof PUBLISH_JOB_FAILURES;
 
 /** Whether each part is built (flipped by the builders and the integrator). `validate` is the pre-pass's own, complete. */
-export const PUBLISH_BUILT = { validate: true, server: true, youtube: false, folder: true, ui: false } as const;
+export const PUBLISH_BUILT = { validate: true, server: true, youtube: true, folder: true, ui: false } as const;
 export class PublishNotBuiltError extends Error {
   readonly code = 'publish_not_built' as const;
   constructor(readonly fn: string) { super(`${fn}: publishing is not built in this build yet`); }
