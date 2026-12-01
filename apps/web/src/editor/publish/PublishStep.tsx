@@ -134,7 +134,7 @@ export function PublishDialog({ exportJobId, onClose }: { exportJobId: string; o
   const cancel = async () => { if (!jobId) return; setCancelProblem(null); try { await api.cancelJob(jobId); } catch { setCancelProblem(px(lang, 'publish.fail.cancelFailed')); } };
   const again = () => { setJobId(null); idemKey.current = newKey(); };
 
-  const blockedReason = !dests ? (destsProblem ? (destsProblem.notBuilt ? px(lang, 'publish.notConnectedYet') : px(lang, 'publish.stateUnknown')) : px(lang, 'publish.loading')) : !ready ? px(lang, 'publish.destNotReady') : issues.length > 0 ? px(lang, 'publish.sendBlocked', { n: issues.length }) : null;
+  const blockedReason = !dests ? (destsProblem ? (destsProblem.notBuilt ? px(lang, 'publish.notConnectedYet') : px(lang, 'publish.stateUnknown')) : px(lang, 'publish.loading')) : !ready ? px(lang, 'publish.destNotReady') : issues.length === 1 ? px(lang, 'publish.sendBlockedOne') : issues.length > 1 ? px(lang, 'publish.sendBlocked', { n: issues.length }) : null;
   const chipKey = (i: number) => (e: KeyboardEvent) => {
     const to = rovingNext(chips.length, i, e.key, lang === 'he');
     if (to === null) return;
