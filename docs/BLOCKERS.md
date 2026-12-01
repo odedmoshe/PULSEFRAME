@@ -84,6 +84,20 @@ Each is built, integrated and passes its proof in this container (final regressi
 - Until then: the kit is selectable where the library is set, labelled unheard, at the placeholder gains; the product's own validation refuses a track that fails its checks.
 - **Update 2026-11-26 (later the same day): unblocked by (a).** The owner allowed drive D; the helper cloned into `D:\\PULSEFRAME-Tools\\app` (NTFS by `Get-Volume`; `fsutil` was refused without elevation and not retried), installed, and ran the check: `SUMMARY ok` (ADR-0029, evidence file). Starting gains are committed. Still open: the run with the new gains, L3 timing, and the owner listening (L5).
 
+## Owner's test report of 2026-12-01 (the owner used the editor and the agent on the laptop; each row is the owner's words, not reproduced here yet)
+1. COST, urgent: three short videos (under a minute each) edited by the in-editor agent with Claude Opus 5.5 were billed 47.16 USD.
+   Asked: cut it sharply; which free options exist; can a free local model run it.
+2. The media panel cannot be scrolled down to reach the rest of the media.
+3. The timeline cannot be scrolled left or right; only its start is visible.
+4. After a transcript is made, the transcript line under the video is not editable or clickable (neither the words on the
+   picture nor the row under the timeline).
+5. Captions: wanted — fonts, styles and edits in the caption settings, and selecting the caption ON the picture to move it and
+   change its words there.
+6. An effect cannot be put on a stretch of time (for example 3 seconds from a given second): it applies to the whole selected clip.
+7. No «קובץ» menu (new, save …): to start a new video everything has to be deleted to reach a clean screen.
+8. Download of finished videos to the phone through a QR code is not there (the pickup track's pre-pass is not merged).
+9. Asked to add music or sounds, the agent always uses only the song the owner imported as media.
+
 ## Unverified after this evening's merges (2026-11-26; laptop rows)
 - Made clips: sandbox, net-log channels and alpha decode are measured in the Linux container only; the owner's Windows laptop rows
   L1–L6 of the motioncode plan remain.
