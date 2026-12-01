@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as T from '@pulseframe/time';
 import { AGENT_RUN_FINAL, AGENT_STOP_REASONS, canonical, entityMap, summarize, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
+import { settleAutoAnalysis } from './settle-understand.ts';
 import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, MOCK_SCRIPTED_ID, type AgentModelAdapter, type AgentTurnRequest, type ScriptedModel, type ScriptedTurn } from '@pulseframe/providers';
 import { startServer } from '@pulseframe/server';
 import { AGENT_HE } from '../../i18n/src/agent.ts';
@@ -83,6 +84,7 @@ export async function runServerChecks(check: Check): Promise<void> {
       { op: 'add_clip', args: { assetId, start: T.rt(0, 1), duration: T.rt(20, 1) } },
       { op: 'set_transcript', args: { assetId, language: 'he', segments: [[0, 'שלום לכולם'], [8, 'זה החלק השני'], [16, 'ותודה רבה']].map(([at, text]) => ({ start: T.rt(at as number, 1), duration: T.rt(3, 1), text })) } },
     ] });
+    await settleAutoAnalysis(s.store, pid); // the import's automatic scene cuts (server:understand, background) land before the run's start revision
     const startDoc = await doc(pid);
     const startDuration = summarize(startDoc.project).duration;
 
