@@ -137,8 +137,8 @@ export function Header() {
 
 /**
  * «קובץ»: the project's own menu, beside the name. New project (created through the same call as the projects dialog, then opened),
- * the projects dialog, rename (the name's own field), export (the export sheet); saving is automatic, said in one line. Duplicating
- * a project has no call on the server yet: the item is shown, off, with the reason, so nothing is promised that does not run.
+ * the projects dialog, rename (the name's own field), export (the export sheet); saving is automatic, said in one line. Duplicate: one server call (the document and its asset
+ * records under a new name «<name> — עותק», the media files shared), then the copy is opened.
  */
 function FileMenu({ onOpenProjects }: { onOpenProjects: () => void }) {
   const { editor, state } = useEditorState();
@@ -161,6 +161,11 @@ function FileMenu({ onOpenProjects }: { onOpenProjects: () => void }) {
     close(); setErr(null);
     try { const r = await api.createProject(S.fileNewName); location.assign(`/?project=${encodeURIComponent(r.project.id)}`); } catch { setErr(S.fileFailed); setOpen(true); }
   };
+  const duplicate = async () => {
+    if (!doc) return;
+    close(); setErr(null);
+    try { const r = await api.duplicateProject(doc.id); location.assign(`/?project=${encodeURIComponent(r.project.id)}`); } catch { setErr(S.fileFailed); setOpen(true); }
+  };
   return (
     <div className="pf-top-file" ref={root}>
       <button ref={btn} type="button" className="pf-top-fileBtn" data-testid="file-menu" aria-haspopup="menu" aria-expanded={open} aria-controls="pf-top-file-menu" onClick={() => setOpen((o) => !o)}>
@@ -170,8 +175,7 @@ function FileMenu({ onOpenProjects }: { onOpenProjects: () => void }) {
         onKeyDown={(e) => { if (e.key === 'Tab') close(); else onMenuKeyDown(e); }}>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-new" onClick={() => void create()}>{S.fileNew}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-open" onClick={() => { close(); onOpenProjects(); }}>{S.fileOpen}</button>
-        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-duplicate" title={S.fileDuplicateWhy} disabled aria-disabled="true" aria-describedby="pf-top-file-dup-why">{S.fileDuplicate}</button>
-        <span id="pf-top-file-dup-why" className="pf-sr">{S.fileDuplicateWhy}</span>
+        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-duplicate" title={S.fileDuplicateWhy} disabled={!doc} onClick={() => void duplicate()}>{S.fileDuplicate}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-rename" disabled={!doc} onClick={() => { close(); document.querySelector<HTMLElement>('[data-testid=project-rename]')?.click(); }}>{S.fileRename}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-export" disabled={!doc || editor.player?.frameCount === 0} onClick={() => { close(); openExportSheet(); }}>{S.fileExport}</button>
         <p className="pf-top-fileNote" role="status" data-testid="file-saved-auto"><Check size={12} strokeWidth={2} aria-hidden="true" /> {err ?? S.fileSavedAuto}</p>

@@ -517,8 +517,8 @@ async function main() {
         const items = await pg.evaluate(() => [...document.querySelectorAll('[data-testid=file-menu-panel] [role=menuitem]')].map((e) => ({ id: e.getAttribute('data-testid'), text: e.textContent, off: (e as HTMLButtonElement).disabled })));
         await pg.screenshot({ path: path.join(shots, `after-file-menu-${w}.png`) });
         const note = await pg.getByTestId('file-saved-auto').textContent();
-        check(`f8 ${tag} the «קובץ» menu lists «פרויקט חדש», «פתיחת פרויקט…», «שכפול הפרויקט» (off: no call yet), «שינוי שם», «ייצוא…» and says «נשמר אוטומטית»`,
-          items.map((i) => i.text).join('|') === 'פרויקט חדש|פתיחת פרויקט…|שכפול הפרויקט|שינוי שם|ייצוא…' && items.find((i) => i.id === 'file-duplicate')?.off === true && !!note?.includes('נשמר אוטומטית'), { items, note });
+        check(`f8 ${tag} the «קובץ» menu lists «פרויקט חדש», «פתיחת פרויקט…», «שכפול הפרויקט» (on), «שינוי שם», «ייצוא…» and says «נשמר אוטומטית»`,
+          items.map((i) => i.text).join('|') === 'פרויקט חדש|פתיחת פרויקט…|שכפול הפרויקט|שינוי שם|ייצוא…' && items.find((i) => i.id === 'file-duplicate')?.off === false && !!note?.includes('נשמר אוטומטית'), { items, note });
         await pg.getByTestId('file-open').click();
         await pg.getByTestId('projects-dialog').waitFor();
         await pg.getByTestId('projects-close').click();
@@ -538,6 +538,18 @@ async function main() {
           const newest = new URL(pg.url()).searchParams.get('project')!;
           const nd = (await call(`/projects/${newest}`)).body.project;
           check('f10 «פרויקט חדש» creates a project and opens it: one more project, empty, the old one untouched', list.length === before + 1 && Object.keys(nd.assets).length === 0 && !!list.find((p: any) => p.id === shortId), { before, after: list.length, assets: Object.keys(nd.assets).length });
+
+          // f10b «שכפול הפרויקט»: a copy under a new id, «<name> — עותק», the same media records, the source untouched, opened in the editor
+          await pg.goto(`${s.ownerUrl}&project=${shortId}`); await pg.getByTestId('file-menu').waitFor();
+          const srcBefore = (await call(`/projects/${shortId}`)).body;
+          const countBefore = ((await call('/projects')).body.projects as any[]).length;
+          await pg.getByTestId('file-menu').click();
+          await Promise.all([pg.waitForURL((u) => u.searchParams.get('project') !== shortId), pg.getByTestId('file-duplicate').click()]);
+          await pg.getByTestId('ruler').waitFor();
+          const copyId = new URL(pg.url()).searchParams.get('project')!;
+          const copy = (await call(`/projects/${copyId}`)).body, srcAfter = (await call(`/projects/${shortId}`)).body;
+          const hashes = (d: any) => Object.values(d.assets).map((a: any) => a.contentHash).sort().join(',');
+          check('f10b «שכפול הפרויקט» copies the project: one more project «owner report — עותק» with the same media records, the source unchanged, and the copy opens', ((await call('/projects')).body.projects as any[]).length === countBefore + 1 && copy.project.name === 'owner report — עותק' && hashes(copy.project) === hashes(srcBefore.project) && srcAfter.revision === srcBefore.revision && copyId !== shortId, { name: copy.project.name, assets: Object.keys(copy.project.assets).length });
         }
         await pg.context().close();
       }
