@@ -23,5 +23,8 @@ export const AGENT_TESTIDS = {
   error: 'agent-error', runs: 'agent-runs',
   // the provider's own words under a failed «בדיקה» (lead decision 7; key redacted by the server)
   probeDetail: 'agent-probe-detail',
+  // cost (owner's report of 2026-12-01): the run's model choice with prices, its spend limit, «ריצה כמו הקודמת…» (an estimate),
+  // the run's tokens by part, one model step's cost
+  runModel: 'agent-run-model', spendLimit: 'agent-spend-limit', estimate: 'agent-estimate', usage: 'agent-usage', stepCost: 'agent-step-cost',
 } as const;
 export type AgentTestId = (typeof AGENT_TESTIDS)[keyof typeof AGENT_TESTIDS];

@@ -53,8 +53,12 @@ export interface AgentTurnRequest {
   messages: AgentMessage[];
   tools: AgentToolSpec[];
   maxOutputTokens: number;
-  /** family A: mark the system and tools for caching (cache_control); ignored by family C (implicit caching) */
+  /** family A: mark the system, the tools and the conversation for caching (cache_control); ignored by family C (implicit caching:
+   *  the loop keeps the message prefix byte-stable between compactions so it can hit) */
   cache: boolean;
+  /** family A with `cache`: indices into `messages` whose LAST block also carries a breakpoint (the loop sends the compaction boundary);
+   *  the last block of the request always carries one. At most two are used (four breakpoints in all: tools, system, these). */
+  cacheBreaks?: number[];
   /** false for local servers (llama.cpp parallel calls off by default, R§6) */
   parallelToolCalls: boolean;
 }
@@ -96,10 +100,10 @@ export interface AgentModelAdapter {
 }
 
 // ---------- family A wire types (R§1.2, R§1.4) ----------
-export type AnthropicImageBlock = { type: 'image'; source: { type: 'base64'; media_type: 'image/png' | 'image/jpeg'; data: string } };
+export type AnthropicImageBlock = { type: 'image'; source: { type: 'base64'; media_type: 'image/png' | 'image/jpeg'; data: string }; cache_control?: { type: 'ephemeral' } };
 export type AnthropicTextBlock = { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } };
-export type AnthropicToolUseBlock = { type: 'tool_use'; id: string; name: string; input: unknown };
-export type AnthropicToolResultBlock = { type: 'tool_result'; tool_use_id: string; content: string | (AnthropicTextBlock | AnthropicImageBlock)[]; is_error?: boolean };
+export type AnthropicToolUseBlock = { type: 'tool_use'; id: string; name: string; input: unknown; cache_control?: { type: 'ephemeral' } };
+export type AnthropicToolResultBlock = { type: 'tool_result'; tool_use_id: string; content: string | (AnthropicTextBlock | AnthropicImageBlock)[]; is_error?: boolean; cache_control?: { type: 'ephemeral' } };
 export interface AnthropicMessagesRequest {
   model: string;
   max_tokens: number;
@@ -171,7 +175,11 @@ export function toAnthropicRequest(req: AgentTurnRequest, model: string): Anthro
     if (last && last.role === role) last.content.push(...blocks); else out.push({ role, content: blocks });
   };
   let pendingCalls: AgentToolCall[] = [];
-  for (const m of req.messages) {
+  /** neutral message index → [out message, block] of its last cacheable block */
+  const lastBlock = new Map<number, [number, number]>();
+  const mark = (i: number) => { const o = out.length - 1; if (o < 0) return; const blocks = out[o]!.content; for (let b = blocks.length - 1; b >= 0; b--) if (['text', 'image', 'tool_use', 'tool_result'].includes(blocks[b]!.type)) { lastBlock.set(i, [o, b]); return; } };
+  for (const [i, m] of req.messages.entries()) {
+    if (i > 0) mark(i - 1);
     if (m.role === 'assistant') {
       const raw = anthropicContentOf(m.providerState);
       const blocks: Block[] = [];
@@ -200,7 +208,18 @@ export function toAnthropicRequest(req: AgentTurnRequest, model: string): Anthro
     if (pendingCalls.length) { push('user', pendingCalls.map((c) => ({ type: 'tool_result' as const, tool_use_id: c.id, content: MISSING_RESULT_TEXT, is_error: true }))); pendingCalls = []; }
     push('user', [...(m.images ?? []).map(img), ...(m.text ? [{ type: 'text' as const, text: m.text }] : [])]);
   }
+  if (req.messages.length) mark(req.messages.length - 1);
   if (pendingCalls.length) push('user', pendingCalls.map((c) => ({ type: 'tool_result' as const, tool_use_id: c.id, content: MISSING_RESULT_TEXT, is_error: true })));
+  if (req.cache && out.length) {
+    // the conversation's breakpoint moves with it (the last block), plus the loop's compaction boundary: earlier turns are read from
+    // the cache instead of sent again at the full price (the claude-api skill, prompt-caching.md). Blocks are copied, never mutated:
+    // a replayed answer's blocks belong to the loop's memory.
+    const at = new Set<string>();
+    const lastOut = out.length - 1;
+    for (let b = out[lastOut]!.content.length - 1; b >= 0; b--) if (['text', 'image', 'tool_use', 'tool_result'].includes(out[lastOut]!.content[b]!.type)) { at.add(`${lastOut}:${b}`); break; }
+    for (const i of [...new Set(req.cacheBreaks ?? [])].sort((x, y) => y - x)) { if (at.size >= 2) break; const pos = lastBlock.get(i); if (pos) at.add(`${pos[0]}:${pos[1]}`); }
+    for (const k of at) { const [o, b] = k.split(':').map(Number) as [number, number]; out[o]!.content[b] = { ...out[o]!.content[b]!, cache_control: { type: 'ephemeral' } } as Block; }
+  }
   const tools = req.tools.map((t, i) => ({ name: t.name, description: t.description, input_schema: t.inputSchema, ...(req.cache && i === req.tools.length - 1 ? { cache_control: { type: 'ephemeral' as const } } : {}) }));
   const body: AnthropicMessagesRequest = { model, max_tokens: req.maxOutputTokens, ...(tools.length ? { tools } : {}), messages: out };
   if (req.system) body.system = req.cache ? [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }] : req.system;
@@ -311,27 +330,79 @@ export function toOpenAIChatRequest(req: AgentTurnRequest, model: string, preset
  * bad_tool_call); finish_reason tool_calls → 'tool', stop → 'stop', length → 'length', content_filter or a non-empty `refusal`
  * → 'refusal'; no choices → bad_request.
  */
-export function fromOpenAIChatResponse(res: OpenAIChatResponse): AgentTurnResponse {
+export function fromOpenAIChatResponse(res: OpenAIChatResponse, toolNames?: ReadonlySet<string>): AgentTurnResponse {
   const choice = Array.isArray(res.choices) ? res.choices[0] : undefined;
   if (!choice || !choice.message) throw new AgentProviderError('bad_request', false, 'the answer has no choices');
   const msg = choice.message;
-  const toolCalls: AgentToolCall[] = (msg.tool_calls ?? []).map((c) => {
-    let input: unknown;
-    try { input = JSON.parse(c.function.arguments); } catch { throw new AgentProviderError('bad_tool_call', false, `the arguments of call ${c.id} (${c.function?.name}) are not JSON`); }
+  let toolCalls: AgentToolCall[] = (msg.tool_calls ?? []).map((c, k) => {
+    const input = repairToolJson(typeof c.function?.arguments === 'string' ? c.function.arguments : JSON.stringify(c.function?.arguments ?? {}));
+    if (input === undefined) throw new AgentProviderError('bad_tool_call', false, `the arguments of call ${c.id} (${c.function?.name}) are not JSON`);
     if (!isObject(input)) throw new AgentProviderError('bad_tool_call', false, `the arguments of call ${c.id} (${c.function?.name}) are not a JSON object`);
-    return { id: c.id, name: c.function.name, input };
+    return { id: typeof c.id === 'string' && c.id ? c.id : `call_repaired_${k}`, name: c.function.name, input };
   });
+  // a small local model that writes its call as text (a JSON object, in a code fence or <tool_call> tags) instead of tool_calls:
+  // taken as a call only when it names one of the request's tools (REPAIR, labelled in the id)
+  let repairedFromText = false;
+  if (!toolCalls.length && toolNames?.size && typeof msg.content === 'string') { toolCalls = toolCallsInText(msg.content, toolNames); repairedFromText = toolCalls.length > 0; }
   const fr = choice.finish_reason;
-  const finish: AgentTurnResponse['finish'] = msg.refusal ? 'refusal' : fr === 'tool_calls' ? 'tool' : fr === 'stop' ? (toolCalls.length ? 'tool' : 'stop') : fr === 'length' ? 'length' : fr === 'content_filter' ? 'refusal' : toolCalls.length ? 'tool' : 'other';
+  const finish: AgentTurnResponse['finish'] = msg.refusal ? 'refusal' : repairedFromText ? 'tool' : fr === 'tool_calls' ? 'tool' : fr === 'stop' ? (toolCalls.length ? 'tool' : 'stop') : fr === 'length' ? 'length' : fr === 'content_filter' ? 'refusal' : toolCalls.length ? 'tool' : 'other';
   const u = res.usage;
   const cached = u?.prompt_tokens_details?.cached_tokens;
   return {
-    text: typeof msg.content === 'string' && msg.content.length ? msg.content : (msg.refusal ?? null),
+    text: repairedFromText ? null : typeof msg.content === 'string' && msg.content.length ? msg.content : (msg.refusal ?? null),
     toolCalls,
     finish,
-    usage: u ? { inputTokens: u.prompt_tokens, outputTokens: u.completion_tokens, ...(cached !== undefined ? { cacheReadTokens: cached } : {}) } : null,
+    // inputTokens is the input NOT read from the cache (prompt_tokens includes cached_tokens here; Anthropic's input_tokens does not)
+    usage: u ? { inputTokens: Math.max(0, u.prompt_tokens - (cached ?? 0)), outputTokens: u.completion_tokens, ...(cached !== undefined ? { cacheReadTokens: cached } : {}) } : null,
     providerRequestId: typeof res.id === 'string' ? res.id : null,
   };
+}
+
+/**
+ * JSON REPAIR of a tool call's arguments (small local models): JSON as sent; else with a code fence removed, trailing commas
+ * dropped, Python's True/False/None outside strings made JSON, and missing closing brackets added. undefined = still not JSON.
+ */
+export function repairToolJson(text: string): unknown {
+  const tryParse = (t: string): unknown => { try { return JSON.parse(t); } catch { return undefined; } };
+  let v = tryParse(text);
+  if (v !== undefined) return typeof v === 'string' ? (tryParse(v) ?? v) : v;
+  let t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  const start = t.search(/[{[]/);
+  if (start > 0) t = t.slice(start);
+  let outStr = '', inStr = false, esc = false;
+  const stack: string[] = [];
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i]!;
+    if (inStr) { outStr += c; if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { inStr = true; outStr += c; continue; }
+    if (c === '{' || c === '[') stack.push(c === '{' ? '}' : ']');
+    else if (c === '}' || c === ']') stack.pop();
+    const word = /^(True|False|None)\b/.exec(t.slice(i));
+    if (word && !/[A-Za-z0-9_]/.test(t[i - 1] ?? '')) { outStr += word[1] === 'True' ? 'true' : word[1] === 'False' ? 'false' : 'null'; i += word[1]!.length - 1; continue; }
+    outStr += c;
+  }
+  if (inStr) outStr += '"';
+  outStr = outStr.replace(/,\s*$/, '') + stack.reverse().join('');
+  outStr = outStr.replace(/,(\s*[}\]])/g, '$1');
+  v = tryParse(outStr);
+  return v;
+}
+/** Calls written as text by a model without native tool calls: {"name": …, "arguments"|"parameters": {…}} objects naming a known tool. */
+export function toolCallsInText(content: string, toolNames: ReadonlySet<string>): AgentToolCall[] {
+  const chunks = [...content.matchAll(/<tool_call>([\s\S]*?)(?:<\/tool_call>|$)/g)].map((m) => m[1]!);
+  if (!chunks.length) chunks.push(content);
+  const calls: AgentToolCall[] = [];
+  for (const ch of chunks) {
+    const v = repairToolJson(ch);
+    for (const o of Array.isArray(v) ? v : [v]) {
+      if (!isObject(o)) continue;
+      const fn = isObject(o.function) ? o.function : o;
+      const name = fn.name, args = fn.arguments ?? fn.parameters ?? {};
+      const input = typeof args === 'string' ? repairToolJson(args) : args;
+      if (typeof name === 'string' && toolNames.has(name) && isObject(input)) calls.push({ id: `call_repaired_text_${calls.length}`, name, input });
+    }
+  }
+  return calls;
 }
 
 // ---------- provider presets (data; the owner edits base URL and model in the connect card) ----------
