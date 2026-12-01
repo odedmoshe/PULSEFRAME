@@ -17,3 +17,6 @@
 .pf-teach summary { cursor: pointer; }
 .pf-teach summary:focus-visible { outline: 2px solid var(--pf-focus); outline-offset: 2px; }
 .pf-teach-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* «החלה על N קליפים» in the light theme: the legacy .primary colours (dark ink on --pf-accent) measured 2.81:1 there (audit:a11y,
+   teach integration, state teach-rows); the frame tokens follow the theme, as cover.css and the inspector's primary buttons do */
+.pf-teach-foot button.primary { background-color: var(--pf-frame); background-image: linear-gradient(180deg, var(--pf-frame-strong), var(--pf-frame) 60%); color: var(--pf-frame-ink); }
