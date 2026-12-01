@@ -48,12 +48,14 @@ describe('engines wording', () => {
     expect(ENGINES_HE['engines.unseen']).toContain('אף אחד עוד לא צפה');
     expect(ENGINES_HE['engines.custom']).toBe('פקודה משלכם — מצב מתקדם');
   });
-  it('provoked for real: apply_engine_result refuses in its own Hebrew words (not built in the pre-pass)', () => {
+  it('provoked for real: apply_engine_result refuses a file without an engine record in its own Hebrew words', () => {
     const doc = createProject({ id: 'p', name: 'p' });
+    const asset = { kind: 'audio', name: 'a.wav', contentHash: `sha256:${'a'.repeat(64)}`, byteSize: 1, container: 'wav', mimeType: 'audio/wav', duration: { value: '1', timescale: 1 }, audio: { sampleRate: 48000, channels: 1, codec: 'pcm' }, provenance: { origin: 'generated', importedAt: '2026-11-26T00:00:00Z', importedBy: 'test' } };
     let err: unknown;
-    try { applyTransaction(doc, [{ op: 'apply_engine_result', args: { assets: [{}], primary: 'wave' } }], { idSeed: 'w_', actor: 'test', allowInternal: true }); } catch (e) { err = e; }
+    try { applyTransaction(doc, [{ op: 'apply_engine_result', args: { assets: [asset], primary: 'wave' } }], { idSeed: 'w_', actor: 'test', allowInternal: true }); } catch (e) { err = e; }
     expect(err).toBeInstanceOf(OpError);
+    expect((err as OpError).details.why).toBe('engine_no_record');
     const he = translateRefusal('he', (err as OpError).message);
-    expect(he && /[א-ת]/.test(he)).toBe(true);
+    expect(he).toBe(HE_ENGINES[1]![1](HE_ENGINES[1]![0].exec((err as OpError).message)!));
   });
 });
