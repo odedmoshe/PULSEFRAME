@@ -12,7 +12,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { AGENT_LIMITS, AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type EngineViewQuery, type ProjectDocument } from '@pulseframe/core';
-import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, type ScriptedTurn } from '@pulseframe/providers';
+import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, toAnthropicRequest, type ScriptedTurn } from '@pulseframe/providers';
 import { createOpenAIChatAdapter } from '@pulseframe/providers/agentOpenAIChat.ts';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
@@ -520,6 +520,23 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     const b = await final(svc, id);
     expect([b.run.status, b.run.stopReason]).toEqual(['succeeded', 'finished']);
     expect(model.requests.map((r) => r.maxOutputTokens)).toEqual([4096, 8192, 8192]);
+  });
+
+  it('the prompt asks for less output (no narration, no restating, one turn of independent calls, a short summary) and stays the same on every step: the cached prefix holds', async () => {
+    const { svc, model } = service([
+      { toolCalls: [{ name: 'get_summary', input: {} }, { name: 'get_timeline', input: {} }] },
+      { toolCalls: [{ name: 'apply_transaction', input: { ops: [marker('a', 1)] } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    const sys = model.requests[0]!.system;
+    for (const rule of ['Between tool calls write nothing', 'do not restate or summarise tool answers', 'put all independent calls in ONE turn', 'at most four short lines']) expect(sys).toContain(rule);
+    expect(new Set(model.requests.map((r) => r.system)).size).toBe(1);
+    expect(new Set(model.requests.map((r) => JSON.stringify(r.tools))).size).toBe(1);
+    // the layout of the cached prefix is unchanged: tools (last one marked), then the system text as one marked block
+    const body = toAnthropicRequest(model.requests[2]!, row.id);
+    expect(body.tools!.at(-1)!.cache_control).toEqual({ type: 'ephemeral' });
+    expect(body.system).toEqual([{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }]);
   });
 
   it('a local model without vision is sent no pictures and no picture tools, with the lean history', async () => {
