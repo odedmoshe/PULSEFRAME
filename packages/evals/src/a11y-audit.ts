@@ -1135,6 +1135,8 @@ async function main() {
       await page.getByTestId('welcome').waitFor({ timeout: 10000 }).catch(() => {});
       if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
       await auditState('start-hub', { shown: (await page.getByTestId('welcome').count()) === 1 && (await page.getByTestId('welcome-import').count()) === 1 });
+      // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
+      await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
       for (const st of states) console.log(`[${lang}] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.startsInside !== undefined ? ` startsInside=${st.startsInside} leftDialog=${st.tabStepsThatLeftTheDialog} openUntilEscape=${st.openUntilEscape} closed=${st.closed} focusReturned=${st.focusReturned} (focus after close: ${st.focusAfterClose})` : ''}${st.shown !== undefined ? ` shown=${st.shown}` : ''}${st.formatSelected !== undefined ? ` formatSelected=${st.formatSelected} scopeNotes=${st.scopeNotes}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'dark', focus, plantedDefectsDetected: sensitivity, states });
       console.log(`[${lang}] lang=${found.lang} dir=${found.dir} controls=${found.controls} unnamed=${found.unnamed.length} lowContrast=${found.lowContrast.length} tabIssues=${found.tabIssues.length} focusReached=${focus.reached} noFocusRing=${focus.missing.length}`);
@@ -1355,6 +1357,8 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
+      await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
       for (const st of states) console.log(`[${lang} light] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.shown !== undefined ? ` shown=${st.shown}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'light', focus, states });
       console.log(`[${lang} light] controls=${found.controls} unnamed=${found.unnamed.length} lowContrast=${found.lowContrast.length} tabIssues=${found.tabIssues.length} focusReached=${focus.reached} noFocusRing=${focus.missing.length}`);
@@ -1379,3 +1383,45 @@ async function main() {
   if (process.env.PF_A11Y_STRICT === '1' && total > 0) process.exitCode = 1;
 }
 main().catch((e) => { console.error(e); process.exit(1); });
+
+/**
+ * «בדיקה לפני ייצוא» (wave 8 qc): two states of the export sheet, audited like the others on a SECOND page of the same context (the
+ * language and theme are the context's; the first page is left as it was). "export-qc-findings": a 2-frame clip between two longer
+ * ones, so the section shows its count line and a flash_clip row with «מעבר לקטע». "export-qc-quiet": one long clip, so the section
+ * shows «לא נמצא דבר לפי הבדיקות האלה» and the rules with their numbers. `shown` is true only when the state's own elements are on
+ * the page. Nobody looked at it: the audit measures names, contrast and focus.
+ */
+async function qcA11yStates(c: { page: import('playwright').Page; lang: 'he' | 'en'; states: any[]; s: any; h: Record<string, string>; fixtureFile: string; art: string }): Promise<void> {
+  const { s, h } = c;
+  const post = async (p: string, body: unknown) => (await fetch(`${s.url}/api/v1${p}`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json() as Promise<any>;
+  const make = async (name: string, spans: [number, number, number][]) => {
+    const pid = (await post('/projects', { name, width: 640, height: 360 })).project.id as string;
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(c.fixtureFile) })).json();
+    const t = (n: number) => ({ value: String(n), timescale: 30 });
+    for (const [start, sourceIn, duration] of spans) await post(`/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up.assetId, start: t(start), sourceIn: t(sourceIn), duration: t(duration), withLinkedAudio: false } }] });
+    return pid;
+  };
+  const withFlash = await make('a11y qc findings', [[0, 0, 40], [40, 50, 2], [42, 0, 40]]);
+  const quiet = await make('a11y qc quiet', [[0, 0, 90]]);
+  const pg = await c.page.context().newPage();
+  try {
+    await pg.addInitScript('globalThis.__name = (f) => f');
+    for (const [name, pid, shownSel] of [['export-qc-findings', withFlash, '[data-testid=export-preflight-jump]'], ['export-qc-quiet', quiet, '[data-testid=export-preflight-quiet-rules]']] as const) {
+      await pg.goto(`${s.ownerUrl}&project=${pid}`);
+      await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+      await pg.getByTestId('export').click();
+      await pg.getByTestId('export-sheet').waitFor({ timeout: 15000 });
+      await pg.locator(shownSel).first().waitFor({ timeout: 30000 }).catch(() => undefined);
+      await pg.waitForTimeout(300);
+      const shown = (await pg.locator(shownSel).count()) > 0 && (await pg.getByTestId('export-preflight-summary').count()) === 1;
+      const r = await pg.evaluate(auditInPage);
+      const fr = await focusAudit(pg, 14, false);
+      c.states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, shown });
+      await pg.screenshot({ path: path.join(c.art, `state-${name}-${c.lang}.png`) });
+      await pg.keyboard.press('Escape');
+      await pg.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
+    }
+  } finally {
+    await pg.close();
+  }
+}
