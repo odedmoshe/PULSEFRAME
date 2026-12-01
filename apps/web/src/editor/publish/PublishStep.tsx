@@ -65,7 +65,7 @@ export function PublishDialog({ exportJobId, onClose }: { exportJobId: string; o
   const [serverIssues, setServerIssues] = useState<PublishIssue[]>([]);
   const [cancelProblem, setCancelProblem] = useState<string | null>(null);
   const idemKey = useRef<string>(newKey());
-  const { view, stale } = usePublishJob(jobId);
+  const { view, stale } = usePublishJob(jobId, jobId ? state.publishJobs[jobId] ?? null : null);
 
   useEffect(() => {
     let live = true;
