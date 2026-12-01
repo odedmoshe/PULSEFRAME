@@ -83,6 +83,8 @@ export interface EngineRouteDeps {
   cfg: Config; store: Store; gov: Governance;
   need: (c: Context<EngineEnv>, scope: Scope) => Principal;
   imports?: ImportQueue | null;
+  /** the server's autonomy mode now (Auth.serverMode): read when a `then` is applied after a restart */
+  serverMode?: () => 'guarded' | 'open';
   /** absent = the not-built runner (every runner call answers 501 engine_not_built after the route's own checks) */
   runner?: EngineRunner;
 }
@@ -110,6 +112,8 @@ export interface EngineRunner {
   dismiss(projectId: string, jobId: string, actor: string): void;
   /** the generic cancel (REST /jobs/:id/cancel and MCP cancel_job) of an engine.run job */
   cancel(jobId: string, actor: string): { jobId: string; status: string; outcome: string };
+  /** the service's step of the runner's recovery at start: succeeded runs whose `then` was still waiting are applied (routes.ts recoverThens) */
+  onRecover?(step: () => Promise<void>): void;
 }
 
 /**

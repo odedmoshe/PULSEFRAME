@@ -28,7 +28,7 @@ import {
 } from '@pulseframe/core';
 import { engineDescriptor } from '@pulseframe/providers';
 import type { Principal } from '../governance.ts';
-import { actsAsOwner } from '../autonomy.ts';
+import { actsAsOwner, stampOpen, type ServerMode } from '../autonomy.ts';
 import type { Governance } from '../governance.ts';
 import { classifyAddress, defaultAddressPolicy } from '../connectors/fetch.ts';
 import type { AddressPolicy } from '../sources/contract.ts';
@@ -64,6 +64,8 @@ export interface EngineService {
 }
 /** Options of the service: the registry flag and, for tests only, the link host lookup and address policy (never from the environment). */
 export interface EngineServiceOptions {
+  /** the server's autonomy mode now, read when a `then` is applied after a restart (open stamps an agent submitter as the owner's equal, as Auth does); default guarded */
+  serverMode?: () => ServerMode;
   enginesTest?: boolean;
   /** TEST only: resolves a host name to its addresses (default node:dns lookup, all) */
   lookup?: (host: string) => Promise<string[]>;
@@ -160,6 +162,22 @@ export function createEngineService(store: Store, gov: Governance, runner: Engin
     if (mine >= ENGINE_QUEUE_LIMITS.perCredential || actors.length >= ENGINE_QUEUE_LIMITS.total)
       throw engineError('busy', { retryAfterSeconds: ENGINE_BUSY_RETRY_SECONDS, queued: actors.length, queuedForYou: mine, limits: ENGINE_QUEUE_LIMITS });
   };
+  /** the final outcome of a `then`: in memory for this process and on the job row, so a restart keeps it (and never applies it twice) */
+  const settle = (jobId: string, a: EngineAutoApply) => {
+    autoApply.set(jobId, a);
+    try { const j = store.getJob(jobId); store.updateJob(jobId, { output: { ...j.output, autoApply: a } }); } catch { /* the row is gone: the memory copy answers */ }
+  };
+  /** apply `then` of a succeeded run as `p`, governance read now; never throws: the outcome is settled */
+  const applyThen = async (p: Principal, projectId: string, jobId: string, then: EngineThen, primary: string | undefined) => {
+    try {
+      mayRun(p, projectId, 'edit');
+      const r = await runner.apply(p, projectId, jobId, { then, ...(primary ? { primary } : {}) });
+      settle(jobId, { status: 'applied', revision: r.revision });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === ENGINE_API.alreadyApplied.code) settle(jobId, { status: 'applied' });
+      else settle(jobId, { status: 'refused', error: e instanceof ApiError ? { code: e.code, message: e.message, ...(e.hint ? { hint: e.hint } : {}) } : { code: 'internal_error', message: 'the result could not be applied; it waits in its run' } });
+    }
+  };
   /** apply `then` once the job succeeds, as the submitter, against the document at finish (C3); governance is read again then */
   const watchThen = (p: Principal, projectId: string, jobId: string, then: EngineThen, primary: string | undefined) => {
     autoApply.set(jobId, { status: 'waiting' });
@@ -167,19 +185,37 @@ export function createEngineService(store: Store, gov: Governance, runner: Engin
       if (row?.id !== jobId || !row.status || (ACTIVE as readonly string[]).includes(row.status)) return;
       store.events.off('job', onJob);
       if (row.status !== 'succeeded') { autoApply.delete(jobId); return; }
-      void (async () => {
-        try {
-          mayRun(p, projectId, 'edit');
-          const r = await runner.apply(p, projectId, jobId, { then, ...(primary ? { primary } : {}) });
-          autoApply.set(jobId, { status: 'applied', revision: r.revision });
-        } catch (e) {
-          if (e instanceof ApiError && e.code === ENGINE_API.alreadyApplied.code) autoApply.set(jobId, { status: 'applied' });
-          else autoApply.set(jobId, { status: 'refused', error: e instanceof ApiError ? { code: e.code, message: e.message, ...(e.hint ? { hint: e.hint } : {}) } : { code: 'internal_error', message: 'the result could not be applied; it waits in its run' } });
-        }
-      })();
+      void applyThen(p, projectId, jobId, then, primary);
     };
     store.events.on('job', onJob);
   };
+  /** the submitter as a principal again, from the run row (the credential itself is not stored): null when its grant is gone */
+  const submitterOf = (actor: string): Principal | null => {
+    let p: Principal;
+    if (!actor.startsWith('agent:')) p = { actor, kind: 'user', scopes: ['observe', 'edit'] };
+    else {
+      const g = gov.listGrants().find((x) => `agent:${x.name}` === actor);
+      if (g) {
+        if (g.revokedAt || (g.expiresAt && Date.parse(g.expiresAt) <= Date.now())) return null;
+        p = { actor, kind: 'agent', scopes: g.mode === 'observe' || g.mode === 'propose' ? ['observe'] : ['observe', 'edit'], mode: g.mode, grant: g };
+      } else p = { actor, kind: 'agent', scopes: ['observe', 'edit'] }; // the built-in agent token and the in-editor agent's runs
+    }
+    return stampOpen(p, opts.serverMode?.() ?? 'guarded');
+  };
+  /** at start, after the runner failed the cut-off runs: a run that succeeded with its `then` still waiting is applied now (the watcher died with the process) */
+  const recoverThens = async (): Promise<void> => {
+    const ids = (store.db.prepare("SELECT id FROM jobs WHERE type = ? AND status = 'succeeded' ORDER BY created_at").all(ENGINE_JOB_TYPE) as { id: string }[]).map((r) => r.id);
+    for (const id of ids) {
+      const j = store.getJob(id);
+      const input = j.input as { then?: EngineThen; primary?: string; link?: unknown; submittedKind?: Principal['kind'] } | null;
+      const out = (j.output ?? {}) as { autoApply?: unknown; appliedAssetIds?: Record<string, string>; dismissed?: boolean };
+      if (!input?.then || input.link || out.autoApply || out.dismissed || (out.appliedAssetIds && Object.keys(out.appliedAssetIds).length)) continue;
+      const p = submitterOf(j.actor);
+      if (!p) { settle(id, { status: 'refused', error: { code: 'grant_revoked', message: 'the credential that started this run is no longer valid, so its result was not placed', hint: 'Place the result from the run card, or start the run again.' } }); continue; }
+      await applyThen(p, j.projectId, id, input.then, input.primary);
+    }
+  };
+  runner.onRecover?.(recoverThens);
   const lookup = opts.lookup ?? defaultLookup;
   const policy = opts.addressPolicy ?? defaultAddressPolicy;
   /** the link's host and every address it resolves to, through the sources track's address policy (refuse = a fact; private = a warning) */
@@ -391,7 +427,7 @@ export async function scalePng(png: Buffer, scale: number, ffmpeg = 'ffmpeg'): P
 /** Registers the routes and returns their service: createApp hands it to the MCP endpoint (mcp.ts bindEngines), so REST and MCP share one runner. */
 export function registerEngineRoutes(app: EngineApp, deps: EngineRouteDeps): EngineService {
   const { store, gov, need } = deps;
-  const svc = createEngineService(store, gov, deps.runner ?? notBuiltEngineRunner, { enginesTest: deps.cfg.enginesTest });
+  const svc = createEngineService(store, gov, deps.runner ?? notBuiltEngineRunner, { enginesTest: deps.cfg.enginesTest, ...(deps.serverMode ? { serverMode: deps.serverMode } : {}) });
   const P = '/api/v1/projects/:id';
   const json = async (c: { req: { json: () => Promise<unknown> } }) => c.req.json().catch(() => undefined);
   const stream = (path: string) => Readable.toWeb(fs.createReadStream(path)) as unknown as ReadableStream<Uint8Array>;
