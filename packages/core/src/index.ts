@@ -247,3 +247,5 @@ export * from './understandContract.ts';
 export * from './understand.ts';
 export * from './understandReply.ts';
 export * from './understandOps.ts';
+// «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): shapes, limits and words, lead-built and complete
+export * from './pickupView.ts';

@@ -120,6 +120,14 @@ export interface Config {
    * packages/evals passes them to startServer from its own argv). [] in the product: the door binds only RFC 1918 addresses.
    */
   dropAdmitAddresses: string[];
+  // ---- the phone pickup «לטלפון ב־QR» (ADR-0035, amends ADR-0002 and ADR-0023) ----
+  /**
+   * Port of the pickup door (PF_PICKUP_PORT, default 8789; 0 = any free port; anything else that is not 0–65535 = the default).
+   * It listens only while an owner-issued link is live, on the one private address the owner picked, and serves only the phone
+   * page, the claim and the one file (apps/server/src/pickupContracts.ts PICKUP_ROUTES). Its admitted addresses are
+   * dropAdmitAddresses (proofs only, never from the environment). Unit tests always pass 0.
+   */
+  pickupPort: number;
   // ---- segmented export and render cache (ADR-0024) ----
   /** Size limit of the render cache in <dataDir>/render-cache, in bytes (PF_RENDER_CACHE_BYTES, default 2 GiB; 0 = the cache and the fast export are off). Counted against the storage ceiling like everything in the data directory. */
   renderCacheBytes: number;
@@ -132,6 +140,13 @@ export interface Config {
 }
 /** The drop port when PF_DROP_PORT is not set. */
 export const DEFAULT_DROP_PORT = 8788;
+/** The pickup port when PF_PICKUP_PORT is not set. */
+export const DEFAULT_PICKUP_PORT = 8789;
+/** A port from the environment: an integer 0–65535 (0 = any free port), else `fallback`. */
+export const portOf = (v: string | undefined, fallback: number): number => {
+  const n = v !== undefined && v !== '' && /^\d{1,5}$/.test(v.trim()) ? Number(v.trim()) : NaN;
+  return Number.isInteger(n) && n >= 0 && n <= 65535 ? n : fallback;
+};
 /** The home zone when PF_HOME_TZ is not set. */
 export const DEFAULT_HOME_ZONE = 'Asia/Jerusalem';
 /** The zone as given when this machine's Intl knows it; refuses to start otherwise (a wrong zone would silently date every import wrongly). */
@@ -202,6 +217,7 @@ export function loadConfig(env = process.env): Config {
     dropCodeBytes: Math.floor(num(env.PF_DROP_CODE_BYTES, 16 * 1024 ** 3, 1)),
     importReserveBytes: Math.floor(num(env.PF_IMPORT_RESERVE_BYTES, 2 * 1024 ** 3)),
     dropAdmitAddresses: [],
+    pickupPort: portOf(env.PF_PICKUP_PORT, DEFAULT_PICKUP_PORT),
     renderCacheBytes: Math.floor(num(env.PF_RENDER_CACHE_BYTES, DEFAULT_RENDER_CACHE_BYTES)),
     renderCacheAutoClear: env.PF_RENDER_CACHE_AUTOCLEAR !== '0' && env.PF_RENDER_CACHE_AUTOCLEAR !== 'false',
     renderCacheMinFreeBytes: Math.floor(num(env.PF_RENDER_CACHE_MIN_FREE_BYTES, DEFAULT_RENDER_CACHE_MIN_FREE_BYTES)),

@@ -19,6 +19,7 @@ import { ErrorBar } from './editor/ErrorBar.tsx';
 import { GalleryHost } from './editor/EffectGallery.tsx';
 import { ExportSheetHost } from './editor/ExportSheet.tsx';
 import { FolderPicker, PhoneDropHost } from './editor/ImportHosts.tsx';
+import { PhonePickupHost } from './editor/pickup/PhonePickup.tsx';
 import { Header } from './editor/Header.tsx';
 import { Inspector } from './editor/Inspector.tsx';
 import { Library } from './editor/Library.tsx';
@@ -210,6 +211,8 @@ function Shell({ canvasRef, keymap }: { canvasRef: React.RefObject<HTMLCanvasEle
       {/* one host each: the export sheet (the top bar's Export, the palette and the Deliver panel open it) and the effects gallery (the rail, the ride bar and the inspector open it) */}
       <ExportSheetHost />
       <PhoneDropHost />
+      {/* «לטלפון ב־QR» (wave 8 pickup, ADR-0035): renders nothing until built, then only in the owner's own session */}
+      <PhonePickupHost />
       <FolderPicker />
       <GalleryHost />
       {/* the family film dialog (ADR-0026): draws nothing until an entry, the event card or the palette opens it */}

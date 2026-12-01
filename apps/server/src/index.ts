@@ -25,6 +25,9 @@ import { createDropDoor } from './drop.ts';
 import { loadDropPage } from './drop-page/index.ts';
 import { dropLimitsFrom, uploadCapFor, uploadCapWarnings, type DropDoor, type ImportQueue } from './importContracts.ts';
 import { createImportQueue } from './importQueue.ts';
+import { createPickupDoor } from './pickup.ts';
+import { loadPickupPage } from './pickup-page/index.ts';
+import { pickupLimitsWith, type PickupDoor, type PickupTestLimits } from './pickupContracts.ts';
 import { incrementalAvailable, runSegmentedExport } from './exportSegments.ts';
 import { frameKeyFor } from './renderCacheEnv.ts';
 import { createRenderCacheService, type RenderCacheService } from './renderCacheRoutes.ts';
@@ -59,6 +62,8 @@ export interface RunningServer {
   /** «קליפ מקוד» (wave 8 motioncode): the made browser and the runner, for proofs that look inside (proof check 12: no context left open) */
   made: { host: MadeHost; runner: MadeRuntime };
   /** «מאגר» (wave 8 sources): the stock-source runtime, for proofs and tests that look inside */ sources: SourcesRuntimeImpl;
+  /** The phone pickup door «לטלפון ב־QR» (ADR-0035): for proofs and tests that look inside (listening()). */
+  pickup: PickupDoor;
   close(): Promise<void>;
 }
 
@@ -66,7 +71,7 @@ export interface RunningServer {
  * `deps.assistant`: the command bar assistant's installed adapters (ADR-0027). Wave 1 ships none, so the CLI passes nothing and
  * the setup state is honest (provider_not_configured); tests and pnpm proof:command-bar install the labelled MOCK adapter here.
  */
-export async function startServer(overrides: Partial<Config> = {}, deps: { /** the in-editor agent (wave 8): its providers (W2's createAgentProviders at integration) and, for tests and proof:agent, the labelled MOCK adapters per family */ agent?: { providers?: AgentProviders; adapters?: AgentAdapters }; providerAdapter?: ProviderAdapter; assistant?: AssistantDeps; /** TEST only (wave 7 send proof S3/S4): a labelled size-fit fault, never from the environment */ fitFault?: SizeFitFault; /** TEST only (wave 7 search proof): the labelled test double of the picture model (search/testEmbedder.ts), never from the environment */ searchEmbedder?: Embedder; /** TEST only (wave 8 picmodels proof): the labelled fake worker, its digest, a synthetic registry and library root; never from the environment */ picmodelsTest?: PictureModelsTestSeams; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS (packages/fixtures/src/instruments.ts), never from the environment */ musicKits?: readonly MusicKit[]; /** TEST and PROOF only (wave 8 sources): the labelled doubles' base URLs and the address policy that lets the downloader reach them; never from the environment */ sourcesTest?: SourcesDeps['test']; /** TEST only (wave 8 sources): labelled free-space and timeout stand-ins */ sourcesOptions?: SourcesRuntimeOptions } = {}): Promise<RunningServer> {
+export async function startServer(overrides: Partial<Config> = {}, deps: { /** the in-editor agent (wave 8): its providers (W2's createAgentProviders at integration) and, for tests and proof:agent, the labelled MOCK adapters per family */ agent?: { providers?: AgentProviders; adapters?: AgentAdapters }; providerAdapter?: ProviderAdapter; assistant?: AssistantDeps; /** TEST only (wave 7 send proof S3/S4): a labelled size-fit fault, never from the environment */ fitFault?: SizeFitFault; /** TEST only (wave 7 search proof): the labelled test double of the picture model (search/testEmbedder.ts), never from the environment */ searchEmbedder?: Embedder; /** TEST only (wave 8 picmodels proof): the labelled fake worker, its digest, a synthetic registry and library root; never from the environment */ picmodelsTest?: PictureModelsTestSeams; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS (packages/fixtures/src/instruments.ts), never from the environment */ musicKits?: readonly MusicKit[]; /** TEST and PROOF only (wave 8 sources): the labelled doubles' base URLs and the address policy that lets the downloader reach them; never from the environment */ sourcesTest?: SourcesDeps['test']; /** TEST only (wave 8 sources): labelled free-space and timeout stand-ins */ sourcesOptions?: SourcesRuntimeOptions /** TEST/PROOF only (wave 8 pickup proof): SHORTER link lifetimes from a launcher's own argv (pickupContracts.ts pickupLimitsWith), never from the environment */ pickupLimits?: PickupTestLimits } = {}): Promise<RunningServer> {
   const cfg = { ...loadConfig(), ...overrides };
   if (overrides.dataDir && !overrides.speechModelsDir && !process.env.PF_SPEECH_MODELS_DIR) cfg.speechModelsDir = path.join(cfg.dataDir, 'speech-models');
   const backup = new BackupScheduler(cfg.dataDir, cfg.backupDir, cfg.backupEveryHours, cfg.backupKeep); // throws on a destination inside the data directory, before anything is opened
@@ -108,6 +113,8 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const projectExists = (id: string) => !!store.db.prepare('SELECT 1 FROM projects WHERE id = ?').get(id);
   // preferredAddress is left unset: the door runs the route probe itself (drop.ts). The door listens only while a code is live.
   const door = createDropDoor({ queue: imports, projectExists, page: loadDropPage, port: cfg.dropPort, limits: dropLimitsFrom(cfg), admitAddresses: cfg.dropAdmitAddresses });
+  // the phone pickup door (ADR-0035): listens only while an owner-issued link is live; the same admitted addresses as the drop
+  const pickup = createPickupDoor({ store, port: cfg.pickupPort, limits: pickupLimitsWith(deps.pickupLimits), admitAddresses: cfg.dropAdmitAddresses, homeZone: cfg.homeZone, page: loadPickupPage });
   // ---- segmented export and render cache (ADR-0024) ----
   const cacheDir = path.join(cfg.dataDir, RENDER_CACHE_DIR);
   let segmentsOpen = false;
@@ -152,7 +159,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const made = createMadeRunner(store, new MadeJobs({ store, lane, host: madeHost }));
   // the generic cancel (REST /jobs/:id/cancel and MCP cancel_job) dispatches a made render to made.cancel (http.ts, mcp.ts bindMade)
   // ---- end made clips ----
-  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, imports, door, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand });
+  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand });
   const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port });
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const bound = (server.address() as AddressInfo).port;
@@ -185,7 +192,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   understand.recover(); // «מה יש בקליפ» (wave 8 understand): describe jobs cut off by the restart continue; described spans are not sent again
   backup.start();
   return {
-    url, ownerUrl: `${url}/?key=${auth.tokens.owner}`, cfg, store, auth, derivatives, governance, backup, imports, door, renderCache, made: { host: madeHost, runner: made }, sources,
+    url, ownerUrl: `${url}/?key=${auth.tokens.owner}`, cfg, store, auth, derivatives, governance, backup, imports, door, pickup, renderCache, made: { host: madeHost, runner: made }, sources,
     async close() {
       (app as any).browserExport?.stop();
       await agentService.stop(); // the agent's steps in flight finish their write; its runs stay running for recover
@@ -201,6 +208,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
       await search.stop(); // picture search (wave 7): workers let go; a running scan's row stays running for recover()
       await stopStillsJobs(store); // likewise (wave 8 cover)
       await stopMomentsJobs(store); // likewise: measured again after a restart (cached files make it cheap)
+      await pickup.stop(); // every pickup link closes ('shutdown'), answers in flight are cut and the pickup port is let go
       await door.stop(); // the code closes ('shutdown') and the second listener with it; uploads in flight are aborted
       await sources.stop(); // downloads stop; their rows stay running and continue from the .part after a restart (wave 8 sources)
       await imports.stop(); // the running ffmpeg is killed; the rows stay running for recover()

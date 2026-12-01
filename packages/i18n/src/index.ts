@@ -41,6 +41,7 @@ import { FOOTAGE_EN, FOOTAGE_HE } from './footageSearch.ts';
 import { PICMODELS_EN, PICMODELS_HE } from './picmodels.ts';
 import { BOOTH_EN, BOOTH_HE } from './booth.ts';
 import { QC_EN, QC_HE } from './qc.ts';
+import { PICKUP_EN, PICKUP_HE } from './pickup.ts';
 export type Lang = 'he' | 'en';
 export const he = {
   'app.loading': 'טוען…', 'lang.toggle': 'EN', 'lang.label': 'שפת ממשק',
@@ -270,6 +271,7 @@ export const he = {
   ...GRADE_HE,
   ...QC_HE,
   ...AGENT_HE,
+  ...PICKUP_HE,
 };
 export const en: Record<keyof typeof he, string> = {
   'app.loading': 'Loading…', 'lang.toggle': 'עברית', 'lang.label': 'Interface language',
@@ -499,6 +501,7 @@ export const en: Record<keyof typeof he, string> = {
   ...GRADE_EN,
   ...QC_EN,
   ...AGENT_EN,
+  ...PICKUP_EN,
 };
 export type Key = keyof typeof he;
 export const dictionaries = { he, en };
@@ -543,3 +546,4 @@ export * from './tripMap.ts';
 export * from './owntemplate.ts';
 export * from './ink.ts';
 export * from './grade.ts';
+export * from './pickup.ts';

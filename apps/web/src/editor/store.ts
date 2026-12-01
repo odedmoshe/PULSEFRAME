@@ -31,6 +31,8 @@ import { MULTICAM_STRINGS } from './multicam.strings.ts';
 import { cutBefore, type ObjectTab } from './inspector.model.ts';
 import { ImportsStore, type ImportJobEvent, type ImportsState } from './imports.ts';
 import { dropApi, importsApi } from './imports.api.ts';
+import { mergePickupEvent } from './pickup/pickup.logic.ts';
+import type { PickupEventView, PickupLinkView } from '@pulseframe/core';
 import type { PhoneDropProblem } from './phoneDrop.strings.ts';
 import { RefreshPolicy } from './renderCache.logic.ts';
 import type { DropCodeView, DropPublicView, FamilyFilmParams, FamilyFilmPlanView, FilmExclusion, FilmPick } from '@pulseframe/core';
@@ -168,6 +170,10 @@ export interface EditorState {
   dropLive: DropPublicView | null;
   /** An honest state instead of a code (no home network, the port could not open, the server restarted). */
   dropProblem: PhoneDropProblem | null;
+  /** «לטלפון ב־QR» (wave 8 pickup, ADR-0035): the export job whose dialog is open, or null. */
+  pickupFor: string | null;
+  /** The newest view of each pickup link this session has seen (POST/GET answers and the owner-only SSE `pickup` event), by pickupId; mergePickupEvent keeps the url only while a link waits. */
+  pickups: Record<string, PickupLinkView>;
   /** Blocker codes of the last segment plan (422 render_blocked): the sheet's switch says why the fast export is unavailable. */
   planBlockers: string[];
   /** Assets whose stored file the server reports missing on disk (GET …/missing-media): the library card and the timeline clips say so, the preview leaves them out. */
@@ -305,7 +311,7 @@ export class Editor {
     templatesOpen: false, templatesFocus: 0, templateRun: null,
     cutClipId: null, loupe: false, inspectorTab: null, panelRequest: null, speechRequest: null, gallery: null, stageNote: null, notice: null, exportSheet: 0,
     segmentPlan: { status: 'off', view: null, revision: null }, fastExport: readFastExport(), planOptions: {}, // the export sheet's first pick (the computer destination: high quality, whose options are all defaults)
-    imports: { local: [], jobs: [], room: null, skipped: null }, phoneDropOpen: false, drop: null, dropLive: null, dropProblem: null, planBlockers: [], missingMedia: [],
+    imports: { local: [], jobs: [], room: null, skipped: null }, phoneDropOpen: false, drop: null, dropLive: null, dropProblem: null, pickupFor: null, pickups: {}, planBlockers: [], missingMedia: [],
     filmOpen: false, filmSource: null, filmRun: null,
     storyOpen: false, storySource: null, storyDraft: null, storyRun: null, storyKept: null,
     growingOpen: false,
@@ -597,6 +603,11 @@ export class Editor {
       const cur = this.state.drop;
       if (!cur || cur.dropId !== d.dropId) { this.set({ dropLive: d }); return; }
       this.set({ dropLive: d, drop: { ...cur, ...d, url: d.state === 'waiting' ? cur.url : null, pin: d.state === 'waiting' ? cur.pin : null } });
+    });
+    // «לטלפון ב־QR» (ADR-0035): the owner-only view of a pickup link (no token, ticket, url or film name); merged so the url stays only while it waits
+    es.addEventListener('pickup', (m) => {
+      const v: PickupEventView = JSON.parse((m as MessageEvent).data);
+      this.set({ pickups: mergePickupEvent(this.state.pickups, v) });
     });
     es.addEventListener('derivative', (m) => {
       const d: { assetId: string; kind: string; status: string } = JSON.parse((m as MessageEvent).data);
@@ -1092,6 +1103,12 @@ export class Editor {
   setStoryDraft(draft: StoryDraft | null) { this.set({ storyDraft: draft }); }
   setStoryRun(run: StoryRunInfo | null) { this.set({ storyRun: run }); }
   openPhoneDrop() { this.set({ phoneDropOpen: true }); }
+  /** «לטלפון ב־QR» on a finished export (the file card, a Deliver row): opens the dialog for that job, synchronously on the click. */
+  openPickup(jobId: string) { this.set({ pickupFor: jobId }); }
+  /** The dialog closes (Esc, ✕); the dialog itself sends DELETE first when its link still waits (pickupContracts.ts §7). */
+  closePickup() { this.set({ pickupFor: null }); }
+  /** Records a link's view from a POST/GET/DELETE answer (url included while it waits). */
+  setPickup(view: PickupLinkView) { this.set({ pickups: { ...this.state.pickups, [view.pickupId]: view } }); }
   hidePhoneDrop() { this.set({ phoneDropOpen: false, ...(this.state.storyKept && !this.state.storyOpen ? { storyOpen: true } : {}) }); }
   /** The live code of this project, if any (after a reload; a code never survives a server restart: then it is gone, said so). */
   async refreshDrop() {
