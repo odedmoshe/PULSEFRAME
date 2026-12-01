@@ -306,7 +306,15 @@
 .timeline.pf-ds .clip-grip::after { content: ''; position: absolute; inset-block: 30%; left: 4px; inline-size: 2px; border-radius: 1px; background: var(--pf-frame-ink); }
 .timeline.pf-ds .track .clip.selected .clip-plate { margin-left: 13px; }
 /* a caption that comes from the transcript: drawn where it plays, quieter than a cue made by hand */
-.timeline.pf-ds .cue-auto { position: absolute; display: inline-flex; align-items: center; gap: var(--pf-sp-2); padding: 0 6px; overflow: hidden; white-space: nowrap; border-radius: var(--pf-r-clip); border: 1px dashed color-mix(in srgb, var(--pf-k-caption) 55%, transparent); color: var(--pf-text-2); font-size: var(--pf-fs-xs); }
+/* a cue of a transcript-following lane looks like the other lanes' clips (owner report 2026-12-01: it was grey and dashed, read as
+   disabled); it is chosen by a click, and its pointer says it is chosen, not dragged (its times follow the transcript) */
+.timeline.pf-ds .cue-auto { position: absolute; display: inline-flex; align-items: center; gap: var(--pf-sp-2); padding-inline: 6px; overflow: hidden; white-space: nowrap; border-radius: var(--pf-r-clip); background: color-mix(in oklab, var(--pf-k-caption) 13%, var(--pf-surface-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pf-k-caption) 70%, transparent); color: var(--pf-text); font-size: var(--pf-fs-xs); cursor: pointer; }
+.timeline.pf-ds .cue-auto:hover { box-shadow: inset 0 0 0 1px var(--pf-k-caption); }
+.timeline.pf-ds .cue-auto:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 1px; }
+.timeline.pf-ds .cue-auto.selected { z-index: 2; box-shadow: inset 0 0 0 2px var(--pf-frame), 0 0 0 1px var(--pf-frame), 0 0 18px -2px var(--pf-frame-glow); }
+/* a hidden lane looks hidden: its cues are dimmed and hatched like the clips of a hidden track */
+.timeline.pf-ds .track.off .cue-auto { opacity: .45; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--pf-text) 14%, transparent) 0 2px, transparent 2px 7px); }
+.timeline.pf-ds .track-flag { color: var(--pf-text-2); font-size: var(--pf-fs-xs); font-weight: var(--pf-fw-medium); }
 .timeline.pf-ds .cue-auto svg { flex: none; color: var(--pf-k-caption); }
 .timeline.pf-ds .cue-auto span { overflow: hidden; text-overflow: ellipsis; }
 /* the tail a sound rings on for after its clip (echo, reverb) */

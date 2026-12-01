@@ -52,6 +52,13 @@ function run(seed: number, focus: () => string[] = () => []) {
   // add_cue draws landing in the same run; fixed numbers, no draw from the random stream
   doc = applyTransaction(doc, [{ op: 'add_caption_track', args: { mode: 'manual' } }], ctx()).doc;
   doc = applyTransaction(doc, [{ op: 'add_cue', args: { start: f(30), duration: f(20), text: 'first' } }, { op: 'add_cue', args: { start: f(50), duration: f(20), text: 'second' } }], ctx()).doc;
+  // a copy of that caption track with the same cues (a document made before add_caption_track reused tracks), so
+  // remove_duplicate_caption_tracks has something to merge once; fixed numbers, no draw from the random stream
+  {
+    const copy = applyTransaction(doc, [{ op: 'add_caption_track', args: { mode: 'manual', name: 'copy' } }], ctx());
+    const tid = copy.results[0]!.output!.trackId as string;
+    doc = applyTransaction(copy.doc, [{ op: 'add_cue', args: { trackId: tid, start: f(30), duration: f(20), text: 'first' } }, { op: 'add_cue', args: { trackId: tid, start: f(50), duration: f(20), text: 'second' } }], ctx()).doc;
+  }
   // music that fits the film (wave 7): the measured music under a picture clip near the start, so sync_impact meets beats under a
   // shown moment (the random draws rarely put the two together); fixed numbers, no draw from the random stream
   if (MUSICFIT_OPS_BUILT) {

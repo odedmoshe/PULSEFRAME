@@ -1,6 +1,6 @@
 /**
  * The captions on the picture (owner report 2026-12-01, row 5): the caption under the playhead has a box over the preview.
- * Drag it: ONE `set_caption_style` commit sets the caption track's offsetX / offsetY (captions share one style, so the whole track
+ * A click chooses it as the object (the inspector shows every style control of its track and its words). Drag it: ONE `set_caption_style` commit sets the caption track's offsetX / offsetY (captions share one style, so the whole track
  * moves; in a viewed format `update_variant` does it for that format). Arrow keys nudge it. Double-click or Enter edits the words in
  * place: Enter commits through the existing phrase ops (`update_cue` for a hand-written cue, `correct_transcript` for a transcript
  * phrase; a viewed format opens the speech panel as the lane's cue click does, `editor.openSpeechAt`), Escape cancels.
@@ -110,10 +110,24 @@ export function CaptionOnPicture({ canvas }: { canvas: HTMLCanvasElement | null 
     drag.current = null;
     setShift(null);
     if (d.moved) move((e.clientX - d.x) / rect.width, (e.clientY - d.y) / rect.height);
+    else choose();
   };
+  /**
+   * A click (no drag) chooses the caption as the object (owner report 2026-12-01): a cue of a manual track is selected as the clip
+   * it is; a caption of a transcript-following track is chosen through its phrase (editor.pickCaption). The inspector then shows
+   * every style control of the caption's track, and its words.
+   */
+  const choose = () => {
+    const src = source();
+    if (src?.kind === 'cue') { if (!(state.selection.length === 1 && state.selection[0] === src.id)) editor.select(src.id); return; }
+    const pk = state.captionPick;
+    if (!(pk && pk.trackId === layer!.trackId && pk.sourceId === layer!.sourceId)) editor.pickCaption({ trackId: layer!.trackId, sourceId: layer!.sourceId, frame: editor.frame });
+  };
+  const chosen = state.selection.includes(layer.sourceId) || (state.captionPick?.trackId === layer.trackId && state.captionPick.sourceId === layer.sourceId);
   const key = (e: ReactKeyboardEvent<HTMLElement>) => {
     if (e.key === 'Escape' && drag.current) { drag.current = null; setShift(null); return; }
     if (e.key === 'Enter') { e.preventDefault(); edit(); return; }
+    if (e.key === ' ') { e.preventDefault(); choose(); return; }
     const a: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const v = a[e.key];
     if (!v) return;
@@ -125,7 +139,7 @@ export function CaptionOnPicture({ canvas }: { canvas: HTMLCanvasElement | null 
   const src = editing === layer.sourceId ? source() : null;
   return shell(
     <>
-      <button type="button" className="ch-caption" data-testid="caption-on-picture" aria-label={L.onPicture} title={L.onPicture} style={box}
+      <button type="button" className={`ch-caption${chosen ? ' is-chosen' : ''}`} data-testid="caption-on-picture" data-chosen={chosen ? "true" : undefined} aria-label={L.onPicture} title={L.onPicture} style={box}
         onPointerDown={down} onPointerMove={mv} onPointerUp={up} onPointerCancel={() => { drag.current = null; setShift(null); }} onDoubleClick={edit} onKeyDown={key} />
       {src && (
         <input className="ch-caption-edit" data-testid="caption-edit" aria-label={L.editWords} defaultValue={src.text} autoFocus dir="auto"

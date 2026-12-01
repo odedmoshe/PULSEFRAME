@@ -133,7 +133,7 @@ export const ASSISTANT_DATA_SENT = ['format', 'version', 'settings', 'duration',
  * text or any op schema the tool offers changes, the server's digest differs, the setup state becomes prompt_digest_mismatch
  * and nothing is sent until the new prompt is reviewed and this pin is updated (prompt.test.ts prints the new digest).
  */
-export const ASSISTANT_PROMPT_DIGEST = 'sha256:b7177418555b33e64a8c1b94cec6853d7aaad539319979971aa9898e5beb9f3c'; // wave 8 growing: re-pinned after review; the only change is add_clip's optional freeze argument
+export const ASSISTANT_PROMPT_DIGEST = 'sha256:da3a9eef1508fdde458a20baf95bdd2af186be77caaef8cfa2c829bd41aee28a'; // re-pinned 2026-12-01 (caption duplicates): add_caption_track reuses the transcript track (description) and the new op remove_duplicate_caption_tracks
 /**
  * The chat capability of wave 1 (plan §7.1): a DRAFT. No adapter exists, so it was never executed, and nothing about its
  * quality is claimed; only its schema is checked (chat.test.ts). Hosts are empty here: they come from the owner's config.

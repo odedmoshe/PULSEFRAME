@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { focusIn } from '../ds/focus.ts';
 import { takeSilenceFocus } from './silenceFocus.ts';
 import { decodeTextFile, type DecodedText } from '../textDecode.ts';
@@ -11,7 +11,7 @@ import { IconRename } from './icons.tsx';
 import { CaptionLooks } from './CaptionLooks.tsx';
 import { EngineInstall } from './EngineInstall.tsx';
 import { CAP_STRINGS } from './captions.strings.ts';
-import { captionSource, showTranscriptOps, transcriptNotShown } from './captionSource.logic.ts';
+import { captionSource, duplicateCaptions, showTranscriptOps, transcriptNotShown } from './captionSource.logic.ts';
 import './captionsPanel.css';
 import { useEditorState, type Editor } from './store.ts';
 import { openItems, readingLimitFor, readReadingLimits, reviewRows, writeReadingLimit, type ReviewRow } from './aiTools.recheck.ts';
@@ -621,13 +621,41 @@ function CaptionSourceLine() {
   return <p className="muted pf-cap-source" data-testid="caption-source" data-kind={src.kind}>{src.kind === 'transcript' ? C.sourceTranscript : C.sourceManual(src.cues)}</p>;
 }
 
-export function CaptionControls({ editor }: { editor: Editor }) {
+/**
+ * Where the caption style controls are drawn (owner report 2026-12-01): on the «כתוביות» page, or in the inspector's tab of a
+ * chosen caption. The inspector decides (Inspector.tsx); exactly one place draws them, so each control has one test id on the page.
+ */
+export const CaptionHostContext = createContext<'page' | 'object'>('page');
+
+/**
+ * «איחוד כתוביות כפולות»: one line when caption tracks show the same captions as another, and the one undoable op that merges them
+ * (remove_duplicate_caption_tracks keeps the visible track and its style).
+ */
+export function DuplicateCaptionsLine() {
+  const { editor, state } = useEditorState();
+  const { doc } = state;
+  if (!doc) return null;
+  const copies = duplicateCaptions(doc).reduce((k, g) => k + g.copies.length, 0);
+  if (!copies) return null;
+  const CC = CAP_STRINGS[state.lang];
+  return (
+    <div className="pf-cap-notice" role="note" data-testid="caption-duplicates" data-copies={copies}>
+      <p>{CC.dupLine(copies)}</p>
+      <button type="button" className="primary" data-testid="caption-merge-duplicates" title={CC.dupKeep}
+        onClick={() => void editor.commit([{ op: 'remove_duplicate_caption_tracks', args: {} }], 'Merge duplicate captions')}>{CC.dupMerge}</button>
+    </div>
+  );
+}
+
+export function CaptionControls({ editor, trackId, place = 'page' }: { editor: Editor; trackId?: string; place?: 'page' | 'object' }) {
   const { state, t } = useEditorState();
   const { doc } = state;
   const CC = CAP_STRINGS[state.lang];
+  const host = useContext(CaptionHostContext);
   const [decoded, setDecoded] = useState<DecodedText | null>(null);
   if (!doc) return null;
-  const track = mainTracks(doc).find((x) => x.kind === 'caption' && x.caption);
+  if (host !== place) return <p className="muted insp-note" data-testid={place === 'page' ? 'caption-controls-elsewhere' : undefined}>{CC.elsewhere}</p>;
+  const track = (trackId ? mainTracks(doc).find((x) => x.id === trackId && x.kind === 'caption' && x.caption) : undefined) ?? mainTracks(doc).find((x) => x.kind === 'caption' && x.caption);
   const hasTranscript = Object.keys(doc.transcripts).length > 0;
   const master = track?.caption?.style;
   // While a format is viewed, size and position are edited for that format only; everything else stays a master setting.
@@ -646,6 +674,8 @@ export function CaptionControls({ editor }: { editor: Editor }) {
         <button className="ghost" onClick={() => void editor.commit([{ op: 'add_caption_track', args: { mode: hasTranscript ? 'transcript' : 'manual' } }], 'Add caption track')} data-testid="caption-add">{t('caption.add')}</button>
       ) : (
         <>
+          {place === 'object' && <p className="muted pf-cap-scope" role="note" data-testid="caption-scope-line">{CC.scopeTrack(/^C\d+$/.test(track.name) ? (track.caption?.mode === 'transcript' ? CC.laneTranscript : CC.laneManual) : track.name)}{variantId ? ` · ${CC.scopeFormat}` : ''}</p>}
+          <DuplicateCaptionsLine />
           <CaptionSourceLine />
           <ShowAsCaptions where="captions" />
           {track.caption?.mode === 'manual' && (
@@ -681,6 +711,12 @@ export function CaptionControls({ editor }: { editor: Editor }) {
               {FONT_CATALOG.map((f) => <option key={f.family} value={f.family} style={{ fontFamily: `"${f.family}"` }}>{f.family}</option>)}
             </select>
           </label>
+          <label>{CC.weight}
+            <select value={String(style.fontWeight)} onChange={(e) => setStyle({ fontWeight: Number(e.target.value) })} data-testid="caption-weight">
+              {[[400, CC.weightNormal], [700, CC.weightBold], [900, CC.weightBlack]].map(([w, l]) => <option key={w} value={String(w)}>{l}</option>)}
+              {![400, 700, 900].includes(style.fontWeight) && <option value={String(style.fontWeight)}>{style.fontWeight}</option>}
+            </select>
+          </label>
           <label>{t('caption.position')}
             <select value={style.position} onChange={(e) => setScoped({ position: e.target.value })} data-testid="caption-position">
               {(['bottom', 'center', 'top'] as const).map((p) => <option key={p} value={p}>{t(`caption.pos.${p}` as Key)}</option>)}
@@ -703,6 +739,13 @@ export function CaptionControls({ editor }: { editor: Editor }) {
             {CC.bgOn}
           </label>
           {style.background !== null && <ColorField label={CC.bgColor} value={style.background} testid="caption-bg-color" onCommit={(v) => setStyle({ background: `${v}${style.background!.length === 9 ? style.background!.slice(7) : 'B3'}` })} />}
+          {style.background !== null && (
+            <label>{CC.bgOpacity}
+              <input key={`${track.id}:${style.background}`} type="range" min={0} max={255} step={5} defaultValue={style.background.length === 9 ? parseInt(style.background.slice(7), 16) : 255} data-testid="caption-bg-opacity"
+                onPointerUp={(e) => setStyle({ background: `${style.background!.slice(0, 7)}${Number(e.currentTarget.value).toString(16).padStart(2, '0').toUpperCase()}` })}
+                onKeyUp={(e) => setStyle({ background: `${style.background!.slice(0, 7)}${Number(e.currentTarget.value).toString(16).padStart(2, '0').toUpperCase()}` })} />
+            </label>
+          )}
           <label className="row">
             <input type="checkbox" checked={style.stroke !== null} data-testid="caption-outline-on" onChange={(e) => setStyle({ stroke: e.target.checked ? '#000000' : null })} />
             {CC.outlineOn}
@@ -719,6 +762,24 @@ export function CaptionControls({ editor }: { editor: Editor }) {
           <label>{CC.align}
             <select value={style.align ?? 'center'} onChange={(e) => setStyle({ align: e.target.value })} data-testid="caption-align">
               <option value="center">{CC.alignCenter}</option><option value="left">{CC.alignLeft}</option><option value="right">{CC.alignRight}</option>
+            </select>
+          </label>
+          <label>{CC.lines}
+            <select value={String(style.maxLines)} onChange={(e) => setStyle({ maxLines: Number(e.target.value) })} data-testid="caption-lines">
+              {[1, 2, 3, 4].map((k) => <option key={k} value={String(k)}>{k}</option>)}
+            </select>
+          </label>
+          <label>{CC.chars}
+            <input key={`${track.id}:${style.maxCharsPerLine}`} type="number" min={6} max={80} step={1} defaultValue={style.maxCharsPerLine} data-testid="caption-chars"
+              onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if (v >= 6 && v <= 80 && v !== style.maxCharsPerLine) setStyle({ maxCharsPerLine: v }); }} />
+          </label>
+          <label>{CC.margin}
+            <input key={`${track.id}:${style.marginFrac}`} type="range" min={0} max={0.3} step={0.01} defaultValue={Math.min(0.3, style.marginFrac)} data-testid="caption-margin"
+              onPointerUp={(e) => setScoped({ marginFrac: Number(e.currentTarget.value) })} onKeyUp={(e) => setScoped({ marginFrac: Number(e.currentTarget.value) })} />
+          </label>
+          <label>{CC.direction}
+            <select value={style.direction} onChange={(e) => setStyle({ direction: e.target.value })} data-testid="caption-direction">
+              <option value="auto">{CC.dirAuto}</option><option value="rtl">{CC.dirRtl}</option><option value="ltr">{CC.dirLtr}</option>
             </select>
           </label>
           <p className="muted" style={{ fontSize: 'var(--pf-fs-xs)', margin: 0 }}>{CC.placeHint}</p>

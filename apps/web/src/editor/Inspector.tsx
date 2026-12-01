@@ -25,7 +25,7 @@ import { Section, SECTION_STRINGS, SectionsContext, setAllSections } from './Sec
 import { formatBytes } from './ProjectsDialog.tsx';
 import { AccessPanel } from './AccessPanel.tsx';
 import { ActivityDialog } from './ActivityDialog.tsx';
-import { CaptionControls, FillerPanel, SilencePanel, TranscribeAll, TranscriptPanel } from './TranscriptPanel.tsx';
+import { CaptionControls, CaptionHostContext, FillerPanel, SilencePanel, TranscribeAll, TranscriptPanel } from './TranscriptPanel.tsx';
 import { TAB_ICON_COMPONENTS } from './icons.tsx';
 import { INSPECTOR_STRINGS } from './inspector.strings.ts';
 import { activeTab, effectsThatOpenTheTab, INSPECTOR_PAGES, objectKind, pagesFor, pinnedTab, REAL_PAGES, tabsFor, type InspectorPage, type ObjectTab } from './inspector.model.ts';
@@ -130,10 +130,10 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
   }, [state.workspace, pages.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the object ----
-  const kind = objectKind(state.doc, state.selection, state.cutClipId);
+  const kind = objectKind(state.doc, state.selection, state.cutClipId, state.captionPick);
   const [chosen, setChosen] = useState<ObjectTab | null>(null);
   const tab = activeTab(kind, chosen, state.workspace);
-  const selKey = state.selection.join(',');
+  const selKey = state.selection.length || !state.captionPick ? state.selection.join(',') : `caption:${state.captionPick.trackId}:${state.captionPick.sourceId}`;
   const lastSel = useRef(selKey);
   useEffect(() => {
     if (lastSel.current === selKey) return;
@@ -245,7 +245,11 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
   // the AI page (UX_REDESIGN §4.1, §4.11): while the rail's AI item is active the inspector column holds the Copilot
   const { rail } = useChrome();
   const copilot = rail === 'ai';
+  // the caption style controls are drawn in one place (owner report 2026-12-01): the chosen caption's tab while the object page
+  // is the one shown, else the «כתוביות» page
+  const captionHost: 'page' | 'object' = !flat && page === 'clip' && (kind === 'caption' || kind === 'caption-auto') ? 'object' : 'page';
   return (
+    <CaptionHostContext.Provider value={captionHost}>
     <SectionsContext.Provider value={{ flat, labels: { help: S.help, reset: S.reset } }}>
     <aside ref={root} className="inspector pf-ds pf-insp" aria-label={t('inspector')} data-view={flat ? 'all' : 'tabs'} data-mode={state.workspace} data-page={page} data-kind={kind} data-rail={copilot ? 'ai' : undefined}>
       <h2 className="sr-only">{t('inspector')}</h2>
@@ -296,7 +300,7 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
         {colour && !flat && !wide && <div className="insp-scopes" data-testid="insp-scopes"><Section id="scopes" title={S.secScopes} help><Scopes /></Section></div>}
         {(colour || motionOnly) && <p className="sr-only" data-testid="clip-focus-note">{t(motionOnly ? 'workspace.motion.note' : 'workspace.color.note')}</p>}
         {noColour && sel ? <p className="muted insp-note" data-testid="color-none">{t('workspace.color.none')}</p> : null}
-        <ObjectPanels key={`${kind}:${sel?.clip.id ?? ''}`} kind={kind} tab={tab} onTab={setChosen} keymap={keymap} firstIsClipTab={!(pages.includes('clip') && pages.length > 1)} />
+        <ObjectPanels key={`${kind}:${sel?.clip.id ?? (kind === 'caption-auto' ? selKey : '')}`} kind={kind} tab={tab} onTab={setChosen} keymap={keymap} firstIsClipTab={!(pages.includes('clip') && pages.length > 1)} />
         <ObjectFooter kind={kind} />
       </div>
       <div {...panelProps('speech')}>
@@ -395,5 +399,6 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
       </>}
     </aside>
     </SectionsContext.Provider>
+    </CaptionHostContext.Provider>
   );
 }

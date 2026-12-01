@@ -1,6 +1,19 @@
 /** Words of the Captions mode panel (UX_REDESIGN §4.9): the speech engine's honest state and the transcript header. No file paths. */
 export const CAP_STRINGS = {
   he: {
+    // a caption chosen on the picture or in its lane (owner report 2026-12-01): what the change applies to, its words, why its times cannot be dragged
+    scopeTrack: (name: string) => `השינויים כאן חלים על כל הכתוביות במסלול «${name}» (העיצוב שמור במסלול)`,
+    scopeFormat: 'בפורמט שמוצג: הגודל והמיקום חלים רק על הפורמט הזה',
+    elsewhere: 'העיצוב של הכתוביות פתוח בחלק «כתוביות» שבהמשך',
+    words: 'מילות הכתובית', wordsPhrase: 'המשפט בתמלול (הכתוביות והתמלול הם מקור אחד: התיקון חל על שניהם)',
+    followsTranscript: 'הכתוביות האלה עוקבות אחרי זמני התמלול, ולכן אי אפשר לגרור או לקצר אותן כאן. כדי לשנות זמנים חותכים את הקליפ או עורכים את התמלול',
+    cueTip: (text: string) => `${text} · לחיצה: בחירה ועיצוב · לחיצה כפולה: עריכה בתמלול · הזמנים עוקבים אחרי התמלול`,
+    autoCaption: 'כתובית מהתמלול', laneTranscript: 'כתוביות מהתמלול', laneManual: 'כתוביות', laneHidden: 'מוסתרת', laneCopy: 'עותק',
+    weight: 'עובי האותיות', weightNormal: 'רגיל', weightBold: 'מודגש', weightBlack: 'מודגש מאוד',
+    lines: 'מספר שורות לכל היותר', chars: 'אורך שורה (תווים)', margin: 'מרחק מקצה התמונה', direction: 'כיוון הכתיבה', dirAuto: 'לפי הטקסט', dirRtl: 'מימין לשמאל', dirLtr: 'משמאל לימין',
+    bgOpacity: 'שקיפות הרקע',
+    dupLine: (n: number) => (n === 1 ? 'יש רצועת כתוביות כפולה: היא מציגה את אותן כתוביות כמו רצועה אחרת' : `יש ${n} רצועות כתוביות כפולות: הן מציגות את אותן כתוביות כמו רצועה אחרת`),
+    dupMerge: 'איחוד כתוביות כפולות', dupKeep: 'הרצועה הגלויה נשארת עם העיצוב שלה; אפשר לבטל',
     // the look of the captions, field by field, and their place (owner report 2026-12-01, row 5)
     bgOn: 'רקע מאחורי הכתוביות', bgColor: 'צבע הרקע', outlineOn: 'קו מתאר לאותיות', outlineColor: 'צבע קו המתאר', outlineWidth: 'עובי קו המתאר',
     align: 'יישור השורות', alignCenter: 'במרכז', alignLeft: 'לשמאל', alignRight: 'לימין',
@@ -46,6 +59,18 @@ export const CAP_STRINGS = {
     errorOther: 'הפעולה נכשלה. נסו שוב; אם זה חוזר, פתחו את הפרטים הטכניים ושלחו אותם למי שמתקין.',
   },
   en: {
+    scopeTrack: (name: string) => `Changes here apply to every caption on the track «${name}» (the style lives on the track)`,
+    scopeFormat: 'In the format on screen: size and position apply to this format only',
+    elsewhere: 'The caption style is open under «Captions» further down',
+    words: 'Caption words', wordsPhrase: 'The phrase in the transcript (captions and transcript are one source: the correction changes both)',
+    followsTranscript: 'These captions follow the transcript\'s times, so they cannot be dragged or trimmed here. To change the times, cut the clip or edit the transcript',
+    cueTip: (text: string) => `${text} · click: select and style · double-click: edit in the transcript · times follow the transcript`,
+    autoCaption: 'Caption from the transcript', laneTranscript: 'Captions from the transcript', laneManual: 'Captions', laneHidden: 'hidden', laneCopy: 'copy',
+    weight: 'Letter weight', weightNormal: 'Regular', weightBold: 'Bold', weightBlack: 'Extra bold',
+    lines: 'Most lines', chars: 'Line length (characters)', margin: 'Distance from the frame edge', direction: 'Writing direction', dirAuto: 'From the text', dirRtl: 'Right to left', dirLtr: 'Left to right',
+    bgOpacity: 'Background opacity',
+    dupLine: (n: number) => (n === 1 ? 'A caption track is a copy: it shows the same captions as another track' : `${n} caption tracks are copies: they show the same captions as another track`),
+    dupMerge: 'Merge duplicate captions', dupKeep: 'The visible track stays with its style; can be undone',
     // the look of the captions, field by field, and their place (owner report 2026-12-01, row 5)
     bgOn: 'Background behind the captions', bgColor: 'Background colour', outlineOn: 'Outline around the letters', outlineColor: 'Outline colour', outlineWidth: 'Outline width',
     align: 'Line alignment', alignCenter: 'Centre', alignLeft: 'Left', alignRight: 'Right',

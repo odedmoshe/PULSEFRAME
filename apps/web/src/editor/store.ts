@@ -147,6 +147,12 @@ export interface EditorState {
   panelRequest: { target: PanelTarget; clipId: string | null; n: number } | null;
   /** A phrase of the transcript asked for from the timeline's caption lane (editor.openSpeechAt): the inspector shows the speech page and the panel opens the phrase at `at` for editing. */
   speechRequest: { at: T.RationalTime; n: number } | null;
+  /**
+   * A caption of a transcript-following track chosen as the object (owner report 2026-12-01): a click on its cue in the caption
+   * lane or on the caption drawn on the picture. It is not a clip (it follows the transcript's times), so it is held apart from
+   * `selection`; any clip selection lets it go. `sourceId` is the transcript phrase. Session view state only.
+   */
+  captionPick?: { trackId: string; sourceId: string; frame: number } | null;
   /** The effects gallery is open (EffectGallery.tsx GalleryHost), on this tab of its own; null when closed. */
   gallery: { tab: GalleryTab | null; n: number } | null;
   /** A quiet line over the viewer ("the playhead moved into the title"), with the time it was said. */
@@ -507,7 +513,10 @@ export class Editor {
       // keyframe strip (ADR-0019): selected keys whose clip or key is gone go; the curve picker closes with its clip
       const keySel = pruneKeySel(this.state.keySel, (id) => findClip(projected, id)?.clip, projected.settings.frameRate);
       const curvePicker = this.state.curvePicker && !findClip(projected, this.state.curvePicker.clipId) ? null : this.state.curvePicker;
-      this.set({ doc: projected, rawDoc: p.project, activeSequenceId, revision: p.revision, selection, viewVariantId, ...cut, ...targets, ...picker, ...cutGone, keySel, curvePicker });
+      // a chosen transcript caption goes with its track or its phrase
+      const pk = this.state.captionPick;
+      const pickGone = pk && !(projected.sequences[projected.mainSequenceId]?.tracks.some((t) => t.id === pk.trackId) && Object.values(projected.transcripts).some((tr) => tr.segments.some((sg) => sg.id === pk.sourceId))) ? { captionPick: null } : {};
+      this.set({ doc: projected, rawDoc: p.project, activeSequenceId, revision: p.revision, selection, viewVariantId, ...cut, ...targets, ...picker, ...cutGone, keySel, curvePicker, ...pickGone });
       const media = mediaKey(p.project);
       if (media !== this.mediaChecked) { this.mediaChecked = media; void this.checkMedia(p.project.id); }
       const vd = this.viewDoc;
@@ -1161,7 +1170,17 @@ export class Editor {
     // keys selected in a clip's strip belong to that clip's selection: any other selection lets them go
     const ks = this.state.keySel;
     const keySel = ks && !(selection.length === 1 && selection[0] === ks.clipId) ? { keySel: null } : {};
-    this.set({ selection, ...cutGone, ...keySel, ...(this.following ? {} : { followAgent: false }) });
+    this.set({ selection, ...cutGone, ...keySel, ...(this.state.captionPick ? { captionPick: null } : {}), ...(this.following ? {} : { followAgent: false }) });
+  }
+  /**
+   * Choose a caption of a transcript-following track as the object (its cue in the caption lane, or the caption on the picture):
+   * the clip selection goes, the playhead moves to `frame` (as a click on a transcript line does) and the inspector shows the
+   * caption with every style control. Nothing is committed: the edits are set_caption_style and correct_transcript.
+   */
+  pickCaption(pick: { trackId: string; sourceId: string; frame: number } | null) {
+    if (!pick) { if (this.state.captionPick) this.set({ captionPick: null }); return; }
+    this.set({ selection: [], cutClipId: null, loupe: false, keySel: null, captionPick: pick, ...(this.following ? {} : { followAgent: false }) });
+    this.seek(pick.frame);
   }
   /**
    * Choose the cut at the start of `clipId` (that clip is selected with it, so the inspector and the ride bar show the cut),

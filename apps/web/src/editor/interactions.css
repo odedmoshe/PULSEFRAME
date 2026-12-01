@@ -37,5 +37,6 @@
 /* the captions on the picture (CaptionOnPicture.tsx): a box over the caption under the playhead; drag to move, double-click / Enter to edit */
 .ch-caption { position: absolute; box-sizing: border-box; margin: 0; padding: 0; background: transparent; border: 1.5px dashed transparent; border-radius: var(--pf-r-xs); cursor: move; pointer-events: auto; touch-action: none; }
 .ch-caption:hover, .ch-caption:focus-visible { border-color: var(--pf-frame); }
+.ch-caption.is-chosen { border-style: solid; border-color: var(--pf-frame); }
 .ch-caption:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
 .ch-caption-edit { position: absolute; box-sizing: border-box; padding: 2px 6px; border: 1.5px solid var(--pf-frame); border-radius: var(--pf-r-xs); background: var(--pf-surface-3); color: var(--pf-text); pointer-events: auto; font-family: inherit; }
