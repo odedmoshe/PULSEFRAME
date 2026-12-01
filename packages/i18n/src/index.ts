@@ -43,6 +43,7 @@ import { PICMODELS_EN, PICMODELS_HE } from './picmodels.ts';
 import { BOOTH_EN, BOOTH_HE } from './booth.ts';
 import { QC_EN, QC_HE } from './qc.ts';
 import { PICKUP_EN, PICKUP_HE } from './pickup.ts';
+import { PUBLISH_EN, PUBLISH_HE } from './publish.ts';
 export type Lang = 'he' | 'en';
 export const he = {
   'app.loading': 'טוען…', 'lang.toggle': 'EN', 'lang.label': 'שפת ממשק',
@@ -274,6 +275,7 @@ export const he = {
   ...QC_HE,
   ...AGENT_HE,
   ...PICKUP_HE,
+  ...PUBLISH_HE,
 };
 export const en: Record<keyof typeof he, string> = {
   'app.loading': 'Loading…', 'lang.toggle': 'עברית', 'lang.label': 'Interface language',
@@ -505,6 +507,7 @@ export const en: Record<keyof typeof he, string> = {
   ...QC_EN,
   ...AGENT_EN,
   ...PICKUP_EN,
+  ...PUBLISH_EN,
 };
 export type Key = keyof typeof he;
 export const dictionaries = { he, en };
@@ -540,6 +543,7 @@ export * from './living.ts';
 export * from './made.ts';
 export * from './engines.ts';
 export * from './sources.ts';
+export * from './publish.ts';
 export * from './understand.ts';
 export * from './footageSearch.ts';
 export * from './picmodels.ts';

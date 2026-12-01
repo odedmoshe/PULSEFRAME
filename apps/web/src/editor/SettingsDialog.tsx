@@ -9,6 +9,7 @@ import { AssistantSettings } from './commandBar/AssistantSettings.tsx';
 import { LibrarySettings } from './library/LibrarySettings.tsx';
 import { UNDERSTAND_UI_BUILT, UnderstandSettings } from './understand/ShotNotes.tsx';
 import { ConnectionsSection, SOURCES_UI_BUILT } from './sources/SourcesTab.tsx';
+import { PUBLISH_UI_BUILT, PublishConnections } from './publish/PublishStep.tsx';
 import { EnginesPanel, ENGINES_UI_BUILT } from './engines/EnginesPanel.tsx';
 
 const THEME_KEY = 'pf.theme';
@@ -59,6 +60,7 @@ export function SettingsDialog() {
         {settingsOpen && <LibrarySettings />}
         {/* «חיבורים» (wave 8 sources, C1): the outside services' keys and the download limit; mounted only once built */}
         {settingsOpen && SOURCES_UI_BUILT && <ConnectionsSection />}
+        {settingsOpen && PUBLISH_UI_BUILT && <PublishConnections />}
         {/* «מנועים» (wave 8 engines): each engine's state in words and what free-running engines can do; mounted only once built */}
         {settingsOpen && ENGINES_UI_BUILT && <EnginesPanel />}
         {/* «מה יש בקליפ» (wave 8 understand): auto, stretch length, the describing model; mounted only once built (W3) */}
