@@ -108,7 +108,10 @@ Status of the report, 2026-12-01 evening:
 - Rows 2, 3, 4, 7: fixed and merged (`proof:timeline-basics` 37/37 here, one run); row 4 is click-to-seek and phrase editing, no
   per-word edit; «שכפול הפרויקט» is shown disabled (no server copy yet).
 - Row 9: fixed and merged (the run's tools did not contain the music tools at all).
-- Rows 5, 6 and project copy: being built. Row 8: not started.
+- Rows 5 and 6 and the project copy: built and merged (`proof:timeline-basics` 45/45 here, one run): caption background, outline,
+  alignment and free position in the settings; the caption on the picture is dragged (one op) and edited in place; the effect
+  gallery's «על טווח זמן» puts an effect on the marked range or on N seconds from the playhead (an adjustment clip, or — for effects
+  an adjustment layer cannot carry — the new op `add_effect_in_range`, unit-tested only); «שכפול הפרויקט» works. Row 8: being built.
 
 ## Unverified after this evening's merges (2026-11-26; laptop rows)
 - Made clips: sandbox, net-log channels and alpha decode are measured in the Linux container only; the owner's Windows laptop rows
