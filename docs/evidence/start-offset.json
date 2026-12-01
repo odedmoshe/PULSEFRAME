@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T08:07:14.667Z",
+  "ranAt": "2026-12-01T21:22:53.525Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "gpu": "none"
   },
   "scope": "Synthetic fixtures remuxed with shifted video timestamps (MP4 and Matroska): server export, scene detection, and paused preview frames in the editor. Sound that starts late is measured on the server export, preview playback and browser export. Not covered: playback (proxy) picture frames, negative start times, real camera files.",
@@ -12,7 +12,7 @@
   "rows": [
     {
       "case": "zero",
-      "projectId": "prj_BfvAcB3D9MI",
+      "projectId": "prj_VOf4AWEkK2w",
       "container": "mp4",
       "startTime": 0,
       "storedStart": null,
@@ -41,7 +41,7 @@
     },
     {
       "case": "off-0.010",
-      "projectId": "prj_Bhyqe0sEouo",
+      "projectId": "prj_MAYSvPGP7Q8",
       "container": "mp4",
       "startTime": 0.010026,
       "storedStart": {
@@ -73,7 +73,7 @@
     },
     {
       "case": "off-0.021",
-      "projectId": "prj_l8as11xPXMg",
+      "projectId": "prj_caIrXqKbWNs",
       "container": "mp4",
       "startTime": 0.021029,
       "storedStart": {
@@ -105,7 +105,7 @@
     },
     {
       "case": "off-0.021-mkv",
-      "projectId": "prj_zGheifSpoGY",
+      "projectId": "prj_BBWLdgJmGsY",
       "container": "mkv",
       "startTime": 0.042,
       "storedStart": {
@@ -137,7 +137,7 @@
     },
     {
       "case": "off-0.500",
-      "projectId": "prj_pWfFYwFUdxs",
+      "projectId": "prj_iSI7ActQ5TU",
       "container": "mp4",
       "startTime": 0.5,
       "storedStart": {

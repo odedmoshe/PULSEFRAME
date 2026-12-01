@@ -1,5 +1,5 @@
 {
- "when": "2026-11-26T15:15:16.003Z",
+ "when": "2026-12-01T22:25:46.052Z",
  "exit": 0,
  "results": [
   {
@@ -90,8 +90,8 @@
    }
   },
   "2": {
-   "sseBytes": 7120,
-   "jobId": "job_9rUfVASB8bQ",
+   "sseBytes": 7301,
+   "jobId": "job_QcvzF9csizE",
    "keyFoundIn": []
   },
   "3": {
@@ -158,7 +158,7 @@
    "note": "the Dropbox host itself is not contacted: canonicalLink is checked as a function, and the double serves the same path"
   },
   "11": {
-   "exportJob": "job_vaWcxRPBMS0",
+   "exportJob": "job_a4yFKiBU03U",
    "exportWarnings": [],
    "preflight": [
     [
@@ -223,7 +223,7 @@
    ]
   },
   "14": {
-   "jobId": "job_S7IhF8Q4NBE",
+   "jobId": "job_m2CHYEXy6OE",
    "downloads": 1
   },
   "15": {
