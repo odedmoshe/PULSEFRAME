@@ -204,12 +204,12 @@ import {
   type DropAddress, type PickupCloseReason, type PickupLinkView, type PickupNotSendableReason,
 } from '@pulseframe/core';
 import type { Principal, Scope } from './auth.ts';
-import { isOwnerSession } from './assistant/contract.ts';
+import { isOwnerFloor } from './autonomy.ts';
 import type { Config } from './config.ts';
 import { ApiError, type Store } from './store.ts';
 
 /** True once W1's door and routes answer (flipped at integration). While false every editor route answers 501 pickup_not_built after the owner check, and the door binds nothing. */
-export const PICKUP_BUILT: boolean = false;
+export const PICKUP_BUILT: boolean = true;
 
 // ============================================================================================================================
 // Limits
@@ -448,9 +448,9 @@ export function pickupError<K extends PickupRefusalKey>(key: K, ...args: Paramet
   const details: Record<string, unknown> = key === 'notSendable' ? { reason: args[0] } : key === 'listenFailed' ? { port: args[0] } : {};
   return new ApiError(x.status, x.code, x.message(...args), details, x.hint);
 }
-/** The FIRST line of every pickup route: the owner's own session (isOwnerSession), else 403 owner_required. */
+/** The FIRST line of every pickup route and of PickupDoor.open: the owner's own session, else 403 owner_required (an OWNER FLOOR, ADR-0036 FLOOR_SITES A23: a door for another device on the home network, kept in open mode too). */
 export function pickupOwner(p: Principal): Principal {
-  if (!isOwnerSession(p)) throw pickupError('ownerOnly');
+  if (!isOwnerFloor(p)) throw pickupError('ownerOnly');
   return p;
 }
 /** The editor's routes (openapi.ts documents each with x-owner-session-only; peopleSurfaces.ts classifies each 'owner-only'; no MCP tool). */

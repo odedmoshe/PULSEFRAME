@@ -676,7 +676,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
       // The phone pickup's view (ADR-0035; no token, ticket, url or film name): to the owner's OWN session only, never to an agent,
       // an observer or a propose grant (an agent never learns that a link exists).
       const onPickup = (v: { projectId: string }) => v.projectId === projectId && now({ event: 'pickup', data: JSON.stringify(v) });
-      if (isOwnerSession(listener)) extras.pickup?.events.on('pickup', onPickup);
+      if (isOwnerFloor(listener)) extras.pickup?.events.on('pickup', onPickup);
       try {
         await stream.writeSSE({ event: 'hello', data: JSON.stringify({ revision: current }) });
         for (const e of store.eventsSince(projectId, since)) await send(e);

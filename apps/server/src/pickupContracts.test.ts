@@ -126,13 +126,17 @@ describe('the editor\'s pickup routes (pre-pass: owner check complete, then 501)
     const r = await fetchJson(routes()[1]!.url, { headers: bearer(s.auth.tokens.owner) });
     expect([401, 403]).toContain(r.status);
   });
-  it('the owner\'s session gets the honest 501 pickup_not_built, never cached', async () => {
-    for (const { method, url } of routes()) {
-      const r = await fetchJson(url, { method, headers: asOwner(), ...(method === 'POST' ? { body: JSON.stringify({ jobId: 'job_x', address: '127.0.0.1' }) } : {}) });
-      expect({ method, status: r.status, code: r.body?.error?.code, cache: r.headers.get('cache-control') }).toEqual({ method, status: 501, code: 'pickup_not_built', cache: 'no-store' });
-    }
+  it('the owner\'s session reaches the real routes, never cached: GET lists, POST refuses an unknown job, DELETE an unknown link', async () => {
+    const list = await fetchJson(routes()[1]!.url, { headers: asOwner() });
+    expect({ status: list.status, cache: list.headers.get('cache-control'), pickups: list.body.pickups, has127: list.body.addresses.some((a: { address: string }) => a.address === '127.0.0.1') }).toEqual({ status: 200, cache: 'no-store', pickups: [], has127: true });
+    const open = await fetchJson(routes()[0]!.url, { method: 'POST', headers: asOwner(), body: JSON.stringify({ jobId: 'job_x', address: '127.0.0.1' }) });
+    expect([open.status, open.body.error.code, open.headers.get('cache-control')]).toEqual([404, 'job_not_found', 'no-store']);
+    const bad = await fetchJson(routes()[0]!.url, { method: 'POST', headers: asOwner(), body: JSON.stringify({ jobId: 'job_x', address: '127.0.0.1', extra: 1 }) });
+    expect([bad.status, bad.body.error.code]).toEqual([400, 'invalid_request']);
+    const del = await fetchJson(routes()[2]!.url, { method: 'DELETE', headers: asOwner() });
+    expect([del.status, del.body.error.code]).toEqual([404, 'pickup_not_found']);
   });
-  it('the pre-pass door binds nothing', () => { expect(s.pickup.listening()).toBeNull(); expect(s.pickup.list(pid)).toEqual([]); });
+  it('the door binds nothing before the first link', () => { expect(s.pickup.listening()).toBeNull(); expect(s.pickup.list(pid)).toEqual([]); });
   it('MCP: no tool and no resource mentions a pickup, in its name or its description', async () => {
     const rpc = async (method: string) => {
       const r = await fetch(`${s.url}/mcp`, { method: 'POST', headers: { ...bearer(s.auth.tokens.agent), 'content-type': 'application/json', accept: 'application/json, text/event-stream', connection: 'close' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: {} }) });
@@ -147,14 +151,4 @@ describe('the editor\'s pickup routes (pre-pass: owner check complete, then 501)
   });
 });
 
-// W1 (the door): pickup.test.ts / pickupNet.test.ts make these pass, every port 0, an injected clock
-describe.todo('W1 door: §2 bind — open() refuses invalid_address (127.0.0.9, 8.8.8.8, 0.0.0.0) and no_private_network inside the door; nothing listens before the first link and after the last');
-describe.todo('W1 door: §3 order — subnet, Host (PICKUP_HOST_CASES), fetch metadata (same-site and cross-site 403), lockout, buckets, routes (PICKUP_PATH_CASES 404, not counted)');
-describe.todo('W1 door: §4 claim — one device (C1): 409 link_used from another IP, re-claim voids the old ticket, the old ticket ×5 answers 410 ticket_replaced and counts nothing (C3, K8b)');
-describe.todo('W1 door: §5 ranges — every PICKUP_RANGE_CASES row; If-Range only as the exact Last-Modified');
-describe.todo('W1 door: §6 sent in full and the budget — only finished answers count, 64 intervals, budget 4 × size + 1 MiB');
-describe.todo('W1 door: §7 lifecycle — every close reason; in-flight answers cut for all but sent (C9: project deleted mid-transfer)');
-describe.todo('W1 door: §8 admission — the drop\'s slowloris replay (3 peers × 6 idle, the phone still claims), 50 pipelined GETs destroy the socket, one read stream per socket (C5)');
-describe.todo('W1 door: §9 logging — no [pickup] line holds an IPv4 address, a token, a ticket, a url, a pickupId or the film\'s name');
-describe.todo('W1 door: §11 names — every PICKUP_NAME_CASES row; rfc8187 encodes \' ( ) * !; "\\r\\nSet-Cookie: x=1" never reaches a header (C4)');
-describe.todo('W1 routes: §10 — 201/200/404/409/503 per the contract; the SSE pickup event to the owner\'s session only (an observer and an agent stream get none)');
+// The door's own rules (§2–§11) are tested in pickup.test.ts and pickupNet.test.ts; the wire, from outside, in pnpm proof:pickup.

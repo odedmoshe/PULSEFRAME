@@ -1,20 +1,41 @@
 /**
- * The editor's pickup routes on the main listener (ADR-0035; pickupContracts.ts §10, PICKUP_EDITOR_ROUTES). LEAD PRE-PASS lands
- * the owner check COMPLETE on every route (403 owner_required before the id, the body or the project is read), `Cache-Control:
- * no-store` on every answer of these paths, refusals included, and an honest 501 pickup_not_built after the owner check.
- * BUILDER W1 owns this file after: replace each 501 with the handler of §10; the first line of every handler stays
- * `pickupOwner(need(c, 'observe'))` and the no-store middleware stays.
+ * The editor's pickup routes on the main listener (ADR-0035; pickupContracts.ts §10, PICKUP_EDITOR_ROUTES). The owner check is
+ * the FIRST line of every handler (403 owner_required before the id, the body or the project is read; an owner floor, ADR-0036
+ * A23), and every answer of these paths, refusals included, carries `Cache-Control: no-store` (the GET holds the QR's url).
+ * None of these is an MCP tool.
  */
-import { PICKUP_BUILT, pickupError, pickupOwner, type PickupApp, type PickupRouteDeps } from './pickupContracts.ts';
+import { z } from 'zod';
+import { pickupError, pickupOwner, type PickupApp, type PickupRouteDeps } from './pickupContracts.ts';
+import { ApiError } from './store.ts';
+
+const OpenBody = z.object({ jobId: z.string().min(1).max(200), address: z.string().min(1).max(64) }).strict();
 
 export function registerPickupRoutes(app: PickupApp, deps: PickupRouteDeps): void {
-  const { need } = deps;
-  void PICKUP_BUILT;
+  const { need, store } = deps;
   const noStore = async (c: { res: Response }, next: () => Promise<void>) => { await next(); c.res.headers.set('Cache-Control', 'no-store'); };
   app.use('/api/v1/projects/:id/pickup', noStore);
   app.use('/api/v1/projects/:id/pickup/*', noStore);
-  const notBuilt = (): never => { throw pickupError('notBuilt'); };
-  app.post('/api/v1/projects/:id/pickup', (c) => { pickupOwner(need(c, 'observe')); return notBuilt(); });
-  app.get('/api/v1/projects/:id/pickup', (c) => { pickupOwner(need(c, 'observe')); return notBuilt(); });
-  app.delete('/api/v1/projects/:id/pickup/:pickupId', (c) => { pickupOwner(need(c, 'observe')); return notBuilt(); });
+  const door = () => { if (!deps.pickup) throw pickupError('listenFailed', deps.cfg.pickupPort); return deps.pickup; };
+  const project = (id: string) => { if (!store.db.prepare('SELECT 1 FROM projects WHERE id = ?').get(id)) throw new ApiError(404, 'project_not_found', `project ${id} not found`, { projectId: id }); };
+  app.post('/api/v1/projects/:id/pickup', async (c) => {
+    const p = pickupOwner(need(c, 'observe'));
+    const d = door();
+    const body = OpenBody.safeParse(await c.req.json().catch(() => undefined));
+    if (!body.success) throw pickupError('invalidRequest');
+    project(c.req.param('id'));
+    const pickup = await d.open(p, c.req.param('id'), body.data.jobId, body.data.address);
+    return c.json({ pickup }, 201);
+  });
+  app.get('/api/v1/projects/:id/pickup', (c) => {
+    pickupOwner(need(c, 'observe'));
+    const d = door();
+    project(c.req.param('id'));
+    return c.json({ pickups: d.list(c.req.param('id')), addresses: d.addresses() });
+  });
+  app.delete('/api/v1/projects/:id/pickup/:pickupId', (c) => {
+    pickupOwner(need(c, 'observe'));
+    const d = door();
+    project(c.req.param('id'));
+    return c.json({ pickup: d.close(c.req.param('id'), c.req.param('pickupId'), 'owner') });
+  });
 }

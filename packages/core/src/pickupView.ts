@@ -102,6 +102,8 @@ export interface PickupDeviceView {
   claimedAt: string;
   /** When its finished answers first covered every byte; null until then. «נשלח במלואו» = handed to the network, never "kept by the phone". */
   sentInFullAt: string | null;
+  /** Bytes of the file handed to the network for this device so far (all its file answers, aborted ones included; a resumed range counts again): the dialog's «נשלחו … מתוך …». */
+  bytesSent: number;
 }
 /**
  * SSE event `pickup` on the project's event stream, to the owner's own session only (isOwnerSession; never an agent, an
@@ -113,6 +115,8 @@ export interface PickupEventView {
   /** ISO UTC. claimUntil = issuedAt + PICKUP_CLAIM_MS; closesAt = issuedAt + PICKUP_MAX_LIFE_MS. */
   issuedAt: string; claimUntil: string; closesAt: string; closedAt: string | null;
   device: PickupDeviceView | null;
+  /** The size of the one file this link sends, in bytes. */
+  fileBytes: number;
 }
 /** The owner's view of one link (POST/GET/DELETE …/pickup). `url` = `http://<address>:<port>/#<token>` while 'waiting', else null (C1). */
 export interface PickupLinkView extends PickupEventView { address: string; port: number; url: string | null }
