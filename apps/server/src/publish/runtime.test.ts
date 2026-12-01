@@ -288,6 +288,28 @@ describe('recovery and shutdown', () => {
     expect(yt2.calls[0]!.progress).toMatchObject({ bytes: e.bytes, remoteId: null });
     expect(store.getJob(a.jobId).status).toBe('succeeded');
   });
+  it('the session file: kept on shutdown (a restart asks YouTube where it stands); removed by a user\'s cancel and by any finished row', async () => {
+    const yt1 = standIn({ hold: true });
+    boot(yt1);
+    const a = await rt.start(OWNER, pid, { destination: 'youtube', exportJobId: exportJob().id, meta: META });
+    await new Promise((r) => setTimeout(r, 20));
+    const session = sessionFileOf(cfg.dataDir, a.jobId);
+    fs.writeFileSync(session, 'stand-in session', { mode: 0o600 }); // what W2 writes while the upload runs
+    await rt.stop();
+    expect([store.getJob(a.jobId).status, fs.existsSync(session)]).toEqual(['running', true]);
+    const yt2 = standIn({ hold: true });
+    boot(yt2);
+    rt.recover();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(rt.cancel(OWNER, a.jobId).status).toBe('cancel-requested');
+    await rt.idle();
+    expect([store.getJob(a.jobId).status, fs.existsSync(session)]).toEqual(['canceled', false]);
+    // a failed row too (it never resumes)
+    boot({ ...standIn(), async upload(ctx) { fs.writeFileSync(ctx.sessionFile, 'stand-in session', { mode: 0o600 }); throw new PublishJobError('quota'); } });
+    const b = await rt.start(OWNER, pid, { destination: 'youtube', exportJobId: exportJob().id, meta: META });
+    await rt.idle();
+    expect([store.getJob(b.jobId).status, fs.existsSync(sessionFileOf(cfg.dataDir, b.jobId))]).toEqual(['failed', false]);
+  });
   it('without a session file and no remoteId the upload starts from 0; a cancel asked before the restart ends canceled', async () => {
     boot(standIn());
     const e = exportJob();
@@ -321,15 +343,15 @@ describe('recovery and shutdown', () => {
 });
 
 describe('index.ts wiring', () => {
-  it('startServer carries one publish runtime for REST and MCP; YouTube is not_built until W2\'s adapter is wired; an open folder job continues after a restart', async () => {
+  it('startServer carries one publish runtime for REST and MCP with W2\'s adapter wired (YouTube needs_client on a fresh data folder); an open folder job continues after a restart', async () => {
     const { startServer } = await import('../index.ts');
     const data = path.join(dir, 'served');
     const s1 = await startServer({ port: 0, dataDir: data, backupDir: null });
     let jobId = '';
     try {
-      expect(s1.publish.destinations(OWNER).map((d) => [d.destination, d.state])).toEqual([['youtube', 'not_built'], ['folder', 'needs_folder']]);
+      expect(s1.publish.destinations(OWNER).map((d) => [d.destination, d.state])).toEqual([['youtube', 'needs_client'], ['folder', 'needs_folder']]);
       const r = await fetch(`${s1.url}/api/v1/publish/destinations`, { headers: { authorization: `Bearer ${s1.auth.tokens.agent}` } });
-      expect(((await r.json()) as { state: string }[]).map((d) => d.state)).toEqual(['not_built', 'needs_folder']);
+      expect(((await r.json()) as { state: string }[]).map((d) => d.state)).toEqual(['needs_client', 'needs_folder']);
       s1.publish.setSettings(OWNER, out);
       const p = s1.store.createProject({ name: 'Restart' }).doc.id;
       const j = s1.store.createJob(p, 'export', 'user:local', {});

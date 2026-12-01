@@ -148,6 +148,24 @@ describe('P4 recovery after the final PUT answered (C17d)', () => {
     }
   });
 
+  it('P4 (integration): a restart mid-upload reads ctx.progress as W1\'s stored stage JSON — the last bytes are shown first, then bytes */LEN decides; the file arrives whole', async () => {
+    const crash = new Error('simulated shutdown after the first chunk');
+    const first = ctxOf(big, { onReport: (p) => { if ((p.bytes ?? 0) >= PUBLISH_LIMITS.chunkBytes) throw crash; } });
+    await expect(yt.upload(first.ctx)).rejects.toBe(crash);
+    expect(fs.existsSync(first.ctx.sessionFile)).toBe(true);
+    const before = { ...d.counts };
+    const { ctx, reports } = ctxOf(big, { progress: { stage: 'uploading', bytes: PUBLISH_LIMITS.chunkBytes, total: big.bytes.length, remoteId: null } });
+    const r = await yt.upload(ctx);
+    expect(reports[0]).toMatchObject({ stage: 'uploading', bytes: PUBLISH_LIMITS.chunkBytes, total: big.bytes.length });
+    expect(d.counts.sessions - before.sessions).toBe(0);
+    expect(d.counts.statusQueries - before.statusQueries).toBe(1);
+    expect(d.videos.get(r.remoteId)?.sha256).toBe(sha(big.bytes));
+    // without a session file the stored bytes mean nothing: a new session starts from 0
+    const fresh = ctxOf(small, { progress: { stage: 'uploading', bytes: 12345, total: small.bytes.length, remoteId: null } });
+    await yt.upload(fresh.ctx);
+    expect(fresh.reports[0]).toMatchObject({ bytes: 0 });
+  });
+
   it('P4: a forgotten session with a known id takes that id (no second session); without an id a new session starts; no session file and a known id skips the upload', async () => {
     const first = await yt.upload(ctxOf(small).ctx);
     fs.mkdirSync(path.join(dataDir, 'publish'), { recursive: true });

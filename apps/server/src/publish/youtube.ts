@@ -189,13 +189,15 @@ export function createYoutubeAdapter(deps: PublishDeps, testTiming: YoutubeAdapt
     let offset = 0;
     let known: number | null = null; // offset asked of YouTube (null = ask before the next chunk)
     let renewed = false;
+    // recovery: W1's stored stage JSON (ctx.progress) — the last confirmed bytes are shown until YouTube answers `bytes */LEN`
+    let shown = uri ? Math.min(Math.max(0, ctx.progress.bytes || 0), total) : 0;
     if (!uri) {
       if (ctx.progress.remoteId) return ctx.progress.remoteId; // finished earlier, the session file already removed
       uri = await openSession(ctx, red());
       writeSession(ctx.sessionFile, uri, total);
-      known = 0;
+      known = 0; shown = 0;
     }
-    ctx.report({ stage: 'uploading', bytes: 0, total, remoteId: ctx.progress.remoteId });
+    ctx.report({ stage: 'uploading', bytes: shown, total, remoteId: ctx.progress.remoteId });
     const fd = fs.openSync(ctx.file.path, 'r');
     try {
       let failures = 0;

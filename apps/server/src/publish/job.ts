@@ -100,6 +100,9 @@ export class PublishJobRunner {
   private finish(jobId: string, status: 'succeeded' | 'failed' | 'canceled', output: PublishResult | null, err: RowError | null): void {
     const j = this.job(jobId);
     if (!j || FINISHED.has(j.status)) return;
+    // a finished row (succeeded, failed, a user's cancel) never resumes: its upload session address goes. Shutdown never reaches
+    // here (run() returns while stopping), so a restart still finds the file and asks YouTube where it stands (C17d).
+    try { fs.rmSync(sessionFileOf(this.env.dataDir, jobId), { force: true }); } catch { /* best effort */ }
     const p = progressOf(j);
     const redact = this.env.keys.redactor();
     // a cancel after YouTube took the file: the video stays there, and the row says which one
