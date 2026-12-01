@@ -90,7 +90,9 @@ interface RunCtl { abort: AbortController; stop: { status: AgentRunStatus; reaso
   providerState: Map<number, unknown>; sent: string[];
   /** compaction (live-run memory): tool steps whose answers are sent as one line, and whose pictures are no longer sent; the trim
    *  level a compaction was last forced at (context_too_long) */
-  compacted: Set<number>; dropped: Set<number>; trimmedAt: number }
+  compacted: Set<number>; dropped: Set<number>; trimmedAt: number;
+  /** model turns cut at their output limit in a row (a turn after a cut gets twice its level's cap; AGENT_LIMITS.outputCutsInARow stop the run) */
+  cuts: number }
 /** How much of the history a run sends (local small models get the lean one: a small context). */
 export interface HistoryProfile { vision: boolean; answerChars: number; compactAfterTurns: number }
 export const HOSTED_PROFILE = (vision: boolean): HistoryProfile => ({ vision, answerChars: AGENT_LIMITS.toolAnswerChars, compactAfterTurns: AGENT_LIMITS.compactAfterTurns });
@@ -121,6 +123,8 @@ export function capAnswer(text: string, callId: string, cap: number): string {
   return `${text.slice(0, cap - 160)}\n${more(cap - 160)}`;
 }
 
+/** What the model is told after a turn of its own was cut at the output limit (constant: the history stays byte-stable). */
+export const OUTPUT_CUT_TEXT = '[Your previous answer was cut at its output limit, so none of its tool calls was run. Continue from there in smaller turns: a few tool calls at a time, short arguments, no repeated text.]';
 const FINAL_JOB = new Set(['succeeded', 'failed', 'canceled', 'submission-unknown']);
 const realSleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => { if (signal.aborted) return resolve(); const t = setTimeout(done, ms); function done() { clearTimeout(t); signal.removeEventListener('abort', done); resolve(); } signal.addEventListener('abort', done, { once: true }); });
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -149,7 +153,7 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
   let stopping = false;
   const ctlOf = (runId: string): RunCtl => {
     let c = ctls.get(runId);
-    if (!c) { c = { abort: new AbortController(), stop: null, promise: null, trim: 0, badCalls: 0, overloaded: 0, full: new Map(), images: new Map(), providerState: new Map(), sent: [], compacted: new Set(), dropped: new Set(), trimmedAt: 0 }; ctls.set(runId, c); }
+    if (!c) { c = { abort: new AbortController(), stop: null, promise: null, trim: 0, badCalls: 0, overloaded: 0, full: new Map(), images: new Map(), providerState: new Map(), sent: [], compacted: new Set(), dropped: new Set(), trimmedAt: 0, cuts: 0 }; ctls.set(runId, c); }
     return c;
   };
 
@@ -240,7 +244,7 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
       if (m.kind !== 'model' || m.status !== 'done' || !m.model) continue;
       const state = ctl.providerState.get(m.n);
       msgs.push({ role: 'assistant', text: m.model.text, toolCalls: m.model.toolCalls.map((c) => ({ id: c.callId, name: c.tool, input: c.input })), ...(state !== undefined ? { providerState: state } : {}) });
-      if (!m.model.toolCalls.length) continue;
+      if (!m.model.toolCalls.length) { if (m.model.finish === 'length') msgs.push({ role: 'user', text: OUTPUT_CUT_TEXT }); continue; }
       const window = turns.find((t) => t.model === m)!.window;
       let compactedTurn = false;
       msgs.push({ role: 'tool', results: m.model.toolCalls.map((c, k) => {
@@ -458,6 +462,7 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
       // every registered tool is reachable (call_tool); the model is GIVEN the core list only (coreToolNames, fixed for the run)
       specs = new Map(listed.filter((t) => !(NOT_FOR_RUNS as readonly string[]).includes(t.name)).map((t) => [t.name, t]));
     } catch (e) { end(run, ctl, 'failed', 'internal_error', `the editor's tools could not be listed: ${(e as Error).message}`); return; }
+    { const ms = runs.steps(runId).filter((s) => s.kind === 'model' && s.status === 'done'); ctl.cuts = ms.at(-1)?.model?.finish === 'length' ? 1 : 0; }
     let toolsOf: { vision: boolean; tools: AgentToolSpec[] } | null = null;
     /** the model's tools, built once per run and vision (byte-stable: the cached prefix starts with them) */
     const modelTools = (vision: boolean): AgentToolSpec[] => {
@@ -484,7 +489,8 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
       if (lastModel?.status === 'done' && lastModel.model) {
         const window = steps.slice(lastModelIdx + 1).filter((s) => s.kind === 'tool');
         const calls = lastModel.model.toolCalls;
-        if (!calls.length) { end(run, ctl, 'succeeded', 'finished', lastModel.model.text); return; } // a restart between the answer and the end
+        // a restart between the answer and the end; a turn cut at its output limit is not an end (its continuation is asked below)
+        if (!calls.length && lastModel.model.finish !== 'length') { end(run, ctl, 'succeeded', 'finished', lastModel.model.text); return; }
         let pending = false;
         for (let k = 0; k < calls.length; k++) {
           const c = calls[k]!;
@@ -512,7 +518,8 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
       try { resolved = deps.providers.resolve(run.providerId, run.model); }
       catch (e) { end(run, ctl, 'provider_unavailable', 'provider_unauthorized', e instanceof ApiError ? e.message : String(e)); return; }
       const adapter: AgentModelAdapter = deps.adapters?.get(resolved.preset.family) ?? resolved.adapter;
-      const maxOut = Math.min(EFFORT_MAX_OUTPUT_TOKENS[run.effort ?? AGENT_DEFAULT_EFFORT], AGENT_LIMITS.maxOutputTokens, resolved.row?.maxOutputTokens ?? Infinity);
+      // the output cap of a turn: the effort level's (never the model's maximum); twice that right after a cut turn
+      const maxOut = Math.min(EFFORT_MAX_OUTPUT_TOKENS[run.effort ?? AGENT_DEFAULT_EFFORT] * (ctl.cuts > 0 ? 2 : 1), AGENT_LIMITS.maxOutputTokens, resolved.row?.maxOutputTokens ?? Infinity);
       // a model without vision (the table says so, or an unlisted local model) is sent no pictures and no picture tools
       const vision = resolved.row?.vision ?? !resolved.preset.local;
       const profile = resolved.preset.local ? LOCAL_PROFILE(vision) : HOSTED_PROFILE(vision);
@@ -529,16 +536,27 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
         throw e;
       }
       try {
-        const res = await adapter.turn(req, resolved.endpoint, resolved.key, ctl.abort.signal);
+        const answer = await adapter.turn(req, resolved.endpoint, resolved.key, ctl.abort.signal);
+        // a turn cut at its output limit: its calls may hold cut arguments, so none is run (the claude-api skill, tool use: check
+        // max_tokens before running tools); the next turn is told so and asked to continue in smaller steps
+        const cut = answer.finish === 'length';
+        const res = cut ? { ...answer, toolCalls: [], providerState: undefined } : answer;
         const cents = res.usage ? costCents(resolved.row, res.usage) : null;
         settleModelCall(store, run.jobId, step.n, cents);
         if (res.providerState !== undefined) ctl.providerState.set(step.n, res.providerState); // memory only, never in a step (decision 6)
         const priced = !!resolved.row && resolved.row.priceInPerMTok !== null && resolved.row.priceOutPerMTok !== null;
         const shown = cents ?? (priced ? bound : null);
-        const counted = res.toolCalls.length > 0 || hadTools;
+        const counted = res.toolCalls.length > 0 || hadTools || cut;
         runs.finishStep(run, step.n, 'done', { model: { ...pending, text: res.text, toolCalls: res.toolCalls.map((c) => ({ callId: c.id, tool: c.name, input: c.input })), finish: res.finish, usage: res.usage, cost: { cents: shown === null ? null : Math.round(shown * 10000) / 10000, unknown: false } } });
         runs.addUsage(runId, { counted, inputTokens: (res.usage?.inputTokens ?? 0) + (res.usage?.cacheReadTokens ?? 0) + (res.usage?.cacheWriteTokens ?? 0), outputTokens: res.usage?.outputTokens ?? 0, cents: shown, unknown: false });
         ctl.badCalls = 0; ctl.overloaded = 0;
+        if (cut) {
+          ctl.cuts++;
+          runs.insertStep(run, 'note', { note: { code: 'output_cut', text: clip(`The answer was cut at its limit of ${maxOut} output tokens; ${answer.toolCalls.length ? `its ${answer.toolCalls.length} tool call(s) were not run. ` : ''}${ctl.cuts >= AGENT_LIMITS.outputCutsInARow ? 'It happened twice in a row: the run stops here (continue to go on).' : 'The model is asked to continue in smaller steps.'}`, 1000) } });
+          if (ctl.cuts >= AGENT_LIMITS.outputCutsInARow) { end(run, ctl, 'stopped_at_limit', 'output_limit'); return; }
+          continue;
+        }
+        ctl.cuts = 0;
         if (!res.toolCalls.length) {
           if (res.finish === 'refusal') { end(run, ctl, 'failed', 'model_refused', res.text); return; }
           if (!hadTools) { end(run, ctl, 'failed', 'model_no_tools', res.text); return; }

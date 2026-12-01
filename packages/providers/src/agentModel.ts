@@ -267,10 +267,13 @@ export function fromAnthropicResponse(res: AnthropicMessagesResponse): AgentTurn
   const content = Array.isArray(res.content) ? res.content as { type: string }[] : [];
   const texts: string[] = [];
   const toolCalls: AgentToolCall[] = [];
+  // cut at max_tokens: a tool_use block may be cut too; it is dropped, not an error (the loop runs no call of a cut turn)
+  const cut = res.stop_reason === 'max_tokens';
   for (const b of content) {
     if (b.type === 'text') texts.push((b as AnthropicTextBlock).text);
     else if (b.type === 'tool_use') {
       const u = b as AnthropicToolUseBlock;
+      if (cut && (!isObject(u.input) || typeof u.id !== 'string' || typeof u.name !== 'string')) continue;
       if (!isObject(u.input) || typeof u.id !== 'string' || typeof u.name !== 'string') throw new AgentProviderError('bad_tool_call', false, `tool_use block ${String(u.id)} has no object input`);
       toolCalls.push({ id: u.id, name: u.name, input: u.input });
     }
@@ -353,7 +356,9 @@ export function fromOpenAIChatResponse(res: OpenAIChatResponse, toolNames?: Read
   const choice = Array.isArray(res.choices) ? res.choices[0] : undefined;
   if (!choice || !choice.message) throw new AgentProviderError('bad_request', false, 'the answer has no choices');
   const msg = choice.message;
-  let toolCalls: AgentToolCall[] = (msg.tool_calls ?? []).map((c, k) => {
+  // cut at the length limit: a call whose arguments were cut is dropped, not an error (the loop runs no call of a cut turn)
+  const cut = choice.finish_reason === 'length';
+  let toolCalls: AgentToolCall[] = (msg.tool_calls ?? []).filter((c) => !cut || isObject(repairToolJson(typeof c.function?.arguments === 'string' ? c.function.arguments : JSON.stringify(c.function?.arguments ?? {})))).map((c, k) => {
     const input = repairToolJson(typeof c.function?.arguments === 'string' ? c.function.arguments : JSON.stringify(c.function?.arguments ?? {}));
     if (input === undefined) throw new AgentProviderError('bad_tool_call', false, `the arguments of call ${c.id} (${c.function?.name}) are not JSON`);
     if (!isObject(input)) throw new AgentProviderError('bad_tool_call', false, `the arguments of call ${c.id} (${c.function?.name}) are not a JSON object`);

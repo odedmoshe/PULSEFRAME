@@ -24,7 +24,7 @@ import { logPageOf } from './engines/routes.ts';
 import { Presence } from './presence.ts';
 import { Store, type JobRow } from './store.ts';
 import type { AgentProviders } from './agent/contract.ts';
-import { createAgentService, type AgentServiceDeps } from './agent/loop.ts';
+import { createAgentService, OUTPUT_CUT_TEXT, type AgentServiceDeps } from './agent/loop.ts';
 import { modelCallLedgerId } from './agent/contract.ts';
 
 /** Records the scale of every still and draws a 1×1 picture; starts no export worker (a job row stays queued: what idempotency and cancelling are about). */
@@ -488,6 +488,38 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     const b = service([{ toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
     const t = await final(b.svc, b.svc.start(OWNER, pid, { goal: 'x', effort: 'thorough' }).runId);
     expect([t.run.effort, b.model.requests[0]!.effort, b.model.requests[0]!.maxOutputTokens]).toEqual(['thorough', 'thorough', 16384]);
+  });
+
+  it('a turn cut at its output limit: its calls are not run, the model is told and gets twice the cap once; it goes on and finishes', async () => {
+    pid = freshProject();
+    const revision = store.wholeProject(pid).revision;
+    const { svc, model } = service([
+      { text: 'adding', toolCalls: [{ name: 'apply_transaction', input: { ops: [marker('cut', 1)] } }], finish: 'length' },
+      { toolCalls: [{ name: 'apply_transaction', input: { ops: [marker('whole', 1)] } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    expect([a.run.status, a.run.stopReason]).toEqual(['succeeded', 'finished']);
+    expect(a.steps.filter((s) => s.kind === 'tool').map((s) => s.tool!.tool)).toEqual(['apply_transaction', 'finish']);
+    expect(a.steps.find((s) => s.kind === 'note')!.note!.code).toBe('output_cut');
+    expect(store.wholeProject(pid).revision).toBe(revision + 1); // only the whole turn's edit
+    expect(model.requests.map((r) => r.maxOutputTokens)).toEqual([4096, 8192, 4096]);
+    expect(model.requests[1]!.messages.at(-1)).toEqual({ role: 'user', text: OUTPUT_CUT_TEXT });
+    expect(a.run.stepsUsed).toBe(3); // a cut turn costs money and counts
+  });
+
+  it('cut twice in a row: the run stops at a limit (output_limit, continuable); continue tries once more at the doubled cap', async () => {
+    const cutTurn = { text: 'long', toolCalls: [{ name: 'get_summary', input: {} }], finish: 'length' as const };
+    const { svc, model } = service([cutTurn, cutTurn, { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    const id = svc.start(OWNER, pid, { goal: 'x' }).runId;
+    const a = await final(svc, id);
+    expect([a.run.status, a.run.stopReason]).toEqual(['stopped_at_limit', 'output_limit']);
+    expect(a.steps.filter((s) => s.kind === 'tool')).toEqual([]);
+    await svc.whenIdle(id);
+    svc.continue(OWNER, pid, id, {});
+    const b = await final(svc, id);
+    expect([b.run.status, b.run.stopReason]).toEqual(['succeeded', 'finished']);
+    expect(model.requests.map((r) => r.maxOutputTokens)).toEqual([4096, 8192, 8192]);
   });
 
   it('a local model without vision is sent no pictures and no picture tools, with the lean history', async () => {
