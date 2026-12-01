@@ -1534,6 +1534,13 @@ async function qcA11yStates(c: { page: import('playwright').Page; lang: 'he' | '
   };
   const withFlash = await make('a11y qc findings', [[0, 0, 40], [40, 50, 2], [42, 0, 40]]);
   const quiet = await make('a11y qc quiet', [[0, 0, 90]]);
+  // the quiet state needs a film with sound: a picture-only film always carries the note «אין שמע בסרטון» (it exports silent)
+  {
+    const sine = path.join(c.art, 'qc-quiet-sine.wav');
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', '-c:a', 'pcm_s16le', sine]);
+    const upSine: any = await (await fetch(`${s.url}/api/v1/projects/${quiet}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'sine.wav' }, body: fs.readFileSync(sine) })).json();
+    await post(`/projects/${quiet}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: upSine.assetId, start: { value: '0', timescale: 30 } } }] });
+  }
   const pg = await c.page.context().newPage();
   try {
     await pg.addInitScript('globalThis.__name = (f) => f');
