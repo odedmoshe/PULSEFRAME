@@ -108,7 +108,7 @@ export function readPublishEvent(e: { status?: string; stage?: unknown; output?:
   const er = (e.error && typeof e.error === 'object' ? e.error : null) as Record<string, unknown> | null;
   const error = er ? { code: String(er.code ?? ''), message: String(er.message ?? ''), hint: typeof er.hint === 'string' ? er.hint : null, details: (er.details && typeof er.details === 'object' ? er.details : {}) as Record<string, unknown> } : null;
   const result = status === 'succeeded' && out && (out.destination === 'youtube' || out.destination === 'folder') ? (out as unknown as PublishResult) : null;
-  const phase: JobPhase = status === 'succeeded' ? 'done' : status === 'failed' ? 'failed' : status === 'canceled' ? 'canceled' : status === 'running' ? 'running' : 'waiting';
+  const phase: JobPhase = status === 'succeeded' ? 'done' : status === 'failed' ? 'failed' : status === 'canceled' ? 'canceled' : status === 'running' || status === 'cancel-requested' ? 'running' : 'waiting';
   return { phase, progress, result, error };
 }
 /** The stage line: «מעלים… 42%» (the percent only when the total is known; the numbers are the server's). */
