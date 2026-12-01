@@ -147,6 +147,8 @@ Status of the report, 2026-12-01 evening:
 
 - **Owner's report, 2026-12-01 evening (with a screenshot; in work)**: (1) selecting a caption on the picture should open every style option in the side panel (colour, font, size…); (2) three caption lanes with the same cues in the timeline (C1 «כתוביות», C2 and C3 «דובר…», two marked hidden) — why; (3) cues in the caption lanes cannot be clicked (grey), unlike media and sound. Cause not established yet.
 
+- **Owner's report, 2026-12-01 evening, effects (second time; in work)**: adding an effect still lands on the whole clip. The owner wants «+» to add the effect as a clip on its own lane in the timeline, for a stretch (e.g. 3 s), movable and trimmable there, with its parameters in the side panel. The first fix (row 6 of the morning report) built a stretch path the owner did not meet as the default — that row is NOT done from the owner's side.
+
 ## Owner decisions recorded on 2026-11-26 (not blockers; kept here because they change standing rules)
 
 - **A second door on the home network, by the owner's request.** In their own words: as there is a way to upload videos by QR, they want a way to export / download finished videos to the phone from the system by QR. Until now the only thing exposed beyond loopback was the upload-only phone drop (ADR-0023), and a review link on the home network had been rejected. The new door («לטלפון ב־QR», track `pickup` of wave 8) will let whoever holds a short-lived code read ONE finished export file, over plain HTTP on the home Wi-Fi. It is being designed and security-reviewed; nothing of it is built. Its ADR must amend ADR-0002 and ADR-0023 and say plainly what the door exposes.
