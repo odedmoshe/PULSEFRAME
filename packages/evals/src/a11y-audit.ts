@@ -1063,6 +1063,24 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang });
       });
+      // «פרסום» (wave 8 publish): the publish step opened from a finished export (modal, inside the export sheet), and Settings ›
+      // «חיבורים» with the YouTube card (no client stored in the audit's data folder: needs_client). Self-contained; added last.
+      await guarded(['publish-dialog', 'publish-youtube-card'], async () => {
+        if (await page.getByTestId('export-sheet').count() === 0) await page.getByTestId('export').click();
+        await page.getByTestId('export-sheet').waitFor({ timeout: 8000 });
+        if (await page.getByTestId('export-download').count() === 0) { await page.getByTestId('export-start').click(); await page.getByTestId('export-download').waitFor({ timeout: 300_000 }); }
+        await page.getByTestId('publish-open').click();
+        await page.getByTestId('publish-step').waitFor({ timeout: 8000 });
+        await page.waitForTimeout(400);
+        await auditState('publish-dialog', { shown: (await page.getByTestId('publish-field-title').count()) === 1 && (await page.getByTestId('publish-send').count()) === 1 }, true);
+        await page.keyboard.press('Escape'); await page.getByTestId('publish-step').waitFor({ state: 'detached', timeout: 5000 });
+        await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+        await page.getByTestId('rail-settings').click();
+        await page.getByTestId('publish-connect-youtube').waitFor({ timeout: 10_000 });
+        await page.getByTestId('publish-connect-youtube').scrollIntoViewIfNeeded();
+        await auditState('publish-youtube-card', { shown: (await page.getByTestId('publish-connect-client-secret').getAttribute('type')) === 'password' }, true);
+        await page.keyboard.press('Escape'); await page.getByTestId('settings-dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      });
       if (await page.getByTestId('cache-fast-switch').count() === 0) { await page.getByTestId('export').click(); await page.getByTestId('cache-fast-switch').waitFor({ timeout: 8000 }).catch(() => {}); }
       if ((await page.getByTestId('cache-fast-switch').getAttribute('aria-checked').catch(() => null)) === 'true') await page.getByTestId('cache-fast-switch').click();
       if (await page.getByTestId('export-sheet').count()) { await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); }
