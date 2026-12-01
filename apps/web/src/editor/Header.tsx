@@ -23,6 +23,11 @@ import { InlineRename } from './InlineRename.tsx';
 import { openExportSheet, useExportSheet } from './ExportSheet.tsx';
 import { describeExport, isActiveJob, jobFraction, overallFraction } from './exportSheet.logic.ts';
 import { ProjectsDialog } from './ProjectsDialog.tsx';
+import { GROWING_BUILT } from '@pulseframe/core';
+import { GROWING_UI_BUILT } from './growing/GrowingDialog.tsx';
+import { chosenPictures, enoughPictures } from './growing/growing.link.ts';
+import { growingStrings } from './growing/growing.strings.ts';
+import { GROWING_TESTIDS as GROWING_ID } from './growing/growing.testids.ts';
 import { IconExport } from './icons.tsx';
 import { WORKSPACES, useEditorState, type Workspace } from './store.ts';
 import { CraftHost } from './craft/CraftHost.tsx';
@@ -178,6 +183,7 @@ function FileMenu({ onOpenProjects }: { onOpenProjects: () => void }) {
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-duplicate" title={S.fileDuplicateWhy} disabled={!doc} onClick={() => void duplicate()}>{S.fileDuplicate}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-rename" disabled={!doc} onClick={() => { close(); document.querySelector<HTMLElement>('[data-testid=project-rename]')?.click(); }}>{S.fileRename}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-export" disabled={!doc || editor.player?.frameCount === 0} onClick={() => { close(); openExportSheet(); }}>{S.fileExport}</button>
+        {GROWING_BUILT && GROWING_UI_BUILT && editor.isOwner && <button type="button" role="menuitem" className="pf-top-fileItem" data-testid={GROWING_ID.fileItem} title={S.fileGrowingWhy} disabled={!doc || !enoughPictures(chosenPictures(Object.keys(doc.assets), doc.assets).length)} onClick={() => { close(); editor.openGrowing(); }}>{growingStrings(state.lang).name}</button>}
         <p className="pf-top-fileNote" role="status" data-testid="file-saved-auto"><Check size={12} strokeWidth={2} aria-hidden="true" /> {err ?? S.fileSavedAuto}</p>
       </div>
     </div>

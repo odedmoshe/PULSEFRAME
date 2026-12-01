@@ -6,7 +6,7 @@
  */
 export const GROWING_TESTIDS = {
   // the entry (GrowingEntry; data-variant = start-hub) and the dialog (data-step = pick | mark | settings)
-  open: 'growing-open', dialog: 'growing-dialog', close: 'growing-close',
+  open: 'growing-open', libraryEntry: 'growing-library-entry', fileItem: 'growing-file-item', dialog: 'growing-dialog', close: 'growing-close',
   // the ask before closing while marks of pictures not made yet exist (C8): the line, keep marking, close anyway
   closeAsk: 'growing-close-ask', closeKeep: 'growing-close-keep', closeConfirm: 'growing-close-confirm',
   // «בחרו תמונות»: the list in capture order, an item (data-asset-id; data-state = dated | undated), its tick, «המשך»

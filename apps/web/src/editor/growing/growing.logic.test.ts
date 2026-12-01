@@ -216,3 +216,16 @@ describe('the marks stay in memory (C8)', () => {
     }
   });
 });
+
+import { chosenPictures, enoughPictures, setGrowingIntent, takeGrowingIntent } from './growing.link.ts';
+describe('entries from the media panel and the file menu (wins)', () => {
+  it('chosenPictures keeps the pictures and videos chosen, in the order chosen; two make enough; the intent hands the choice over once', () => {
+    const assets = { a: { kind: 'image' }, b: { kind: 'video' }, c: { kind: 'audio' }, d: { kind: 'image' } };
+    expect(chosenPictures(['d', 'c', 'a', 'zz'], assets)).toEqual(['d', 'a']);
+    expect(enoughPictures(1)).toBe(false);
+    expect(enoughPictures(2)).toBe(true);
+    setGrowingIntent({ restore: null, assetIds: ['d', 'a'] });
+    expect(takeGrowingIntent().assetIds).toEqual(['d', 'a']);
+    expect(takeGrowingIntent().assetIds).toBeUndefined();
+  });
+});
