@@ -1,10 +1,10 @@
 /**
  * The server contract of «מנועים» (wave 8 engines, round 1; engines/contract.ts), through the real app and the real MCP handler: every
  * route is registered, documented and classified, none owner-only; in guarded mode an agent is refused engines_guarded on run, link and
- * apply (E1) and every other answer is 501 engine_not_built after the checks until W1/W2 build the runner; in open mode the agent gets
- * the same 501 as the owner; an engine job's cancel never reaches capabilities.cancel (C14c); the output headers never serve HTML or
+ * apply (E1) and gets the owner's own answer everywhere else (the real runner: no 501 is left); in open mode the agent gets past E1 to
+ * the same answer as the owner; an engine job's cancel never reaches capabilities.cancel (C14c); the output headers never serve HTML or
  * SVG (C14d); a failed run keeps only its log for 7 days (C7); the archive keeps an engine result's blobs; backups never hold the
- * engines folder; the registry speaks core's names. The it.todo rows are W1's and W2's checks.
+ * engines folder; the registry speaks core's names. W1's and W2's checks live in engines/*.test.ts, engineOps.test.ts and the fuzz.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,8 +19,10 @@ import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
 import { Derivatives } from './derive.ts';
 import { ENGINE_MCP_TOOLS, ENGINE_ROUTES, engineOutputHeaders } from './engines/contract.ts';
+import { createEngineRunner, type EngineRuntime } from './engines/runner.ts';
 import { Exporter } from './export.ts';
 import { Governance } from './governance.ts';
+import { FifoComputeLane } from './lane.ts';
 import { createApp } from './http.ts';
 import { createMcp } from './mcp.ts';
 import { buildOpenApi } from './openapi.ts';
@@ -30,6 +32,7 @@ import { Speech } from './speech.ts';
 import { jobPins } from './storage.ts';
 import { Store } from './store.ts';
 
+let engines: EngineRuntime;
 let dir: string, cfg: Config, store: Store, auth: Auth, app: ReturnType<typeof createApp>, mcp: ReturnType<typeof createMcp>, speech: Speech, capabilities: Capabilities;
 let pid = '', ownerCookie = '';
 const base = () => `http://127.0.0.1:${cfg.port}`;
@@ -69,12 +72,13 @@ beforeAll(() => {
   auth.resolveGrant = (token) => gov.principalForToken(token);
   speech = new Speech(store, cfg);
   mcp = createMcp(store, auth, exporter, capabilities, presence, gov, speech);
-  app = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), presence, mcp, gov, undefined, speech);
+  engines = createEngineRunner({ store, lane: new FifoComputeLane(), cfg });
+  app = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), presence, mcp, gov, undefined, speech, { engines });
   ownerCookie = auth.issueSession(new Request(`${base()}/api/v1/session`, { headers: { origin: base(), 'x-pf-owner-key': auth.tokens.owner } })).split(';')[0]!;
   pid = store.createProject({ name: 'engines contract' }).doc.id;
 });
 afterAll(async () => {
-  await mcp.close(); await speech.stop(); await capabilities.stop(); store.close();
+  await engines.stop(); await mcp.close(); await speech.stop(); await capabilities.stop(); store.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -89,24 +93,38 @@ describe('the engine routes are registered, documented, classified and open', ()
     }
     for (const t of ENGINE_MCP_TOOLS) expect(PEOPLE_MCP_TOOLS[t], t).toBeTruthy();
   });
-  it('pre-pass, guarded mode: the owner gets 501 engine_not_built everywhere; an agent is refused engines_guarded on run, link and apply and gets 501 elsewhere; an observer cannot run', async () => {
+  it('guarded mode: no route answers 501 any more; an agent is refused engines_guarded on run, link and apply and gets the owner\'s own answer elsewhere; an observer cannot run', async () => {
+    const answers: Record<string, number> = {};
     for (const route of ENGINE_ROUTES) {
       const [method, url, body] = call(route);
       const o = await rest(owner, method, url, body);
-      expect({ route, status: o.status, code: o.body?.error?.code }).toEqual({ route, status: 501, code: 'engine_not_built' });
+      answers[route] = o.status;
+      expect({ route, notBuilt: o.status === 501 || o.body?.error?.code === 'engine_not_built' }).toEqual({ route, notBuilt: false });
       const a = await rest(agent, method, url, body);
-      expect({ route, status: a.status, code: a.body?.error?.code }).toEqual({ route, status: RUNS.has(route) ? 403 : 501, code: RUNS.has(route) ? ENGINE_API.guarded.code : 'engine_not_built' });
+      if (RUNS.has(route)) expect({ route, status: a.status, code: a.body?.error?.code }).toEqual({ route, status: 403, code: ENGINE_API.guarded.code });
+      else expect({ route, status: a.status, code: a.body?.error?.code }).toEqual({ route, status: o.status, code: o.body?.error?.code });
     }
+    // each route's own answer for a project with nothing in it (no run, no file)
+    expect(answers).toMatchObject({
+      'GET /api/v1/engines': 200, 'GET /api/v1/engines/recipes': 200,
+      'POST /api/v1/projects/:id/engines/runs': 422, // the input ast_none is not in the project: engine_bad_request
+      'GET /api/v1/projects/:id/engines/runs/:jobId': 404, 'POST /api/v1/projects/:id/engines/runs/:jobId/apply': 404, 'POST /api/v1/projects/:id/engines/runs/:jobId/dismiss': 404,
+      'GET /api/v1/projects/:id/engines/assets/:assetId/recipe': 404,
+    });
     for (const route of [...RUNS]) { const [m, u, b] = call(route); expect((await rest(observer, m, u, b)).status).toBe(403); }
   });
-  it('open mode: an agent that may edit gets past E1 to the same 501 as the owner (no approval step, no owner-only route)', async () => {
+  it('open mode: an agent that may edit gets past E1 to the same answer as the owner (no approval step, no owner-only route)', async () => {
     const before = auth.serverMode;
     auth.serverMode = () => 'open';
     try {
       for (const route of [...RUNS]) {
         const [m, u, b] = call(route);
         const a = await rest(agent, m, u, b);
-        expect({ route, status: a.status, code: a.body?.error?.code }).toEqual({ route, status: 501, code: 'engine_not_built' });
+        auth.serverMode = before;
+        const o = await rest(owner, m, u, b);
+        auth.serverMode = () => 'open';
+        expect({ route, status: a.status, code: a.body?.error?.code }).toEqual({ route, status: o.status, code: o.body?.error?.code });
+        expect(a.status, route).not.toBe(403);
       }
     } finally { auth.serverMode = before; }
   });
@@ -116,12 +134,13 @@ describe('the engine routes are registered, documented, classified and open', ()
     expect((await rest(owner, 'POST', `/api/v1/projects/${pid}/engines/runs`, { ...RUN, outputs: [{ name: 'o', kind: 'scenes', ext: 'json' }] })).status).toBe(400);
     expect((await rest(owner, 'POST', `/api/v1/projects/${pid}/engines/link`, { url: 'file:///etc/passwd' })).status).toBe(400);
   });
-  it('pre-pass: the MCP tools are listed and answer engine_not_built', async () => {
+  it('the MCP tools are listed; list_engines answers the registry with each engine\'s detected state', async () => {
     const names = (await rpc(owner, 'tools/list', {})).result.tools.map((t: any) => t.name);
     for (const t of ENGINE_MCP_TOOLS) expect(names).toContain(t);
     const l = await rpc(agent, 'tools/call', { name: 'list_engines', arguments: {} });
-    expect(l.result.isError).toBe(true);
-    expect(l.result.content[0].text).toContain('engine_not_built');
+    expect(l.result.isError ?? false).toBe(false);
+    expect(l.result.content[0].text).not.toContain('engine_not_built');
+    expect(l.result.content[0].text).toContain('ffmpeg');
   });
   it('the in-editor agent finds every engine tool by its first sentence (find_tools shows ≤ 160 characters), and view_engine_run pages its log', async () => {
     const tools = (await rpc(owner, 'tools/list', {})).result.tools as { name: string; description: string; inputSchema: { properties: Record<string, unknown> } }[];
@@ -140,9 +159,12 @@ describe('the engine routes are registered, documented, classified and open', ()
     capabilities.cancel = (async (id: string, actor: string) => { seen.push(id); return orig(id, actor); }) as typeof capabilities.cancel;
     try {
       const r = await rest(owner, 'POST', `/api/v1/jobs/${job.id}/cancel`, {});
-      expect({ status: r.status, code: r.body?.error?.code }).toEqual({ status: 501, code: 'engine_not_built' });
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ jobId: job.id });
+      expect(store.getJob(job.id).status).toMatch(/^cancel/);
       const m = await rpc(owner, 'tools/call', { name: 'cancel_job', arguments: { jobId: job.id } });
-      expect(m.result.content[0].text).toContain('engine_not_built');
+      expect(m.result.content[0].text).toContain(job.id);
+      expect(m.result.content[0].text).not.toContain('engine_not_built');
       expect(seen).toEqual([]);
     } finally { capabilities.cancel = orig; }
   });
@@ -201,16 +223,4 @@ describe('rules the pre-pass lands complete', () => {
     expect(c.enginesTest).toBe(false);
     expect(c.ytDlpPath).toBeNull();
   });
-});
-
-describe('what W1 and W2 make pass (engines-verify C1–C18; proof checks named in packages/evals/src/engines-proof.ts)', () => {
-  it.todo('W1 detect: ffmpeg found by its ABSOLUTE path, version and sha256 (cached by path+size+mtime); not_installed / not_working in words; yt-dlp at cfg.ytDlpPath or on PATH');
-  it.todo('W1 env: the minimal environment holds no PF_* name, no token, no proxy credential; HOME/TMP/APPDATA inside the run folder; XDG_CACHE_HOME in <enginesDir>/cache/<engine> (C10); extra names only from cfg.enginesExtraEnv');
-  it.todo('W1 kill: POSIX group kill; Windows taskkill /PID <pid> /T /F argv through an injected spawner; pid + start time in pid.json and the job row before the first output; recovery kills only a pid with the same start time (C5)');
-  it.todo('W1 folders: inputs copied (never linked); in/ out/ tmp/ home/ fonts/ removed after success and failure with retries; EXDEV from an injected rename → copy-while-hashing into store.tmpDir then putBlob (C6)');
-  it.todo('W1 validation: exit code, missing, invalid, fully transparent (fact); all-black and silence (warnings with numbers, C12); expect.frames/alpha/sameLengthAs; made/validate.ts reused for alpha; conform inside the job (C13); extra files');
-  it.todo('W1 engineCheck: substituteArgs, engineGraphArgv (the -i order and [name] pads written down, C9), scanScript (.., C:/, file:, blobs, pulseframe.sqlite, tokens.json → warnings, C15), readExactSeconds (12.48 read exactly, C11)');
-  it.todo('W2 routes: recipe expansion (three recipes), engine/mode/input/placeholder facts as 422 engine_bad_request, capacity 429 engine_busy, then applied as the submitter at finish (C3), apply with expectedRevision');
-  it.todo('W2 op: apply_engine_result body through applyMediaResult with ENGINE_OP_REFUSALS; unlinkedClipIds → engine_sound_unlinked; fuzz oracles (engines-fuzz.test.ts)');
-  it.todo('W2 link import: the address checked with the sources address policy (127.0.0.1 refused, engine_link_address); YTDLP_ARGV with the limit and the absolute ffmpeg; the file through the import queue with provenance.source link.via downloader; the tree killed at the size cap');
 });

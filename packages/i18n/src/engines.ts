@@ -5,8 +5,8 @@
  * never «בטוח». packages/evals/src/engines-wording.test.ts keeps it in step.
  * Namespaces: `op.*`; `engines.*` (Settings › «מנועים», the run dialog, the result card, the Inspector section: W3);
  * `engines.state.*` (EngineState); `engines.fail.*` / `engines.warn.*` (job failures and warnings by `why`); `engines.recipe.*`.
- * Also here: HE_ENGINES, the Hebrew of every refusal of apply_engine_result (ENGINE_OP_REFUSALS) and of the engine routes (ENGINE_API),
- * each with the next step.
+ * Also here: HE_ENGINES, the Hebrew of every refusal of apply_engine_result (ENGINE_OP_REFUSALS) and of the engine routes (ENGINE_API,
+ * and the link route's engine_link_address), each with the next step.
  */
 const ltr = (s: string) => `⁦${s}⁩`;
 
@@ -175,4 +175,5 @@ export const HE_ENGINES: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^this file was not made by an engine run$/, () => 'הקובץ הזה לא נוצר בהרצת מנוע, ולכן אי אפשר לערוך אותו וליצור מחדש. בחרו קובץ שנוצר במנוע'],
   [/^this run was started by another credential$/, () => 'את ההרצה הזו התחיל גורם אחר. השתמשו בהרצות שלכם, או בקשו מהבעלים'],
   [/^the run cannot start as sent$/, () => 'אי אפשר להתחיל את ההרצה כמו שנשלחה. תקנו את מה שמופיע ברשימה ושלחו שוב'],
+  [/^the address (\S+) is this computer or a local-only address$/, (m) => `הכתובת ${ltr(m[1]!)} היא המחשב הזה או כתובת מקומית. השתמשו בכתובת של דף הווידאו באתר עצמו`],
 ];

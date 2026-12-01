@@ -750,7 +750,7 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       const prov = { origin: 'generated', importedAt: '2026-11-26T00:00:00Z', importedBy: 'fuzz', ...(rnd() < 0.1 ? {} : { engine: record }) };
       const base = { name: `${name}.${outputs[i]!.ext}`, contentHash: `sha256:${hex()}`, byteSize: 1000 + int(9000), provenance: prov };
       if (k === 'audio') return { ...base, kind: 'audio', container: 'wav', mimeType: 'audio/wav', duration: f(frames), audio: { sampleRate: 48000, channels: 2, codec: 'pcm_s24le' } };
-      if (k === 'image') return { ...base, kind: 'image', container: 'png', mimeType: 'image/png', duration: f(0), image: { width: 640, height: 360 } };
+      if (k === 'image') return { ...base, kind: 'image', container: 'png', mimeType: 'image/png', duration: f(0), image: { width: 640, height: 360, codec: 'png', hasAlpha: false } };
       const video = { width: 640, height: 360, frameRate: rate, codec: k === 'video-alpha' ? 'vp9' : 'h264', rotation: 0, frameCount: rnd() < 0.05 ? frames + 1 : frames, ...(k === 'video-alpha' ? { hasAlpha: true } : {}) };
       return { ...base, kind: 'video', container: k === 'video-alpha' ? 'webm' : 'mp4', mimeType: k === 'video-alpha' ? 'video/webm' : 'video/mp4', duration: f(frames), video, ...(k === 'video-sound' ? { audio: { sampleRate: 48000, channels: 2, codec: 'aac' } } : {}) };
     });

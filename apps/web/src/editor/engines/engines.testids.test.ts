@@ -19,9 +19,8 @@ describe('engines test ids (wave 8 engines)', () => {
     const tables = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? tables(path.join(dir, e.name)) : e.name.endsWith('.testids.ts') && e.name !== 'engines.testids.ts' ? [path.join(dir, e.name)] : []));
     for (const f of tables(editorDir)) { const text = fs.readFileSync(f, 'utf8'); for (const id of fixed()) expect(text.includes(`'${id}'`), `${id} in ${f}`).toBe(false); }
   });
-  it.runIf(!ENGINES_UI_BUILT)('until built, nothing is shown (no dead button)', () => {
-    expect(EnginesPanel()).toBeNull();
-    expect(EngineRunEntry()).toBeNull();
-    expect(EngineRecipeSection({ clip: { id: 'c', type: 'media' } as never })).toBeNull();
+  it('the UI is built: the three components exist, and no id of this table is a dead name', () => {
+    expect(ENGINES_UI_BUILT).toBe(true);
+    for (const c of [EnginesPanel, EngineRunEntry, EngineRecipeSection]) expect(typeof c).toBe('function');
   });
 });

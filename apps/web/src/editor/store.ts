@@ -6,7 +6,7 @@
  */
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import * as T from '@pulseframe/time';
-import { clipEnd, findClip, projectOutput, projectSequence, sequenceDuration, AGENT_JOB_TYPE, SOURCE_JOB_TYPE, STABILISE_JOB_TYPE, TRACKING_JOB_TYPE, transformAt, type Clip, type Follow, type FollowInfo, type OpCall, type ProjectDocument, type Transform, type TrackRun, type TemplateInput, type ExportMode, type SegmentPlanView } from '@pulseframe/core';
+import { clipEnd, findClip, projectOutput, projectSequence, sequenceDuration, AGENT_JOB_TYPE, ENGINE_JOB_TYPE, SOURCE_JOB_TYPE, STABILISE_JOB_TYPE, TRACKING_JOB_TYPE, transformAt, type Clip, type Follow, type FollowInfo, type OpCall, type ProjectDocument, type Transform, type TrackRun, type TemplateInput, type ExportMode, type SegmentPlanView } from '@pulseframe/core';
 import { groupTimeAt, multicamGroupOf, projectVariant, transcriptFor, type SwitchAnglesOutput } from '@pulseframe/core';
 import type { TakeRequest, TakeResult } from '@pulseframe/core';
 import type { ClipStabilise } from '@pulseframe/core';
@@ -30,6 +30,7 @@ import { commitParts, projectionResult, record, reportNotes, reportOf, startSess
 import { MULTICAM_STRINGS } from './multicam.strings.ts';
 import { cutBefore, type ObjectTab } from './inspector.model.ts';
 import { ImportsStore, type ImportJobEvent, type ImportsState } from './imports.ts';
+import { noteEngineJob } from './engines/engines.logic.ts';
 import { dropApi, importsApi } from './imports.api.ts';
 import { mergePickupEvent } from './pickup/pickup.logic.ts';
 import type { PickupEventView, PickupLinkView } from '@pulseframe/core';
@@ -648,6 +649,8 @@ export class Editor {
   /** One job event from the stream (or, for a stabilise run, from the block's fallback read while the stream is down): kept by job id for the surface that shows it. */
   onJobEvent(j: JobEvent): void {
     if (j.type === 'import') { this.imports.onJobEvent(j as ImportJobEvent); return; }
+    // «מנועים»: every engine.run event (the server adds projectId, actor, name, engine) lands in «הרצות אחרונות», agents' runs too
+    if (j.type === ENGINE_JOB_TYPE) noteEngineJob(j as JobEvent & { projectId?: string; actor?: string; name?: string; engine?: string });
     // a fast export that stored segments changes what the next one reuses: the lane and the sheet line ask again
     if (j.type === 'export' && j.status === 'succeeded' && this.state.fastExport && (j.output as { segments?: unknown } | null)?.segments) void this.planPolicy.now(this.state.revision);
     this.set(j.type === 'capability' ? { capJob: j, capJobs: rememberJob(this.state.capJobs, j) } : j.type === 'export' ? { exportJob: j } : j.type === TRACKING_JOB_TYPE ? { trackJobs: rememberJob(this.state.trackJobs, j) } : j.type === STABILISE_JOB_TYPE ? { stabiliseJobs: rememberJob(this.state.stabiliseJobs, j) } : j.type === AGENT_JOB_TYPE ? { agentJobs: rememberJob(this.state.agentJobs, j) } : j.type === SOURCE_JOB_TYPE ? { sourceJobs: rememberJob(this.state.sourceJobs, j) } : {});
