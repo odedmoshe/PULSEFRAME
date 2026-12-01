@@ -123,6 +123,16 @@ describe('the engine routes are registered, documented, classified and open', ()
     expect(l.result.isError).toBe(true);
     expect(l.result.content[0].text).toContain('engine_not_built');
   });
+  it('the in-editor agent finds every engine tool by its first sentence (find_tools shows ≤ 160 characters), and view_engine_run pages its log', async () => {
+    const tools = (await rpc(owner, 'tools/list', {})).result.tools as { name: string; description: string; inputSchema: { properties: Record<string, unknown> } }[];
+    for (const t of ENGINE_MCP_TOOLS) {
+      const d = tools.find((x) => x.name === t)!;
+      const first = d.description.split(/(?<=\.)\s/)[0]!;
+      expect(first.length, t).toBeLessThanOrEqual(160);
+      expect(first, t).toMatch(/engine|FFmpeg|video/i);
+    }
+    expect(Object.keys(tools.find((x) => x.name === 'view_engine_run')!.inputSchema.properties)).toEqual(expect.arrayContaining(['logFrom', 'logLines']));
+  });
   it('C14c: cancelling an engine.run job is dispatched to the engine service (REST and MCP), never to capabilities.cancel', async () => {
     const job = store.createJob(pid, ENGINE_JOB_TYPE, 'user:local', { engine: 'ffmpeg' });
     const seen: string[] = [];

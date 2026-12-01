@@ -19,6 +19,8 @@
  * DETECTED at a configured path (no in-editor install). NOT in round 1 (no half contract; reserved names only, below): the Python venv
  * installer and its engines, the install job / route / MCP tool, result kinds scenes / ranges / subtitles / lut and then-kinds scenes /
  * cuts / captions / lut, «להציג לפני הרצה» (when it comes it is an owner brake read through `ownerKeeps`, never in FLOOR_SITES, C4).
+ * NO PAID MODEL is called anywhere in this track (owner, 2026-12-01: cost matters); engines are local programs. The agent finds the engine
+ * tools through find_tools by the first sentence of their descriptions (mcp.ts), so each starts with what it does in plain words.
  */
 import { z } from 'zod';
 
@@ -50,7 +52,7 @@ export const ENGINE_LIMITS = {
   /** a failed or canceled run keeps its log this long; a finished result waits this long to be applied (storage.ts jobPins) */ keepDays: 7,
   /** folder removal is retried (Windows releases handles late, C5) */ rmRetries: 10, rmRetryDelayMs: 200,
   /** tail of the log quoted in a failure report */ logTailLines: 20,
-  /** the MCP view returns this many last log lines */ viewLogLines: 200,
+  /** the MCP view returns at most this many log lines per page, cut to viewLogChars (the in-editor agent's answers are cut at 6,000 characters; read_more gives the rest) */ viewLogLines: 200, viewLogChars: 4000,
 } as const;
 
 const Sha = z.string().regex(/^sha256:[0-9a-f]{64}$/);
@@ -160,6 +162,16 @@ export const EngineRecipeRunRequestSchema = z.object({
   then: EngineThenSchema.optional(),
 }).strict();
 export type EngineRecipeRunRequest = z.infer<typeof EngineRecipeRunRequestSchema>;
+/**
+ * view_engine_run's log page (the in-editor agent's tool answers are cut at 6,000 characters, apps/server/src/agent/loop.ts): `logFrom` is
+ * a line index (negative = from the end; default −viewLogLines), `logLines` at most viewLogLines; the page is cut to viewLogChars and says
+ * the next `logFrom`. The report itself carries no log text beyond the failure's last lines.
+ */
+export const EngineViewQuerySchema = z.object({
+  logFrom: z.number().int().min(-1_000_000).max(1_000_000).optional(),
+  logLines: z.number().int().min(1).max(ENGINE_LIMITS.viewLogLines).optional(),
+}).strict();
+export type EngineViewQuery = z.infer<typeof EngineViewQuerySchema>;
 /** POST …/engines/runs/:jobId/apply (C3: the revision is checked here, at apply). */
 export const EngineApplyRequestSchema = z.object({
   then: EngineThenSchema,
