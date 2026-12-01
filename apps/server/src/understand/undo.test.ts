@@ -64,6 +64,22 @@ describe('a background analysis commit and the owner\'s undo', () => {
     expect(s.replay(pid).doc).toEqual(s.getProject(pid).doc);
   });
 
+  it('the same file\'s record shared with an owner\'s edit (beats by hand), then the automatic scene cuts land: Ctrl+Z restores the owner\'s part exactly and keeps the cuts; redo exact', () => {
+    const { s, pid, assetId } = world();
+    const before = s.getProject(pid).doc;
+    s.commit({ projectId: pid, actor: 'user:local', ops: [{ op: 'edit_analysis', args: { assetId, kind: 'beats', replace: [T.rt(1, 1), T.rt(2, 1)] } }] });
+    analyse(s, pid, assetId);
+    const both = s.getProject(pid).doc;
+    expect(code(() => s.undo(pid, 'user:local', 'undo'))).toBe('ok');
+    const undone = s.getProject(pid).doc;
+    expect(undone.analyses[assetId]?.beats).toBeUndefined();
+    expect(undone.analyses[assetId]?.scenes).toEqual(both.analyses[assetId]!.scenes);
+    expect({ ...undone, analyses: {} }).toEqual({ ...before, analyses: {} });
+    expect(code(() => s.undo(pid, 'user:local', 'redo'))).toBe('ok');
+    expect(s.getProject(pid).doc).toEqual(both);
+    expect(s.replay(pid).doc).toEqual(s.getProject(pid).doc);
+  });
+
   it('nothing of the analysis is in the owner\'s undo stack: after undoing the owner\'s only edit, Ctrl+Z answers nothing_to_undo', () => {
     const { s, pid, assetId } = world();
     s.commit({ projectId: pid, actor: 'user:local', ops: [{ op: 'rename_project', args: { name: 'q' } }] });
@@ -104,6 +120,19 @@ describe('a background analysis commit and the owner\'s undo', () => {
     const r = s.undoActor(pid, 'agent:run_x', start.revision, { byActor: 'user:local' });
     expect(r.conflicts).toEqual([]);
     expect(s.getProject(pid).doc).toEqual(start.doc);
+  });
+
+  it('«ביטול הכול» over a record the automatic run wrote to afterwards: the run\'s part goes, the scene cuts stay', () => {
+    const { s, pid, assetId } = world();
+    const start = s.getProject(pid);
+    s.commit({ projectId: pid, actor: 'agent:run_y', ops: [{ op: 'edit_analysis', args: { assetId, kind: 'beats', replace: [T.rt(1, 1)] } }] });
+    analyse(s, pid, assetId);
+    const cuts = s.getProject(pid).doc.analyses[assetId]!.scenes;
+    const r = s.undoActor(pid, 'agent:run_y', start.revision, { byActor: 'user:local' });
+    expect(r.conflicts).toEqual([]);
+    const d = s.getProject(pid).doc;
+    expect(d.analyses[assetId]).toEqual({ assetId, scenes: cuts });
+    expect(s.replay(pid).doc).toEqual(d);
   });
 
   it('the owner removes the analysis on purpose: by its transaction id, exactly', () => {

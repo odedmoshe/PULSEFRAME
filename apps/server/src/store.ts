@@ -330,13 +330,20 @@ export class Store {
       }
       const changes: EntityChange[] = JSON.parse(target.changes);
       const live = entityMap(doc);
-      const conflicts = changes.filter((c) => !sameEntity(live.get(c.id) ?? null, c.after)).map((c) => ({ entityId: c.id, ...(this.entityVersion(projectId, c.id) ?? {}) }));
+      // an entity changed afterwards ONLY by background commits (an automatic analysis of the same file) is merged, not refused
+      const restored = new Map<string, unknown>();
+      for (const c of changes) {
+        if (sameEntity(live.get(c.id) ?? null, c.after)) { restored.set(c.id, c.before); continue; }
+        const m = this.mergeBackground(projectId, c.id, c.before, c.after, live.get(c.id) ?? null, target.revision);
+        if (m !== undefined) restored.set(c.id, m);
+      }
+      const conflicts = changes.filter((c) => !restored.has(c.id)).map((c) => ({ entityId: c.id, ...(this.entityVersion(projectId, c.id) ?? {}) }));
       if (conflicts.length) throw new ApiError(409, 'undo_conflict', `cannot ${mode}: ${conflicts.length} item(s) were changed afterwards`, { transactionId: target.id, conflicts }, 'Those later changes are kept. Undo them first, or edit manually.');
       const label = `${mode === 'undo' ? 'Undo' : 'Redo'}: ${target.label ?? JSON.parse(target.result).summary}`.slice(0, 200);
       // a composite's redo clears its marks; a Ctrl+Z of that redo marks the same transactions again (lead decision 5)
       const tr = JSON.parse(target.result) as { undoesAll?: string[]; redoesAll?: string[] };
       composite = (mode === 'redo' ? tr.undoesAll : tr.redoesAll) ?? null;
-      const targets: { id: string; state: unknown }[] = changes.map((c) => ({ id: c.id, state: c.before }));
+      const targets: { id: string; state: unknown }[] = changes.map((c) => ({ id: c.id, state: restored.get(c.id) ?? null }));
       targets.push(...this.backgroundDependents(projectId, live, targets, target.revision));
       return { projectId, actor, label, allowInternal: true, kind: mode, undoes: target.id, ops: [{ op: 'restore_entities', args: { targets } }] };
     });
@@ -402,9 +409,11 @@ export class Store {
       const walk = own.filter((r) => !r.undone_by || ids.has(r.undone_by));
       const first = new Map<string, { before: unknown; rev: number }>();
       const last = new Map<string, unknown>();
+      const lastRev = new Map<string, number>();
       for (const t of walk) for (const c of JSON.parse(t.changes) as EntityChange[]) {
         if (!first.has(c.id)) first.set(c.id, { before: c.before, rev: t.revision });
         last.set(c.id, c.after);
+        lastRev.set(c.id, t.revision);
       }
       const walked = new Set(walk.map((r) => r.id));
       const conflicts = new Map<string, { entityId: string; changedAtRevision: number; by: string }>();
@@ -417,7 +426,8 @@ export class Store {
           if ([...(x.undoesAll ?? []), ...(x.redoesAll ?? [])].some((t) => walked.has(t))) continue;
           for (const c of JSON.parse(o.changes) as EntityChange[]) {
             const f = first.get(c.id);
-            if (f && o.revision > f.rev) conflicts.set(c.id, { entityId: c.id, changedAtRevision: o.revision, by: o.actor });
+            // a background commit after the actor's LAST touch is left to the merge below (mergeBackground)
+            if (f && o.revision > f.rev && !(o.kind === 'background' && o.revision > lastRev.get(c.id)!)) conflicts.set(c.id, { entityId: c.id, changedAtRevision: o.revision, by: o.actor });
           }
         }
       }
@@ -426,6 +436,8 @@ export class Store {
       for (const [eid, f] of first) {
         const after = last.get(eid) ?? null;
         if (!conflicts.has(eid) && !sameEntity(live.get(eid) ?? null, after as never)) {
+          const m = this.mergeBackground(projectId, eid, f.before, after, live.get(eid) ?? null, lastRev.get(eid)!);
+          if (m !== undefined) { if (!sameEntity(m as never, live.get(eid) ?? null)) targets.push({ id: eid, state: m }); continue; }
           const v = this.entityVersion(projectId, eid);
           conflicts.set(eid, { entityId: eid, changedAtRevision: v?.revision ?? revision, by: v?.actor ?? 'unknown' });
         }
@@ -458,6 +470,30 @@ export class Store {
       throw e;
     }
   }
+  /**
+   * The state an undo restores for a file's record (kind 'analysis') that BACKGROUND commits alone changed after
+   * `afterRevision`: the reversed transaction's `before`, with the parts those commits wrote (scene cuts, notes…) kept as they
+   * are now. undefined = not mergeable (another kind of entity, a non-background change, or both touched the same part): the
+   * caller's honest conflict stands. The undo's own diff then holds the merged state, so its redo is exact.
+   */
+  private mergeBackground(projectId: string, eid: string, before: unknown, after: unknown, live: unknown, afterRevision: number): unknown {
+    type A = { kind: 'analysis'; analysis: Record<string, unknown> };
+    const isA = (x: unknown): x is A => (x as { kind?: string } | null)?.kind === 'analysis';
+    if (!isA(live) || (before !== null && !isA(before)) || (after !== null && !isA(after))) return undefined;
+    const rows = (this.db.prepare('SELECT kind, changes FROM transactions WHERE project_id = ? AND revision > ? AND changes LIKE ?').all(projectId, afterRevision, `%${JSON.stringify(eid)}%`) as { kind: string; changes: string }[])
+      .filter((r) => (JSON.parse(r.changes) as EntityChange[]).some((c) => c.id === eid));
+    if (!rows.length || rows.some((r) => r.kind !== 'background')) return undefined;
+    const B = (before as A | null)?.analysis ?? {}, Af = (after as A | null)?.analysis ?? {}, L = live.analysis;
+    const eq = (x: unknown, y: unknown) => (x === undefined || y === undefined ? x === y : canonical(x) === canonical(y));
+    const keys = (...o: Record<string, unknown>[]) => [...new Set(o.flatMap((x) => Object.keys(x)))].filter((k) => k !== 'assetId');
+    const since = keys(Af, L).filter((k) => !eq(Af[k], L[k]));
+    const mine = new Set(keys(B, Af).filter((k) => !eq(B[k], Af[k])));
+    if (since.some((k) => mine.has(k))) return undefined;
+    const merged: Record<string, unknown> = { ...B, assetId: L.assetId };
+    for (const k of since) { if (L[k] === undefined) delete merged[k]; else merged[k] = L[k]; }
+    return keys(merged).some((k) => merged[k] !== undefined) ? { kind: 'analysis', analysis: merged } : null;
+  }
+
   /**
    * Records of a file that an undo takes away (its analysis, its transcript) which only BACKGROUND commits wrote after
    * `afterRevision` (an automatic analysis: kind 'background'): they go with the file in the same compensating transaction,
