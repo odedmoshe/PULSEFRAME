@@ -212,7 +212,7 @@ async function main() {
       const above = bands(await rgb(30));
       await pg.screenshot({ path: path.join(art, 'layer-order-top.png') });
       check('layer order: by default the effect lane sits under the caption lane (shown under it in the timeline) and «לראש» in the inspector\'s «שכבות» moves it above (ONE move_track); the timeline shows it above the caption lane now',
-        startOrder === 'video,adjustment,caption' && topOrder === 'video,caption,adjustment' && JSON.stringify(ops1) === '[["move_track"]]' && shownBefore.fx > shownBefore.cap && shownTop.fx < shownTop.cap && /מתחתיו/.test(around0),
+        startOrder === 'video,adjustment,text,caption' && topOrder === 'video,text,caption,adjustment' && JSON.stringify(ops1) === '[["move_track"]]' && shownBefore.fx > shownBefore.cap && shownTop.fx < shownTop.cap && /מתחתיו/.test(around0),
         { startOrder, topOrder, ops1, shownBefore, shownTop, around0 });
       check('layer order: with the effect lane above the captions, the caption\'s area of the still changes (the effect now acts on the caption) while the band above it is byte-identical',
         !above.low.equals(under.low) && above.top.equals(under.top), { lowSame: above.low.equals(under.low), topSame: above.top.equals(under.top) });
@@ -222,8 +222,8 @@ async function main() {
       await pg.getByTestId('lane-layer-down').click();
       await until2(order, (o) => o !== topOrder);
       const back = bands(await rgb(30));
-      check('layer order: the lane head\'s «…» → «שכבה אחת למטה» puts it back under the captions (ONE move_track) and the still is byte-identical to the first one again',
-        (await order()) === startOrder && JSON.stringify(await opsSince(r1)) === '[["move_track"]]' && back.low.equals(under.low) && back.top.equals(under.top), { order: await order(), ops: await opsSince(r1) });
+      check('layer order: the lane head\'s «…» → «שכבה אחת למטה» puts it back under the captions (one layer: above the empty title lane T1; ONE move_track) and the still is byte-identical to the first one again',
+        (await order()) === 'video,text,adjustment,caption' && JSON.stringify(await opsSince(r1)) === '[["move_track"]]' && back.low.equals(under.low) && back.top.equals(under.top), { order: await order(), ops: await opsSince(r1) });
       check('layer order: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 3) });
     } finally { await ctx.close(); }
   };
