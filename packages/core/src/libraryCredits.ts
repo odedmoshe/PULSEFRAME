@@ -141,6 +141,8 @@ function describe(lines: readonly CreditLine[], nonCommercial: readonly { title:
   if (nonCommercial.length) parts.push(`${NON_COMMERCIAL_LINE[lang]}: ${nonCommercial.map((n) => n.title).join(', ')}`);
   return parts.join('\n\n');
 }
+/** The same text from stored parts (wave 8 publish C13: export.ts stores Hebrew; plan_publish rebuilds English from the stored lines). */
+export { describe as describeCredits };
 
 /**
  * The credits of a sequence (default the main one). Refuses an unknown sequence id with an Error whose `code` is 'not_found'.
