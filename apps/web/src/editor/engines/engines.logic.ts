@@ -131,11 +131,11 @@ export function recipeNeeds(r: EngineRecipeInfo): { media: string[]; text: strin
   return { media: r.inputs.filter((i) => i.kind !== 'text').map((i) => i.name), text: r.inputs.find((i) => i.kind === 'text')?.name ?? null };
 }
 /** What stops a recipe from running now, as words keys (empty when it can run). */
-export function recipeBlockers(r: EngineRecipeInfo, ctx: { clipAssetId: string | null; text: string }): { key: string; vars?: EnginesVars }[] {
+export function recipeBlockers(r: EngineRecipeInfo, ctx: { clipAssetId: string | null; text: string }, lang: Lang): { key: string; vars?: EnginesVars }[] {
   const out: { key: string; vars?: EnginesVars }[] = [];
   const needs = recipeNeeds(r);
-  if (needs.media.length && !ctx.clipAssetId) out.push({ key: 'ui.inputMissing', vars: { label: r.inputs.find((i) => i.kind !== 'text')?.label ?? '' } });
-  if (needs.text && !ctx.text.trim()) out.push({ key: 'ui.inputMissing', vars: { label: r.inputs.find((i) => i.kind === 'text')?.label ?? '' } });
+  if (needs.media.length && !ctx.clipAssetId) out.push({ key: 'ui.inputMissing', vars: { label: r.inputs.find((i) => i.kind !== 'text')?.label[lang] ?? '' } });
+  if (needs.text && !ctx.text.trim()) out.push({ key: 'ui.inputMissing', vars: { label: r.inputs.find((i) => i.kind === 'text')?.label[lang] ?? '' } });
   return out;
 }
 export function recipeRequest(r: EngineRecipeInfo, d: { values: Record<string, string>; clipAssetId: string | null; text: string; seconds?: number; name: string }): EngineRecipeRunRequest {
@@ -184,7 +184,10 @@ export function readVars(kind: 'fail' | 'warn', why: string, message: string): E
   if (!m) return names.length === 0 && re ? {} : null;
   return Object.fromEntries(names.map((n, i) => [n, m[i + 1]!]));
 }
-function line(kind: 'fail' | 'warn', why: string, message: string, lang: Lang): string {
+/** The contract types `why` as the table KEY (waited, exit) while its rows carry the code (engine_waited): both are accepted. */
+const codeOf = (kind: 'fail' | 'warn', why: string): string => ((kind === 'fail' ? ENGINE_JOB_FAILURES : ENGINE_WARNINGS) as Record<string, { why: string }>)[why]?.why ?? why;
+function line(kind: 'fail' | 'warn', why0: string, message: string, lang: Lang): string {
+  const why = codeOf(kind, why0);
   const t = enginesT(lang);
   const key = `engines.${kind}.${why}`;
   if (t(key) === key) return message;
@@ -199,7 +202,7 @@ export function failureText(f: { why: string; message: string; hint?: string }, 
   const own = line('fail', f.why, f.message, lang);
   return own === f.message && lang === 'en' && f.hint ? `${f.message}. ${f.hint}` : own;
 }
-export const stoppedByRestart = (f: { why: string } | undefined): boolean => f?.why === 'engine_restarted';
+export const stoppedByRestart = (f: { why: string } | undefined): boolean => !!f && codeOf('fail', f.why) === 'engine_restarted';
 
 /** True when a refused call is the 501 of a server that does not build engines yet: the honest setup line, not an error. */
 export const isNotBuilt = (e: unknown): boolean => (e as { code?: string })?.code === 'engine_not_built' || (e as { status?: number })?.status === 501;
