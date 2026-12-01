@@ -134,7 +134,12 @@ async function g11(lang: 'he' | 'en', c: Ctx): Promise<string | true> {
     if (m3[2]![1] !== table[m3[2]![0]]) return fail(`the new point ${JSON.stringify(m3[2])} is not on the curve (table says ${table[m3[2]![0]]})`);
     if ((await focusedIndex(page)) !== 2) return fail(`the new point is not focused (focused index ${await focusedIndex(page)})`);
     await page.waitForTimeout(400);
-    if (!(await preview(page)).equals(before)) return fail('the picture changed when a point was added on the curve');
+    // a new knot on the curve leaves the curve's own values at that input; the monotone interpolation re-derives the slopes around it,
+    // so the table moves by at most one code value (measured in core: max 1): the picture may differ by that, not more
+    const afterAdd = await preview(page);
+    let worst = 0;
+    for (let i = 0; i < before.length; i++) worst = Math.max(worst, Math.abs(before[i]! - afterAdd[i]!));
+    if (worst > 1) return fail(`the picture changed by up to ${worst} code values when a point was added on the curve (bound 1)`);
     // Delete removes it; focus goes left
     await page.keyboard.press('Delete');
     rev = await landed(page, pid, rev);
@@ -193,6 +198,7 @@ async function g12(c: Ctx): Promise<string | true> {
     await openBlock(page, 'en', pid, clipId);
     if ((await page.getByTestId('grade-curve-block').getAttribute('data-state')) !== 'ready') return 'the block is not ready (no graphics adapter in this browser)';
     const rev = await lastRevision(page, pid);
+    await page.getByTestId('grade-curve-graph').scrollIntoViewIfNeeded();
     const box2 = (await point(page, 1).boundingBox())!, box3 = (await point(page, 2).boundingBox())!;
     const startX = box2.x + box2.width / 2, startY = box2.y + box2.height / 2;
     await page.mouse.move(startX, startY);
