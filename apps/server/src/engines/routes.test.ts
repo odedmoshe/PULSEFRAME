@@ -265,6 +265,13 @@ describe('log pages (logPageOf)', () => {
     expect(long.lines.length).toBe(2);
     expect(long).toMatchObject({ next: 2, cut: true });
     expect(logPageOf('', {})).toEqual({ from: 0, lines: [], totalLines: 0, next: null, cut: false });
+    // the default page is the END of the log: the last lines that fit the budget (a failure's last words), earlier pages by logFrom
+    const wide = Array.from({ length: 300 }, (_, i) => `${String(i).padStart(3, '0')} ${'y'.repeat(96)}`).join('\n');
+    const end = logPageOf(wide, {});
+    expect(end.lines.at(-1)!.startsWith('299 ')).toBe(true);
+    expect(end).toMatchObject({ next: null, cut: true, totalLines: 300 });
+    expect(end.from).toBe(300 - end.lines.length);
+    expect(end.lines.join('\n').length).toBeLessThanOrEqual(4000);
   });
 });
 

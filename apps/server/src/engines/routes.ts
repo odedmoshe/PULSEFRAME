@@ -314,7 +314,18 @@ export function engineJobEventFields(j: { type?: string; projectId?: string; act
 export function logPageOf(text: string, q: EngineViewQuery): EngineLogPage {
   const all = text.length ? text.replace(/\n$/, '').split('\n') : [];
   const want = Math.min(q.logLines ?? ENGINE_LIMITS.viewLogLines, ENGINE_LIMITS.viewLogLines);
-  const raw = q.logFrom ?? -want;
+  if (q.logFrom === undefined) {
+    // the default page is the END of the log: the last lines (at most `want`) that fit the character budget
+    const lines: string[] = [];
+    let chars = 0, cut = false;
+    for (let i = all.length - 1; i >= 0 && lines.length < want; i--) {
+      const line = all[i]!;
+      if (chars + line.length + 1 > ENGINE_LIMITS.viewLogChars) { if (lines.length === 0) lines.unshift(line.slice(-ENGINE_LIMITS.viewLogChars)); cut = true; break; }
+      lines.unshift(line); chars += line.length + 1;
+    }
+    return { from: all.length - lines.length, lines, totalLines: all.length, next: null, cut };
+  }
+  const raw = q.logFrom;
   const from = Math.max(0, Math.min(all.length, raw < 0 ? all.length + raw : raw));
   const lines: string[] = [];
   let chars = 0, cut = false;
