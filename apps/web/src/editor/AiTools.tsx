@@ -24,6 +24,7 @@ import { focusNow } from '../ds/focus.ts';
 import { requestApprovalsFocus } from './focusRequests.ts';
 import './aiTools.css';
 import './aiHub.css';
+import { sayFailure as sayAny } from './sayFailure.ts';
 
 type S = (typeof AI_STRINGS)['he' | 'en'];
 /** Blockers a run does not wait for (they are earned by running); they become badges, not reasons. */
@@ -277,7 +278,7 @@ function ToolCard({ cap: c, tab, S, editor, job, run, onStarted }: { cap: CapInf
     if (!doc) return;
     setAsk({ state: 'sending' });
     try { await aiApi.requestModels(doc.id, c.id); setAsk({ state: 'sent' }); }
-    catch (e) { setAsk({ state: 'failed', text: e instanceof ApiFailure ? sayFailure(lang, e) : String(e) }); }
+    catch (e) { setAsk({ state: 'failed', text: e instanceof ApiFailure ? sayFailure(lang, e) : sayAny(lang, e) }); }
   };
   const goApprovals = () => {
     requestApprovalsFocus(); // the inspector shows its review panel and focuses the first approval in the commit that draws it
@@ -290,12 +291,12 @@ function ToolCard({ cap: c, tab, S, editor, job, run, onStarted }: { cap: CapInf
       const r = await api.cancelJob(job.id);
       const m = cancelMeaning(r.outcome);
       setCancel({ sending: false, text: m === 'other' ? `${S.cancelMeaning.other} ${r.outcome}` : S.cancelMeaning[m]! });
-    } catch (e) { setCancel({ sending: false, text: e instanceof ApiFailure ? sayFailure(lang, e) : String(e) }); }
+    } catch (e) { setCancel({ sending: false, text: e instanceof ApiFailure ? sayFailure(lang, e) : sayAny(lang, e) }); }
   };
   const runSmoke = async () => {
     setRefused(null);
     try { const jobId = await editor.runCapability(c.id, {}); if (jobId) onStarted(jobId, { sourceAssetId: null, clipId: null }); }
-    catch (e) { setRefused(e instanceof ApiFailure ? sayFailure(lang, e) : e instanceof Error ? e.message : String(e)); }
+    catch (e) { setRefused(e instanceof ApiFailure ? sayFailure(lang, e) : sayAny(lang, e)); }
   };
 
   const H = HUB_STRINGS[lang];
@@ -495,7 +496,7 @@ function PortraitCard({ S, editor }: { S: S; editor: Editor }) {
     if (!doc || !clip) return;
     setBusy(true); setRes(null);
     try { await api.applyRecipe(doc.id, 'portrait-blur', { clipId: clip.id, radius: Number(radius) / 100 }); setRes({ ok: true, text: S.portraitDone }); }
-    catch (e) { setRes({ ok: false, text: e instanceof ApiFailure ? sayFailure(lang, e) : String(e) }); }
+    catch (e) { setRes({ ok: false, text: e instanceof ApiFailure ? sayFailure(lang, e) : sayAny(lang, e) }); }
     finally { setBusy(false); }
   };
   return (

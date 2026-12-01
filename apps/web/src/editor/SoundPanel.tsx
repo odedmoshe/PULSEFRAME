@@ -17,6 +17,7 @@ import { LoudnessMatch } from './send/LoudnessMatch.tsx';
 import { defaultCeiling, trackClipIds } from './send/send.logic.ts';
 import './send/send.css';
 import { MUSICFIT_UI_BUILT, MusicFitBlock } from './musicfit/MusicFitBlock.tsx';
+import { sayFailure } from './sayFailure.ts';
 
 type Track = ProjectDocument['sequences'][string]['tracks'][number];
 
@@ -398,7 +399,7 @@ export function SoundPanel() {
   const measure = async () => {
     setBusy(true); setErr(null);
     try { setRes(await api.measureLoudness(doc.id, { sequenceId: shortId })); setResRev(state.revision); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setErr(sayFailure(state.lang, e)); }
     finally { setBusy(false); }
   };
   const ducked = tracks.filter((x) => x.audio?.duck).length;

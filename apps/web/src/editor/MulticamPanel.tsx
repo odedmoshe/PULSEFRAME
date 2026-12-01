@@ -19,6 +19,7 @@ import { MULTICAM_TESTIDS as ID } from './multicam.testids.ts';
 import { pictureAngles } from './multicamSession.ts';
 import { useEditorState } from './store.ts';
 import './multicam.css';
+import { sayFailure } from './sayFailure.ts';
 
 /** The level meter's range: -60 dBFS (empty) to 0 (full). */
 export const METER_FLOOR_DB = -60;
@@ -175,7 +176,7 @@ function AutoSheet({ group, trackId, lang }: { group: MulticamGroup; trackId: st
   const need = speakers < 2 ? S.autoNeedSpeakers : undefined;
   const run = async (f: () => Promise<unknown>, done?: string) => {
     setBusy(true); setMsg(null);
-    try { await f(); if (done) setMsg(done); } catch (e) { setMsg(e instanceof ApiFailure && e.code === 'not_built' ? S.autoNotBuilt : `${S.autoFailed}: ${e instanceof Error ? e.message : String(e)}`); } finally { setBusy(false); }
+    try { await f(); if (done) setMsg(done); } catch (e) { setMsg(e instanceof ApiFailure && e.code === 'not_built' ? S.autoNotBuilt : `${S.autoFailed}: ${sayFailure(lang, e)}`); } finally { setBusy(false); }
   };
   return (
     <details className="mc-sheet" data-testid={ID.auto}>

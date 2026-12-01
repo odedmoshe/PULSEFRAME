@@ -53,6 +53,8 @@ export function screenDeltaToFrameFraction(dxPx: number, dyPx: number, canvasRec
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 export const clampX = (v: number) => clamp(v, -4, 4);
+/** «מרכוז»: the layer's centre is on the frame centre (within half a percent of the frame), so the button has nothing to do. */
+export const isCentred = (t: { x: number; y: number }) => Math.abs(t.x) < 0.005 && Math.abs(t.y) < 0.005;
 export const clampScale = (v: number) => clamp(v, 0.01, 20);
 export const clampRotation = (v: number) => clamp(v, -3600, 3600);
 

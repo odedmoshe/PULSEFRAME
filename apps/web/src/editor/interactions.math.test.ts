@@ -427,3 +427,13 @@ describe('the timeline leaves the picture its room (DESIGN_REVIEW §6)', () => {
     expect(COLLAPSED_LANE_PX).toBeLessThanOrEqual(12);
   });
 });
+
+import { isCentred } from './interactions.math.ts';
+describe('«מרכוז» (centre a layer)', () => {
+  it('a layer is centred when x and y are within half a percent of the frame centre', () => {
+    expect(isCentred({ x: 0, y: 0 })).toBe(true);
+    expect(isCentred({ x: 0.004, y: -0.004 })).toBe(true);
+    expect(isCentred({ x: 0.2, y: 0 })).toBe(false);
+    expect(isCentred({ x: 0, y: -0.3 })).toBe(false);
+  });
+});

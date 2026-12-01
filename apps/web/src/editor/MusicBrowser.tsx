@@ -19,6 +19,7 @@ import { useMusicKits } from './instruments/useMusicKits.ts';
 import { addDecision, isReady, kitView, type Sound } from './instruments/instruments.logic.ts';
 import { instrumentsT } from './instruments/instruments.strings.ts';
 import './musicBrowser.css';
+import { sayFailure } from './sayFailure.ts';
 
 const ico = { size: 16, strokeWidth: 1.75, 'aria-hidden': true as const, focusable: false as const };
 
@@ -69,7 +70,7 @@ export function MusicBrowser({ projectId, lang, fitSeconds, onAdded }: { project
     } catch (e) {
       if (ac.signal.aborted) return;
       stop();
-      setStatus({ kind: 'err', text: e instanceof Error && e.message.startsWith(s.failed) ? e.message : `${s.playFailed}: ${e instanceof Error ? e.message : String(e)}` });
+      setStatus({ kind: 'err', text: e instanceof Error && e.message.startsWith(s.failed) ? e.message : `${s.playFailed}: ${sayFailure(lang, e)}` });
     }
   };
 
@@ -89,7 +90,7 @@ export function MusicBrowser({ projectId, lang, fitSeconds, onAdded }: { project
       setStatus({ kind: 'ok', text: `${out.clipId ? s.added : s.addedLibrary}: ${row.name}${decision.instruments ? ` (${ti('addedRecorded')})` : ''}` });
       onAdded?.(out);
     } catch (e) {
-      setStatus({ kind: 'err', text: `${s.failed}: ${e instanceof Error ? e.message : String(e)}` });
+      setStatus({ kind: 'err', text: `${s.failed}: ${sayFailure(lang, e)}` });
     } finally {
       setAdding(null);
     }

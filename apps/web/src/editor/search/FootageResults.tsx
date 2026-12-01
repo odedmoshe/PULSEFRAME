@@ -39,6 +39,7 @@ import '../pearls/pearls.css';
 import './search.css';
 import { focusNow } from '../../ds/focus.ts';
 import { NotesSection, UNDERSTAND_UI_BUILT } from '../understand/ShotNotes.tsx';
+import { sayFailure } from '../sayFailure.ts';
 
 /** True once the results are built (Library.tsx mounts them regardless; until then they render nothing). */
 export const FOOTAGE_UI_BUILT = true;
@@ -107,8 +108,8 @@ export function FootageResults({ query, onView, box }: { query: string; onView: 
   const exact = useMemo(() => {
     if (!rawDoc || !q) return { moments: [] as Moment[], notBuilt: false, error: null as string | null };
     try { return { moments: searchFootage(rawDoc, q, { reader: owner === true ? 'owner' : 'agent' }), notBuilt: false, error: null }; }
-    catch (e) { return e instanceof FootageSearchNotBuilt ? { moments: [], notBuilt: true, error: null } : { moments: [], notBuilt: false, error: e instanceof Error ? e.message : String(e) }; }
-  }, [rawDoc, q, owner]);
+    catch (e) { return e instanceof FootageSearchNotBuilt ? { moments: [], notBuilt: true, error: null } : { moments: [], notBuilt: false, error: sayFailure(lang, e) }; }
+  }, [rawDoc, q, owner, lang]);
   const exactRows = useMemo(() => rowsOf(rawDoc, exact.moments, 'exact'), [rawDoc, exact.moments]);
 
   // ---- the part found in the pictures: asked on Enter, never on a keystroke
@@ -189,7 +190,7 @@ export function FootageResults({ query, onView, box }: { query: string; onView: 
       if (!ops.length) return;
       const c = await commitWords(editor, ops, placementLabel(mode), F('footage.notBuilt'));
       if (!c.ok) setProblem(c.message);
-    } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); } finally { setPlacing(null); }
+    } catch (e) { setProblem(sayFailure(lang, e)); } finally { setPlacing(null); }
   };
 
   // ---- the scan, its stop, and forgetting

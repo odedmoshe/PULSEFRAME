@@ -26,10 +26,8 @@ import './library.css';
 
 const ico = { size: 16, strokeWidth: 1.75, 'aria-hidden': true as const, focusable: false as const };
 /** A server refusal in one line, in the interface language, with its next step (the shared tables word it). */
-export const sayFailure = (lang: Lang, e: FailureLike | unknown): string => {
-  const f = e as FailureLike;
-  return refusalLine(lang, refusalWords(lang, e instanceof ApiFailure ? { code: e.code, message: e.message, hint: e.hint ?? null } : { code: f?.code ?? null, message: f?.message ?? (e instanceof Error ? e.message : String(e)), hint: f?.hint ?? null }));
-};
+import { sayFailure } from '../sayFailure.ts';
+export { sayFailure };
 
 /** One catalogue row. Presentational: the parent owns audition and use. */
 export function LibraryRowView({ row, lang, playing, busy, blockedReason, thumb, onPlay, onUse }: {
