@@ -61,7 +61,15 @@ const geometry = (page: Page): Promise<SeekGeometry> => page.evaluate(() => {
     scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth, head: parseFloat(getComputedStyle(inner).getPropertyValue('--tl-head')) || 0 };
 });
 
-export interface SeekResult { frame: number; shown: number; pps: number; x: number; via: 'mouse' | 'pointer-event' }
+/**
+ * A press within this many px of the playhead's line is a grab of the playhead, not a jump (useScrub `jump = false`, scrub.logic GRAB_PX 24,
+ * 12 px each side of the line and wider at its cap): the playhead keeps the distance to the pointer and does not move. A frame that close to
+ * where the playhead already is (seed 7 of render-fuzz: frame 131 from 128 at 4.2 px a frame) is reached by the frame keys instead.
+ */
+export const GRAB_REACH_PX = 24;
+export const needsStepping = (current: number, frame: number, pps: number, rate: Rate): boolean => current !== frame && Math.abs(frame - current) * frameBox(0, pps, rate).width <= GRAB_REACH_PX;
+
+export interface SeekResult { frame: number; shown: number; pps: number; x: number; via: 'mouse' | 'pointer-event' | 'keys' }
 
 /**
  * Seeks the editor to `frame` through the ruler (see the file note). Throws `seekTo: asked frame A, the playhead shows B …` when
@@ -71,6 +79,14 @@ export async function seekTo(page: Page, frame: number, opts: { rate?: Rate; tim
   const rate = opts.rate ?? { num: 30, den: 1 };
   await page.getByTestId('ruler').waitFor({ timeout: opts.timeout ?? 30_000 });
   let g = await geometry(page);
+  const now = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+  if (needsStepping(now, frame, g.pps, rate)) {
+    for (let i = 0; i < Math.abs(frame - now); i++) await page.keyboard.press(frame > now ? 'ArrowRight' : 'ArrowLeft');
+    const ok = await page.waitForFunction((f) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f), frame, { timeout: opts.timeout ?? 5000 }).then(() => true, () => false);
+    const shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+    if (!ok) throw new Error(`seekTo: asked frame ${frame}, the playhead shows ${shown} (ruler at ${g.pps} px/s, stepped ${frame - now} frames with the arrow keys from ${now}: too near the playhead to click)`);
+    return { frame, shown, pps: g.pps, x: NaN, via: 'keys' };
+  }
   let plan = seekPlan(g, frame, rate);
   if (plan.scrollLeft !== g.scrollLeft) {
     await page.evaluate((left) => { document.querySelector<HTMLElement>('.tl-scroll')!.scrollLeft = left; }, plan.scrollLeft);

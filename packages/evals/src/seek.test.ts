@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clickX, frameBox, seekPlan, type SeekGeometry } from './seek.ts';
+import { clickX, frameBox, needsStepping, seekPlan, type SeekGeometry } from './seek.ts';
 
 // the geometry measured in the editor at 1440x900 for a 3 s film: fitted to 294 px/s, ruler from x 168, heads 156 px wide
 const g: SeekGeometry = { pps: 294, rulerLeft: 168, viewLeft: 12, viewWidth: 1344, scrollLeft: 0, maxScroll: 1244, head: 156 };
@@ -41,5 +41,12 @@ describe('seekPlan', () => {
   it('a frame under 2 px wide is clicked at its plain edge (seekTo steps the rest with the frame keys)', () => {
     expect(clickX(500.3, 50, { num: 30, den: 1 })).toBe(500.3);
     expect(clickX(500.3, 78.5, { num: 30, den: 1 })).toBe(500);
+  });
+
+  it('render-fuzz seed 7: frame 131 from 128 at 101.84 px/s and 24000/1001 is 12.7 px from the playhead, a grab and not a jump: stepped by keys', () => {
+    const r = { num: 24000, den: 1001 };
+    expect(needsStepping(128, 131, 101.84469919352347, r)).toBe(true);
+    expect(needsStepping(128, 128, 101.84469919352347, r)).toBe(false);
+    expect(needsStepping(128, 200, 101.84469919352347, r)).toBe(false); // 306 px away: a click
   });
 });
