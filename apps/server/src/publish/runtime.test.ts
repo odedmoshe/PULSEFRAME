@@ -319,3 +319,30 @@ describe('recovery and shutdown', () => {
     expect(fs.readdirSync(out)).toEqual([`${half} (2)`]);
   });
 });
+
+describe('index.ts wiring', () => {
+  it('startServer carries one publish runtime for REST and MCP; YouTube is not_built until W2\'s adapter is wired; an open folder job continues after a restart', async () => {
+    const { startServer } = await import('../index.ts');
+    const data = path.join(dir, 'served');
+    const s1 = await startServer({ port: 0, dataDir: data, backupDir: null });
+    let jobId = '';
+    try {
+      expect(s1.publish.destinations(OWNER).map((d) => [d.destination, d.state])).toEqual([['youtube', 'not_built'], ['folder', 'needs_folder']]);
+      const r = await fetch(`${s1.url}/api/v1/publish/destinations`, { headers: { authorization: `Bearer ${s1.auth.tokens.agent}` } });
+      expect(((await r.json()) as { state: string }[]).map((d) => d.state)).toEqual(['not_built', 'needs_folder']);
+      s1.publish.setSettings(OWNER, out);
+      const p = s1.store.createProject({ name: 'Restart' }).doc.id;
+      const j = s1.store.createJob(p, 'export', 'user:local', {});
+      fs.writeFileSync(path.join(s1.store.outDir, `${j.id}.mp4`), Buffer.alloc(100, 1));
+      s1.store.updateJob(j.id, { status: 'succeeded', output: { file: `${j.id}.mp4`, bytes: 100, mimeType: 'video/mp4', options: { format: 'mp4-h264-aac' } } });
+      // a row left running by a crash (no runner holds it)
+      jobId = s1.store.createJob(p, PUBLISH_JOB_TYPE, 'user:local', { destination: 'folder', exportJobId: j.id, meta: { title: 'After restart', visibility: 'private' }, warnings: [], folder: out }).id;
+      s1.store.updateJob(jobId, { status: 'running' });
+    } finally { await s1.close(); }
+    const s2 = await startServer({ port: 0, dataDir: data, backupDir: null });
+    try {
+      for (let i = 0; i < 200 && s2.store.getJob(jobId).status !== 'succeeded'; i++) await new Promise((r) => setTimeout(r, 10));
+      expect(s2.store.getJob(jobId).status).toBe('succeeded');
+    } finally { await s2.close(); }
+  }, 60_000);
+});
