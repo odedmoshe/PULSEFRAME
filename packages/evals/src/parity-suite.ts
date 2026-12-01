@@ -16,6 +16,7 @@ import * as T from '@pulseframe/time';
 import { evaluate } from '@pulseframe/engine';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/parity');
@@ -206,7 +207,7 @@ async function main() {
       void rText;
       for (const n of T1_FRAMES) {
         const ref = decodePng(await still(scene.pid, n));
-        await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (n / 30) * 90 + 0.5);
+        await seekTo(page, n); // the ruler at the scale it is drawn (seek.ts)
         await page.waitForFunction((fr) => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; return c?.dataset.frame === String(fr) && c.dataset.quality === 'full'; }, n, { timeout: 30_000 });
         await sleep(50);
         const shot = await page.evaluate(async () => {

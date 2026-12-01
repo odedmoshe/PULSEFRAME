@@ -12,6 +12,7 @@ import { chromium } from 'playwright';
 import * as T from '@pulseframe/time';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/reverse-sound');
@@ -104,7 +105,7 @@ async function main() {
     await page.waitForFunction(() => (document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null)?.dataset.frame === '0', undefined, { timeout: 30000 });
     // paused frames, by barcode from the preview canvas
     for (const target of [0, 1, 60, 119]) {
-      await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const rr = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: rr.left + x, clientY: rr.top + 5, bubbles: true })); }, (target / 30) * 90 + 0.5);
+      await seekTo(page, target); // the ruler at the scale it is drawn (seek.ts)
       await page.waitForFunction((t) => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null; return cv?.dataset.frame === String(t) && cv?.dataset.quality === 'full'; }, target, { timeout: 15000 }).catch(() => {});
       const shot = await page.evaluate(() => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; return { w: cv.width, data: Array.from(cv.getContext('2d')!.getImageData(0, Math.round(cv.height / 12), cv.width, 1).data.filter((_, i) => i % 4 !== 3)) }; });
       previewFrames[target] = readBarcode(Uint8Array.from(shot.data), shot.w, 3, { x: 0, y: 0, w: shot.w, h: 0 });

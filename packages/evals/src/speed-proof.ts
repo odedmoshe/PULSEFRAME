@@ -16,6 +16,7 @@ import { chromium } from 'playwright';
 import * as T from '@pulseframe/time';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/speed');
@@ -204,7 +205,7 @@ async function main() {
     check('Inspector: the 2× preset commits set_clip_speed; the field shows 2 and the clip on the timeline is half as wide', clipsOf(ed, 'video')[0].speed?.num === 2 && shown === '2' && Math.abs(widthAfter / widthBefore - 0.5) < 0.03, { shown, widthBefore, widthAfter });
     const wrong: { target: number; got: number }[] = [];
     for (const target of [0, 10, 31, 59, 20]) {
-      await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (target / 30) * 90 + 0.5);
+      await seekTo(page, target); // the ruler at the scale it is drawn (seek.ts)
       await page.waitForFunction((t) => (document.querySelector('[data-testid=preview]') as HTMLCanvasElement)?.dataset.frame === String(t) && (document.querySelector('[data-testid=preview]') as HTMLCanvasElement)?.dataset.quality === 'full', target, { timeout: 15000 }).catch(() => {});
       const shot = await page.evaluate(() => {
         const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement;
@@ -223,7 +224,7 @@ async function main() {
     // freeze frame from the Inspector: speed back to 1, playhead to frame 30, hold for 0.5 s
     await page.getByTestId('clip-speed-1').click();
     for (let i = 0; i < 100; i++) { ed = await doc(ep); if (!clipsOf(ed, 'video')[0].speed) break; await sleep(100); }
-    await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (30 / 30) * 90 + 0.5);
+    await seekTo(page, 30); // the ruler at the scale it is drawn (seek.ts)
     await page.getByTestId('freeze-seconds').fill('0.5');
     await page.getByTestId('freeze-apply').click();
     let withHold: any;

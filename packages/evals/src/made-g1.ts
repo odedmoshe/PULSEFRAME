@@ -20,6 +20,7 @@ import * as T from '@pulseframe/time';
 import { startServer } from '@pulseframe/server';
 import { APP_CSP } from '../../../apps/server/src/http.ts';
 import { chromium } from 'playwright';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 if (!fs.existsSync(path.join(root, 'apps/web/dist/render.html'))) { console.error('web bundle missing: run `pnpm build` first'); process.exit(2); }
@@ -98,7 +99,7 @@ try {
   await page.locator('[data-testid=ruler]').waitFor();
   let pv: Record<string, unknown> = { pass: false };
   for (let attempt = 0; attempt < (firstFrame ? 3 : 1) && !pv.pass; attempt++) {
-    await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); el.dispatchEvent(new PointerEvent('pointerup', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (10 / 30) * 90 + 0.5);
+    await seekTo(page, 10); // the ruler at the scale it is drawn (seek.ts)
     const reached = await page.waitForFunction(() => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; return c?.dataset.frame === '10' && c.dataset.quality === 'full'; }, undefined, { timeout: firstFrame ? 30_000 : 10_000 }).then(() => true, () => false);
     await new Promise((r) => setTimeout(r, 300));
     const shot = await page.evaluate(async () => {
