@@ -13,7 +13,7 @@ import path from 'node:path';
 import * as T from '@pulseframe/time';
 import {
   AGENT_LIMITS, AgentFootageAnswerSchema, agentAnswerOf, applyTransaction, createProject, cutFramesOf, cutsDigest, FootageNotesDataSchema, notesPage, searchNotes, shotsPage, sourceTimeOfFrame,
-  UNDERSTAND_LIMITS, understandSpans, understandStateOf, validateProject, type FootageNotesData, type ProjectDocument,
+  UNDERSTAND_LIMITS, understandSpans, understandStateOf, validateProject, type FootageNotesData, type NoteMoment, type ProjectDocument,
 } from '@pulseframe/core';
 
 export interface UnderstandProofPart { built: boolean; checks: Record<string, () => Promise<true | string>>; evidence: Record<string, unknown> }
@@ -118,7 +118,7 @@ const C9 = check(() => {
 const C10 = check(() => {
   const { doc, notes } = understandProofFixture();
   const section = searchNotes(doc, notes, 'כחול', { lang: 'he', limit: 30 });
-  const agent = AgentFootageAnswerSchema.parse(agentAnswerOf({ exact: [], notes: section, notesState: 'ready' }));
+  const agent = AgentFootageAnswerSchema.parse(agentAnswerOf({ exact: [], notes: section as NoteMoment[], notesState: 'ready' }));
   if (JSON.stringify(agent.notes) !== JSON.stringify(section) || agent.notesState !== 'ready') return fail('agentAnswerOf does not pass the notes section as it is', agent);
   evidence['10'] = { core: 'agentAnswerOf passes the notes section unchanged; the server part shows it through find_in_footage for an agent in open and guarded mode', notes: agent.notes!.length };
   return true;

@@ -148,7 +148,7 @@ export function understandSpans(cutFrames: readonly number[], frameCount: number
     }
     return out;
   };
-  const maxDensity = UNDERSTAND_LIMITS.densitySeconds[UNDERSTAND_LIMITS.densitySeconds.length - 1];
+  const maxDensity: number = UNDERSTAND_LIMITS.densitySeconds[1];
   for (let density = opts.densitySeconds; ; density = Math.min(density * 2, maxDensity)) {
     const spans = plan(density, UNDERSTAND_LIMITS.maxSpansPerFile);
     if (spans) return { spans, truncated: false };

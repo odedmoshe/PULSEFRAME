@@ -18,7 +18,7 @@
  */
 import {
   agentAnswerOf, AgentFootageAnswerSchema, FOOTAGE_LIMITS, FootageSearchNotBuilt, FOOTAGE_NOTE, FootageAnswerSchema, int8Dot, mergePictureHits, PICTURE_MIN_RELEVANCE,
-  isPictureAsset, quantiseInt8, sampleFrameTargets, searchFootage, searchNotes, UnderstandNotBuilt, type AgentFootageAnswer, type NotesState, type FootageNotesData, type FootageAnswer, type Moment, type PictureState, type ProjectDocument, type SearchSetup,
+  isPictureAsset, quantiseInt8, sampleFrameTargets, searchFootage, searchNotes, UnderstandNotBuilt, type AgentFootageAnswer, type NotesState, type NoteMoment, type FootageNotesData, type FootageAnswer, type Moment, type PictureState, type ProjectDocument, type SearchSetup,
 } from '@pulseframe/core';
 import { isOwnerSession } from '../assistant/contract.ts';
 import type { Principal } from '../governance.ts';
@@ -130,13 +130,13 @@ export function footageAnswer(ctx: PictureContext, p: Principal, projectId: stri
 /** A query with a Hebrew letter gets Hebrew captions as snippets, any other English (a moment shows the caption in the query's script). */
 const langOfQuery = (query: string): 'he' | 'en' => (/[\u0590-\u05ff]/.test(query) ? 'he' : 'en');
 /** The notes section of either answer; {} when this build has no notes search (never a 500). */
-export function notesSection(ctx: PictureContext, doc: ProjectDocument, query: string, limit: number): { notes?: Moment[]; notesState?: NotesState } {
+export function notesSection(ctx: PictureContext, doc: ProjectDocument, query: string, limit: number): { notes?: NoteMoment[]; notesState?: NotesState } {
   try {
     const map = ctx.notes(doc);
     const pictures = Object.values(doc.assets).filter(isPictureAsset);
     const withNotes = pictures.filter((a) => map.has(a.id)).length;
     const notesState: NotesState = withNotes === 0 ? 'none' : withNotes === pictures.length ? 'ready' : 'partly';
-    return { notes: map.size ? searchNotes(doc, map, query, { lang: langOfQuery(query), limit }) : [], notesState };
+    return { notes: map.size ? searchNotes(doc, map, query, { lang: langOfQuery(query), limit }) as NoteMoment[] : [] /* searchNotes names only seen / onscreen */, notesState };
   } catch (e) {
     if (e instanceof UnderstandNotBuilt || (e instanceof ApiError && e.code === 'understand_not_built')) return {};
     throw e;

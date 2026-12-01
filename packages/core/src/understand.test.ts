@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
   AGENT_LIMITS, agentAnswerOf, applyTransaction, createProject, cutFramesOf, cutsDigest, FootageNotesDataSchema, notesFor, notesPage, searchNotes, shotsPage, sourceTimeOfFrame, UNDERSTAND_LIMITS,
-  understandSpans, understandStateOf, UnderstandRefusal, NoteMomentSchema, type Asset, type FootageNotesData, type ProjectDocument,
+  understandSpans, understandStateOf, UnderstandRefusal, NoteMomentSchema, type Asset, type FootageNotesData, type NoteMoment, type ProjectDocument,
 } from './index.ts';
 
 const R = { num: 30, den: 1 };
@@ -189,7 +189,7 @@ describe('searchNotes (C9)', () => {
   it('the notes section is not withheld from agents: agentAnswerOf keeps it (C8)', () => {
     const { doc, notes } = setup();
     const notesSection = searchNotes(doc, notes, 'כחול', { lang: 'he', limit: 30 });
-    expect(agentAnswerOf({ exact: [], notes: notesSection, notesState: 'partly' })).toMatchObject({ notes: notesSection, notesState: 'partly' });
+    expect(agentAnswerOf({ exact: [], notes: notesSection as NoteMoment[], notesState: 'partly' })).toMatchObject({ notes: notesSection, notesState: 'partly' });
   });
 });
 
