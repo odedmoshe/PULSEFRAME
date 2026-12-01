@@ -24,6 +24,7 @@ const MOTION_PRESET_IDS = MOTION_PRESETS.map((m) => m.id) as [string, ...string[
 import { lookParams } from './looks.ts';
 import { findTextPreset } from './textPresets.ts';
 import { CAPTION_LOOK_IDS, findCaptionLook } from './captionPresets.ts';
+import { duplicateCaptionGroups, sameTranscriptTrack } from './captionTracks.ts';
 import { animatableParams, BLEND_MODES, DEFAULT_MASK, EFFECTS, effectParams, findEffect, isTimeEffect, MaskSchema, modulatableParams, ModulatorSchema, paramRange, TRANSITION_IDS, TransitionColor, transitionDef, type EffectInstance, type Modulator, type Transition } from './effects.ts';
 import { velocityNeeds } from './transitionTiming.ts';
 import { adjustmentRefusal, clipEnd, forbidsOverlap, lutAssets, lutUsers, sequenceDuration, validateProject } from './validate.ts';
@@ -3586,11 +3587,43 @@ const manualCaptionTrack = (seq: Sequence, ctx: OpContext, trackId?: string) => 
 defineOp({
   name: 'add_caption_track',
   version: 1,
-  description: 'Add a caption track. mode=transcript shows the transcript of whatever plays on the linked audio/video track (captions follow every cut automatically); mode=manual holds its own timed cues.',
+  description: 'Add a caption track. mode=transcript shows the transcript of whatever plays on the linked audio/video track (captions follow every cut automatically); mode=manual holds its own timed cues. Captions of a transcript exist once: when the sequence already has a transcript caption track following the same track (or any, when linkedTrackId is omitted), THAT track is reused (shown again, style and name applied) and output.reused is true; no second track with the same cues is made. One transcript track shows every speaker; to restyle it use set_caption_style.',
   args: z.object({ sequenceId: z.string().optional(), mode: z.enum(['manual', 'transcript']), linkedTrackId: z.string().optional().describe('transcript mode: track whose clips are captioned. Omit to caption the first playing clip that has a transcript.'), style: CaptionStyleSchema.partial().optional(), name: z.string().max(128).optional() }).strict(),
   apply(d, a, ctx) {
-    const t = newCaptionTrack(seqOf(d, a.sequenceId), ctx, a.mode, a.mode === 'transcript' ? a.linkedTrackId ?? null : null, a.style, a.name);
-    return { affectedIds: [t.id], summary: `Added ${a.mode} caption track ${t.name}`, output: { trackId: t.id } };
+    const seq = seqOf(d, a.sequenceId);
+    const linked = a.mode === 'transcript' ? a.linkedTrackId ?? null : null;
+    const have = a.mode === 'transcript' ? sameTranscriptTrack(seq, linked) : undefined;
+    if (have) {
+      // the captions of this transcript already exist (owner report 2026-12-01: three lanes with the same cues): reuse that track
+      if (have.locked) throw new OpError('track_locked', `caption track ${have.name} already shows this transcript and is locked`, { trackId: have.id }, 'Unlock that track to change it; it already shows these captions.');
+      have.hidden = false;
+      if (a.style) have.caption!.style = { ...have.caption!.style, ...a.style };
+      if (a.name) have.name = a.name;
+      return { affectedIds: [have.id], summary: `Captions of this transcript already exist: reused caption track ${have.name}`, output: { trackId: have.id, reused: true } };
+    }
+    const t = newCaptionTrack(seq, ctx, a.mode, linked, a.style, a.name);
+    return { affectedIds: [t.id], summary: `Added ${a.mode} caption track ${t.name}`, output: { trackId: t.id, reused: false } };
+  },
+});
+
+defineOp({
+  name: 'remove_duplicate_caption_tracks',
+  version: 1,
+  description: 'Remove caption tracks that show the same captions as another caption track (transcript tracks following the same track, or manual tracks with identical cues), in one step. In each group the first visible track stays with its style and name. A locked copy is left in place and named in output.lockedKept.',
+  args: z.object({ sequenceId: z.string().optional() }).strict(),
+  apply(d, a) {
+    const seq = seqOf(d, a.sequenceId);
+    const groups = duplicateCaptionGroups(seq);
+    if (!groups.length) throw new OpError('invalid_args', 'there are no duplicate caption tracks in this sequence', { sequenceId: seq.id }, 'Nothing to merge: every caption track shows different captions.');
+    const removed: string[] = [], lockedKept: string[] = [];
+    for (const g of groups) for (const id of g.copies) {
+      const t = seq.tracks.find((x) => x.id === id)!;
+      if (t.locked) { lockedKept.push(id); continue; }
+      seq.tracks.splice(seq.tracks.indexOf(t), 1);
+      removed.push(id);
+    }
+    if (!removed.length) throw new OpError('track_locked', 'every duplicate caption track is locked', { trackIds: lockedKept }, 'Unlock the duplicate caption tracks, then merge again.');
+    return { affectedIds: removed, summary: `Removed ${removed.length} duplicate caption track(s)`, output: { removedTrackIds: removed, keptTrackIds: groups.map((g) => g.keep), lockedKept } };
   },
 });
 
