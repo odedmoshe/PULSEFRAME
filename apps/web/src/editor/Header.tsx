@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { focusIn } from '../ds/focus.ts';
 import { Bot, Check, ChevronDown, CircleAlert, CloudOff, Pencil, Search, TriangleAlert, User } from 'lucide-react';
+import { api } from '../api.ts';
 import { LOGO_SVG } from '@pulseframe/brand';
 import type { Key } from '@pulseframe/i18n';
 import { ModeBar, Ring, Tooltip, type SegOption } from '../ds/index.ts';
@@ -81,6 +82,8 @@ export function Header() {
     <header className="pf-ds pf-top" data-testid="top-bar">
       <span className="pf-top-logo" role="img" aria-label={S.logo} dangerouslySetInnerHTML={{ __html: LOGO_SVG }} />
 
+      <FileMenu onOpenProjects={() => setProjectsOpen(true)} />
+
       <div className="pf-top-id">
         <div className="pf-top-nameRow">
           <Tooltip label={S.projectMenu}>
@@ -129,6 +132,51 @@ export function Header() {
       {/* «למדו אותי פעם אחת» (wave 8 teach): the dialog «החילו גם על…» while it is open (teach/TeachHost.tsx; nothing until W3) */}
       <TeachHost />
     </header>
+  );
+}
+
+/**
+ * «קובץ»: the project's own menu, beside the name. New project (created through the same call as the projects dialog, then opened),
+ * the projects dialog, rename (the name's own field), export (the export sheet); saving is automatic, said in one line. Duplicating
+ * a project has no call on the server yet: the item is shown, off, with the reason, so nothing is promised that does not run.
+ */
+function FileMenu({ onOpenProjects }: { onOpenProjects: () => void }) {
+  const { editor, state } = useEditorState();
+  const S = CHROME_STRINGS[state.lang];
+  const [open, setOpen] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); btn.current?.focus(); } };
+    document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); };
+  }, [open]);
+  // the first item takes the focus in the commit that shows the menu
+  useLayoutEffect(() => { if (open) focusIn(root.current, '[role=menuitem]:not(:disabled)'); }, [open]);
+  const doc = state.doc;
+  const close = () => setOpen(false);
+  const create = async () => {
+    close(); setErr(null);
+    try { const r = await api.createProject(S.fileNewName); location.assign(`/?project=${encodeURIComponent(r.project.id)}`); } catch { setErr(S.fileFailed); setOpen(true); }
+  };
+  return (
+    <div className="pf-top-file" ref={root}>
+      <button ref={btn} type="button" className="pf-top-fileBtn" data-testid="file-menu" aria-haspopup="menu" aria-expanded={open} aria-controls="pf-top-file-menu" onClick={() => setOpen((o) => !o)}>
+        <span>{S.fileMenu}</span><ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <div id="pf-top-file-menu" className="pf-top-filePanel" role="menu" aria-label={S.fileMenu} data-testid="file-menu-panel" hidden={!open}
+        onKeyDown={(e) => { if (e.key === 'Tab') close(); else onMenuKeyDown(e); }}>
+        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-new" onClick={() => void create()}>{S.fileNew}</button>
+        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-open" onClick={() => { close(); onOpenProjects(); }}>{S.fileOpen}</button>
+        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-duplicate" title={S.fileDuplicateWhy} disabled aria-disabled="true" aria-describedby="pf-top-file-dup-why">{S.fileDuplicate}</button>
+        <span id="pf-top-file-dup-why" className="pf-sr">{S.fileDuplicateWhy}</span>
+        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-rename" disabled={!doc} onClick={() => { close(); document.querySelector<HTMLElement>('[data-testid=project-rename]')?.click(); }}>{S.fileRename}</button>
+        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-export" disabled={!doc || editor.player?.frameCount === 0} onClick={() => { close(); openExportSheet(); }}>{S.fileExport}</button>
+        <p className="pf-top-fileNote" role="status" data-testid="file-saved-auto"><Check size={12} strokeWidth={2} aria-hidden="true" /> {err ?? S.fileSavedAuto}</p>
+      </div>
+    </div>
   );
 }
 
