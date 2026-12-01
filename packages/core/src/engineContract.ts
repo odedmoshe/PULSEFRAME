@@ -407,4 +407,4 @@ export class EngineNotBuiltError extends Error {
   constructor(readonly fn: string) { super(`${fn}: engines are not built in this build yet`); }
 }
 /** Whether each part is built (flipped by the builders and the integrator). */
-export const ENGINE_BUILT = { runner: false, op: false, check: false, routes: false, recipes: false, link: false, ui: false } as const;
+export const ENGINE_BUILT = { runner: true, op: false, check: true, routes: false, recipes: false, link: false, ui: false } as const;
