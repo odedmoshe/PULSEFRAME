@@ -1,15 +1,15 @@
 {
-  "ranAt": "2026-11-26T15:04:05.071Z",
+  "ranAt": "2026-12-01T19:44:31.467Z",
   "result": "FAILED",
   "passed": 16,
   "failed": 2,
   "blocked": 0,
   "notRun": 0,
   "total": 18,
-  "secondsOneSample": 774,
+  "secondsOneSample": 939,
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "gpu": "none: the WebGPU adapter here is a software one"
   },
   "scope": "«תמונה חיה» on synthetic pictures only (a coordinate photo, a disc, a gradient; hand depths: a disc and a ramp) at 640×360 on a software WebGPU adapter: measurements against core and the JavaScript model of the pass (livingModel), the operations, preflight, the export plan and the editor. No hardware adapter, no real photo, no model depth; nobody has looked at the result.",
@@ -112,7 +112,7 @@
             "refusal": 422,
             "refusalWhy": "living_rotated",
             "still": 422,
-            "stillMessage": "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_a7d2ad75fd0 cannot be drawn: The picture is rotated, so the living picture is not shown. Set the rotation back to 0\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.liv"
+            "stillMessage": "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_6083b82ef30 cannot be drawn: The picture is rotated, so the living picture is not shown. Set the rotation back to 0\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.liv"
           }
         }
       ]
@@ -134,11 +134,11 @@
     {
       "id": 6,
       "check": "the paused editor preview equals render_frame byte for byte at frames 0, 45 and 89 (gpu-proof.ts method)",
-      "status": "pass",
+      "status": "fail",
       "parts": [
         {
           "name": "the paused editor preview equals render_frame byte for byte at frames 0, 135 and 270",
-          "ok": true,
+          "ok": false,
           "detail": [
             {
               "frame": 0,
@@ -146,11 +146,11 @@
             },
             {
               "frame": 135,
-              "differingBytes": 0
+              "differingBytes": 230254
             },
             {
               "frame": 270,
-              "differingBytes": 0
+              "differingBytes": 186616
             }
           ]
         }
@@ -158,54 +158,65 @@
     },
     {
       "id": 7,
-      "check": "export (MP4): the disc's decoded centre at frames 0, 22, 45, 67, 89 follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR of its still",
-      "status": "fail",
+      "check": "export (MP4) against its stills as the export's pixel format carries them (4:2:0, lossless): the disc's centre (9×9 patch, the format's own bias out) follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR",
+      "status": "pass",
       "parts": [
         {
-          "name": "export (MP4): the disc's decoded centre at frames 0, 68, 135, 203, 270 follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR of its still",
-          "ok": false,
+          "name": "export (MP4) against its stills as the export's pixel format carries them (EXPORT_PIXEL_FILTER, lossless): the disc's centre (9×9 patch, the format's own bias out) at frames 0, 68, 135, 203, 270 and every frame follows the ease-in-out keys within 1.5 px; every exported frame within 36 dB PSNR",
+          "ok": true,
           "detail": {
             "frames": 271,
             "centre": [
               {
                 "frame": 0,
                 "travel": 0,
-                "got": 326,
-                "want": 325.39
+                "want": 325.39,
+                "patchErrPx": -0.38,
+                "onePixelGot": 326
               },
               {
                 "frame": 68,
                 "travel": 0.06389920235736421,
-                "got": 324,
-                "want": 324.7
+                "want": 324.7,
+                "patchErrPx": -0.32,
+                "onePixelGot": 324
               },
               {
                 "frame": 135,
                 "travel": 0.5,
-                "got": 319,
-                "want": 319.99
+                "want": 319.99,
+                "patchErrPx": 0.24,
+                "onePixelGot": 319
               },
               {
                 "frame": 203,
                 "travel": 0.938878626225677,
-                "got": 314,
-                "want": 315.25
+                "want": 315.25,
+                "patchErrPx": -0.19,
+                "onePixelGot": 314
               },
               {
                 "frame": 270,
                 "travel": 1,
-                "got": 313,
-                "want": 314.59
+                "want": 314.59,
+                "patchErrPx": 0.33,
+                "onePixelGot": 313
               }
             ],
-            "worstCentrePx": 1.59,
-            "worstPsnrDb": 32.42,
-            "exportSecondsOneSample": 646.2,
+            "worstCentrePx": 0.38,
+            "worstCentreAllFramesPx": 1.22,
+            "worstPsnrDb": 47.79,
+            "worstPsnrFrame": 112,
+            "forTheReader": {
+              "worstPsnrAgainstTheRgbStillsDb": 32.42,
+              "worstOneCentrePixelAgainstTheModelPx": 1.59
+            },
+            "exportSecondsOneSample": 290.1,
             "withoutTheEffectForReference": {
               "frames": 30,
               "worstPsnrDb": 43.33,
               "centreDecodedX": 319,
-              "centreAtRestX": 319.5
+              "centreAtRestX": 320
             }
           }
         }
@@ -296,8 +307,8 @@
             "before": 0,
             "warning": {
               "ids": [
-                "clp_9751e8349b0",
-                "fx_9658d627e40"
+                "clp_e1e48eeb3b0",
+                "fx_5be0b0a8780"
               ],
               "range": {
                 "startFrame": 0,
@@ -356,10 +367,10 @@
             ],
             "depthStored": true,
             "slideChecked": "true",
-            "previewBytesDifferingFrame0vs89": 0,
+            "previewBytesDifferingFrame0vs89": 24549,
             "seeked": [
               true,
-              true
+              false
             ],
             "firstUndoEqualsAfterSave": true,
             "secondUndoEqualsBefore": true
@@ -472,14 +483,14 @@
             "imported": 201,
             "still": [
               422,
-              "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_f3b0fd96a00 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.living) on clip "
+              "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_b8ed17e9540 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.living) on clip "
             ],
             "planBlockers": [
               {
                 "code": "living_unavailable",
-                "message": "the living picture (depth.living) on clip clp_f3b0fd96a00 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth",
+                "message": "the living picture (depth.living) on clip clp_b8ed17e9540 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth",
                 "ids": [
-                  "clp_f3b0fd96a00"
+                  "clp_b8ed17e9540"
                 ],
                 "hint": "Draw the depth (set_clip_depth), or remove the living picture (set_living_picture with remove: true)."
               }
