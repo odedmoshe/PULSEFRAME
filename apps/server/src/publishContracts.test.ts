@@ -1,7 +1,8 @@
 /**
  * The server contract of «פרסום» (wave 8 publish; publish/contract.ts), through the real app and the real MCP handler, with W1's
- * runtime (publish/runtime.ts) wired as index.ts wires it. YouTube is a LABELLED stand-in for W2's adapter (`standInYoutube` below:
- * contacts nothing; its client and sign-in calls answer 501 publish_not_built, which is W2's part). What it pins:
+ * runtime (publish/runtime.ts) and W2's adapter (publish/youtube.ts) wired as index.ts wires them, one PublishDeps for both. YouTube is
+ * the LABELLED `double: youtube` on 127.0.0.9 port 0 (packages/evals/src/doubles/publish/youtube.ts), never Google; the adapter
+ * is wrapped only to record what the job handed it. What it pins:
  * - every route registered, documented and classified; the client and sign-in routes owner-only, the rest not;
  * - FLOOR C9d in both modes: an agent storing the Google client or signing in gets 403 owner_required, even in open mode;
  * - P1: in guarded mode an agent is refused publish_guarded on publishing and on the folder; in open mode it gets past to the
@@ -9,12 +10,13 @@
  * - the MCP tools are listed, each findable by its first sentence (find_tools shows ≤ 160 characters) with the words an agent
  *   searches by, and none signs in; cancel_job and POST /jobs/:id/cancel of a `publish` job reach the publish runtime;
  * - the providers' descriptors speak core's destination ids.
- * The builders turn the `todo` rows into tests (W1: server; W3: none here) — named after the proof checks of publish-proof.ts.
+ * Rows are named after the proof checks of publish-proof.ts; P1 and P3–P7 live with the adapter (publish/youtube.test.ts,
+ * signIn.test.ts, oauth.test.ts) against the same double. The last block walks every route and tool for the double's secrets.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { describeCredits, PUBLISH_API, PUBLISH_DESTINATIONS, PUBLISH_JOB_TYPE, PUBLISH_LIMITS, type CreditLine } from '@pulseframe/core';
 import { DESTINATION_DESCRIPTORS } from '@pulseframe/providers';
@@ -29,25 +31,21 @@ import { createMcp } from './mcp.ts';
 import { buildOpenApi } from './openapi.ts';
 import { PEOPLE_MCP_TOOLS, PEOPLE_REST_SURFACES } from './peopleSurfaces.ts';
 import { Presence } from './presence.ts';
+import { DOUBLE_CLIENT, followAuthorize, startYoutubeDouble, youtubeDoubleTest, YOUTUBE_DOUBLE_LABEL, type YoutubeDouble } from '../../../packages/evals/src/doubles/publish/youtube.ts';
+import { defaultAddressPolicy } from './connectors/fetch.ts';
 import { ConnectorKeyStore } from './connectors/keys.ts';
-import { publishError, PUBLISH_MCP_TOOLS, PUBLISH_ROUTES, type YoutubeAdapter, type YoutubeUploadCtx } from './publish/contract.ts';
+import { PUBLISH_MCP_TOOLS, PUBLISH_ROUTES, type PublishDeps, type YoutubeAdapter, type YoutubeUploadCtx } from './publish/contract.ts';
 import { createPublishRuntime, type PublishRuntimeImpl } from './publish/runtime.ts';
+import { createYoutubeAdapter } from './publish/youtube.ts';
 import { Speech } from './speech.ts';
 import { Store } from './store.ts';
 
 let dir: string, cfg: Config, store: Store, auth: Auth, app: ReturnType<typeof createApp>, mcp: ReturnType<typeof createMcp>, speech: Speech, capabilities: Capabilities;
 let pid = '', ownerCookie = '', publish: PublishRuntimeImpl, outDir = '';
 const ytCalls: YoutubeUploadCtx[] = [];
-const nb = (): never => { throw publishError('notBuilt'); };
-/** LABELLED TEST STAND-IN for W2's YoutubeAdapter (publish/youtube.ts): contacts nothing; records what the job handed it. */
-const standInYoutube: YoutubeAdapter = {
-  state: () => ({ clientSet: true, signedInAt: '2026-11-30T10:00:00.000Z' }),
-  setClient: nb, deleteClient: nb, signIn: async () => nb(), signOut: nb, stop: async () => {},
-  async upload(ctx) {
-    ytCalls.push(ctx);
-    return { destination: 'youtube', remoteId: 'vid_standin', url: 'https://www.youtube.com/watch?v=vid_standin', visibility: ctx.meta.visibility, publishAt: ctx.meta.publishAt ?? null, thumbnail: 'none', warnings: [] };
-  },
-};
+let d: YoutubeDouble;
+/** W2's real adapter against the LABELLED `double: youtube`, wrapped only to record what the job handed it. */
+let youtube: YoutubeAdapter;
 const base = () => `http://127.0.0.1:${cfg.port}`;
 type Who = () => Record<string, string>;
 const bearer = (token: () => string): Who => () => ({ host: `127.0.0.1:${cfg.port}`, authorization: `Bearer ${token()}`, 'content-type': 'application/json' });
@@ -66,27 +64,28 @@ async function rpc(who: Who, method: string, params: unknown): Promise<any> {
 const META = { title: 'A walk', visibility: 'private', madeForKids: false };
 const BODY: Record<string, unknown> = {
   'PUT /api/v1/publish/settings': { folder: '/tmp' },
-  'PUT /api/v1/publish/youtube/client': { clientId: '123456-abc.apps.googleusercontent.com', clientSecret: 'stand-in-secret' },
+  'PUT /api/v1/publish/youtube/client': { clientId: '123456-abc.apps.googleusercontent.com', clientSecret: 'stand-in-secret' }, // labelled stand-in, not a credential
   'POST /api/v1/projects/:id/publish/plan': { destination: 'youtube', exportJobId: 'job_none' },
   'POST /api/v1/projects/:id/publish': { destination: 'youtube', exportJobId: 'job_none', meta: META },
 };
 const call = (route: string): [string, string, unknown] => { const [m, p] = route.split(' ') as [string, string]; return [m, p.replace(':id', pid), BODY[route] ?? (m === 'GET' || m === 'DELETE' ? undefined : {})]; };
 const FLOOR = new Set(['PUT /api/v1/publish/youtube/client', 'DELETE /api/v1/publish/youtube/client', 'POST /api/v1/publish/youtube/sign-in', 'DELETE /api/v1/publish/youtube/sign-in']);
 const GUARDED = new Set(['PUT /api/v1/publish/settings', 'POST /api/v1/projects/:id/publish']);
-/** The owner's own answer per route with W1's runtime (the client and sign-in calls are W2's: 501 from the labelled stand-in). */
+/** The owner's own answer per route, in PUBLISH_ROUTES order (the client is stored, then forgotten, so sign-in finds none: 409). */
 const BUILT: Record<string, { status: number; code: string | undefined }> = {
   'GET /api/v1/publish/destinations': { status: 200, code: undefined },
   'GET /api/v1/publish/settings': { status: 200, code: undefined },
   'PUT /api/v1/publish/settings': { status: 200, code: undefined },
-  'PUT /api/v1/publish/youtube/client': { status: 501, code: PUBLISH_API.notBuilt.code },
-  'DELETE /api/v1/publish/youtube/client': { status: 501, code: PUBLISH_API.notBuilt.code },
-  'POST /api/v1/publish/youtube/sign-in': { status: 501, code: PUBLISH_API.notBuilt.code },
-  'DELETE /api/v1/publish/youtube/sign-in': { status: 501, code: PUBLISH_API.notBuilt.code },
+  'PUT /api/v1/publish/youtube/client': { status: 200, code: undefined },
+  'DELETE /api/v1/publish/youtube/client': { status: 200, code: undefined },
+  'POST /api/v1/publish/youtube/sign-in': { status: 409, code: PUBLISH_API.notConnected.code },
+  'DELETE /api/v1/publish/youtube/sign-in': { status: 200, code: undefined },
   'POST /api/v1/projects/:id/publish/plan': { status: 400, code: PUBLISH_API.notAnExport.code },
   'POST /api/v1/projects/:id/publish': { status: 400, code: PUBLISH_API.notAnExport.code },
 };
 
-beforeAll(() => {
+beforeAll(async () => {
+  d = await startYoutubeDouble();
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-publish-contract-'));
   cfg = { ...loadConfig({}), dataDir: dir, port: 25, speechPython: null, voicePython: null, backupDir: null };
   store = new Store(dir);
@@ -97,7 +96,11 @@ beforeAll(() => {
   const gov = new Governance(store);
   auth.resolveGrant = (token) => gov.principalForToken(token);
   speech = new Speech(store, cfg);
-  publish = createPublishRuntime({ cfg, store, gov, keys: new ConnectorKeyStore(dir) }, standInYoutube);
+  // as index.ts: ONE PublishDeps for the runtime and the adapter (tests add the double's seams and shorter waits)
+  const deps: PublishDeps = { cfg, store, gov, keys: new ConnectorKeyStore(dir), test: youtubeDoubleTest(d, defaultAddressPolicy) };
+  const real = createYoutubeAdapter(deps, { retryDelayMs: 10, readBackDelayMs: 10 });
+  youtube = { ...real, upload: (ctx) => { ytCalls.push(ctx); return real.upload(ctx); } };
+  publish = createPublishRuntime(deps, youtube);
   mcp = createMcp(store, auth, exporter, capabilities, presence, gov, speech, undefined, { publish });
   app = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), presence, mcp, gov, undefined, speech, { publish });
   outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-publish-contract-out-'));
@@ -105,7 +108,7 @@ beforeAll(() => {
   pid = store.createProject({ name: 'publish contract' }).doc.id;
 });
 afterAll(async () => {
-  await publish.stop(); await mcp.close(); await speech.stop(); await capabilities.stop(); store.close();
+  await publish.stop(); await mcp.close(); await speech.stop(); await capabilities.stop(); store.close(); await d.close();
   fs.rmSync(dir, { recursive: true, force: true });
   fs.rmSync(outDir, { recursive: true, force: true });
 });
@@ -206,9 +209,19 @@ async function finished(jobId: string) {
 }
 async function asOpen<T>(f: () => Promise<T>): Promise<T> { const before = auth.serverMode; auth.serverMode = () => 'open'; try { return await f(); } finally { auth.serverMode = before; } }
 
-describe('what the builders make pass (W1 runtime rows; P1 and P3–P7 are W2\'s, with the real adapter)', () => {
-  it.todo('W1 P1 sign-in: start → a listener on 127.0.0.1 port 0 only; a wrong state is refused (constant time); the right state stores the token 0600 under connectors/keys; the listener is closed after; the token is absent from every answer, job row, SSE event and a backup');
-  it('W1 P2 publish with the default visibility (runtime level, the labelled stand-in in place of W2\'s adapter): an agent in open mode gets 202 with publish_outward and visibility_default_private; the adapter got "private"', async () => {
+/** The owner stores the double's labelled client and signs in through the double's authorize page (plays the owner's browser). */
+async function ownerSignsIn() {
+  expect((await rest(owner, 'PUT', '/api/v1/publish/youtube/client', DOUBLE_CLIENT)).status).toBe(200);
+  const s = await rest(owner, 'POST', '/api/v1/publish/youtube/sign-in', {});
+  expect(s.status).toBe(200);
+  expect((await followAuthorize(s.body.authorizeUrl)).status).toBe(200);
+  for (let i = 0; i < 100 && (await rest(owner, 'GET', '/api/v1/publish/destinations')).body[0].state !== 'ready'; i++) await new Promise((r) => setTimeout(r, 10));
+  expect((await rest(owner, 'GET', '/api/v1/publish/destinations')).body[0].state).toBe('ready');
+}
+
+describe('the runtime rows with the real adapter against the labelled double (P1, P3–P7: publish/youtube.test.ts, signIn.test.ts, oauth.test.ts)', () => {
+  beforeAll(async () => { expect(YOUTUBE_DOUBLE_LABEL).toBe('double: youtube'); await ownerSignsIn(); });
+  it('W1 P2 publish with the default visibility: an agent in open mode gets 202 with publish_outward and visibility_default_private; the adapter sent "private"; the publish is in the open-mode warnings list', async () => {
     const e = exportJob();
     const r = await asOpen(() => rest(agent, 'POST', `/api/v1/projects/${pid}/publish`, { destination: 'youtube', exportJobId: e.id, meta: { title: 'A walk', madeForKids: false } }));
     expect(r.status).toBe(202);
@@ -216,12 +229,14 @@ describe('what the builders make pass (W1 runtime rows; P1 and P3–P7 are W2\'s
     const job = await finished(r.body.jobId);
     expect([job.status, job.output?.visibility]).toEqual(['succeeded', 'private']);
     expect(ytCalls.find((c) => c.jobId === r.body.jobId)?.meta.visibility).toBe('private');
+    expect((d.inserts.at(-1) as { status: { privacyStatus: string } }).status.privacyStatus).toBe('private');
+    const log = (await rest(owner, 'GET', '/api/v1/open-warnings')).body.entries as { jobId: string; type: string; warning: { code: string; en: string } }[];
+    expect(log.find((x) => x.jobId === r.body.jobId)).toMatchObject({ type: PUBLISH_JOB_TYPE, warning: { code: 'agent_publish', en: expect.stringContaining('YouTube · private') } });
+    // the owner's own publish is not an open-mode warning
+    const o = await rest(owner, 'POST', `/api/v1/projects/${pid}/publish`, { destination: 'youtube', exportJobId: e.id, meta: { title: 'By the owner', madeForKids: false } });
+    await finished(o.body.jobId);
+    expect(((await rest(owner, 'GET', '/api/v1/open-warnings')).body.entries as { jobId: string }[]).some((x) => x.jobId === o.body.jobId)).toBe(false);
   });
-  it.todo('W1 P3 resumable upload in PUBLISH_LIMITS.chunkBytes chunks; a cut connection resumes with Content-Range bytes */LEN → 308 + Range; the session file is 0600 and removed at the end');
-  it.todo('W1 P4 restart after the final PUT answered: recovery asks bytes */LEN first, takes the id from the 200/201, never opens a second session (C17d)');
-  it.todo('W1 P5 succeeded only after videos.list returns the id with the sent title (trimmed) and privacy; a mismatch is publish_unverified naming the id');
-  it.todo('W1 P6 thumbnails.set from a PNG export job; a 403 gives success with thumbnail_not_set (partial success said as such)');
-  it.todo('W1 P7 a refused token refresh is destination_signed_out; a 403 quotaExceeded is destination_quota; nothing Google answered reaches a log unredacted');
   it('W1 P8 the same idempotencyKey twice: one job, one upload', async () => {
     const e = exportJob();
     const body = { destination: 'youtube', exportJobId: e.id, meta: { title: 'Once', madeForKids: false }, idempotencyKey: 'contract-p8' };
@@ -266,4 +281,73 @@ describe('what the builders make pass (W1 runtime rows; P1 and P3–P7 are W2\'s
     expect(JSON.parse(answers[0]!).descriptionCut.chars).toBeGreaterThan(PUBLISH_LIMITS.metaDescriptionChars); // the owner's text + the credit lines
     await finished(JSON.parse(answers[3]!).jobId);
   });
+});
+
+describe('no secret reaches an answer, a job row, an event or a log (the double\'s labelled client secret, tokens and session address)', () => {
+  it('walks every publish route (owner, and an agent in open mode) and every publish tool, plus get_job, cancel_job and the job events, and finds none of them', async () => {
+    const seen: string[] = [];
+    const onJob = (j: unknown) => seen.push(JSON.stringify(j));
+    store.events.on('job', onJob);
+    const logs: string[] = [];
+    for (const m of ['log', 'info', 'warn', 'error', 'debug'] as const) vi.spyOn(console, m).mockImplementation((...a: unknown[]) => { logs.push(a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ')); });
+    try {
+      await ownerSignsIn();
+      d.expireAccess(); // the next call refreshes once: a fresh access token is handed out mid-walk
+      const e = exportJob();
+      const thumb = store.createJob(pid, 'export', 'user:local', {});
+      const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(800, 3)]);
+      fs.writeFileSync(path.join(store.outDir, `${thumb.id}.png`), png);
+      store.updateJob(thumb.id, { status: 'succeeded', output: { file: `${thumb.id}.png`, bytes: png.length, mimeType: 'image/png', options: { format: 'png' }, manifest: { output: { width: 1280, height: 720 } } } });
+      const answers: string[] = [];
+      const keep = (x: unknown) => { answers.push(typeof x === 'string' ? x : JSON.stringify(x)); return x; };
+      const jobs: string[] = [];
+      // REST, the owner and an agent in open mode (the floor routes answer the agent owner_required)
+      for (const who of [owner, agent]) {
+        await asOpen(async () => {
+          const up = keep(await rest(who, 'POST', `/api/v1/projects/${pid}/publish`, { destination: 'youtube', exportJobId: e.id, thumbnail: { exportJobId: thumb.id }, meta: { title: 'Walk', madeForKids: false } })) as { body: { jobId: string } };
+          jobs.push(up.body.jobId);
+          await finished(up.body.jobId);
+          keep(await rest(who, 'GET', `/api/v1/jobs/${up.body.jobId}`));
+          keep(await rest(who, 'POST', `/api/v1/jobs/${up.body.jobId}/cancel`, {}));
+          for (const route of PUBLISH_ROUTES) {
+            if (route.startsWith('DELETE') || route === 'POST /api/v1/projects/:id/publish') continue; // forgetting comes last
+            const [m, u] = call(route);
+            const b = route === 'PUT /api/v1/publish/youtube/client' ? DOUBLE_CLIENT : route === 'PUT /api/v1/publish/settings' ? { folder: outDir } : route === 'POST /api/v1/projects/:id/publish/plan' ? { destination: 'youtube', exportJobId: e.id } : undefined;
+            keep(await rest(who, m, u, b));
+          }
+          keep(await rest(who, 'GET', '/api/v1/open-warnings'));
+        });
+      }
+      // the sign-in POST above opened a new listener; the owner's token still works for the tools
+      for (const who of [owner, agent]) {
+        await asOpen(async () => {
+          const tool = async (name: string, args: unknown) => keep((await rpc(who, 'tools/call', { name, arguments: args })).result.content[0].text) as string;
+          await tool('list_destinations', {});
+          await tool('plan_publish', { projectId: pid, destination: 'youtube', exportJobId: e.id });
+          await tool('set_publish_folder', { folder: outDir });
+          const started = JSON.parse(await tool('publish_video', { projectId: pid, destination: 'youtube', exportJobId: e.id, meta: { title: 'Walk tool', madeForKids: false } })) as { jobId: string };
+          jobs.push(started.jobId);
+          await finished(started.jobId);
+          await tool('get_job', { jobId: started.jobId });
+          await tool('cancel_job', { jobId: started.jobId });
+          keep((await rpc(who, 'tools/list', {})).result);
+        });
+      }
+      for (const route of PUBLISH_ROUTES.filter((r) => r.startsWith('DELETE'))) { const [m, u] = call(route); keep(await rest(agent, m, u)); keep(await rest(owner, m, u)); }
+      for (const id of jobs) expect([id, store.getJob(id).status]).toEqual([id, 'succeeded']);
+      const rows = jobs.map((id) => JSON.stringify(store.getJob(id)));
+      const sessions = d.seen.filter((x) => x.method === 'PUT' && x.query.upload_id).map((x) => x.query.upload_id!);
+      const secrets = [d.client.clientSecret, ...d.issued.access, ...d.issued.refresh, ...new Set(sessions)];
+      expect(d.issued.refresh.length).toBeGreaterThan(0);
+      expect(sessions.length).toBeGreaterThan(0);
+      expect(d.counts.refreshes).toBeGreaterThan(0);
+      const haystacks = { answers, rows, events: seen, logs };
+      for (const [where, texts] of Object.entries(haystacks)) {
+        const all = texts.join('\n');
+        for (const sct of secrets) expect({ where, found: all.includes(sct) || all.includes(encodeURIComponent(sct)) }).toEqual({ where, found: false });
+      }
+      // the stored state is in the key store only (0600), and the session files are gone
+      expect(fs.existsSync(path.join(dir, 'publish')) ? fs.readdirSync(path.join(dir, 'publish')).filter((f) => f.endsWith('.session')) : []).toEqual([]);
+    } finally { store.events.off('job', onJob); vi.restoreAllMocks(); }
+  }, 60_000);
 });

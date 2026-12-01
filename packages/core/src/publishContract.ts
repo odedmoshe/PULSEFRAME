@@ -341,7 +341,14 @@ export interface PublishPlan {
   /** how a thumbnail is made: export_project {format:'png', frame} of the frame wanted (C12); null for a folder */ thumbnailHint: string | null;
   terms: string[];
   /** the destination's state now; a publish to a destination that is not ready fails destination_not_connected */ state: DestinationState['state'];
+  /**
+   * Present only when the plan's description was shortened to keep the answer under PUBLISH_LIMITS.toolAnswerChars: `chars` is the
+   * full description's length, `shown` what this answer carries, `note` says so. The job sends what the start request carries,
+   * never this cut preview.
+   */
+  descriptionCut?: PublishDescriptionCut;
 }
+export interface PublishDescriptionCut { chars: number; shown: number; note: string }
 /** GET /api/v1/publish/destinations: every destination with its state (never a token or a secret). */
 export interface DestinationState {
   destination: PublishDestinationId;

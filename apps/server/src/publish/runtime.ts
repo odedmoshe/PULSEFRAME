@@ -11,7 +11,7 @@ import {
   PUBLISH_JOB_TYPE, PUBLISH_LIMITS, resolvePublishMeta, validatePublish, type DestinationState, type PublishDestinationId,
   type PublishStartAnswer,
 } from '@pulseframe/core';
-import { actsAsOwner } from '../autonomy.ts';
+import { actsAsOwner, openWarning } from '../autonomy.ts';
 import { readConnectorSettings, writeConnectorSettings } from '../connectors/keys.ts';
 import { ApiError } from '../store.ts';
 import { publishError, type PublishDeps, type PublishRuntime, type YoutubeAdapter } from './contract.ts';
@@ -125,6 +125,9 @@ export function createPublishRuntime(deps: PublishDeps, youtube: YoutubeAdapter)
         ...(p.grant ? { grantId: p.grant.id } : {}),
         warnings: v.warnings,
         ...(body.destination === 'folder' && st.folder ? { folder: st.folder } : {}),
+        // open mode let an agent publish with no step that waits for the owner: recorded in the open-mode warnings list
+        // (store.openWarningLog, GET /api/v1/open-warnings) — what open mode did instead of refusing (OPEN_GATES P1)
+        ...(p.open === true ? { openWarnings: [openWarning('agent_publish', { actor: p.actor, title: body.meta.title ?? '', destination: body.destination === 'youtube' ? `YouTube · ${resolvePublishMeta(body.meta).visibility}` : (st.folder ?? '') })] } : {}),
       };
       const job = store.createJob(projectId, PUBLISH_JOB_TYPE, p.actor, input);
       store.updateJob(job.id, { stage: JSON.stringify({ stage: 'validating', bytes: 0, total: film.bytes + (thumb?.bytes ?? 0), remoteId: null }) });

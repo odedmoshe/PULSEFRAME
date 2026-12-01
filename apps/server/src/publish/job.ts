@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PUBLISH_API, PUBLISH_JOB_TYPE, validatePublish, type PublishJobInput, type PublishJobProgress, type PublishResult, type PublishWarning } from '@pulseframe/core';
+import type { OpenWarning } from '../autonomy.ts';
 import type { ConnectorKeyStore } from '../connectors/keys.ts';
 import { ApiError, type JobRow, type Store } from '../store.ts';
 import { PublishJobError, type YoutubeAdapter } from './contract.ts';
@@ -21,7 +22,7 @@ import { copyToFolder, folderFileNames, localDate, removeHalfFolder } from './fo
 import { fileFacts, resolveExport, thumbFacts } from './plan.ts';
 
 /** What the job row's input holds (core PublishJobInput + the warnings said at the start + the folder chosen at the start). */
-export type PublishJobRowInput = PublishJobInput & { warnings: PublishWarning[]; /** folder only: the destination folder when the job started */ folder?: string };
+export type PublishJobRowInput = PublishJobInput & { warnings: PublishWarning[]; /** folder only: the destination folder when the job started */ folder?: string; /** open mode: an agent published (store.openWarningLog reads it) */ openWarnings?: OpenWarning[] };
 /** The stage JSON (core PublishJobProgress; a folder job also records the folder it made, so a restart removes a half one). */
 export type PublishStage = PublishJobProgress & { folderName?: string };
 

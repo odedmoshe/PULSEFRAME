@@ -158,7 +158,7 @@ describe('plan', () => {
     boot(standIn());
     const e = exportJob();
     const long = 'מילה '.repeat(3900);
-    const p = await rt.plan(OWNER, pid, { destination: 'youtube', exportJobId: e.id, meta: { description: long } }) as Awaited<ReturnType<typeof rt.plan>> & { descriptionCut?: { chars: number; shown: number } };
+    const p = await rt.plan(OWNER, pid, { destination: 'youtube', exportJobId: e.id, meta: { description: long } });
     expect([...JSON.stringify(p)].length).toBeLessThan(PUBLISH_LIMITS.toolAnswerChars);
     expect(p.descriptionCut).toMatchObject({ chars: [...long].length });
     expect(p.descriptionCut!.shown).toBe([...(p.meta.description ?? '')].length);

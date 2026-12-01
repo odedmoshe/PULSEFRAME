@@ -65,7 +65,7 @@ export const THUMBNAIL_HINT = "A thumbnail is a PNG export of the frame you choo
 
 export interface PlanInput { store: Store; projectId: string; body: PublishPlanBody; state: DestinationState['state']; nowMs: number }
 /** The plan answer (runtime.plan). Throws the resolution errors of resolveExport. */
-export function buildPlan({ store, projectId, body, state, nowMs }: PlanInput): PublishPlan & { descriptionCut?: { chars: number; shown: number; note: string } } {
+export function buildPlan({ store, projectId, body, state, nowMs }: PlanInput): PublishPlan {
   const film = resolveExport(store, projectId, body.exportJobId);
   const thumb = body.thumbnail ? resolveExport(store, projectId, body.thumbnail.exportJobId) : null;
   const doc = store.getProject(projectId).doc as { name?: string };
@@ -86,13 +86,13 @@ export function buildPlan({ store, projectId, body, state, nowMs }: PlanInput): 
 }
 
 /** Cut the description preview until the whole answer is under PUBLISH_LIMITS.toolAnswerChars characters, and say so. */
-export function fitPlan(plan: PublishPlan): PublishPlan & { descriptionCut?: { chars: number; shown: number; note: string } } {
+export function fitPlan(plan: PublishPlan): PublishPlan {
   const size = (p: unknown) => [...JSON.stringify(p)].length;
   if (size(plan) < PUBLISH_LIMITS.toolAnswerChars) return plan;
   const full = [...(plan.meta.description ?? '')];
   const note = 'The description shown here is cut to keep this answer short; send the full text in publish_video meta.description (it is checked there).';
   let shown = full.length;
-  let out: PublishPlan & { descriptionCut: { chars: number; shown: number; note: string } } = { ...plan, descriptionCut: { chars: full.length, shown, note } };
+  let out: PublishPlan = { ...plan, descriptionCut: { chars: full.length, shown, note } };
   // shrink by the overshoot (plus the cut record's own length) until it fits; JSON escapes may need a second pass
   while (shown > 0 && size(out) >= PUBLISH_LIMITS.toolAnswerChars) {
     shown = Math.max(0, shown - (size(out) - PUBLISH_LIMITS.toolAnswerChars + 1) - 16);
