@@ -62,6 +62,7 @@ import { searchA11yScenarios } from './a11y-search.ts';
 import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
 import { teachA11yScenarios } from './a11y-teach.ts';
+import { ownTemplateA11yScenarios } from './a11y-owntemplate.ts';
 import { agentA11yScenarios } from './a11y-agent.ts';
 import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
@@ -1041,6 +1042,8 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «שמירת הסרט כתבנית» (wave 8 owntemplate): the drawer's own section, the save dialog with its lists, a toast inside it (a11y-owntemplate.ts)
+      for (const sc of ownTemplateA11yScenarios) { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project (a11y-living.ts)
       for (const sc of livingA11yScenarios) {
         const r = await sc.prepare({ page, lang });

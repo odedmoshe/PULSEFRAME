@@ -171,7 +171,7 @@ export function registerResourcesAndPrompts(server: McpServer, deps: { store: St
   server.registerResource('ops', 'pulseframe://ops', { title: 'Editing operations', description: 'Every editing operation with its JSON Schema (same data as describe_ops).', mimeType: 'application/json' },
     (uri) => { auth.require(principal, 'observe'); return json(uri, { ops: listOps().filter((o) => !o.internal).map((o) => ({ name: o.name, version: o.version, description: o.description, argsSchema: z.toJSONSchema(o.args) })) }); });
   server.registerResource('catalog', 'pulseframe://catalog', { title: 'Catalog', description: 'Effects, blend modes, transitions, fonts, caption presets, recipes, format profiles and sound effects in this build.', mimeType: 'application/json' },
-    (uri) => { auth.require(principal, 'observe'); return json(uri, catalog()); });
+    (uri) => { auth.require(principal, 'observe'); return json(uri, catalog({ dataDir: store.dataDir, principal })); });
   server.registerResource('made-contract', MADE_MCP_RESOURCE, { title: 'Clip from code: the page contract', description: 'What a page drawn into a «קליפ מקוד» clip sees, may use, the limits, what fails a render and what only warns (wave 8).', mimeType: 'text/markdown' },
     (uri) => { auth.require(principal, 'observe'); return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: madeContractText() }] }; });
 
