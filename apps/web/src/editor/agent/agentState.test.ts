@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_RUN_STATUSES, AGENT_STOP_REASONS, summarizeNotUndone, type AgentRun, type AgentStep } from '@pulseframe/core';
-import { canContinue, canUndo, conflictsOf, costLines, counterLine, dollars, failureText, framesOf, isActive, notUndoneTexts, pickRun, probeText, statusWords, tr } from './agentState.ts';
+import { AGENT_LIMITS, AGENT_RUN_STATUSES, AGENT_STOP_REASONS, summarizeNotUndone, type AgentRun, type AgentStep } from '@pulseframe/core';
+import { canContinue, canUndo, conflictsOf, costLines, counterLine, dollars, failureText, framesOf, isActive, notUndoneTexts, pickRun, probeText, statusWords, tr, usageTotals, usageLine, stepCostText, estimateCents, defaultRunModel, modelOptionText, readRunPrefs, writeRunPrefs, parseDollars, type ModelRow } from './agentState.ts';
 
 const run = (o: Partial<AgentRun> = {}): AgentRun => ({ id: 'run_abcdefgh', projectId: 'p', actor: 'agent:run_abcdefgh', startedBy: 'user:local', goal: 'g', providerId: 'anthropic', model: 'm', status: 'running', stopReason: null, stepsUsed: 3, stepLimit: 100, spendLimitCents: null, spentCents: 0, unknownCostCalls: 0, tokens: { input: 1200, output: 300 }, plan: [], startRevision: 0, jobId: 'j', summary: null, createdAt: '', endedAt: null, undoneBy: null, ...o });
 const modelStep = (cents: number | null): Pick<AgentStep, 'model'> => ({ model: { text: null, toolCalls: [], finish: 'tool', usage: null, cost: { cents, unknown: false }, providerId: 'anthropic', model: 'm' } });
@@ -69,5 +69,41 @@ describe('agent tab wording (both languages, no DOM)', () => {
     expect(pickRun([{ status: 'succeeded' }, { status: 'running' }])?.status).toBe('running');
     expect(pickRun([{ status: 'failed' }, { status: 'succeeded' }])?.status).toBe('failed');
     expect(pickRun([])).toBeNull();
+  });
+});
+
+describe('what a run costs (owner\'s report of 2026-12-01)', () => {
+  const ms = (u: { inputTokens: number; outputTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number }, cents: number | null = 1.5): Pick<AgentStep, 'kind' | 'model'> => ({ kind: 'model', model: { ...modelStep(cents).model!, usage: u } });
+  const rows: ModelRow[] = [
+    { providerId: 'anthropic', id: 'claude-opus-5-5', label: 'Claude Opus 5.5', priceInPerMTok: 4, priceOutPerMTok: 20, priceCacheReadPerMTok: 0.2, priceCacheWritePerMTok: 5, readAt: '2026-11-26' },
+    { providerId: 'anthropic', id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', priceInPerMTok: 2, priceOutPerMTok: 10, priceCacheReadPerMTok: 0.1, priceCacheWritePerMTok: 2.5, readAt: '2026-11-26', suggested: true },
+  ];
+  it('the tokens by part from the steps\' own usage, and each step\'s line', () => {
+    const steps = [ms({ inputTokens: 100, outputTokens: 50, cacheReadTokens: 5000, cacheWriteTokens: 700 }), ms({ inputTokens: 10, outputTokens: 40, cacheReadTokens: 6000 })];
+    const t = usageTotals(steps);
+    expect(t).toEqual({ input: 110, output: 90, cacheRead: 11000, cacheWrite: 700, calls: 2 });
+    expect(usageLine('he', t)).toBe('קלט 110 · פלט 90 · נקרא מהמטמון 11,000 · נכתב למטמון 700 טוקנים');
+    expect(stepCostText('en', steps[0]!)).toBe('$0.015 · in 100 · out 50 · cached 5,000');
+  });
+  it('«a run like the last one» at another row\'s prices is an estimate from the same tokens; unpriced rows give none', () => {
+    const t = { input: 1_000_000, output: 100_000, cacheRead: 2_000_000, cacheWrite: 0, calls: 3 };
+    expect(estimateCents(t, rows[1])).toBeCloseTo(200 + 100 + 20, 6);
+    expect(estimateCents(t, { ...rows[1]!, priceInPerMTok: null })).toBeNull();
+    expect(tr('he', 'agent.run.estimate', { cost: dollars(320) })).toContain('בערך 3.20$');
+  });
+  it('the run\'s model: the owner\'s choice here, else the suggested (cheapest capable) row; the spend limit is read and written safely', () => {
+    expect(defaultRunModel(rows, 'anthropic', null, 'claude-opus-5-5')).toBe('claude-sonnet-5-5');
+    expect(defaultRunModel(rows, 'anthropic', 'claude-opus-5-5', null)).toBe('claude-opus-5-5');
+    expect(defaultRunModel([], 'ollama', null, 'qwen3:4b')).toBe('qwen3:4b');
+    expect(modelOptionText('en', rows[1]!)).toBe('Claude Sonnet 5.5 · $2 in / $10 out per million tokens (the cheapest that fits: the default)');
+    expect(readRunPrefs(null).spendLimitCents).toBe(AGENT_LIMITS.defaultSpendLimitCents);
+    expect(readRunPrefs({ getItem: () => { throw new Error('blocked'); } }).spendLimitCents).toBe(50);
+    expect(readRunPrefs({ getItem: () => JSON.stringify({ spendLimitCents: null, models: { anthropic: 'claude-opus-5-5' } }) })).toEqual({ spendLimitCents: null, models: { anthropic: 'claude-opus-5-5' } });
+    expect(() => writeRunPrefs({ setItem: () => { throw new Error('full'); } }, { spendLimitCents: 10, models: {} })).not.toThrow();
+    expect([parseDollars('0.50'), parseDollars(''), parseDollars('abc'), parseDollars('2')]).toEqual([50, null, undefined, 200]);
+  });
+  it('the spend-limit stop says the limit and what «המשך» does', () => {
+    expect(statusWords('he', run({ status: 'stopped_at_limit', stopReason: 'spend_limit', spendLimitCents: 50 })).why).toBe('הריצה נעצרה בגבול ההוצאה שלה (0.50$). «המשך» ממשיך עם אותו סכום נוסף');
+    expect(statusWords('en', run({ status: 'stopped_at_limit', stopReason: 'spend_limit', spendLimitCents: 50 })).why).toBe('The run stopped at its spending limit ($0.50). «Continue» goes on with the same amount again');
   });
 });

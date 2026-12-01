@@ -181,7 +181,7 @@ export async function runServerChecks(check: Check): Promise<void> {
     await new Promise((x) => setTimeout(x, 200));
     const c7 = await rest(`/projects/${p7}/agent/runs/${r7}/continue`, {});
     const b7 = await finalRun(p7, r7);
-    check('7 step limit 3 stops at step 3 as stopped_at_limit with its reason (job stage says it); continue (+100) finishes it', a7.run.status === 'stopped_at_limit' && a7.run.stopReason === 'step_limit' && a7.run.stepsUsed === 3 && c7.status === 200 && b7.run.status === 'succeeded',
+    check('7 step limit 3 stops at step 3 as stopped_at_limit with its reason (job stage says it); continue (+AGENT_LIMITS.continueSteps, 20 since 2026-12-01) finishes it', a7.run.status === 'stopped_at_limit' && a7.run.stopReason === 'step_limit' && a7.run.stepsUsed === 3 && c7.status === 200 && b7.run.status === 'succeeded',
       { first: [a7.run.status, a7.run.stopReason, a7.run.stepsUsed], jobStage: s.store.getJob(a7.run.jobId).stage, continued: [b7.run.status, b7.run.stepsUsed, b7.run.stepLimit] });
 
     // ---------- check 8: money ----------

@@ -7,7 +7,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import * as T from '@pulseframe/time';
 import { clipEnd, findClip, projectOutput, projectSequence, sequenceDuration, AGENT_JOB_TYPE, SOURCE_JOB_TYPE, STABILISE_JOB_TYPE, TRACKING_JOB_TYPE, transformAt, type Clip, type Follow, type FollowInfo, type OpCall, type ProjectDocument, type Transform, type TrackRun, type TemplateInput, type ExportMode, type SegmentPlanView } from '@pulseframe/core';
-import { groupTimeAt, multicamGroupOf, projectVariant, type SwitchAnglesOutput } from '@pulseframe/core';
+import { groupTimeAt, multicamGroupOf, projectVariant, transcriptFor, type SwitchAnglesOutput } from '@pulseframe/core';
 import type { TakeRequest, TakeResult } from '@pulseframe/core';
 import type { ClipStabilise } from '@pulseframe/core';
 import { defaultTitleDuration, type ExportDestinationId } from '@pulseframe/core';
@@ -140,6 +140,8 @@ export interface EditorState {
   inspectorTab: { tab: ObjectTab; n: number } | null;
   /** A panel asked for by the timeline's ride bar (editor.openPanel): the inspector shows it and moves the focus there. */
   panelRequest: { target: PanelTarget; clipId: string | null; n: number } | null;
+  /** A phrase of the transcript asked for from the timeline's caption lane (editor.openSpeechAt): the inspector shows the speech page and the panel opens the phrase at `at` for editing. */
+  speechRequest: { at: T.RationalTime; n: number } | null;
   /** The effects gallery is open (EffectGallery.tsx GalleryHost), on this tab of its own; null when closed. */
   gallery: { tab: GalleryTab | null; n: number } | null;
   /** A quiet line over the viewer ("the playhead moved into the title"), with the time it was said. */
@@ -301,7 +303,7 @@ export class Editor {
     provider: null, providerAsking: false, providerError: null, gpu: null, error: null, errorHeadline: null, uploading: false, derivativeTick: 0, tick: 0, paletteOpen: false, pxPerSecond: 90, ghosts: [], followAgent: false, agentsPaused: false, proposals: [], approvals: [], viewVariantId: null, safeAreaOn: readSafeArea(), workspace: readWorkspace(), targets: { video: null, audio: null }, clipboard: [], cutPending: [], actor: null,
     trackJobs: {}, stabiliseJobs: {}, agentJobs: {}, sourceJobs: {}, trackJobFor: {}, picker: null, activeTrackId: null,
     templatesOpen: false, templatesFocus: 0, templateRun: null,
-    cutClipId: null, loupe: false, inspectorTab: null, panelRequest: null, gallery: null, stageNote: null, notice: null, exportSheet: 0,
+    cutClipId: null, loupe: false, inspectorTab: null, panelRequest: null, speechRequest: null, gallery: null, stageNote: null, notice: null, exportSheet: 0,
     segmentPlan: { status: 'off', view: null, revision: null }, fastExport: readFastExport(), planOptions: {}, // the export sheet's first pick (the computer destination: high quality, whose options are all defaults)
     imports: { local: [], jobs: [], room: null, skipped: null }, phoneDropOpen: false, drop: null, dropLive: null, dropProblem: null, planBlockers: [], missingMedia: [],
     filmOpen: false, filmSource: null, filmRun: null,
@@ -1172,6 +1174,22 @@ export class Editor {
   /** Show or hide the motion path on the stage: a setting of this browser (localStorage 'pf.motionPath'). */
   setPathOn(on: boolean) { try { localStorage.setItem(MOTION_PATH_KEY, on ? '1' : '0'); } catch { /* ignore */ } this.set({ pathOn: on }); }
   /** Ask the inspector to show a tab of the selected object (it ignores a tab the object does not have). */
+  /**
+   * A caption cue drawn from the transcript was clicked: the playhead goes to its start, the clip that speaks it is selected and the
+   * transcript panel opens that phrase for editing (the speech page is offered by the captions mode, so the mode changes when the
+   * current one has none). Nothing is committed here; the edit itself is `correct_transcript` from the panel.
+   */
+  openSpeechAt(at: T.RationalTime) {
+    const doc = this.state.doc;
+    if (!doc) return;
+    const seq = doc.sequences[doc.mainSequenceId]!;
+    let hit: Clip | undefined;
+    for (const tr of seq.tracks) for (const c of tr.clips) if (!hit && c.type === 'media' && !c.reverse && T.lte(c.start, at) && T.lt(at, clipEnd(c)) && transcriptFor(doc, c.assetId)) hit = c;
+    this.seek(T.frameIndexAt(at, this.rate));
+    if (hit) this.select(hit.id);
+    if (!['quick', 'captions', 'custom'].includes(this.state.workspace)) this.setWorkspace('captions');
+    this.set({ speechRequest: { at, n: ++this.requests } });
+  }
   openInspectorTab(tab: ObjectTab) { this.set({ inspectorTab: { tab, n: ++this.requests } }); }
   /**
    * Show a panel for the clip `clipId` (the ride bar's speed, animation, effect, sound, replace and "all transitions"): the
