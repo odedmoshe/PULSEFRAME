@@ -1,6 +1,6 @@
 {
-  "when": "2026-12-01T20:56:53.862Z",
-  "exit": 1,
+  "when": "2026-12-01T20:58:13.308Z",
+  "exit": 0,
   "results": [
     {
       "check": "P1 sign-in: the owner stores the client; start → a listener on 127.0.0.1 only; a callback with a wrong state is refused; the right state stores the token (0600, absent from a backup, from every answer, job row, SSE event and log line); the listener is closed afterwards; an agent storing a client or signing in gets 403 owner_required in open mode too",
@@ -48,8 +48,7 @@
     },
     {
       "check": "P12 UI (headless Chromium): «פרסום…» on the finished file card opens the step; the form is YouTube's fields from the descriptor with live counters and the issues; «יצירה מהפריים הנוכחי» shows the PNG; «פרסום» shows progress and the result link; Settings › «חיבורים» shows the YouTube card with the 7-day note; RTL; the keyboard path without a mouse",
-      "state": "fail",
-      "detail": "FAIL: Tab alone reaches «פרסום» inside the dialog: {\"presses\":60,\"trail\":[\"input#publish-field-publishAt\",\"input\",\"input\",\"a\",\"button#publish-thumb-frame\",\"button#publish-thumb-none\",\"summary\",\"button\",\"button#publish-dest-youtube\",\"input#publish-field-title\",\"textarea#publish-field-description\",\"input#publish-field-tags\"]}"
+      "state": "pass"
     },
     {
       "check": "P13 no real Google host: every address the server's safe fetch classified during the run is the double's own (127.0.0.9), every base URL points at the double, and the double's counters account for the uploads, tokens, thumbnails and read-backs the run made",
@@ -58,10 +57,10 @@
   ],
   "evidence": {
     "P1": {
-      "listenerPort": 33769,
+      "listenerPort": 43217,
       "wrongStateStatus": 400,
       "keyFileMode": "600",
-      "estimate": "2026-12-08T20:56:38.095Z"
+      "estimate": "2026-12-08T20:57:58.849Z"
     },
     "P2": {
       "warnings": [
@@ -99,7 +98,7 @@
       "bytes": 16789561,
       "puts": 3,
       "statusQueries": 1,
-      "sha256": "4cc00b3f392db51ff374becd3b05afe066d3b77608c02b2424d15b852d50f037"
+      "sha256": "d33ddf008301704c99733d3c52e9c028dc446829c2bb3c90d35dba7d2fa2717d"
     },
     "P5": {
       "sessions": 1,
@@ -114,8 +113,8 @@
     "P7": {
       "result": {
         "destination": "youtube",
-        "remoteId": "dblda55bc8d",
-        "url": "https://www.youtube.com/watch?v=dblda55bc8d",
+        "remoteId": "dblbbf1b006",
+        "url": "https://www.youtube.com/watch?v=dblbbf1b006",
         "visibility": "unlisted",
         "publishAt": null,
         "thumbnail": "none",
@@ -142,7 +141,7 @@
       }
     },
     "P8": {
-      "sentPublishAt": "2026-12-03T20:56:43.979Z"
+      "sentPublishAt": "2026-12-03T20:58:04.865Z"
     },
     "P9": {
       "signedOut": "destination_signed_out",
@@ -150,7 +149,7 @@
       "needlesChecked": 10
     },
     "P10": {
-      "jobId": "job_ubF0zwsIpfo",
+      "jobId": "job_DktRoXBP66w",
       "sessions": 1
     },
     "P11": {
@@ -158,22 +157,36 @@
       "second": "סרט לבדיקה 2026-12-01 (2)",
       "files": 3
     },
+    "P12": {
+      "dir": "rtl",
+      "chipState": "אפשר לפרסם",
+      "over": "true",
+      "issue": "בכותרת 101 תווים; היעד מקבל עד 100. קצרו אותה",
+      "kidsIssue": "YouTube שואלת אם הסרטון מיועד לילדים. בחרו כן או לא",
+      "thumbType": "image/png",
+      "tabPresses": 18,
+      "href": "https://www.youtube.com/watch?v=dbl81cc3cd0",
+      "rel": "noopener noreferrer",
+      "target": "_blank",
+      "privacyStatus": "private",
+      "estimate": "הערכה: החיבור יפוג בערך ב־8.12.2026, 20:58:05 (כלל של Google לאפליקציה במצב Testing)"
+    },
     "P13": {
       "addresses": [
         "127.0.0.9"
       ],
-      "classified": 51,
+      "classified": 55,
       "counts": {
-        "sessions": 11,
-        "puts": 13,
+        "sessions": 12,
+        "puts": 14,
         "statusQueries": 1,
         "exchanges": 2,
         "refreshes": 6,
-        "thumbnails": 2,
-        "lists": 13,
-        "inserts": 12
+        "thumbnails": 3,
+        "lists": 14,
+        "inserts": 13
       },
-      "seen": 52
+      "seen": 56
     }
   },
   "note": "LABELLED DOUBLE `double: youtube` only (127.0.0.9, port 0); synthetic export rows for P4/P5; nothing is claimed about the real YouTube (laptop rows P1-P10 of the integration list)."
