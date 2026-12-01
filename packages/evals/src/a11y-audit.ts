@@ -42,7 +42,8 @@ import { sha256Hex } from '@pulseframe/core';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { withExif } from '../../../apps/server/src/captureMeta.fixtures.ts';
-import { chooseFormat, formatOptions, openCardMenu, openModes } from './editor-ui.ts';
+import { chooseFormat, formatOptions, openCardMenu, openModes, setWorkspace } from './editor-ui.ts';
+import { SCOPE_TESTIDS as SCOPE_ID } from '../../../apps/web/src/editor/grade/grade.testids.ts';
 import { makeRenderCacheCtx, renderCacheA11yScenarios } from './a11y-render-cache.ts';
 import { craftA11yScenarios } from './a11y-craft.ts';
 import { stabiliseA11yScenarios } from './a11y-stabilise.ts';
@@ -229,6 +230,25 @@ async function restoreRemovedState(page: Page, lang: 'he' | 'en'): Promise<{ ext
   const text = await btn.textContent().catch(() => null);
   const shown = before === 0 && !!victim && (await btn.count()) === 1 && text === TEMPLATE_STRINGS[lang].restoreRemoved && (await btn.isVisible().catch(() => false)) && (await btn.isEnabled().catch(() => false));
   return { extra: { shown, text, slots: slotClips.length }, undo: async () => { if (await btn.count()) { await page.getByTestId('undo').click({ timeout: 5000 }).catch(() => {}); await btn.waitFor({ state: 'detached', timeout: 8000 }).catch(() => {}); } await page.waitForTimeout(300); return { closed: (await btn.count()) === 0 }; } };
+}
+
+/** The «scopes-zebra» state (wave 8 grade W3): prepares the page and says whether the state is shown; the audit then runs its heuristic on it. */
+async function scopesZebraA11y(page: Page, pid: string): Promise<{ shown: boolean; detail: Record<string, unknown>; leave: () => Promise<void> }> {
+  const u = new URL(page.url());
+  u.searchParams.set('project', pid);
+  await page.goto(u.toString());
+  await page.getByTestId('timecode').waitFor({ timeout: 30000 });
+  await setWorkspace(page, 'color');
+  const scopes = await page.getByTestId('scopes').waitFor({ timeout: 10000 }).then(() => true, () => false);
+  const toggle = page.getByTestId(SCOPE_ID.zebraToggle);
+  if (scopes && !(await toggle.isChecked().catch(() => false))) await toggle.check().catch(() => undefined);
+  const overlay = await page.getByTestId(SCOPE_ID.overlay).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const parts = { parade: await page.getByTestId(SCOPE_ID.parade).count(), legend: await page.getByTestId(SCOPE_ID.vecLegend).count(), skinNote: await page.getByTestId(SCOPE_ID.skinNote).count(), chip: await page.getByTestId(SCOPE_ID.overlayNote).count() };
+  return {
+    shown: scopes && overlay && parts.parade === 1 && parts.legend === 1 && parts.skinNote === 1 && parts.chip === 1,
+    detail: { ...parts, overlay },
+    leave: async () => { await toggle.uncheck().catch(() => undefined); await setWorkspace(page, 'pro').catch(() => undefined); },
+  };
 }
 
 async function main() {
@@ -924,6 +944,12 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // colour scopes with zebra on (wave 8 grade, scopes-zebra): the Colour workspace, the parade, the targets legend, the skin-line note and the zebra toggle checked, the overlay and its chip (grade-a11y-scopes.ts)
+      {
+        const r = await scopesZebraA11y(page, pid);
+        await auditState('scopes-zebra', { shown: r.shown, ...r.detail });
+        await r.leave();
+      }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
@@ -1300,6 +1326,12 @@ async function main() {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
+      }
+      // colour scopes with zebra on (wave 8 grade, scopes-zebra): the Colour workspace, the parade, the targets legend, the skin-line note and the zebra toggle checked, the overlay and its chip (grade-a11y-scopes.ts)
+      {
+        const r = await scopesZebraA11y(page, pid);
+        await auditState('scopes-zebra', { shown: r.shown, ...r.detail });
+        await r.leave();
       }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, in the light theme, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) {
