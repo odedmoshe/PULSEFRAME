@@ -268,6 +268,10 @@ export interface UnderstandStatusAnswer {
   settings: UnderstandSettings;
   assets: UnderstandAssetRow[];
   job: { jobId: string; status: string; done: number; total: number; /** W2 additive: cents spent or held by its calls, and its limit */ spentCents?: number; limitCents?: number } | null;
+  /** integration additive (2026-12-01): the project's latest ENDED understand job, so the editor can say what it cost and why it
+   *  stopped — `state` is the job's own (needs_request: an automatic run did not spend on a cloud model), `error` its code
+   *  (spend_limit_reached: the per-job limit stopped it; starting again continues). Cents are the ledger's (estimates until settled). */
+  last?: { jobId: string; status: string; state: string | null; error: string | null; spentCents: number; limitCents: number | null } | null;
   heuristic: true;
 }
 /** POST /api/v1/projects/:id/understand (edit): start or join the project's one open job. */
@@ -376,7 +380,7 @@ export class UnderstandNotBuilt extends Error {
   constructor(what: string) { super(`${what}: footage understanding is not built in this build yet`); this.name = 'UnderstandNotBuilt'; }
 }
 /** What is built (each builder flips its own flag; tests and the proof read them). */
-export const UNDERSTAND_BUILT = { op: true, core: true, reply: true, search: true, job: true, routes: true, ui: false } as const;
+export const UNDERSTAND_BUILT = { op: true, core: true, reply: true, search: true, job: true, routes: true, ui: true } as const;
 
 /** The sentence every notes answer carries: what a description is and is not. */
 export const NOTES_NOTE = {

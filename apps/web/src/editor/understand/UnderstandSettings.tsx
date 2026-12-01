@@ -12,6 +12,7 @@ import { Seg, Switch } from '../../ds/index.ts';
 import { failureOf } from '../search/search.client.ts';
 import { footageT } from '../search/search.strings.ts';
 import { useEditorState } from '../store.ts';
+import { centsText } from './understand.logic.ts';
 import { UNDERSTAND_TESTIDS as ID } from './understand.testids.ts';
 import { understandApi, type UnderstandSettingsAnswer } from './understandApi.ts';
 import { describerOptions, optionValue, setupLineKey } from './understand.settings.logic.ts';
@@ -92,6 +93,7 @@ export function UnderstandSettings(): ReactElement {
           {d && !local && view?.sends === 'frames' && <p className="pf-un-fine" data-testid={ID.sends}>{F('understand.settings.sends', { px: UNDERSTAND_LIMITS.longSide, n: frames })}</p>}
           {d && local && <p className="pf-un-fine" data-testid={ID.sends}>{F('understand.settings.sendsNothing')}</p>}
           {d && <p className="pf-un-fine">{F('understand.settings.cost')}</p>}
+          {d && !local && view?.estimate && view.estimate.perSpan.cents !== null && view.estimate.perMinute.cents !== null && <p className="pf-un-fine" data-testid={ID.costBefore}>{F('understand.settings.estimate', { span: centsText(view.estimate.perSpan.cents), minute: centsText(view.estimate.perMinute.cents), limit: view.spendLimitCents !== undefined ? centsText(view.spendLimitCents) : '—' })}</p>}
         </>
       )}
       {!s && !problem && <p className="pf-un-fine">{F('understand.loading')}</p>}

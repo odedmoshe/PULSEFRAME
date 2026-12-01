@@ -57,7 +57,7 @@ async function stub(page: Page, seen: { undoBodies: unknown[]; starts: unknown[]
     const id = new URL(r.request().url()).searchParams.get('x') ?? '';
     void id;
     return r.fulfill(json({ describer: { state: 'ready', providerId: 'openai', model: 'gpt-stub', local: false, framesPerSpan: 3, sends: 'frames', detail: null }, settings: { version: 1, auto: true, density: 10, describer: { providerId: 'openai', model: 'gpt-stub' } },
-      assets: [{ assetId: STATE.assetId, state: 'described', shots: 3, spans: 3, described: 2, failed: 1, model: MODEL, transactionId: TX }], job: null, heuristic: true }));
+      assets: [{ assetId: STATE.assetId, state: 'described', shots: 3, spans: 3, described: 2, failed: 1, model: MODEL, transactionId: TX }], job: null, last: { jobId: 'job_stub_last', status: 'failed', state: 'describing', error: 'spend_limit_reached', spentCents: 24.9, limitCents: 25 }, heuristic: true }));
   });
   await page.route(/\/assets\/[^/]+\/notes\?/, (r) => r.fulfill(json({ assetId: STATE.assetId, ...NOTES })));
   await page.route(/\/api\/v1\/projects\/[^/]+\/undo$/, async (r) => { seen.undoBodies.push(JSON.parse(r.request().postData() ?? '{}')); return r.fulfill(json({ revision: 1, committed: true, summary: 'stub', affectedIds: [], results: [] })); });
@@ -109,6 +109,8 @@ async function check(): Promise<true | string> {
     if (live !== 1) return `the panel has ${live} live regions, expected 1`;
     if ((await page.getByTestId(ID.panel).evaluate((e) => getComputedStyle(e).direction)) !== 'rtl') return 'the panel is not right to left';
     if (!(await page.getByTestId(ID.state).innerText()).includes('תואר')) return `state line: ${await page.getByTestId(ID.state).innerText()}`;
+    const spent = await page.getByTestId(ID.costAfter).innerText();
+    if (!spent.includes('25') || !spent.includes('24.9') || !spent.includes('«תיאור הקליפים»')) return `the spend line after the run: ${spent}`;
 
     // ---- keyboard
     await page.getByTestId(ID.row(0)).focus();

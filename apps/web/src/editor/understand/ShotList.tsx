@@ -17,7 +17,7 @@ import { footageT } from '../search/search.strings.ts';
 import { useEditorState } from '../store.ts';
 import { UNDERSTAND_TESTIDS as ID } from './understand.testids.ts';
 import { understandApi } from './understandApi.ts';
-import { captionOf, chipKey, controlsOf, groupByShot, jobIsOpen, listSignature, rowOfAsset, setupLineKey, spanClock, stateLineOf, viewerFrameOf, type Rate } from './understand.logic.ts';
+import { captionOf, chipKey, controlsOf, costAfterOf, costBeforeOf, groupByShot, jobIsOpen, listSignature, rowOfAsset, setupLineKey, spanClock, stateLineOf, viewerFrameOf, type Rate } from './understand.logic.ts';
 import { placeSpan } from './understand.place.ts';
 import './understand.css';
 
@@ -137,6 +137,9 @@ export function ShotNotes({ assetId, onSeek }: { assetId: string; onSeek: (frame
   const first = active !== null && items.some((x) => x.i === active) ? active : items[0]?.i;
   const chosen = active !== null ? byIndex.get(active) ?? null : null;
   const sizeWord = (s: string) => F(`understand.size.${s}`);
+  const seconds = asset.duration ? Number(asset.duration.value) / asset.duration.timescale : null; // display only (an estimate's length)
+  const before = (controls.describe || controls.redescribe) && status && !fail ? costBeforeOf(status.describer, seconds) : null;
+  const after = !fail ? costAfterOf(status) : null;
 
   return (
     <section className="pf-un pf-ds" aria-label={F('understand.title')} data-testid={ID.panel}>
@@ -150,6 +153,8 @@ export function ShotNotes({ assetId, onSeek }: { assetId: string; onSeek: (frame
         {controls.redescribe && <Button size="sm" variant="secondary" busy={busy === 'redescribe'} data-testid={ID.redescribe} onClick={() => void run('redescribe')}>{F('understand.redescribe')}</Button>}
         {controls.undo && <Button size="sm" variant="ghost" busy={busy === 'undo'} data-testid={ID.undo} onClick={() => void run('undo')}>{F('understand.undo')}</Button>}
       </div>
+      {before && <p className="pf-un-fine" data-testid={ID.costBefore}>{F(before.key, before.vars)}</p>}
+      {after && <p className="pf-un-fine" data-testid={ID.costAfter} data-key={after.key}>{F(after.key, after.vars)}</p>}
       {problem && <p className="pf-un-problem" role="alert">{problem}</p>}
       {measured && items.length > 0 && !edited && <p className="pf-un-fine" data-testid={ID.method}>{F('understand.method')}</p>}
       {items.length > 0 && (

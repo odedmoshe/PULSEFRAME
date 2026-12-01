@@ -1,8 +1,8 @@
 /** Pure helpers of «מה יש בקליפ». The server answers here are LABELLED stand-ins (routes answer 501 until the server tracks merge). */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import type { NoteRow, UnderstandAssetRow } from '@pulseframe/core';
-import { captionOf, clockOfFrame, controlsOf, groupByShot, jobIsOpen, listSignature, mergeRows, setupLineKey, spanClock, stateLineOf, viewerFrameOf } from './understand.logic.ts';
+import type { NoteRow, UnderstandAssetRow, UnderstandDescriberView, UnderstandStatusAnswer } from '@pulseframe/core';
+import { captionOf, centsText, clockOfFrame, controlsOf, costAfterOf, costBeforeOf, groupByShot, jobIsOpen, listSignature, mergeRows, setupLineKey, spanClock, stateLineOf, viewerFrameOf } from './understand.logic.ts';
 import { describerOptions, optionValue } from './understand.settings.logic.ts';
 
 const asset = (over: Partial<UnderstandAssetRow> = {}): UnderstandAssetRow => ({ assetId: 'a', state: 'shots_only', shots: 3, spans: 0, described: 0, failed: 0, model: null, transactionId: null, ...over });
@@ -92,5 +92,29 @@ describe('Settings describer options (labelled agent-api stand-ins)', () => {
     const o = describerOptions([], [], cur);
     expect(o).toHaveLength(1);
     expect(o[0]!.choice).toBe(cur);
+  });
+});
+
+describe('cost lines (owner, 2026-12-01: the estimate before describing, the spend after)', () => {
+  const cloud: UnderstandDescriberView = { state: 'ready', providerId: 'openai', model: 'm', local: false, framesPerSpan: 3, sends: 'frames', detail: null, spendLimitCents: 25,
+    estimate: { heuristic: true, longSide: 512, framesPerSpan: 3, perSpan: { inputTokens: 900, outputTokens: 800, cents: 0.12 }, perMinute: { spans: 6, cents: 0.72 }, basis: 'labelled stand-in' } };
+  const status = (over: Partial<UnderstandStatusAnswer>): UnderstandStatusAnswer => ({ describer: cloud, settings: { version: 1, auto: true, density: 10, describer: null }, assets: [], job: null, last: null, heuristic: true, ...over });
+  it('cents keep two decimals and never show a spend as zero', () => {
+    expect([centsText(0), centsText(0.004), centsText(0.125), centsText(25)]).toEqual(['0', '0.01', '0.13', '25']);
+  });
+  it('before: a cloud model gets the file\'s estimate (minutes × cents a minute, at least one stretch) and the run limit; a local model none; no price → unknown', () => {
+    expect(costBeforeOf(cloud, 120)).toEqual({ key: 'understand.cost.before', vars: { cents: '1.44', span: '0.12', limit: '25' } });
+    expect(costBeforeOf(cloud, 3)!.vars.cents).toBe('0.12');
+    expect(costBeforeOf({ ...cloud, local: true }, 120)).toBeNull();
+    expect(costBeforeOf({ ...cloud, state: 'none' }, 120)).toBeNull();
+    expect(costBeforeOf({ ...cloud, estimate: { ...cloud.estimate!, perSpan: { ...cloud.estimate!.perSpan, cents: null } } }, 120)!.key).toBe('understand.cost.unknown');
+  });
+  it('after: an open job shows spent of its limit; an ended one its spend, needs_request or the spend limit with its numbers', () => {
+    expect(costAfterOf(status({ job: { jobId: 'j', status: 'running', done: 1, total: 4, spentCents: 0.3, limitCents: 25 } }))).toEqual({ key: 'understand.cost.spent', vars: { spent: '0.3', limit: '25' } });
+    const last = { jobId: 'j', status: 'succeeded', state: 'done', error: null, spentCents: 1.2, limitCents: 25 };
+    expect(costAfterOf(status({ last }))).toEqual({ key: 'understand.cost.spent', vars: { spent: '1.2', limit: '25' } });
+    expect(costAfterOf(status({ last: { ...last, state: 'needs_request', spentCents: 0 } }))!.key).toBe('understand.last.needs_request');
+    expect(costAfterOf(status({ last: { ...last, status: 'failed', error: 'spend_limit_reached', spentCents: 24.9 } }))).toEqual({ key: 'understand.last.spend_limit_reached', vars: { spent: '24.9', limit: '25' } });
+    expect(costAfterOf(status({ last: { ...last, spentCents: 0 } }))).toBeNull();
   });
 });

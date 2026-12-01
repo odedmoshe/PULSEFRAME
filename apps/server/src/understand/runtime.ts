@@ -8,7 +8,7 @@
  *   automatic run never spends money by itself — shots always; descriptions only with a LOCAL describer (job.ts).
  * - Creating the runtime opens no process and no file except the tables (notesDb.ensureNotesTables).
  */
-import { UNDERSTAND_ACTOR, understandStateOf, type AssetUnderstandState, type FootageNotesData, type ProjectDocument, type StartUnderstandAnswer, type StartUnderstandBody, type UnderstandAssetRow, type UnderstandStatusAnswer } from '@pulseframe/core';
+import { UNDERSTAND_ACTOR, UNDERSTAND_JOB_TYPE, understandStateOf, type AssetUnderstandState, type FootageNotesData, type ProjectDocument, type StartUnderstandAnswer, type StartUnderstandBody, type UnderstandAssetRow, type UnderstandStatusAnswer } from '@pulseframe/core';
 import type { Principal } from '../governance.ts';
 import type { RevisionEvent } from '../store.ts';
 import { understandError, type UnderstandDeps, type UnderstandRuntime } from './contract.ts';
@@ -81,7 +81,14 @@ export function createUnderstandRuntime(deps: UnderstandDeps): UnderstandRuntime
       });
       const o = open?.output as UnderstandJobOutput | null | undefined;
       const settings = file.read();
-      return { describer: describerView(r, settings.density), settings, assets, job: open ? { jobId: open.id, status: open.status, done: o?.progress?.done ?? 0, total: o?.progress?.total ?? 0, spentCents: jobSpend(deps, open.id).spentCents, limitCents: (open.input as UnderstandJobInput).spendLimitCents } : null, heuristic: true };
+      const ended = deps.store.db.prepare("SELECT id FROM jobs WHERE project_id = ? AND type = ? AND status IN ('succeeded', 'failed', 'canceled') ORDER BY updated_at DESC, created_at DESC LIMIT 1").get(projectId, UNDERSTAND_JOB_TYPE) as { id: string } | undefined;
+      let last: UnderstandStatusAnswer['last'] = null;
+      if (ended) {
+        const j = deps.store.getJob(ended.id);
+        const jo = j.output as Partial<UnderstandJobOutput> | null;
+        last = { jobId: j.id, status: j.status, state: jo?.state ?? null, error: (j.error as { code?: string } | null)?.code ?? null, spentCents: jobSpend(deps, j.id).spentCents, limitCents: (j.input as Partial<UnderstandJobInput>).spendLimitCents ?? null };
+      }
+      return { describer: describerView(r, settings.density), settings, assets, last, job: open ? { jobId: open.id, status: open.status, done: o?.progress?.done ?? 0, total: o?.progress?.total ?? 0, spentCents: jobSpend(deps, open.id).spentCents, limitCents: (open.input as UnderstandJobInput).spendLimitCents } : null, heuristic: true };
     },
     async start(p: Principal, projectId: string, body: StartUnderstandBody): Promise<StartUnderstandAnswer> {
       const { store } = deps;

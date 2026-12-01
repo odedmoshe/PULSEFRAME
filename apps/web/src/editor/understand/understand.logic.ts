@@ -4,7 +4,7 @@
  * a caption is always a model's text with its model label and «לא נבדק».
  */
 import * as T from '@pulseframe/time';
-import type { AssetUnderstandState, DescriberState, NoteRow, ShotRow, UnderstandAssetRow, UnderstandStatusAnswer } from '@pulseframe/core';
+import type { AssetUnderstandState, DescriberState, NoteRow, ShotRow, UnderstandAssetRow, UnderstandDescriberView, UnderstandStatusAnswer } from '@pulseframe/core';
 
 type Lang = 'he' | 'en';
 export type Rate = { num: number; den: number };
@@ -87,4 +87,39 @@ export const setupLineKey = (d: DescriberState | undefined): string | null => (d
 /** Signature of what the list shows: a change reloads the first page (a finished span, a new model, a new pointer). */
 export function listSignature(row: UnderstandAssetRow | null, job: UnderstandStatusAnswer['job'] | undefined): string {
   return [row?.state ?? '', row?.spans ?? 0, row?.described ?? 0, row?.failed ?? 0, row?.model ?? '', row?.transactionId ?? '', jobIsOpen(job) ? job!.done : 'x'].join('|');
+}
+
+/** Cents as the owner reads them: at most two decimals, never rounded to zero when something is spent (0.004 → "0.01"). */
+export function centsText(c: number): string {
+  if (c <= 0) return '0';
+  const r = Math.max(0.01, Math.round(c * 100) / 100);
+  return String(r);
+}
+/**
+ * The line shown BEFORE describing (owner, 2026-12-01: cost first): the estimate for this file from the describer's labelled estimate
+ * (cents a minute × the file's length, at least one stretch) and the spend limit of one run. null when nothing costs money that the
+ * table can price (a local model), and `unknown` when a cloud row has no price.
+ */
+export function costBeforeOf(d: UnderstandDescriberView | undefined, seconds: number | null): { key: string; vars: Record<string, string> } | null {
+  if (!d || d.state !== 'ready' || d.local !== false) return null;
+  const e = d.estimate;
+  const limit = d.spendLimitCents !== undefined ? centsText(d.spendLimitCents) : null;
+  if (!e || e.perSpan.cents === null || e.perMinute.cents === null) return { key: 'understand.cost.unknown', vars: limit ? { limit } : {} };
+  const file = Math.max(e.perSpan.cents, seconds && seconds > 0 ? (e.perMinute.cents * seconds) / 60 : e.perSpan.cents);
+  return { key: limit ? 'understand.cost.before' : 'understand.cost.beforeNoLimit', vars: { cents: centsText(file), span: centsText(e.perSpan.cents), ...(limit ? { limit } : {}) } };
+}
+/**
+ * The line shown WHILE and AFTER describing: what the open job has spent of its limit, else the latest ended job's spend and why it
+ * stopped (needs_request: an automatic run did not describe with a cloud model; spend_limit_reached: the limit stopped it).
+ */
+export function costAfterOf(status: UnderstandStatusAnswer | null): { key: string; vars: Record<string, string> } | null {
+  if (!status) return null;
+  const j = status.job;
+  if (j && jobIsOpen(j) && j.spentCents !== undefined) return j.limitCents !== undefined ? { key: 'understand.cost.spent', vars: { spent: centsText(j.spentCents), limit: centsText(j.limitCents) } } : { key: 'understand.cost.spentNoLimit', vars: { spent: centsText(j.spentCents) } };
+  const l = status.last;
+  if (!l || (j && jobIsOpen(j))) return null;
+  if (l.error === 'spend_limit_reached') return { key: 'understand.last.spend_limit_reached', vars: { spent: centsText(l.spentCents), limit: l.limitCents === null ? '—' : centsText(l.limitCents) } };
+  if (l.state === 'needs_request') return { key: 'understand.last.needs_request', vars: {} };
+  if (l.spentCents > 0) return l.limitCents !== null ? { key: 'understand.cost.spent', vars: { spent: centsText(l.spentCents), limit: centsText(l.limitCents) } } : { key: 'understand.cost.spentNoLimit', vars: { spent: centsText(l.spentCents) } };
+  return null;
 }
