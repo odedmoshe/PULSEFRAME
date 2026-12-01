@@ -32,7 +32,7 @@
  *   from the environment or a route. No real Google service is contacted, no account registered, no real credential stored.
  */
 import type { Context, Hono } from 'hono';
-import { PUBLISH_API, type DestinationState, type PublishApiKey, type PublishBody, type PublishPlan, type PublishPlanBody, type PublishSettings, type PublishStartAnswer, type SignInStart, type YoutubeClientBody } from '@pulseframe/core';
+import { PUBLISH_API, PUBLISH_JOB_FAILURES, type DestinationState, type PublishApiKey, type PublishBody, type PublishJobFailure, type PublishJobInput, type PublishJobProgress, type PublishPlan, type PublishPlanBody, type PublishResult, type PublishSettings, type PublishStartAnswer, type SignInStart, type YoutubeClientBody } from '@pulseframe/core';
 import type { Scope } from '../auth.ts';
 import type { Config } from '../config.ts';
 import type { ConnectorKeyStore } from '../connectors/keys.ts';
@@ -89,6 +89,42 @@ export interface PublishRuntime {
   recover(): number;
   /** shutdown: listeners closed, uploads paused (their rows continue after a restart) */
   stop(): Promise<void>;
+}
+
+/**
+ * The seam between the job (W1: publish/job.ts) and YouTube (W2: publish/youtube.ts + publish/signIn.ts). W1 resolves the files
+ * (exportFile.ts exportFilePath, the thumbnail export's output), runs validatePublish, owns the job row, stages, cancel and recovery;
+ * W2 owns everything that talks to Google. W1's tests use a LABELLED stand-in adapter until W2 lands.
+ */
+export interface YoutubeUploadCtx {
+  jobId: string;
+  /** absolute paths from the job rows only (never from a request) */ file: { path: string; bytes: number; mimeType: string };
+  thumbnail: { path: string; bytes: number; mimeType: string } | null;
+  meta: PublishJobInput['meta'];
+  /** `<dataDir>/publish/<jobId>.session` (0600; W2 writes and deletes it) */ sessionFile: string;
+  /** the stage JSON so far (recovery: remoteId already known, C17d) */ progress: PublishJobProgress;
+  /** W1 writes it into the job row at once (remoteId the moment the final PUT answers) */ report(p: Partial<PublishJobProgress>): void;
+  signal: AbortSignal;
+}
+export interface YoutubeAdapter {
+  /** no secret: whether a client is stored, when the token was obtained (the key file's mtime) */
+  state(): { clientSet: boolean; signedInAt: string | null };
+  setClient(body: YoutubeClientBody): void;
+  /** forgets the client and the token */ deleteClient(): void;
+  /** the loopback listener (contract header); a second call closes the first */ signIn(): Promise<SignInStart>;
+  signOut(): void;
+  /** resumable upload → thumbnail → read-back; resolves only with the read-back's answer; throws PublishJobError */
+  upload(ctx: YoutubeUploadCtx): Promise<Extract<PublishResult, { destination: 'youtube' }>>;
+  stop(): Promise<void>;
+}
+/** A job failure from core PUBLISH_JOB_FAILURES, thrown by the adapter or the folder copy; the job row stores {code, message, hint}. */
+export class PublishJobError extends Error {
+  readonly code: string; readonly hint: string;
+  constructor(readonly key: PublishJobFailure, args: unknown[] = [], readonly details: Record<string, unknown> = {}) {
+    const r = PUBLISH_JOB_FAILURES[key];
+    super((r.message as (...a: unknown[]) => string)(...args));
+    this.code = r.code; this.hint = r.hint;
+  }
 }
 
 export type PublishEnv = { Variables: { principal: Principal } };
