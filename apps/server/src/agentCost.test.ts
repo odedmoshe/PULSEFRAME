@@ -13,7 +13,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { AGENT_RUN_FINAL, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
-import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AGENT_REQUEST_PARTS, anthropicPieces, defaultWireEffort, outputSplit, createScriptedModel, lastToolResult, openAIChatPieces, simulateAnthropicCache, simulateImplicitCache, toAnthropicRequest, toOpenAIChatRequest, type AgentTurnRequest, type RequestMeasure, type ScriptedTurn } from '@pulseframe/providers';
+import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AGENT_REQUEST_PARTS, anthropicPieces, defaultWireEffort, EFFORT_WIRE, outputSplit, createScriptedModel, lastToolResult, openAIChatPieces, simulateAnthropicCache, simulateImplicitCache, toAnthropicRequest, toOpenAIChatRequest, type AgentTurnRequest, type RequestMeasure, type ScriptedTurn } from '@pulseframe/providers';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
@@ -24,6 +24,7 @@ import { Presence } from './presence.ts';
 import { Store, type JobRow } from './store.ts';
 import type { AgentProviders } from './agent/contract.ts';
 import { createAgentService } from './agent/loop.ts';
+import { TYPICAL_RUN as TYPICAL_ESTIMATE } from './agent/costsReport.ts';
 
 /** A PNG whose header names the size a real still at this scale would have (the body is not a picture: nothing decodes it here). */
 function sizedPng(width: number, height: number): Buffer {
@@ -146,14 +147,25 @@ const modelTurns = (a: AgentRunAnswer) => a.steps.filter((s) => s.kind === 'mode
 
 describe('where a run\'s OUTPUT tokens go (MOCK scripted model; tool arguments measured, thinking and text ASSUMED)', () => {
   it('splits the typical run\'s output into thinking, visible text and tool-call arguments', async () => {
-    const { run } = await measureRun();
+    const { run, requests, measures } = await measureRun();
     const turns = modelTurns(run);
     expect(turns.length).toBe(16);
+    // the estimate of `pnpm agent:costs --estimate` is pinned to this measurement (within 10 %)
+    const sum = (f: (m: RequestMeasure) => number) => measures.reduce((n, m) => n + f(m), 0);
+    const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(50, b * 0.1);
+    expect([near(sum((m) => m.cacheRead), TYPICAL_ESTIMATE.input.cacheRead), near(sum((m) => m.cacheWrite), TYPICAL_ESTIMATE.input.cacheWrite), near(sum((m) => m.uncached), TYPICAL_ESTIMATE.input.uncached)]).toEqual([true, true, true]);
+    expect(near(outputSplit(turns, 'low', 'after').toolArgs, TYPICAL_ESTIMATE.toolArgTokens)).toBe(true);
     // BEFORE (2026-12-01, before this pass): no effort sent (Opus 5.5 runs its default, medium), no output rules in the prompt
     const before = outputSplit(turns, defaultWireEffort('anthropic', row.id), 'before');
     console.log(`OUTPUT split, ESTIMATE (tool arguments measured at chars/4 from the steps; thinking and text are OUTPUT_ASSUMPTIONS, not measured): before ${JSON.stringify(before)}`);
     expect(before.toolArgs).toBeGreaterThan(0);
     expect(before.toolArgs).toBeLessThan(1_000); // the typical run's calls are small: thinking and text are where output goes
     expect(before.thinking).toBeGreaterThan(before.text + before.toolArgs);
+    // AFTER: the run's default effort (economical → low, sent on every request) and the prompt's output rules
+    expect(run.run.effort).toBe('economical');
+    expect(new Set(requests.map((r) => toAnthropicRequest(r, row.id).output_config?.effort))).toEqual(new Set(['low']));
+    const after = outputSplit(turns, EFFORT_WIRE[run.run.effort!], 'after');
+    console.log(`OUTPUT split, ESTIMATE: after ${JSON.stringify(after)}`);
+    expect(after.total).toBeLessThan(before.total * 0.5);
   }, 60_000);
 });

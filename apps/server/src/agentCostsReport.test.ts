@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
 import { AGENT_MODEL_TABLE } from '@pulseframe/providers';
 import { ensureAgentTables } from './agent/contract.ts';
-import { costReport, formatReport } from './agent/costsReport.ts';
+import { costReport, estimateTable, formatEstimate, formatReport } from './agent/costsReport.ts';
 
 describe('agent:costs (fixture rows)', () => {
   it('sums the steps\' usage by part, keeps the ledger figure and reprices the cache tokens from the table', () => {
@@ -25,5 +25,22 @@ describe('agent:costs (fixture rows)', () => {
     expect(text).toContain('read from cache 1,000,000');
     expect(text).toContain('ESTIMATE');
     expect(text).not.toContain('secret goal');
+  });
+
+  it('--estimate: the typical run per priced model, before and at each effort level, input / cache read / cache write / output apart, labelled an estimate', () => {
+    const list = estimateTable(AGENT_MODEL_TABLE);
+    const opus = (e: string) => list.find((x) => x.model === 'claude-opus-5-5' && x.effort === e)!;
+    expect(opus('economical').wire).toBe('low');
+    expect(opus('before').wire).toMatch(/not sent/);
+    expect(opus('economical').parts.outputCents).toBeLessThan(opus('before').parts.outputCents / 2);
+    expect(opus('economical').parts.cacheReadCents).toBe(opus('before').parts.cacheReadCents); // effort changes output, not input
+    for (const e of list) expect(e.parts.totalCents).toBeCloseTo(e.parts.inputCents + e.parts.cacheReadCents + e.parts.cacheWriteCents + e.parts.outputCents, 9);
+    // a provider whose request takes no effort field (OpenAI's Chat Completions here): every level costs the same and says why
+    const gpt = list.filter((x) => x.model === 'gpt-6.1-terra' && x.effort !== 'before');
+    expect(new Set(gpt.map((x) => x.outputTokens)).size).toBe(1);
+    expect(gpt[0]!.wire).toMatch(/not sent/);
+    const text = formatEstimate(list);
+    expect(text).toContain('NOT a bill');
+    expect(text).toContain('cache read');
   });
 });
