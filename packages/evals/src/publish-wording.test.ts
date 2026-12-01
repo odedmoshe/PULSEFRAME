@@ -57,4 +57,14 @@ describe('publish wording', () => {
     for (const f of fs.readdirSync(dir).filter((n) => /\.tsx?$/.test(n) && !/test|testids/.test(n))) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/'(publish\.[a-zA-Z_.]+[a-zA-Z_])'/g)) used.add(m[1]!);
     for (const k of used) { expect(Object.keys(PUBLISH_HE), k).toContain(k); expect(Object.keys(PUBLISH_EN), k).toContain(k); }
   });
+  it('every key has the same placeholders in he and en; the interface\'s own lines say what happened and what to do, with no gendered form', () => {
+    for (const k of Object.keys(PUBLISH_HE) as (keyof typeof PUBLISH_HE)[]) expect(holes(PUBLISH_HE[k]), k).toEqual(holes(PUBLISH_EN[k]));
+    for (const k of ['publish.notConnectedYet', 'publish.connect.notBuilt', 'publish.fail.unknown', 'publish.fail.cancelFailed', 'publish.thumbnail.failed', 'publish.progress.noUpdate'] as const) expect(IMPERATIVE.test(PUBLISH_HE[k]), `${k}: next step`).toBe(true);
+    // a part the server does not have says so in words: never an endless wait, never a claim
+    expect(PUBLISH_HE['publish.notConnectedYet']).toContain('שום דבר לא נשלח');
+    expect(PUBLISH_EN['publish.notConnectedYet']).toContain('Nothing was sent');
+    expect(PUBLISH_HE['publish.runsOnServer']).toContain('«ביטול»');
+    const he = Object.values(PUBLISH_HE).join('\n');
+    expect(he).not.toMatch(/\bתלחץ|\bלחצו על|\bהתחבר\b|\bחבר\b|\bאתה\b|\bאת\b|\bשלך\b/);
+  });
 });
