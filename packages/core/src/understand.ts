@@ -17,6 +17,7 @@
 import * as T from '@pulseframe/time';
 import type { Moment, MomentSource } from './footageSearchContract.ts';
 import { FOOTAGE_LIMITS } from './footageSearchContract.ts';
+import { AGENT_LIMITS } from './agentContract.ts';
 import { parseFootageQuery, type ParsedFootageQuery } from './footageSearch.ts';
 import { heSkeleton, searchKey } from './librarySearch.ts';
 import { hebrewDayReadings, parseWall, shownCapture } from './capture.ts';
@@ -404,6 +405,11 @@ export function searchNotes(doc: ProjectDocument, notes: ReadonlyMap<string, Foo
 }
 
 // ---------------------------------------------------------------- pages (C10)
+/**
+ * A page's JSON also stays within the characters the agent loop sends of one tool answer (AGENT_LIMITS.toolAnswerChars, 6,000 since
+ * 2026-12-01; the rest would need read_more), as well as within pageBytes: whichever is smaller ends the page first.
+ */
+const PAGE_CHARS = AGENT_LIMITS.toolAnswerChars;
 /** An opaque cursor: the next row's index and a tag that binds the kind of page, the asset and the digest the page was made from. */
 const cursorTag = (kind: 'notes' | 'shots', assetId: string, digest: string) => sha256Hex(`${kind}|${assetId}|${digest}`).slice(0, 16);
 const makeCursor = (kind: 'notes' | 'shots', assetId: string, digest: string, index: number) => `${index}.${cursorTag(kind, assetId, digest)}`;
@@ -441,7 +447,8 @@ function saidIn(doc: ProjectDocument, assetId: string, start: T.RationalTime, en
  * Details of this build: `from`/`to` keep the spans that overlap [from, to) of the asked file's frames; the cursor binds the asset and
  * the pointer's digest (notesFor(doc, assetId).pointer.data), so a cursor made for other notes is UnderstandRefusal('badCursor'). The
  * caption is in `lang` (default `defaultLang`), the other language when the span has none in it (`captionLang` says which); tags in
- * the same language. A page holds at least one row; it ends before the row that would take its JSON past pageBytes. `state` is
+ * the same language. A page holds at least one row; it ends before the row that would take its JSON past pageBytes or past
+ * AGENT_LIMITS.toolAnswerChars characters (what the agent loop sends of one answer). `state` is
  * understandStateOf without a current producer and without a running job (the runtime's status answer knows those two).
  */
 export function notesPage(doc: ProjectDocument, assetId: string, data: FootageNotesData | null, q: NotesQuery & { defaultLang: 'he' | 'en' }): NotesPage {
@@ -461,8 +468,9 @@ export function notesPage(doc: ProjectDocument, assetId: string, data: FootageNo
   if (!data) return page;
   const clock = clockOf(doc, assetId)!;
   const from = q.from ?? 0, to = q.to ?? Number.MAX_SAFE_INTEGER;
-  const budget = UNDERSTAND_LIMITS.pageBytes - utf8Bytes(JSON.stringify({ ...page, next: makeCursor('notes', assetId, digest!, 9_999_999) }));
-  let used = 0;
+  const envelope = JSON.stringify({ ...page, next: makeCursor('notes', assetId, digest!, 9_999_999) });
+  const budget = UNDERSTAND_LIMITS.pageBytes - utf8Bytes(envelope), charBudget = PAGE_CHARS - envelope.length;
+  let used = 0, usedChars = 0;
   for (let idx = start; idx < data.spans.length; idx++) {
     const span = data.spans[idx]!;
     const times = spanTimes(clock, data.rate, span);
@@ -485,9 +493,9 @@ export function notesPage(doc: ProjectDocument, assetId: string, data: FootageNo
     if (tags.length) row.tags = [...tags];
     if (span.text?.length) row.text = [...span.text];
     if (q.withSaid && times.start && times.end) { const said = saidIn(doc, assetId, times.start, times.end); if (said) row.said = said; }
-    const bytes = utf8Bytes(JSON.stringify(row)) + 1;
-    if (page.rows.length && used + bytes > budget) { page.next = makeCursor('notes', assetId, digest!, idx); break; }
-    used += bytes;
+    const json = JSON.stringify(row), bytes = utf8Bytes(json) + 1, chars = json.length + 1;
+    if (page.rows.length && (used + bytes > budget || usedChars + chars > charBudget)) { page.next = makeCursor('notes', assetId, digest!, idx); break; }
+    used += bytes; usedChars += chars;
     page.rows.push(row);
   }
   return page;
@@ -498,7 +506,7 @@ export function notesPage(doc: ProjectDocument, assetId: string, data: FootageNo
  *
  * Details of this build: shots come from cutFramesOf (the file's own cuts or a time-preserving source's), times through
  * sourceTimeOfFrame. A video without cuts — and a photo, which has no shots — is `measured: false`; the video's answer carries the
- * hint understand_footage. Captions are given only when the notes were made from the current cuts (data.cuts = cutsDigest of them):
+ * hint understand_footage. A page also ends before the row that would take its JSON past AGENT_LIMITS.toolAnswerChars. Captions are given only when the notes were made from the current cuts (data.cuts = cutsDigest of them):
  * a shot's caption is the first described span that covers it, in `lang` (default he, else the other language). The cursor binds
  * the asset and the cuts' digest.
  */
@@ -521,10 +529,15 @@ export function shotsPage(doc: ProjectDocument, assetId: string, data: FootageNo
   const lang = q.lang ?? 'he';
   const captions = data && data.cuts === digest ? data.spans : null;
   const shots: ShotRow[] = [];
+  const charBudget = PAGE_CHARS - JSON.stringify({ ...base, measured: true, method: origin.method, edited: origin.edited, total, next: makeCursor('shots', assetId, digest, 9_999_999) }).length;
+  let usedChars = 0;
   for (let i = first; i < total && shots.length < limit; i++) {
     const row: ShotRow = { i, startFrame: bounds[i]!, endFrame: bounds[i + 1]!, start: norm(sourceTimeOfFrame(asset, bounds[i]!)), end: norm(sourceTimeOfFrame(asset, bounds[i + 1]!)) };
     const span = captions?.find((s) => s.state === 'described' && s.shots[0] <= i && i <= s.shots[1] && captionIn(s, lang));
     if (span) row.caption = cut(captionIn(span, lang)!.text, UNDERSTAND_LIMITS.shotCaptionChars);
+    const chars = JSON.stringify(row).length + 1;
+    if (shots.length && usedChars + chars > charBudget) break;
+    usedChars += chars;
     shots.push(row);
   }
   const nextIndex = first + shots.length;

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  agentAnswerOf, applyTransaction, createProject, cutFramesOf, cutsDigest, FootageNotesDataSchema, notesFor, notesPage, searchNotes, shotsPage, sourceTimeOfFrame, UNDERSTAND_LIMITS,
+  AGENT_LIMITS, agentAnswerOf, applyTransaction, createProject, cutFramesOf, cutsDigest, FootageNotesDataSchema, notesFor, notesPage, searchNotes, shotsPage, sourceTimeOfFrame, UNDERSTAND_LIMITS,
   understandSpans, understandStateOf, UnderstandRefusal, NoteMomentSchema, type Asset, type FootageNotesData, type ProjectDocument,
 } from './index.ts';
 
@@ -196,7 +196,8 @@ describe('searchNotes (C9)', () => {
 describe('pages (C10)', () => {
   const big = () => {
     const f = fixture();
-    const doc = pointer(f.doc, [{ assetId: f.u1, spans: 75 }]);
+    const frames0 = Array.from({ length: 74 }, (_, k) => (k + 1) * 10);
+    const doc = pointer(tx(f.doc, [{ op: 'attach_analysis', args: { assetId: f.u1, kind: 'scenes', method: 'm', params: {}, createdAt: 'x', times: frames0.map((k) => T.frameTime(k, R)) } }]).doc, [{ assetId: f.u1, spans: 75 }]);
     // 75 spans of 10 frames, long captions in both languages and on-screen text (≈ 1 KB a row)
     const frames = Array.from({ length: 74 }, (_, k) => (k + 1) * 10);
     const spans = understandSpans(frames, 750, R, opts({ minSpanSeconds: 0 })).spans.map((s) => ({ ...s, state: 'described' as const, caption: { he: `כפיל בדיקה ${s.i} ${'א'.repeat(150)}`, en: `TEST DOUBLE ${s.i} ${'b'.repeat(150)}` }, tags: { he: ['תג'], en: ['tag'] }, text: [`F1-${s.keys[0]}`, 'x'.repeat(100)] }));
@@ -208,11 +209,18 @@ describe('pages (C10)', () => {
     const p1 = notesPage(doc, u1, data, { defaultLang: 'he', limit: 100 });
     expect(p1.rows.length).toBeLessThan(75);
     expect(new TextEncoder().encode(JSON.stringify(p1)).length).toBeLessThanOrEqual(UNDERSTAND_LIMITS.pageBytes);
+    expect(JSON.stringify(p1).length).toBeLessThanOrEqual(AGENT_LIMITS.toolAnswerChars); // what the agent loop sends of one answer
+    expect(p1.rows.length).toBeGreaterThan(1);
     expect(p1.next).toMatch(/^\d+\.[0-9a-f]{16}$/);
     const seen: number[] = [];
     let cur: string | null = null;
     do { const p = notesPage(doc, u1, data, { defaultLang: 'he', ...(cur ? { cursor: cur } : {}) }); expect(p.rows.length).toBeLessThanOrEqual(20); seen.push(...p.rows.map((r) => r.i)); cur = p.next; } while (cur);
     expect(seen).toEqual(Array.from({ length: 75 }, (_, i) => i));
+    // get_shots of the same 75 shots with captions: pages within the agent's answer size, every shot once
+    const shotIds: number[] = [];
+    let sc: string | null = null;
+    do { const p = shotsPage(doc, u1, data, sc ? { cursor: sc, limit: 200 } : { limit: 200 }); expect(JSON.stringify(p).length).toBeLessThanOrEqual(AGENT_LIMITS.toolAnswerChars); expect(p.shots[0]!.caption).toMatch(/^כפיל בדיקה/); shotIds.push(...p.shots.map((x) => x.i)); sc = p.next; } while (sc);
+    expect(shotIds).toEqual(Array.from({ length: 75 }, (_, i) => i));
     const small = notesPage(doc, u1, data, { defaultLang: 'he', limit: 3 });
     expect(small.rows.map((r) => r.i)).toEqual([0, 1, 2]);
     expect(() => notesPage(doc, u1, data, { defaultLang: 'he', cursor: '3.0000000000000000' })).toThrow(UnderstandRefusal);
