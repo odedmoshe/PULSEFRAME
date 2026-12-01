@@ -34,3 +34,14 @@ describe('BackupSettingsView', () => {
     expect([formatSize(2048), formatSize(3 * 1024 ** 2), formatSize(2 * 1024 ** 3)]).toEqual(['2 KB', '3.0 MB', '2.0 GB']);
   });
 });
+
+describe('BackupSettingsView schedule choice', () => {
+  it('is the design-system segmented control: the chosen option is a seg button (is-on), never a primary Button whose ink the global aria-pressed rule overrode (1.23:1 light, 1.42:1 dark)', () => {
+    const h = view('en', base);
+    const group = h.slice(h.indexOf('pf-seg'), h.indexOf('backup-schedule-weekly'));
+    expect(group).toContain('pf-seg-btn is-on');
+    expect(h).toContain('data-testid="backup-schedule-daily"');
+    expect(h).not.toMatch(/pf-btn-primary[^>]*backup-schedule/);
+    expect(h).not.toMatch(/backup-schedule[^>]*pf-btn-primary/);
+  });
+});
