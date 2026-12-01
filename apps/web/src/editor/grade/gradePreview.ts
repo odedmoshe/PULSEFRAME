@@ -5,9 +5,9 @@
  * document again. Used by the curve graph AND by the grade's sliders (GradeRow in InspectorObject.tsx), at most once per animation
  * frame, committing once on release/keyup, then previewGrade(id, null) AFTER the commit resolves (the stabilise order, so the picture
  * does not jump back).
- * W2 builds gradePreviewDoc; until then it throws and nothing calls previewGrade.
+ * gradePreviewDoc is pure; the store's previewGrade hands its result to player.setPictureDoc.
  */
-import type { GradeCurves, ProjectDocument } from '@pulseframe/core';
+import { canonicalGradeCurves, effectParams, effectSlot, type Clip, type EffectInstance, type GradeCurves, type ProjectDocument } from '@pulseframe/core';
 import type { GradeParams } from '@pulseframe/engine';
 
 export interface GradePreview {
@@ -16,7 +16,6 @@ export interface GradePreview {
   /** Slider values to show over the stored ones (the others stay as stored). */
   params?: Partial<GradeParams>;
 }
-export class GradePreviewNotBuilt extends Error { constructor() { super('the live grade preview is not built in this build yet'); } }
 
 /**
  * W2: a copy of `doc` in which only the path to `clipId` is copied (sequences → tracks → clips, as previewStabilise does; the
@@ -26,6 +25,28 @@ export class GradePreviewNotBuilt extends Error { constructor() { super('the liv
  * not found, gives `doc` itself. Pure: `doc` is never changed.
  */
 export function gradePreviewDoc(doc: ProjectDocument, clipId: string, preview: GradePreview): ProjectDocument {
-  void doc; void clipId; void preview;
-  throw new GradePreviewNotBuilt();
+  let found = false;
+  const sequences = Object.fromEntries(Object.entries(doc.sequences).map(([id, seq]) => {
+    if (!seq.tracks.some((t) => t.clips.some((c) => c.id === clipId))) return [id, seq];
+    return [id, { ...seq, tracks: seq.tracks.map((t) => {
+      if (!t.clips.some((c) => c.id === clipId)) return t;
+      return { ...t, clips: t.clips.map((c) => {
+        if (c.id !== clipId || c.type === 'caption' || t.kind === 'audio') return c;
+        found = true;
+        return withGrade(c, preview);
+      }) };
+    }) }];
+  }));
+  return found ? { ...doc, sequences } : doc;
+}
+
+function withGrade(clip: Clip, preview: GradePreview): Clip {
+  const list = [...(clip.effects ?? [])];
+  const at = list.findIndex((e) => e.type === 'color.grade');
+  const old = at >= 0 ? list[at]! : undefined;
+  const { curves: oldCurves, ...rest } = old ?? ({ id: 'grade-preview', type: 'color.grade', enabled: true, params: effectParams('color.grade', {}) } as EffectInstance);
+  const curves = preview.curves === undefined ? oldCurves : preview.curves === null ? undefined : canonicalGradeCurves(preview.curves) ?? undefined;
+  const next: EffectInstance = { ...rest, enabled: true, params: { ...rest.params, ...(preview.params ?? {}) }, ...(curves ? { curves } : {}) };
+  if (at >= 0) list[at] = next; else list.splice(effectSlot(list, 'color.grade', 0), 0, next);
+  return { ...clip, effects: list } as Clip;
 }

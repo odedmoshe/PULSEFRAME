@@ -8,7 +8,7 @@
  * point (focus to its left neighbour), refused on an end point; Escape during a drag cancels it. Pointer: drag a point with the same
  * clamps (no reordering, no dropping a point by dragging it off). NO double-click to add a point (cut). Every result is a valid curve.
  */
-import type { GradeCurve } from '@pulseframe/core';
+import { GRADE_CURVE_GRID, GRADE_CURVE_MAX_POINTS, GRADE_CURVE_MIN_GAP, type GradeCurve } from '@pulseframe/core';
 
 export const GRADE_CURVE_KEY_STEP = 1;
 export const GRADE_CURVE_SHIFT_STEP = 8;
@@ -18,20 +18,49 @@ export const GRADE_CURVE_ADD_MIN_GAP = 8;
 export const GRADE_CURVE_HIT_RADIUS = 12;
 
 export type CurveEditRefusal = 'endPoint' | 'noRoom' | 'full';
-export class GradeCurveEditNotBuilt extends Error { constructor(what: string) { super(`${what}: the curve graph is not built in this build yet`); } }
 
-/** The curve with point `index` moved by (dx, dy) code values, clamped as above. */
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/** The curve with point `index` moved by (dx, dy) code values, clamped as above. Never reorders; an unknown index gives the curve. */
 export function movePoint(curve: GradeCurve, index: number, dx: number, dy: number): GradeCurve {
-  void curve; void index; void dx; void dy;
-  throw new GradeCurveEditNotBuilt('movePoint');
+  const p = curve[index];
+  if (!p) return curve;
+  const last = curve.length - 1;
+  const lo = index === 0 ? 0 : curve[index - 1]![0] + GRADE_CURVE_MIN_GAP;
+  const hi = index === last ? GRADE_CURVE_GRID : curve[index + 1]![0] - GRADE_CURVE_MIN_GAP;
+  const x = index === 0 || index === last ? p[0] : clamp(Math.round(p[0] + dx), lo, hi);
+  const y = clamp(Math.round(p[1] + dy), 0, GRADE_CURVE_GRID);
+  return curve.map((q, k) => (k === index ? [x, y] : q)) as GradeCurve;
 }
 /** Enter on point `index`: the new curve and the new point's index, or why not. `table` is core gradeCurveTable(curve). */
 export function addPointAfter(curve: GradeCurve, index: number, table: Uint8Array): { curve: GradeCurve; index: number } | { refused: CurveEditRefusal } {
-  void curve; void index; void table;
-  throw new GradeCurveEditNotBuilt('addPointAfter');
+  if (curve.length >= GRADE_CURVE_MAX_POINTS) return { refused: 'full' };
+  const last = curve.length - 1;
+  const a = index >= last ? curve[last - 1] : curve[index];
+  const b = index >= last ? curve[last] : curve[index + 1];
+  if (!a || !b || b[0] - a[0] < GRADE_CURVE_ADD_MIN_GAP) return { refused: 'noRoom' };
+  const x = a[0] + Math.floor((b[0] - a[0]) / 2);
+  const at = curve.indexOf(b);
+  const next = [...curve.slice(0, at), [x, table[x]!], ...curve.slice(at)] as GradeCurve;
+  return { curve: next, index: at };
 }
 /** Delete on point `index`: the new curve and the index that takes focus, or why not. */
 export function deletePoint(curve: GradeCurve, index: number): { curve: GradeCurve; focus: number } | { refused: CurveEditRefusal } {
-  void curve; void index;
-  throw new GradeCurveEditNotBuilt('deletePoint');
+  if (index <= 0 || index >= curve.length - 1) return { refused: 'endPoint' };
+  return { curve: curve.filter((_, k) => k !== index) as GradeCurve, focus: index - 1 };
+}
+
+/** What a key does on a focused point (the graph is LTR in both languages, so ←/→ are always along the input axis); null: not ours. */
+export type CurveKeyAction = { kind: 'move'; dx: number; dy: number } | { kind: 'add' } | { kind: 'delete' };
+export function curveKeyAction(key: string, shift: boolean): CurveKeyAction | null {
+  const step = shift ? GRADE_CURVE_SHIFT_STEP : GRADE_CURVE_KEY_STEP;
+  switch (key) {
+    case 'ArrowUp': return { kind: 'move', dx: 0, dy: step };
+    case 'ArrowDown': return { kind: 'move', dx: 0, dy: -step };
+    case 'ArrowLeft': return { kind: 'move', dx: -step, dy: 0 };
+    case 'ArrowRight': return { kind: 'move', dx: step, dy: 0 };
+    case 'Enter': return { kind: 'add' };
+    case 'Delete': case 'Backspace': return { kind: 'delete' };
+    default: return null;
+  }
 }
