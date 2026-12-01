@@ -34,6 +34,7 @@ import { BARCODE, generateTrackingFixture, readBarcode, TRACKING_FIXTURE, tracki
 import { FlashAnalyser, flashCells } from '@pulseframe/engine';
 import { startServer } from '@pulseframe/server';
 import type { FrameSource, GreyFrame, ReadFrames } from '../../../apps/server/src/vision/types.ts';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/tracking-proof');
@@ -286,7 +287,7 @@ async function main() {
       await page.getByTestId('timecode').waitFor();
       const diffs: { frame: number; px: number }[] = [];
       for (const r of p7.rows.filter((_, k) => k % 3 === 0)) {
-        await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const b = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: b.left + x, clientY: b.top + 5, bubbles: true })); }, (r.frame / 30) * 90 + 0.5);
+        await seekTo(page, r.frame); // the ruler at the scale it is drawn (seek.ts)
         await page.waitForFunction((t) => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null; return c?.dataset.frame === String(t) && c?.dataset.quality === 'full'; }, r.frame, { timeout: 15000 }).catch(() => {});
         const m = await page.evaluate(() => {
           const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement;

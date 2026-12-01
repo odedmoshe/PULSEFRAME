@@ -24,6 +24,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as T from '@pulseframe/time';
 import { MADE_BUILT, MADE_LIBRARIES, MADE_LIMITS, type MadeJobReport } from '@pulseframe/core';
+import { seekTo } from './seek.ts';
 
 export const MADE_PROOF_CHECKS = [
   // G3 (W1): network channels, judged by loopback TCP and UDP listeners and by the page's own outcome squares; every name string-built so
@@ -551,9 +552,10 @@ async function previewParity(ownerUrl: string, pid: string, frames: number[], st
     // document is loaded, so a seek sent earlier lands on frame 0 (the first run of this proof at integration saw exactly that:
     // the preview showed frame 0 when frame 35 was asked, and the 30 s wait below was swallowed)
     await page.locator('.clip').first().waitFor({ timeout: 60_000 });
-    const out: { frame: number; reached: boolean; equal: boolean; source: string | undefined; shownFrame: string | undefined; quality: string | undefined; differing: number }[] = [];
+    const out: { frame: number; seek?: string; reached: boolean; equal: boolean; source: string | undefined; shownFrame: string | undefined; quality: string | undefined; differing: number }[] = [];
     for (const k of frames) {
-      await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); el.dispatchEvent(new PointerEvent('pointerup', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (k / 30) * 90 + 0.5);
+      // through the ruler at the scale the editor draws it (seek.ts); a miss is kept with both frames and fails the check below
+      const missed = await seekTo(page, k).then(() => null, (e: Error) => e.message);
       const reached = await page.waitForFunction((want) => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; return c?.dataset.frame === String(want) && c.dataset.quality === 'full'; }, k, { timeout: 30_000 }).then(() => true, () => false);
       const shot = await page.evaluate(async () => {
         const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement;
@@ -569,7 +571,7 @@ async function previewParity(ownerUrl: string, pid: string, frames: number[], st
         differing = 0;
         for (let i = 0; i < ref.length; i++) if (ref[i] !== mine[i]) differing++;
       }
-      out.push({ frame: k, reached, equal: differing === 0, source: shot.source, shownFrame: shot.shownFrame, quality: shot.quality, differing });
+      out.push({ frame: k, ...(missed ? { seek: missed } : {}), reached, equal: differing === 0, source: shot.source, shownFrame: shot.shownFrame, quality: shot.quality, differing });
     }
     return { pass: out.every((o) => o.reached && o.equal && o.source === 'original'), frames: out };
   } finally { await browser.close().catch(() => {}); }

@@ -45,6 +45,7 @@ import { translateRefusal } from '../../i18n/src/index.ts';
 import { KF_TESTIDS } from '../../../apps/web/src/editor/keyframes.testids.ts';
 import { curveHash, curveSampleBound, curveSampleSegment, curveSamples, pathPointsMs, ulpDistance, v1Shapes } from '../../../apps/web/src/curveHash.ts';
 import { chooseFormat } from './editor-ui.ts';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/keyframes-proof');
@@ -170,11 +171,7 @@ async function main() {
     await page.goto(`${s.ownerUrl}&project=${pid}`);
     await page.getByTestId('ruler').waitFor();
     const blur = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    const seek = async (frame: number) => {
-      const rb = (await page.getByTestId('ruler').boundingBox())!;
-      await page.mouse.click(rb.x + frame * 3 + 0.5, rb.y + rb.height / 2); // 90 px/s = 3 px a frame
-      await page.waitForFunction((fr0) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(fr0), frame, { timeout: 5000 }).catch(() => {});
-    };
+    const seek = async (frame: number) => { await seekTo(page, frame); }; // the ruler at the scale it is drawn (seek.ts)
     /** Select a clip, then put the playhead on timeline frame `frame` (inside the clip, so the canvas handles and the path show). */
     const select = async (id: string, frame: number) => {
       await page.locator(`.clip[data-clip-id="${id}"]`).click({ position: { x: 4, y: 4 } });

@@ -22,6 +22,7 @@ import * as T from '@pulseframe/time';
 import { depthGrid, fitScale, LIVING_BUILT, LIVING_MAX_SHIFT, livingMaxAmount, type ClipDepth, type ProjectDocument } from '@pulseframe/core';
 import { evaluate, livingModel, livingParams, type ImageLayer } from '@pulseframe/engine';
 import { EXPORT_COLOR_TAGS, EXPORT_PIXEL_FILTER } from '@pulseframe/server/export.ts';
+import { seekTo } from './seek.ts';
 
 export interface LivingEngineCtx {
   /** The running server (startServer): `url`, `ownerUrl` (the editor with the owner's session) and the agent token. */
@@ -235,20 +236,17 @@ export async function runLivingEngine(ctx: LivingEngineCtx): Promise<void> {
   try {
     await page.goto(`${ctx.ownerUrl}&project=${disc.pid}`);
     await page.locator('.clip').first().waitFor();
-    const seek = async (frame: number) => {
-      const rb = (await page.getByTestId('ruler').boundingBox())!;
-      await page.mouse.click(rb.x + frame * 3 + 0.5, rb.y + rb.height / 2); // 90 px/s = 3 px a frame (keyframes-proof.ts)
-      await page.waitForFunction((f0) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f0), frame, { timeout: 5000 }).catch(() => {});
-    };
+    // through the ruler at the scale the editor draws it (seek.ts): a miss is recorded with both frames and fails the check
+    const seek = (frame: number): Promise<string | null> => seekTo(page, frame).then(() => null, (e: Error) => e.message);
     const preview = async (): Promise<Buffer> => Buffer.from(await page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('canvas[data-testid=preview]')!; const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; const o: number[] = []; for (let i = 0; i < d.length; i += 4) o.push(d[i]!, d[i + 1]!, d[i + 2]!); return o; }));
     const rows: unknown[] = []; let same = true;
     for (const frame of [0, MID, LAST]) {
-      await seek(frame);
+      const missed = await seek(frame);
       const ref = await still(disc.pid, frame);
       let got = await preview();
       for (let i = 0; i < 100 && sha(got) !== sha(ref); i++) { await new Promise((r) => setTimeout(r, 100)); got = await preview(); }
       let diff = 0; for (let i = 0; i < got.length; i++) if (got[i] !== ref[i]) diff++;
-      rows.push({ frame, differingBytes: diff }); if (diff) same = false;
+      rows.push(missed ? { frame, differingBytes: diff, seek: missed } : { frame, differingBytes: diff }); if (diff || missed) same = false;
     }
     for (const nums of (await page.evaluate(() => (globalThis as { __pfLivingNumbers?: () => number[][] }).__pfLivingNumbers?.() ?? [])) as number[][]) kPreview.push(nums[10]!);
     ctx.check(6, `the paused editor preview equals render_frame byte for byte at frames 0, ${MID} and ${LAST}`, same, rows);

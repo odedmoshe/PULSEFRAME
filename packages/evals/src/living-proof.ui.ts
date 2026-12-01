@@ -9,6 +9,7 @@
  */
 import type { Page } from 'playwright';
 import { syntheticPng } from './a11y-living.ts';
+import { seekTo } from './seek.ts';
 
 export interface LivingUiCtx { page: Page; noGpuPage?: Page }
 export interface LivingUiResult { id: number; ok: boolean; blocked?: string; detail: Record<string, unknown> }
@@ -66,10 +67,9 @@ async function notOn(page: Page, pid: string, since: number): Promise<Record<str
     saveDisabled: await page.getByTestId('depth-save').isDisabled({ timeout: 1000 }).catch(() => null), refusal: await page.getByTestId('living-refusal').textContent({ timeout: 1000 }).catch(() => null),
     transactionsSince: (await txSince(page, pid, since)).map((t) => t.ops) };
 }
-async function seek(page: Page, frame: number): Promise<boolean> {
-  const rb = (await page.getByTestId('ruler').boundingBox())!;
-  await page.mouse.click(rb.x + frame * 3 + 0.5, rb.y + rb.height / 2); // 90 px/s = 3 px a frame at 30 fps (keyframes-proof.ts)
-  return page.waitForFunction((f0) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f0), frame, { timeout: 5000 }).then(() => true, () => false);
+/** Seeks through the ruler at the scale the editor draws it (seek.ts); true when the playhead reached the frame, else the reason with both frames. */
+async function seek(page: Page, frame: number): Promise<true | string> {
+  return seekTo(page, frame).then(() => true as const, (e: Error) => e.message);
 }
 
 export async function check14(ctx: LivingUiCtx): Promise<LivingUiResult> {
@@ -119,7 +119,7 @@ export async function check15(ctx: LivingUiCtx): Promise<LivingUiResult> {
   const undo2 = await doc(page, pid);
   const fx = clipOf(afterApply, clipId)?.effects?.find((e: any) => e.type === 'depth.living');
   const ok = startRamp === '450' && applied.length === 1 && canon(applied[0]!.ops) === canon(['set_living_picture']) && !!clipOf(afterApply, clipId)?.depth && !!fx
-    && slide === 'true' && clipOf(afterSlide, clipId)?.effects?.find((e: any) => e.type === 'depth.living')?.params?.move === 'slide' && seeks.every(Boolean) && differing > 0
+    && slide === 'true' && clipOf(afterSlide, clipId)?.effects?.find((e: any) => e.type === 'depth.living')?.params?.move === 'slide' && seeks.every((x) => x === true) && differing > 0
     && canon(undo1.sequences) === canon(afterApply.sequences) && canon(undo2.sequences) === canon(before.sequences);
   return { id: 15, ok, detail: { blockVisible, rampHorizon: startRamp, transactionsOnSave: applied.map((t) => t.ops), depthStored: !!clipOf(afterApply, clipId)?.depth, slideChecked: slide, previewBytesDifferingFrame0vs89: differing, seeked: seeks,
     firstUndoEqualsAfterSave: canon(undo1.sequences) === canon(afterApply.sequences), secondUndoEqualsBefore: canon(undo2.sequences) === canon(before.sequences) } };
