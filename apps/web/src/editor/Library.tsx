@@ -6,9 +6,15 @@
  * `.library` stays the class the grid and the proofs find the drawer by.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpFromLine, Captions as CaptionsIcon, ImagePlus, Plus, Search, Sparkles, Type } from 'lucide-react';
-import { COLOR_LOOKS, PICKABLE_EFFECTS, TRANSITIONS, type Clip } from '@pulseframe/core';
-import { Button, Chip, Tabs } from '../ds/index.ts';
+import { ArrowUpFromLine, Captions as CaptionsIcon, ImagePlus, MoreHorizontal, Plus, Search, Sparkles, Type } from 'lucide-react';
+import * as T from '@pulseframe/time';
+import { COLOR_LOOKS, editEnd, PICKABLE_EFFECTS, TRANSITIONS, type Clip } from '@pulseframe/core';
+import { Button, Chip, Menu, Tabs } from '../ds/index.ts';
+import { EFFECT_CLIP_STRINGS } from './effectClip.strings.ts';
+import type { WholeEditPick } from './commands.ts';
+import { useRange } from './range/range.state.ts';
+import { fullRange } from './range/range.logic.ts';
+import { catalogDragType, type CatalogKind } from './interactions.math.ts';
 import { AiTools } from './AiTools.tsx';
 import { CHROME_STRINGS } from './chrome.strings.ts';
 import { useChrome, type RailCategory } from './chromeState.ts';
@@ -225,6 +231,7 @@ const CATALOGUE: Record<'effects' | 'transitions' | 'looks', { kind: PickKind; i
 function CatalogueDrawer({ kind }: { kind: 'effects' | 'transitions' | 'looks' }) {
   const { editor, state } = useEditorState();
   const S = CHROME_STRINGS[state.lang];
+  const E = EFFECT_CLIP_STRINGS[state.lang];
   const lang = state.lang;
   const [q, setQ] = useState('');
   const [said, setSaid] = useState<string | null>(null);
@@ -233,15 +240,32 @@ function CatalogueDrawer({ kind }: { kind: 'effects' | 'transitions' | 'looks' }
   const needle = q.trim().toLowerCase();
   const shown = all.filter((i) => !needle || i.name.he.toLowerCase().includes(needle) || i.name.en.toLowerCase().includes(needle));
   const clip: Clip | undefined = editor.selected?.clip;
+  const marks = useRange(state.doc?.id);
+  // effects and looks: «+» puts an effect clip on its own lane at the playhead (owner report 2026-12-01 evening); the whole clip
+  // and the whole film are the «…» menu's explicit choices. Transitions still go on the selected clip's cut.
+  const lane = spec.kind === 'effect' || spec.kind === 'look';
+  const pickOf = (id: string): WholeEditPick => (spec.kind === 'look' ? { kind: 'look', lookId: id } : { kind: 'effect', type: id });
   const apply = async (id: string, name: string) => {
+    if (lane) { await editor.addEffectClip(pickOf(id), name, { range: fullRange(marks) ? marks : null }); setSaid(null); return; }
     if (!clip) return;
     const call = pickCall(clip, { kind: spec.kind, id });
     if (!call) { setSaid(name); return; }
     await editor.commit([call], `Catalogue: ${id}`);
     setSaid(name);
   };
+  const more = async (how: string, id: string, name: string) => {
+    if (how === 'lane') return apply(id, name);
+    if (how === 'film') { const r = await editor.applyToWholeEdit(pickOf(id), `Catalogue: ${id} (whole film)`); setSaid(r ? name : editor.getState().error); return; }
+    const c = editor.selected?.clip;
+    if (!c) { setSaid(E.needClip); return; }
+    const call = pickCall(c, { kind: spec.kind, id });
+    if (!call) { setSaid(name); return; }
+    const r = await editor.commit([call], `Catalogue: ${id} (whole clip)`);
+    setSaid(r ? name : editor.getState().error);
+  };
   const title = kind === 'effects' ? S.catEffectsTitle : kind === 'transitions' ? S.catTransitionsTitle : S.catLooksTitle;
   const gallery = () => editor.openGallery(kind);
+  const filmEmpty = !state.doc || !T.lt(T.ZERO, editEnd(state.doc));
   return (
     <Pane title={title} count={all.length} >
       <label className="pf-bw-search">
@@ -249,16 +273,23 @@ function CatalogueDrawer({ kind }: { kind: 'effects' | 'transitions' | 'looks' }
         <input type="search" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.searchPlaceholder} aria-label={S.searchPlaceholder} data-testid="catalogue-search" />
       </label>
       {clip ? <Button size="sm" variant="secondary" icon={<Sparkles size={16} aria-hidden="true" />} onClick={gallery} aria-haspopup="dialog" data-testid="gallery-open">{S.catOpen}</Button>
-        : <p className="pf-bw-lead" role="status">{S.catNeedGallery}</p>}
+        : !lane && <p className="pf-bw-lead" role="status">{S.catNeedGallery}</p>}
+      {lane && <p className="pf-bw-lead muted">{E.rowHint}</p>}
       <ul className="pf-bw-list" aria-label={title}>
         {shown.map((i) => (
-          <li key={i.id}>
-            <button type="button" className="pf-bw-row" disabled={!clip} onClick={() => void apply(i.id, i.name[lang])} data-testid="catalogue-row" data-kind={spec.kind} data-id={i.id}>
+          <li key={i.id} className={lane ? 'pf-bw-fxrow' : undefined}>
+            <button type="button" className="pf-bw-row" disabled={lane ? filmEmpty : !clip} onClick={() => void apply(i.id, i.name[lang])} data-testid="catalogue-row" data-kind={spec.kind} data-id={i.id}
+              draggable onDragStart={(e) => { e.dataTransfer.setData(catalogDragType({ kind: spec.kind as CatalogKind, id: i.id, name: i.name[lang] }), i.id); e.dataTransfer.effectAllowed = 'copy'; }}>
               <span className="pf-bw-rowName" lang={lang}>{i.name[lang]}</span>
               {/* the other language's name is a search alias only; shown beside the name in English, never as English in the Hebrew UI */}
               {lang !== 'he' && <span className="pf-bw-rowAlt" lang="he">{i.name.he}</span>}
               <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
+            {lane && (
+              <Menu className="tl-menu" label={E.more(i.name[lang])} onSelect={(how) => void more(how, i.id, i.name[lang])}
+                items={[{ id: 'lane', label: E.atPlayhead, disabled: filmEmpty, testId: 'catalogue-more-lane' }, { id: 'clip', label: E.onClip, disabled: !clip, testId: 'catalogue-more-clip' }, { id: 'film', label: E.onFilm, disabled: filmEmpty, testId: 'catalogue-more-film' }]}
+                trigger={(p) => <button type="button" {...p} className="pf-bw-more" aria-label={E.more(i.name[lang])} title={E.more(i.name[lang])} data-testid="catalogue-more" data-id={i.id}><MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" /></button>} />
+            )}
           </li>
         ))}
       </ul>

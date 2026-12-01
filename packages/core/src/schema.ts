@@ -820,7 +820,7 @@ export type MulticamGroup = z.infer<typeof MulticamGroupSchema>;
 
 /**
  * Adjustment clip (ADR-0016). It has no picture of its own: its enabled effects, mask, opacity and blend act on everything
- * already drawn below it in its sequence at that time. Captions are drawn last and are never affected.
+ * already drawn below it in its sequence at that time, captions included; tracks above it are not affected (track order is layer order).
  * It lives only on tracks of kind 'adjustment'.
  * Transform: only opacity is used; x=0, y=0, scale=1, rotation=0. Keyframes: opacity only.
  * No transition, no time effect, no key.chroma, no stylize.shadow (validate.ts adjustmentRefusal).

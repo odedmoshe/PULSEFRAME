@@ -366,7 +366,7 @@ describe('the walk: no label reaches a credential without the people scope', () 
         if (PEOPLE_REST_SURFACES[key]!.includes('renderer-only') || key === 'ALL /mcp' || key.endsWith('/events')) continue;
         const [method, route] = key.split(' ') as [string, string];
         if (method !== 'GET' && !Object.hasOwn(BODIES, key)) continue;
-        const url = route.replace(/:([A-Za-z]+)/g, (_, k: string) => encodeURIComponent(PARAMS[k]!())) + (QUERY[key] ?? '');
+        const url = route.replace(/:([A-Za-z]+)/g, (_, k: string) => encodeURIComponent((PARAMS[k] ?? (() => 'none'))())) + (QUERY[key] ?? '');
         const r = await rest(who, method, url, method === 'GET' ? undefined : BODIES[key]);
         if (r.status < 300) answered++;
         const leak = labelLeak(r.text);

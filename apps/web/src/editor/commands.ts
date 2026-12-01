@@ -5,9 +5,11 @@
  */
 import * as T from '@pulseframe/time';
 import { effectParamLabel, type Key } from '@pulseframe/i18n';
-import { adjustmentRefusal, carriedChannels, drawnName, CURVES_BUILT, COLOR_LOOKS, copyKeys, curveOps, deleteKeysOps, findClip, findEffect, getOp, keyTimes, moveKeysOps, pasteKeysOps, channelKey, type ChannelRef, type Clip, type CurveHandles, type Easing, type OpCall, type ProjectDocument, type Track, clipEnd, deleteOps, editEnd, emptyTrackIds, rippleDeleteOn } from '@pulseframe/core';
+import { adjustmentRefusal, opOnlyEffect, carriedChannels, drawnName, CURVES_BUILT, COLOR_LOOKS, copyKeys, curveOps, deleteKeysOps, findClip, findEffect, getOp, keyTimes, moveKeysOps, pasteKeysOps, channelKey, type ChannelRef, type Clip, type CurveHandles, type Easing, type OpCall, type ProjectDocument, type Track, clipEnd, deleteOps, editEnd, emptyTrackIds, rippleDeleteOn } from '@pulseframe/core';
 import type { Editor, Notice } from './store.ts';
 import { COMMAND_STRINGS } from './commands.strings.ts';
+import { EFFECT_CLIP_STRINGS } from './effectClip.strings.ts';
+import { layerMoveIndex, type LayerMove } from './interactions.math.ts';
 import { cutBefore } from './inspector.model.ts';
 import { cutToBeat, rollCut } from './cutActions.ts';
 import { arrangeByEvents, canArrange, freezeSelectedTitle, liveTitleId, openPeopleSheet, readCaptureDates } from './lifeline/lifeCommands.ts';
@@ -109,6 +111,61 @@ export function rangeEffectOps(doc: ProjectDocument, clipId: string, pick: Whole
   if (!T.lt(from, to)) return { why: 'outside' };
   return { ops: [{ op: 'add_effect_in_range', args: { clipId, start: from, duration: T.sub(to, from), ...effect } }], how: 'split' };
 }
+/** How long a new effect clip lasts when nobody says (owner report 2026-12-01 evening: «אפקט ל־3 שניות»). */
+export const EFFECT_CLIP_SECONDS = 3;
+/** EFFECT_CLIP_SECONDS as a whole number of frames at `rate` (rounded once), so its time stays an exact frame multiple. */
+export const effectClipFrames = (rate: T.Rate) => Math.max(1, Math.round((EFFECT_CLIP_SECONDS * rate.num) / rate.den));
+/** Where an effect clip goes: the playhead (or a drop point) and the in–out range when one is fully marked; frames throughout. */
+export interface EffectClipAt { frame: number; range?: { in: number; out: number } | null; selectedClipId?: string | null; frames?: number }
+/**
+ * What the «+» of an effect (or a drop of it on the timeline) does BY DEFAULT (owner report 2026-12-01 evening): an EFFECT CLIP
+ * on its own lane, ONE transaction. Its stretch is the marked in–out range, else `frames` (3 s) from the playhead, cut to the end
+ * of the film (a playhead at or after the end puts the stretch at the last 3 s). An effect an adjustment layer can carry becomes
+ * an adjustment clip (add_adjustment) on the topmost shown, unlocked effects lane that is free for that stretch, or on a new lane
+ * (above the pictures) when none is. An effect it cannot carry (adjustmentRefusal: time effects, chroma key, drop shadow) goes
+ * on the stretch of the picture under the playhead, which is cut there (add_effect_in_range): the selected clip when it plays
+ * there, else the topmost picture or title clip at that frame. Never the whole clip.
+ */
+export type EffectClipPlan = { ops: OpCall[]; how: 'lane' | 'split'; start: number; frames: number; trackId: string | null } | { why: 'empty' | 'noclip' | 'nolook' | 'oponly' };
+export function effectClipPlan(doc: ProjectDocument, pick: WholeEditPick, at: EffectClipAt): EffectClipPlan {
+  const rate = doc.settings.frameRate;
+  const endF = T.frameIndexAt(editEnd(doc), rate);
+  if (endF < 1) return { why: 'empty' };
+  let start: number, frames: number;
+  if (at.range && at.range.in < at.range.out) { start = Math.max(0, at.range.in); frames = at.range.out - start; }
+  else {
+    const want = Math.max(1, at.frames ?? effectClipFrames(rate));
+    start = Math.max(0, at.frame >= endF ? endF - want : at.frame);
+    frames = Math.min(want, endF - start);
+  }
+  if (frames < 1) return { why: 'empty' };
+  const from = T.frameTime(start, rate), to = T.frameTime(start + frames, rate);
+  let effect: { type: string; params?: Record<string, unknown> };
+  if (pick.kind === 'look') {
+    const look = COLOR_LOOKS.find((l) => l.id === pick.lookId);
+    if (!look) return { why: 'nolook' };
+    effect = { type: 'color.grade', params: { ...look.params } };
+  } else {
+    if (opOnlyEffect(pick.type)) return { why: 'oponly' };
+    effect = { type: pick.type, ...(pick.params ? { params: pick.params } : {}) };
+  }
+  const tracks = doc.sequences[doc.mainSequenceId]?.tracks ?? [];
+  if (pick.kind === 'look' || !adjustmentRefusal(pick.type)) {
+    const free = (t: Track) => !t.clips.some((c) => T.lt(c.start, to) && T.lt(from, clipEnd(c)));
+    const lane = [...tracks].reverse().find((t) => t.kind === 'adjustment' && !t.locked && !t.hidden && free(t));
+    const span = { start: from, duration: T.sub(to, from) };
+    return { ops: [{ op: 'add_adjustment', args: { span, ...(lane ? { trackId: lane.id } : {}), effects: [effect] } }], how: 'lane', start, frames, trackId: lane?.id ?? null };
+  }
+  // on the clip itself: the selected picture or title clip when it plays at the start of the stretch, else the topmost one there
+  const visual = (t: Track) => (t.kind === 'video' || t.kind === 'text') && !t.locked;
+  const plays = (c: Clip) => c.type !== 'caption' && c.type !== 'adjustment' && T.lte(c.start, from) && T.lt(from, clipEnd(c));
+  const sel = at.selectedClipId ? findClip(doc, at.selectedClipId) : undefined;
+  const target = sel && visual(sel.track) && plays(sel.clip) ? sel : [...tracks].reverse().filter(visual).map((track) => ({ track, clip: track.clips.find(plays) })).find((x) => x.clip);
+  if (!target?.clip) return { why: 'noclip' };
+  const end = T.min(to, clipEnd(target.clip));
+  const n = T.frameIndexAt(end, rate) - start;
+  return { ops: [{ op: 'add_effect_in_range', args: { clipId: target.clip.id, start: from, duration: T.sub(end, from), ...effect } }], how: 'split', start, frames: n, trackId: target.track.id };
+}
 /**
  * "Cover the whole edit" for an adjustment clip: trim_clip its start to 0 and its end to the end of the edit (the start
  * first, so a clip that lies after the end still has room). Null when it already covers exactly that, the edit is empty
@@ -148,6 +205,14 @@ const trackMove = (e: Editor, by: number): { trackId: string; toIndex: number } 
   const tracks = d.sequences[d.mainSequenceId]!.tracks;
   const i = tracks.findIndex((t) => t.id === s.track.id), to = i + by;
   return i < 0 || to < 0 || to >= tracks.length ? null : { trackId: s.track.id, toIndex: to };
+};
+/** The move_track of «שכבה אחת למעלה / למטה, לראש / לתחתית» for the selected clip's track (interactions.math.ts layerMoveIndex); a sound track moves one place in the list. */
+const layerMove = (e: Editor, how: LayerMove): { trackId: string; toIndex: number } | null => {
+  const d = e.doc, s = e.selected;
+  if (!d || !s) return null;
+  if (s.track.kind === 'audio') return how === 'up' || how === 'down' ? trackMove(e, how === 'up' ? 1 : -1) : null;
+  const to = layerMoveIndex(d.sequences[d.mainSequenceId]!.tracks, s.track.id, how);
+  return to === null ? null : { trackId: s.track.id, toIndex: to };
 };
 /**
  * The two trims that move the cut at the START of the selected clip by `frames`: the clip before it (ending exactly where this
@@ -405,8 +470,15 @@ export const COMMANDS: Command[] = [
   { id: 'edit.slipLater10', label: 'cmd.slipLater10', group: 'edit', keys: ['Mod+Alt+Shift+ArrowRight'], enabled: canSlip, run: slip(10) },
   { id: 'edit.slipEarlier10', label: 'cmd.slipEarlier10', group: 'edit', keys: ['Mod+Alt+Shift+ArrowLeft'], enabled: canSlip, run: slip(-10) },
   // The timeline lists tracks top-down in reverse list order (the last track is drawn on top and shown first), so "up" on screen is a higher index.
-  { id: 'track.moveUp', label: 'cmd.trackUp', group: 'edit', keys: [], enabled: (e) => trackMove(e, 1) !== null, run: (e) => e.commit(() => { const m = trackMove(e, 1); return m ? [{ op: 'move_track', args: m }] : null; }, 'Move track') },
-  { id: 'track.moveDown', label: 'cmd.trackDown', group: 'edit', keys: [], enabled: (e) => trackMove(e, -1) !== null, run: (e) => e.commit(() => { const m = trackMove(e, -1); return m ? [{ op: 'move_track', args: m }] : null; }, 'Move track') },
+  // layer order (owner 2026-12-01): a drawn track moves among the drawn tracks (sound tracks skipped), a sound track one place in the list
+  ...(['up', 'down', 'top', 'bottom'] as const).map((how): Command => ({
+    id: how === 'up' ? 'track.moveUp' : how === 'down' ? 'track.moveDown' : how === 'top' ? 'track.moveTop' : 'track.moveBottom',
+    label: how === 'down' || how === 'bottom' ? 'cmd.trackDown' : 'cmd.trackUp', group: 'edit',
+    ...(how === 'top' || how === 'bottom' ? { text: { he: EFFECT_CLIP_STRINGS.he[how], en: EFFECT_CLIP_STRINGS.en[how] } } : {}), // up and down keep their palette names
+    keys: [how === 'up' ? 'Mod+Alt+ArrowUp' : how === 'down' ? 'Mod+Alt+ArrowDown' : how === 'top' ? 'Mod+Alt+Shift+ArrowUp' : 'Mod+Alt+Shift+ArrowDown'],
+    enabled: (e) => layerMove(e, how) !== null,
+    run: (e) => e.commit(() => { const m = layerMove(e, how); return m ? [{ op: 'move_track', args: m }] : null; }, 'Layer order'),
+  })),
   { id: 'edit.link', label: 'cmd.linkClips', group: 'edit', keys: [], enabled: (e) => e.getState().selection.length >= 2, run: (e) => e.commit([{ op: 'link_clips', args: { clipIds: e.getState().selection } }], 'Link clips') },
   { id: 'track.removeEmpty', label: 'cmd.removeEmptyTracks', group: 'edit', keys: [], enabled: (e) => emptyTracks(e).length > 0, run: (e) => e.commit(emptyTracks(e).map((id) => ({ op: 'remove_track', args: { trackId: id } })), 'Remove empty tracks') },
   { id: 'edit.closeGaps', label: 'cmd.closeGaps', group: 'edit', keys: [], enabled: (e) => !!e.doc, run: (e) => e.commit([{ op: 'close_gaps', args: {} }], 'Close gaps') },

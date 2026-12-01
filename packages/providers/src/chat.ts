@@ -133,7 +133,7 @@ export const ASSISTANT_DATA_SENT = ['format', 'version', 'settings', 'duration',
  * text or any op schema the tool offers changes, the server's digest differs, the setup state becomes prompt_digest_mismatch
  * and nothing is sent until the new prompt is reviewed and this pin is updated (prompt.test.ts prints the new digest).
  */
-export const ASSISTANT_PROMPT_DIGEST = 'sha256:da3a9eef1508fdde458a20baf95bdd2af186be77caaef8cfa2c829bd41aee28a'; // re-pinned 2026-12-01 (caption duplicates): add_caption_track reuses the transcript track (description) and the new op remove_duplicate_caption_tracks
+export const ASSISTANT_PROMPT_DIGEST = 'sha256:ceff92446c6613fc75293b72c33839379e16b1a2475dc22313117e3c4aaedc59'; // fx-lane 2026-12-01: re-pinned; descriptions only: add_effect (a named time goes to add_adjustment span / add_effect_in_range), add_adjustment and move_track (track order is layer order, captions included)
 /**
  * The chat capability of wave 1 (plan §7.1): a DRAFT. No adapter exists, so it was never executed, and nothing about its
  * quality is claimed; only its schema is checked (chat.test.ts). Hosts are empty here: they come from the owner's config.

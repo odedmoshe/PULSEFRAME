@@ -102,7 +102,7 @@ export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; tra
  * Adjustment clip active at this time (ADR-0016). It never asks the FrameProvider for a picture: drawGraph copies the frame
  * so far into scratch slot ADJUST_PASS_SLOT, runs `effects` with a whole-frame box, applies `mask` (frame space) and
  * composites back with `opacity` and `blend`. It sits in the graph in track order (it acts on every layer before it: the
- * pictures and titles of the tracks below it) and before the captions, which are drawn last and never affected.
+ * pictures, titles and captions of the tracks below it); a caption track above it is not affected (lane order is layer order, owner 2026-12-01).
  * `opacity` is the clip's opacity at this time (its only transform property, keyframes included).
  */
 export interface AdjustLayer extends Pick<LayerLook, 'effects' | 'blend' | 'mask' | 'local'> { kind: 'adjust'; clipId: string; trackId: string; opacity: number }
@@ -325,12 +325,13 @@ export function evaluate(doc: ProjectDocument, time: T.RationalTime, sequenceId 
   // the flash schedule of the timeline is worked out the first time a strobe is met (once per document, then reused)
   const flash = (clipId: string, effectId: string) => flashSince(flashSchedule(doc, sequenceId), clipId, effectId, graph.frameIndex);
   const cx: Ctx = { doc, sequenceId, flash, beat: graph.beat };
-  const captions: CaptionLayer[] = [];
   /** Layers whose clip follows a motion track (ADR-0015): resolved after the loop, when every target is known. */
   const followers: Follower[] = [];
   const follows = (layer: Follower['layer'], clip: Clip) => { if (clip.follow) followers.push({ layer, clip: clip as Follower['clip'] }); };
   for (const track of seq.tracks) {
-    if (track.kind === 'caption') { const c = captionAt(doc, seq, track, time); if (c) captions.push(c); continue; }
+    // captions are drawn in track order like every other layer (owner 2026-12-01: the timeline's lane order is the layer order);
+    // a new caption track goes on top (core newTrack), so by default they still cover everything and no effect touches them
+    if (track.kind === 'caption') { if (!track.hidden) { const c = captionAt(doc, seq, track, time); if (c) graph.layers.push(c); } continue; }
     for (const clip of track.clips) {
       // half-open [start, start+duration)
       if (T.lt(time, clip.start) || !T.lt(time, T.add(clip.start, clip.duration))) continue;
@@ -377,7 +378,6 @@ export function evaluate(doc: ProjectDocument, time: T.RationalTime, sequenceId 
     }
   }
   resolveFollows(doc, seq, graph, followers, (track, clip, at) => clipLayer(cx, track, clip, at));
-  graph.layers.push(...captions); // captions always draw above picture and titles
   holdOverlays(doc, seq.tracks, graph);
   return graph;
 }

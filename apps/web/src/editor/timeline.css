@@ -465,3 +465,8 @@
 .timeline.pf-ds .tl-top[data-beats='none'] ~ * .marker-bar { inset-block-start: calc(var(--pf-lane-ruler) + var(--pf-lane-flash) + 4px); }
 .timeline.pf-ds .tl-top[data-beats='none'] ~ .drop-line span { inset-block-start: calc(var(--pf-lane-ruler) + var(--pf-lane-flash) + 4px); }
 .timeline.pf-ds .tl-top[data-beats='none'] ~ .tether span { inset-block-start: 3px; }
+
+/* layer order (owner 2026-12-01): the line where a dragged lane head lands */
+.timeline.pf-ds .track-head[draggable='true'] { cursor: grab; }
+.timeline.pf-ds .track-head[data-lane-drop='before'] { box-shadow: inset 0 3px 0 var(--pf-accent); }
+.timeline.pf-ds .track-head[data-lane-drop='after'] { box-shadow: inset 0 -3px 0 var(--pf-accent); }
