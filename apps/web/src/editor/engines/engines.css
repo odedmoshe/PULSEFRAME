@@ -1,0 +1,36 @@
+/* «מנועים» (wave 8 engines W3). Logical properties only; tokens already in ds/tokens.css; no new colours. */
+.pf-engines { display: flex; flex-direction: column; gap: 10px; }
+.pf-engines-body { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+.pf-engines-h { display: block; font-weight: 600; margin-block: 0 4px; font-size: inherit; }
+.pf-engines-note { margin: 2px 0; font-size: 0.9em; }
+.pf-engines-error { margin: 0; color: var(--pf-danger, inherit); font-weight: 600; overflow-wrap: anywhere; }
+.pf-engines-progress { margin: 0; min-block-size: 1.4em; }
+.pf-engines-lines { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
+.pf-engines-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-block-size: 50vh; overflow: auto; }
+.pf-engines-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); min-inline-size: 0; }
+.pf-engines-row[data-state='planned'] { opacity: 0.75; }
+.pf-engines-rowhead { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.pf-engines-state { font-weight: 600; }
+.pf-engines-mono { font-family: var(--pf-font-mono, monospace); direction: ltr; text-align: left; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.pf-engines-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.pf-engines-tile { min-block-size: 56px; padding: 8px 10px; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); background: var(--pf-surface-2); color: var(--pf-text); font: inherit; cursor: pointer; text-align: start; }
+.pf-engines-tile[aria-checked='true'] { border-color: var(--pf-frame); outline: 2px solid var(--pf-frame); outline-offset: -2px; }
+.pf-engines-tile:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
+.pf-engines-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.pf-engines-field { display: flex; flex-direction: column; gap: 4px; }
+.pf-engines-input { min-inline-size: 0; inline-size: 100%; min-block-size: 32px; padding-inline: 8px; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); background: var(--pf-surface-2); color: var(--pf-text); font: inherit; }
+.pf-engines-code { font-family: var(--pf-font-mono, monospace); direction: ltr; text-align: left; padding-block: 6px; }
+.pf-engines-form { border: 0; margin: 0; padding: 0; min-inline-size: 0; display: flex; flex-direction: column; gap: 14px; }
+.pf-engines-result { display: flex; flex-direction: column; gap: 12px; }
+.pf-engines-stills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pf-engines-stills img, .pf-engines-media video { inline-size: 100%; block-size: auto; display: block; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); background: var(--pf-surface-2); }
+.pf-engines-media { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.pf-engines-media audio { inline-size: 100%; }
+/* the log is code: always left to right, monospace, a box that scrolls and can be reached by keyboard */
+.pf-engines-log { direction: ltr; text-align: left; font-family: var(--pf-font-mono, monospace); white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 40vh; overflow: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); background: var(--pf-surface-2); color: var(--pf-text); }
+.pf-engines-log:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
+.pf-engines-recent { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-block-size: 30vh; overflow: auto; }
+.pf-engines-recent li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pf-engines-link { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); }
+.pf-engines-inspector { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding-block: 8px; min-inline-size: 0; }
+.pf-engines-inspector textarea { max-block-size: 40vh; overflow: auto; }

@@ -2,16 +2,91 @@
  * «מנועים» in the interface (wave 8 engines, round 1). Mounted by one pre-pass line each, and only once ENGINES_UI_BUILT, so no dead
  * button is shown: Settings › «מנועים» (SettingsDialog.tsx: EnginesPanel), the media drawer's «מנועים» button opening the run dialog
  * (Library.tsx: EngineRunEntry), and the Inspector section of an engine result (InspectorObject.tsx: EngineRecipeSection, which renders
- * nothing for other clips). W3 builds them in this folder against enginesApi.ts, engines.testids.ts and the `engines.*` strings
- * (packages/i18n/src/engines.ts). Rules: RTL everywhere except code and log panels (dir="ltr", lang="en"); every control a button or input
- * in tab order; Esc closes; the log panel is focusable and scrolls with the arrows; no focus moved in a later task (deferredFocus.test.ts);
- * the result never autoplays; numbers in <bdi dir="ltr">; the card says «אף אחד עוד לא צפה בזה».
+ * nothing for other clips). The parts live in EngineRunDialog / EngineResult / EngineLink / EngineInspector; the words in
+ * engines.strings.ts and packages/i18n/src/engines.ts; the pure logic in engines.logic.ts.
  */
-import type { Clip } from '@pulseframe/core';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import type { Clip, EngineInfo } from '@pulseframe/core';
+import { Cog } from 'lucide-react';
+import { Button } from '../../ds/index.ts';
+import { useEditorState } from '../store.ts';
+import { enginesApi } from './enginesApi.ts';
+import { ENGINES_TESTIDS as TID } from './engines.testids.ts';
+import { enginesParts, enginesT } from './engines.strings.ts';
+import { Parts } from './EngineResult.tsx';
+import { errorText, isNotBuilt } from './engines.logic.ts';
+import { EngineRunDialog } from './EngineRunDialog.tsx';
+import { EngineInspector } from './EngineInspector.tsx';
+import './engines.css';
 
-export const ENGINES_UI_BUILT = false;
+export const ENGINES_UI_BUILT = true;
 
-export function EnginesPanel(): null { return null; }
-export function EngineRunEntry(): null { return null; }
-/** The Inspector section: nothing for a clip whose file has no provenance.engine (and nothing at all until built). */
-export function EngineRecipeSection(_props: { clip: Clip }): null { return null; }
+type Load = { state: 'loading' } | { state: 'ready'; engines: EngineInfo[] } | { state: 'notBuilt' } | { state: 'failed'; why: string };
+
+/** Settings › «מנועים»: one row per engine (name, state word, version, path, licence line, where the editor looks), planned rows «בגרסה הבאה», the access paragraph. */
+export function EnginesPanel(): ReactElement {
+  const { state } = useEditorState();
+  const lang = state.lang;
+  const t = enginesT(lang);
+  const [load, setLoad] = useState<Load>({ state: 'loading' });
+  const read = useCallback(() => {
+    setLoad({ state: 'loading' });
+    let on = true;
+    enginesApi.list().then((r) => { if (on) setLoad({ state: 'ready', engines: r.engines }); }, (e) => { if (on) setLoad(isNotBuilt(e) ? { state: 'notBuilt' } : { state: 'failed', why: errorText(e, lang) }); });
+    return () => { on = false; };
+  }, [lang]);
+  useEffect(() => read(), [read]);
+
+  return (
+    <section className="pf-engines" data-testid={TID.settings} aria-label={t('settings.title')}>
+      <h3 className="pf-set-h">{t('settings.title')}</h3>
+      <p className="pf-set-note pf-engines-note">{t('settings.lead')}</p>
+      {load.state === 'loading' && <p className="pf-engines-note" role="status">{t('ui.loading')}</p>}
+      {load.state === 'notBuilt' && <p className="pf-engines-note" role="status" dir="auto">{t('ui.notBuilt')}</p>}
+      {load.state === 'failed' && (
+        <div>
+          <p className="pf-engines-error" role="alert" dir="auto">{t('ui.loadFailed')}{load.why ? ` (${load.why})` : ''}</p>
+          <Button variant="secondary" size="sm" onClick={read}>{t('ui.retry')}</Button>
+        </div>
+      )}
+      {load.state === 'ready' && load.engines.length === 0 && <p className="pf-engines-note">{t('ui.noEngines')}</p>}
+      {load.state === 'ready' && load.engines.length > 0 && (
+        <ul className="pf-engines-list" aria-label={t('settings.title')}>
+          {load.engines.map((e) => {
+            const stateWord = e.state === 'planned' ? t('settings.planned') : t(`state.${e.state}`);
+            return (
+              <li key={e.id} className="pf-engines-row" data-state={e.state} data-testid={TID.row(e.id)}>
+                <div className="pf-engines-rowhead">
+                  <b dir="auto">{e.title[lang]}</b>
+                  <span className="pf-engines-state" data-testid={TID.rowState(e.id)}>{stateWord}</span>
+                  {e.version && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.version', { v: e.version })} /></span>}
+                </div>
+                {e.path && <span className="pf-engines-note">{t('ui.pathLabel')}: <bdi className="pf-engines-mono">{e.path}</bdi></span>}
+                {e.problem && <span className="pf-engines-note" dir="auto">{t('ui.problem', { text: e.problem })}</span>}
+                {e.state !== 'planned' && e.state !== 'ready' && e.looksAt && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.looksAt', { path: e.looksAt })} /></span>}
+                {e.state !== 'planned' && <span className="pf-engines-note"><Parts parts={enginesParts(lang, 'settings.licence', { name: e.licence.name })} /> · <bdi dir="ltr">{e.licence.url}</bdi>{e.licence.readAt ? ` · ${t('ui.licenceRead', { date: e.licence.readAt })}` : ''}</span>}
+                {e.state !== 'planned' && <span className="pf-engines-note" dir="auto">{e.licence.note[lang]}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="pf-set-note pf-engines-note" data-testid={TID.access}>{t('settings.access')}</p>
+    </section>
+  );
+}
+
+/** The media drawer's «מנועים» button opening the run dialog. */
+export function EngineRunEntry(): ReactElement {
+  const { state } = useEditorState();
+  const [open, setOpen] = useState(false);
+  const t = enginesT(state.lang);
+  return (
+    <>
+      <Button variant="secondary" size="md" icon={<Cog size={16} aria-hidden="true" />} disabled={!state.doc} onClick={() => setOpen(true)} data-testid={TID.entry}>{t('entry')}</Button>
+      {open && <EngineRunDialog onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+/** The Inspector section: nothing for a clip whose file has no provenance.engine. */
+export function EngineRecipeSection({ clip }: { clip: Clip }): ReactElement | null { return <EngineInspector clip={clip} />; }
