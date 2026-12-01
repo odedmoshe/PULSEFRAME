@@ -2,10 +2,11 @@
  * What the template dialog and drawer decide (ADR-0016), without a browser: the media order, the text counters, the request
  * parameters, the plan view as rows, alternatives, shuffle and tempo, and the strings of both languages.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, TEMPLATE_GENRES, TEMPLATE_WARNING_CODES, type OpCall, type ProjectDocument, type TemplatePlanView, type TemplateSummary } from '@pulseframe/core';
-import { beatState, buildParams, charCount, clock, counter, defaultMusic, filterByGenre, initialMedia, mergeAlternative, moveItem, musicAssets, nextTempo, pictureAssets, planChoices, planRows, shuffleParams, takeAlternative, syncMedia, toggleGenre, toggleItem } from './templateDialog.logic.ts';
+import { beatState, buildParams, charCount, clock, counter, defaultMusic, filterByGenre, initialMedia, initialMediaFor, mergeAlternative, moveItem, musicAssets, nextTempo, pictureAssets, planChoices, planRows, shuffleParams, takeAlternative, syncMedia, toggleGenre, toggleItem } from './templateDialog.logic.ts';
 import { TEMPLATE_STRINGS } from './templates.strings.ts';
 import { ADJUST_STRINGS } from './adjust.strings.ts';
 import { WELCOME_STRINGS } from './welcome.strings.ts';
@@ -253,5 +254,16 @@ describe('strings', () => {
     expect(all[120]!.included).toBe(false);
     expect(initialMedia(big, 8).filter((m) => m.included)).toHaveLength(8);
     expect(initialMedia(big, 0).filter((m) => m.included)).toHaveLength(1);
+  });
+  it('the dialog includes as many pictures as the template has slots (integration: it passed no slot count, so 120 were ticked)', () => {
+    const assets: Record<string, unknown> = {};
+    for (let i = 0; i < 130; i++) assets[`a${i}`] = { id: `a${i}`, kind: 'image', image: {} };
+    const big = { assets } as never;
+    const slots = (n: number) => ({ slots: Array.from({ length: n }, (_, i) => ({ key: `s${i}`, role: { he: '', en: '' }, accept: 'any' })) }) as never;
+    expect(initialMediaFor(big, slots(7)).filter((m) => m.included)).toHaveLength(7);
+    expect(initialMediaFor(big, slots(125)).filter((m) => m.included)).toHaveLength(120);
+    const source = readFileSync(new URL('./TemplateDialog.tsx', import.meta.url), 'utf8');
+    expect(source).toMatch(/initialMediaFor\(doc, summary\)/);
+    expect(source).not.toMatch(/initialMedia\(doc\)/);
   });
 });

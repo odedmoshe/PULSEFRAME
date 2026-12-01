@@ -2461,15 +2461,35 @@ async function main() {
       const pg = await octx.newPage();
       const errs: string[] = [];
       pg.on('pageerror', (e) => errs.push(String(e)));
+      /** The dialog's requests to the own-template routes, with their bodies and answers (integration: the requests are checked). */
+      const sent: { path: string; body: any; status: number }[] = [];
+      pg.on('response', async (r) => {
+        const u = new URL(r.url());
+        if (!u.pathname.includes('/own-templates') || r.request().method() !== 'POST') return;
+        let body: any = null; try { body = JSON.parse(r.request().postData() ?? 'null'); } catch { /* not JSON */ }
+        sent.push({ path: u.pathname.replace(/^.*\/own-templates/, 'own-templates'), body, status: r.status() });
+      });
       await pg.goto(`${s.ownerUrl}&project=${op}`);
       await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
-      await pg.getByTestId('templates-toggle').focus();
+      // the Templates drawer is mounted in the rail's Templates category (UX_REDESIGN §4.3): the rail button, then the drawer's toggle, by keyboard
+      await pg.getByTestId('rail-templates').focus();
       await pg.keyboard.press('Enter');
+      await pg.getByTestId('templates-toggle').focus();
+      if ((await pg.getByTestId('templates-toggle').getAttribute('aria-expanded')) !== 'true') await pg.keyboard.press('Enter');
       const saveBtn = pg.getByTestId(OWN_TEMPLATE_TESTIDS.save);
       await saveBtn.waitFor({ timeout: 10000 });
+      // once the drawer has drawn its cards (the drawer and the rail may move the focus while they load), Tab from the toggle
+      await pg.locator('[data-testid="template-card"]').first().waitFor({ timeout: 15000 }).catch(() => {});
+      await sleep(300);
+      await pg.getByTestId('templates-toggle').focus();
       let reached = false;
-      for (let i = 0; i < 12 && !reached; i++) { await pg.keyboard.press('Tab'); reached = await pg.evaluate((id) => (document.activeElement as HTMLElement | null)?.getAttribute('data-testid') === id, OWN_TEMPLATE_TESTIDS.save); }
-      check('«שמירת הסרט כתבנית» is reached by Tab from the Templates toggle and enabled (the film has two shots)', reached && (await saveBtn.isEnabled()), { reached });
+      const tabPath: (string | null)[] = [];
+      for (let i = 0; i < 12 && !reached; i++) {
+        await pg.keyboard.press('Tab');
+        const at = await pg.evaluate(() => { const el = document.activeElement as HTMLElement | null; return el?.getAttribute('data-testid') ?? el?.tagName ?? null; });
+        tabPath.push(at); reached = at === OWN_TEMPLATE_TESTIDS.save;
+      }
+      check('«שמירת הסרט כתבנית» is reached by Tab from the Templates toggle and enabled (the film has two shots)', reached && (await saveBtn.isEnabled()), { reached, path: tabPath, enabled: await saveBtn.isEnabled() });
       await pg.keyboard.press('Enter');
       const dlg = pg.getByTestId(OWN_TEMPLATE_TESTIDS.dialog);
       const opened = await dlg.waitFor({ timeout: 10000 }).then(() => true, () => false);
@@ -2477,12 +2497,29 @@ async function main() {
       check('the save dialog opens and shows «מה נשמר» from the server\'s preview', opened && lists, { opened, lists });
       await pg.getByTestId(OWN_TEMPLATE_TESTIDS.name).fill('קצב לבדיקה');
       const ready = await pg.waitForFunction((id) => !(document.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement | null)?.disabled, OWN_TEMPLATE_TESTIDS.confirm, { timeout: 20000 }).then(() => true, () => false);
+      // the preview made after the name was typed (a moment after typing stops) carries the name and the revision the dialog shows
+      for (let i = 0; i < 40 && !sent.some((x) => x.path === 'own-templates/preview' && x.body?.name === 'קצב לבדיקה'); i++) await sleep(100);
+      const revShown = (await call(`/projects/${op}`)).body.revision as number;
+      const previews = sent.filter((x) => x.path === 'own-templates/preview');
+      check('the dialog asks for the preview on open and after the name is typed, each with lang, keepWords off and the revision it shows (no save yet)', previews.length >= 2 && previews.every((x) => x.status === 200 && x.body?.lang === 'he' && x.body?.keepWords === false && x.body?.expectedRevision === revShown) && previews.some((x) => x.body?.name === 'קצב לבדיקה') && !sent.some((x) => x.path === 'own-templates'), { previews: previews.map((x) => ({ status: x.status, ...x.body })), revShown });
+      // the project moves behind the dialog's back (another window, an agent): «שמירה» answers 409 stale_revision, the dialog stays open
+      // with the lists made anew from the answer and says so; «שמירה» again saves against the new revision
+      await txs(op, [{ op: 'add_clip', args: { assetId: oa.assetId, start: f(150), duration: f(45), withLinkedAudio: false } }]);
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.confirm).focus();
+      await pg.keyboard.press('Enter');
+      const staleShown = await pg.getByTestId('own-template-stale').waitFor({ timeout: 15000 }).then(() => true, () => false);
+      const shotsRow = staleShown ? ((await pg.locator(`[data-testid="${OWN_TEMPLATE_TESTIDS.carried}"] [data-code="shots"]`).first().textContent()) ?? '') : '';
+      const firstSave = sent.find((x) => x.path === 'own-templates');
+      check('a commit between the preview and «שמירה» gives 409 stale_revision: the dialog stays open, says so, and shows the lists of the project as it is now (3 shots)', staleShown && firstSave?.status === 409 && firstSave.body?.expectedRevision === revShown && (await dlg.count()) === 1 && /3/.test(shotsRow), { staleShown, firstSave: firstSave && { status: firstSave.status, expectedRevision: firstSave.body?.expectedRevision }, shotsRow, open: await dlg.count() });
       await pg.getByTestId(OWN_TEMPLATE_TESTIDS.confirm).focus();
       await pg.keyboard.press('Enter');
       const card = pg.locator('[data-testid="template-card"][data-own="true"]');
       const appeared = await card.first().waitFor({ timeout: 20000 }).then(() => true, () => false);
       const focusOnCard = appeared && (await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-own') === 'true'));
+      const saves = sent.filter((x) => x.path === 'own-templates');
+      const second = saves[1];
       check('«שמירה» closes the dialog and the card with «נעשתה מהסרט שלכם» is in «התבניות שלכם», holding the focus', ready && appeared && focusOnCard && (await pg.getByTestId(OWN_TEMPLATE_TESTIDS.badge).count()) >= 1 && (await dlg.count()) === 0, { ready, appeared, focusOnCard });
+      check('the second «שמירה» is sent with the name, a genre and the new revision, and is answered 200', saves.length === 2 && second?.status === 200 && second.body?.name === 'קצב לבדיקה' && typeof second.body?.genre === 'string' && second.body?.expectedRevision === revShown + 1, { saves: saves.map((x) => ({ status: x.status, ...x.body })) });
       const tid = appeared ? await card.first().getAttribute('data-template-id') : null;
       const op2 = (await call('/projects', { name: 'owntemplate apply', width: 640, height: 360 })).body.project.id as string;
       const oa2 = await upload(op2, vid);

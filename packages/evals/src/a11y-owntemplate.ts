@@ -51,6 +51,7 @@ async function openDrawer(ctx: OwnTemplateA11yCtx, pid: string) {
   await page.goto(`${origin}/?project=${pid}`);
   await page.getByTestId('timecode').waitFor();
   if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
+  await page.getByTestId('rail-templates').click(); // the drawer lives in the rail's Templates category
   const toggle = page.getByTestId('templates-toggle');
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
 }

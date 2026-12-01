@@ -23,6 +23,8 @@ export const initialMedia = (doc: ProjectDocument, slots: number = TEMPLATE_LIMI
   const room = Math.max(1, Math.min(Math.trunc(slots) || 1, TEMPLATE_LIMITS.media));
   return pictureAssets(doc).map((a, i) => ({ assetId: a.id, included: i < room }));
 };
+/** The dialog's starting order for `summary`: as many pictures included as the template has slots (capped at 120 by initialMedia). */
+export const initialMediaFor = (doc: ProjectDocument, summary: Pick<TemplateSummary, 'slots'>): MediaItem[] => initialMedia(doc, summary.slots.length);
 /** The order kept across library changes: files that are gone leave, new ones (imported in the dialog) join at the end, included. */
 export function syncMedia(items: readonly MediaItem[], doc: ProjectDocument): MediaItem[] {
   const ids = new Set(pictureAssets(doc).map((a) => a.id));
