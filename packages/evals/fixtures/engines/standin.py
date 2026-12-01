@@ -11,7 +11,7 @@
 #   {"print": "text", "times": 1, "stream": "out" | "err"}            print lines
 #   {"progress": [done, total]}                                       print PF-PROGRESS done total
 #   {"env": true}                                                     print the environment, one NAME=value per line
-#   {"grandchild": 30, "pidfile": "tmp/grandchild.pid"}               start a grandchild that sleeps (its pid written), and go on
+#   {"grandchild": 30, "pidfile": "tmp/grandchild.pid"}               start a grandchild that sleeps (prints GRANDCHILD <pid>; pid written), and go on
 #   {"sleep": 2}                                                      sleep
 #   {"exit": 3}                                                       stop with this exit code
 import json, os, struct, subprocess, sys, time, zlib, math, shutil
@@ -59,6 +59,7 @@ def main():
             sys.stdout.flush()
         elif 'grandchild' in a:
             p = subprocess.Popen([sys.executable, '-I', '-c', 'import time; time.sleep(%f)' % float(a['grandchild'])], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            print('GRANDCHILD %d' % p.pid, flush=True)
             if a.get('pidfile'):
                 with open(a['pidfile'], 'w') as f: f.write(str(p.pid))
         elif 'sleep' in a: time.sleep(float(a['sleep']))
