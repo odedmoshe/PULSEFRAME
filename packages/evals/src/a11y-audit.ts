@@ -64,6 +64,24 @@ import { agentA11yScenarios } from './a11y-agent.ts';
 import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
 import { KF_TESTIDS } from '../../../apps/web/src/editor/keyframes.testids.ts';
+import { GRADE_TESTIDS } from '../../../apps/web/src/editor/grade/grade.testids.ts';
+
+/** The state «grade-curves» (wave 8 grade): the Colour tab of a title with curves, the curves block open and a point focused. */
+async function gradeCurvesState(page: import('playwright').Page, lang: string, origin: string, pid: string, clipId: string, auditState: (name: string, extra?: Record<string, unknown>, modal?: boolean) => Promise<void>): Promise<void> {
+  await page.goto(`${origin}&project=${pid}`);
+  await page.getByTestId('timecode').waitFor();
+  if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
+  await page.locator(`.clip[data-clip-id="${clipId}"]`).click({ position: { x: 4, y: 4 } });
+  await page.getByTestId('insp-tab-colour').click({ timeout: 8000 }).catch(() => {});
+  const sec = page.getByTestId('section-curves');
+  await sec.waitFor({ timeout: 8000 }).catch(() => {});
+  if ((await sec.getAttribute('data-open').catch(() => null)) === 'false') await sec.locator('.pf-section-toggle').click().catch(() => {});
+  await page.locator(`[data-testid=${GRADE_TESTIDS.point}][data-index="1"]`).focus({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  const points = await page.locator(`[data-testid=${GRADE_TESTIDS.point}]`).count();
+  const focused = await page.evaluate((id) => (document.activeElement as HTMLElement | null)?.dataset?.testid === id, GRADE_TESTIDS.point);
+  await auditState('grade-curves', { shown: points === 4 && focused, points, pointFocused: focused });
+}
 import { auditInPage, focusAudit, toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { dictionaries } from '../../i18n/src/index.ts';
 import { TEMPLATE_STRINGS } from '../../../apps/web/src/editor/templates.strings.ts';
@@ -264,6 +282,9 @@ async function main() {
     const emptyPid = (await post('/projects', { name: 'a11y-empty', width: 1920, height: 1080 })).project.id as string;
     // keyframe curves (ADR-0019): a title with x keyed at 0, 15, 30 and y at 0, 30 (a strip, a path with vertices and bend grips)
     const kfPid = (await post('/projects', { name: 'a11y-keyframes', width: 640, height: 360 })).project.id as string;
+    const gcPid = (await post('/projects', { name: 'a11y-grade-curves', width: 640, height: 360 })).project.id as string;
+    const gcClip = (await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'עקומות', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
+    await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'set_grade_curves', args: { clipId: gcClip, curves: { master: [[0, 0], [64, 56], [192, 200], [255, 255]] } } }] });
     const kfClip = (await post(`/projects/${kfPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'מסלול', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
     await post(`/projects/${kfPid}/transactions`, { ops: [[0, -0.3], [15, 0.1], [30, 0.3]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'x', time: f(k!), value: v, easing: 'linear' } })).concat([[0, -0.2], [30, 0.2]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'y', time: f(k!), value: v, easing: 'linear' } }))) });
     // multicam (ADR-0020): two barcode videos grouped by hand (the second synced by a hand offset, so no sound match is needed),
@@ -1016,6 +1037,7 @@ async function main() {
         await auditState('curve-picker', { startsInside: cp.startsInside, tabStepsThatLeftTheDialog: cp.tabStepsThatLeftTheDialog, shown: (await page.locator(`[data-testid^="curve-tile-"]`).count()) >= 12 }, true);
         await toastState('toast-in-curve-picker', KF_TESTIDS.picker, cp);
       }
+      await gradeCurvesState(page, lang, s.ownerUrl, gcPid, gcClip, auditState);
       // multicam (ADR-0020): the docked panel, the sync dialog (modal), and a keyboard-only path from the library selection to a placed program
       if (mc.trackId) {
         await page.evaluate(([id, track]) => { try { localStorage.setItem(`pf.targets.v1.${id}`, JSON.stringify({ video: track, audio: null })); } catch { /* storage unavailable */ } }, [mc.id, mc.trackId]);
@@ -1229,6 +1251,7 @@ async function main() {
       await page.locator(`.clip[data-clip-id="${kfClip}"]`).click({ position: { x: 4, y: 4 } });
       await page.getByTestId(KF_TESTIDS.strip).waitFor({ timeout: 8000 }).catch(() => {});
       await lightToast('toast-in-curve-picker', KF_TESTIDS.picker, async () => { await page.locator(`[data-testid=${KF_TESTIDS.key}][data-frame="15"]`).focus(); await page.keyboard.press('Enter'); });
+      await gradeCurvesState(page, lang, s.ownerUrl, gcPid, gcClip, auditState);
       await page.goto(lightProjectUrl);
       await page.getByTestId('timecode').waitFor({ timeout: 15000 });
       if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
