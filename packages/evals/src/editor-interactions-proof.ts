@@ -35,6 +35,7 @@ import { chooseFormat, openInspectorPage, startExport, openModes } from './edito
 import { MUSICFIT_TESTIDS } from '../../../apps/web/src/editor/musicfit/musicFit.testids.ts';
 import { SEARCH_TESTIDS } from '../../../apps/web/src/editor/search/search.testids.ts';
 import { libraryPanelsProbe } from './library-proof.ui.ts';
+import { runTeachUi } from './teach-proof.ui.ts';
 import { toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { generateShortsFixture } from '../../fixtures/src/shorts.ts';
 import { SHORTS_TESTIDS } from '../../../apps/web/src/editor/shorts.testids.ts';
@@ -2714,6 +2715,11 @@ async function main() {
       const enLabel = ((await enRow.locator('[data-testid=export-preflight-jump]').innerText().catch(() => '')) ?? '').trim();
       check('Q16 English shows the same keys: the count line (Blocking / Heads up / Notes / Sound check), the same warning count, the flash_clip row with the same data-frame, a jump with its English label', /Blocking: ?\d/.test(summaryEn) && /Heads up: ?\d/.test(summaryEn) && /Notes: ?\d/.test(summaryEn) && /Sound check/.test(summaryEn) && enWarn === warnHe && enFrame === '60' && /Go to/i.test(enLabel), { summaryEn, enWarn, enFrame, enLabel });
       await E.ctx.close();
+    }
+    // «למדו אותי פעם אחת» (wave 8 teach): the browser rows of teach-proof.ui.ts, on their own server and browser, one at a time
+    {
+      const teach = await runTeachUi();
+      for (const [id, r] of Object.entries(teach)) check(`teach ${id}: ${id === 'T1' ? 'after two edits of a title the Inspector chip says 2 and the dialog lists two parts' : 'keyboard only: the chip, untick one part, tick one clip, Enter → a toast with «ביטול»; the ticked clip got exactly the ticked part, nothing else changed; one Ctrl+Z gives back the document'}`, r === true, r === true ? undefined : r);
     }
 
     await page.close();

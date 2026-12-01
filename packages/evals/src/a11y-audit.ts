@@ -60,6 +60,7 @@ import { eyesA11yScenarios } from './a11y-eyes.ts';
 import { searchA11yScenarios } from './a11y-search.ts';
 import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
+import { teachA11yScenarios } from './a11y-teach.ts';
 import { agentA11yScenarios } from './a11y-agent.ts';
 import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
@@ -932,6 +933,12 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «למדו אותי פעם אחת» (wave 8 teach): the Inspector chip, the dialog, the per-clip rows, the toast after an apply (a11y-teach.ts)
+      for (const sc of teachA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
       // the in-editor agent «סוכן» (wave 8 autonomy Part 2): the tab not connected, the connect card after a probe, a run (a11y-agent.ts)
       for (const sc of agentA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
@@ -1313,6 +1320,12 @@ async function main() {
       }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, in the light theme, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
+      // «למדו אותי פעם אחת» (wave 8 teach): the Inspector chip, the dialog, the per-clip rows, the toast after an apply (a11y-teach.ts)
+      for (const sc of teachA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });

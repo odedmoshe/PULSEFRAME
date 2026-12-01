@@ -3,9 +3,11 @@
  * Design: .artifacts/wave8/teach-plan.md, corrected by teach-verify.md (C1–C16; it wins) and the lead's decisions in
  * .artifacts/wave8/decisions.md (Batch C, `teach`). VERSION 1 IS: derive a lesson from the owner's own recent edits to ONE clip,
  * apply it to the selected clips as ONE transaction (one undo), per-clip rows of what applies and what is skipped and why, the
- * Inspector line and a palette entry. CUT (nothing of them is here): saved lessons «השיעורים שלי», every MCP tool (an agent's
- * apply_lesson is refused 403 lesson_owner_only, apps/server/src/lessons/guard.ts), the command-bar intent, the before/after stills,
- * LUT by hash ($assetHash), ripple_trim, set_audio_crossfade and the shortcut.
+ * Inspector line and a palette entry. CUT (nothing of them is here): saved lessons «השיעורים שלי», the MCP lesson tools beyond
+ * derive_lesson, the command-bar intent, the before/after stills, LUT by hash ($assetHash), ripple_trim, set_audio_crossfade and the
+ * shortcut. Who (ADR-0036, after the pre-pass): in OPEN server mode (the default) an editing agent derives (MCP derive_lesson) and
+ * applies (the apply_lesson op tool) as the owner's window does; in GUARDED mode an agent's apply_lesson is refused 403
+ * lesson_owner_only (apps/server/src/lessons/guard.ts) and its derive 403 owner_required.
  *
  * THE TABLE (LEARN): every registered op has exactly one row (lessonContracts.test.ts fails on an op or an argument key without one).
  * - learn 'no' + why: the deriver lists such a call as not learned with that reason, and apply_lesson refuses it as a step.
@@ -29,12 +31,15 @@
  * Fold rules (FoldRule), applied by the deriver inside one part:
  *   last        only the last call counts (the op replaces what it sets)
  *   keys        calls folded key by key, later keys winning (set_clip_transform, set_text_animation, set_transition_options,
- *               set_clip_fades, update_text.style, animate_clip's two sides; C4). A null that removes (animation null) resets the fold
+ *               set_clip_fades, update_text.style; C4). A null that removes (animation null) resets the fold
+ *   sides       animate_clip: an entrance and an exit fold into one step (a side's frames go with the call that set that side);
+ *               a side set again starts a new step, because an entrance replaces only the properties it uses (the twin test)
  *   grade       apply_look / set_colour_grade folded into the final colour grade: a look or a replace resets, a merge folds (C4)
  *   edge        trim_clip of the same edge: the Δs summed exactly, rounded once at apply (proof check 7)
  *   effect      add / update / modulator / remove of ONE effect folded into its final state {type, params, enabled, modulate};
- *               add then remove cancels (`cancelled`); at apply it is UPSERTED: the target's one effect of that type is updated,
- *               else it is added (C9). An edit of an effect made before the window is `made_before`
+ *               add then remove cancels (`cancelled`); at apply it is UPSERTED: the FIRST life of a type in the lesson updates the
+ *               target's one effect of that type (when it had exactly one before the lesson), else it is added; a later life of the
+ *               same type is always added beside it (C9). An edit of an effect made before the window is `made_before`
  *   soundEffect the same for sound effects (add_audio_effect refuses a second copy, so the upsert is required, C9);
  *               apply_audio_preset replaces the list and cancels the sound-effect lives before it in the window
  *   replay      every call is its own step, in order (apply_motion_preset, apply_text_preset)
@@ -93,7 +98,7 @@ export type ArgKind = (typeof ARG_KINDS)[number];
 export type ArgClass = ArgKind | { kind: 'merge' | 'object'; nullable?: true; sub: Readonly<Record<string, ArgClass>> };
 /** Kinds that are never carried into a step (dropped by the deriver, refused by validation). */
 export const NEVER_CARRIED_KINDS: readonly ArgKind[] = ['position', 'words', 'measured'];
-export const FOLD_RULES = ['last', 'keys', 'grade', 'edge', 'effect', 'soundEffect', 'replay'] as const;
+export const FOLD_RULES = ['last', 'keys', 'sides', 'grade', 'edge', 'effect', 'soundEffect', 'replay'] as const;
 export type FoldRule = (typeof FOLD_RULES)[number];
 /** Why an op is not learned (lesson rows `notLearned[].reason`; words in i18n teach.ts `teach.why.*`). */
 export const NOT_LEARNED_WHY = ['placement', 'structure', 'hand_drawn', 'clip_content', 'words', 'other_entities', 'project', 'analysis', 'people', 'privacy', 'family_data', 'formats', 'multicam', 'internal', 'replaces', 'not_v1'] as const;
@@ -140,7 +145,7 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   set_clip_reverse: yes('speed', 'last', { clipId: 'slot', reverse: v, includeLinked: v }),
   split_clip: no('placement'), freeze_frame: no('placement'), move_clips: no('placement'), delete_clip: no('placement'), ripple_delete_clips: no('placement'),
   restore_entities: no('internal'),
-  animate_clip: yes('motion', 'keys', { clipId: 'slot', in: v, out: v, inFrames: 'frames', outFrames: 'frames' }),
+  animate_clip: yes('motion', 'sides', { clipId: 'slot', in: v, out: v, inFrames: 'frames', outFrames: 'frames' }),
   apply_motion_preset: yes('motion', 'replay', { clipId: 'slot', presetId: v, frames: 'frames', amount: v }),
   duplicate_clips: no('placement'), apply_recipe: no('internal'),
   add_variant: no('formats'), update_variant: no('formats'), remove_variant: no('formats'),
@@ -390,9 +395,10 @@ export function lessonRefusal<K extends LessonRefusalKey>(key: K, details: Recor
 /** Route and governance refusals (ApiError on the server; Hebrew in HE_TEACH). */
 export const LESSON_API_REFUSALS = {
   notBuilt: { status: 501, code: 'teach_not_built', message: () => 'learning a lesson from a clip is not built in this build yet', hint: 'Nothing was read or changed. Paste attributes copies a clip\'s look in the meantime.' },
-  ownerRequired: { status: 403, code: 'owner_required', message: () => 'a lesson is learned only from the owner\'s own edits, in the owner\'s own session', hint: 'The owner opens the clip in the editor on this computer.' },
-  /** version 1: an agent's apply_lesson (commit, dry run, nested, proposal, MCP op tool) — C12, decisions.md */
-  agentRefused: { status: 403, code: 'lesson_owner_only', message: () => 'only the owner applies a lesson, from the editor on this computer', hint: 'An agent may send the separate edits as ordinary operations (apply_transaction or a proposal).' },
+  /** guarded mode: every credential but the owner's window; both modes: a read-only or proposing credential (ADR-0036) */
+  ownerRequired: { status: 403, code: 'owner_required', message: () => 'a lesson is derived by the owner\'s editor window, or by an editing agent when the server is in open mode', hint: 'In guarded mode only the owner\'s editor window teaches: switch to open mode in Settings › Access, or do it from the owner\'s window. A read-only or proposing credential never derives a lesson.' },
+  /** guarded mode: an agent's apply_lesson (commit, dry run, nested, proposal, MCP op tool), C12; both modes: a proposing grant (ADR-0036) */
+  agentRefused: { status: 403, code: 'lesson_owner_only', message: () => 'a lesson is applied by the owner\'s editor window, or by an editing agent when the server is in open mode', hint: 'In guarded mode only the owner\'s editor window applies a lesson: switch to open mode in Settings › Access, or apply it from the owner\'s window. Any credential may send the separate edits as ordinary operations or a proposal.' },
   clipNotFound: { status: 404, code: 'not_found', message: (clipId: string) => `clip ${clipId} not found`, hint: 'get_timeline lists the clips.' },
 } as const;
 
