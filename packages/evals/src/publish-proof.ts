@@ -76,7 +76,8 @@ async function startStallProxy(target: { host: string; port: number }): Promise<
 }
 
 // ---------------------------------------------------------------- state of the run
-let root = '', ddir = '', s: RunningServer, double: YoutubeDouble, proxy: Stall | null = null, pid = '', film: { id: string; bytes: Buffer }, still: { id: string; bytes: Buffer };
+// the double (a YoutubeDouble, assigned from startYoutubeDouble below); the checks read the JSON it recorded loosely, hence `any`
+let root = '', ddir = '', s: RunningServer, double: any, proxy: Stall | null = null, pid = '', film: { id: string; bytes: Buffer }, still: { id: string; bytes: Buffer };
 const mod = { followAuthorize, DOUBLE_CLIENT };
 /** every address the server's safe fetch asked the (labelled) policy about, and every base URL handed to the server (P13) */
 const classified: string[] = [];
@@ -425,7 +426,7 @@ async function main(): Promise<number> {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-publish-proof-'));
   ddir = path.join(root, 'data');
   try {
-    double = await startYoutubeDouble();
+    double = (await startYoutubeDouble()) satisfies YoutubeDouble;
     if (double.label !== YOUTUBE_DOUBLE_LABEL) throw new Error('not the labelled double');
     await boot('open');
     pid = (await call('owner', 'POST', '/api/v1/projects', { name: 'סרט לבדיקה', width: 1920, height: 1080 })).body.project.id as string;
