@@ -13,6 +13,7 @@ const SAMPLES: Record<string, string> = {
   thenKind: ENGINE_OP_REFUSALS.thenKind.message('video', 'replace a sound clip'), oneThen: ENGINE_OP_REFUSALS.oneThen.message(),
   replaceUnused: ENGINE_OP_REFUSALS.replaceUnused.message('ast_x1'), tooShort: ENGINE_OP_REFUSALS.tooShort.message('clp_x1', 120),
   ...Object.fromEntries(Object.entries(ENGINE_API).map(([k, v]) => [`api.${k}`, v.message])),
+  linkRefused: ENGINE_JOB_FAILURES.linkRefused.message('127.0.0.1'),
 };
 const IMPERATIVE = /(הריצו|הוסיפו|בחרו|חכו|חדשו|תקנו|השתמשו|עדכנו|נסו|קצרו|צרו|בקשו|בדקו|פתחו|שימו|קראו|התקינו|תנו|הקטינו|כתבו|קודדו|שמרו|פנו|הגדילו)/;
 

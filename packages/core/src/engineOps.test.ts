@@ -31,7 +31,7 @@ const out = (r: ReturnType<typeof tx>, i = 0) => r.results[i]!.output as Record<
 const undoOf = (before: ProjectDocument, after: ProjectDocument) => { const back = structuredClone(after); restoreEntities(back, diffEntities(before, after).map((c) => ({ id: c.id, state: c.before }))); return back; };
 const refusal = (doc: ProjectDocument, ops: OpCall[]): OpError => { try { tx(doc, ops); } catch (e) { if (e instanceof OpError) return e; throw e; } throw new Error('accepted'); };
 const assetOf = (d: ProjectDocument, id: string) => { const c = findClip(d, id)!.clip; return c.type === 'media' ? c.assetId : null; };
-const linked = (d: ProjectDocument, a: string, b: string) => { const x = findClip(d, a)!.clip, y = findClip(d, b)!.clip; return x.linkGroupId !== null && x.linkGroupId === y.linkGroupId; };
+const linked = (d: ProjectDocument, a: string, b: string) => { const x = findClip(d, a)!.clip as { linkGroupId?: string | null }, y = findClip(d, b)!.clip as { linkGroupId?: string | null }; return !!x.linkGroupId && x.linkGroupId !== null && x.linkGroupId === y.linkGroupId; };
 
 /** The camera file placed with its linked sound in the main sequence and again in a second sequence. */
 function setup() {

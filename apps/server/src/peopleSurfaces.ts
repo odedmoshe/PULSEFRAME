@@ -383,6 +383,7 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
 export const PEOPLE_MCP_RESOURCES: Readonly<Record<string, readonly PeopleFilter[]>> = {
   'pulseframe://guide': ['no-document'], 'pulseframe://ops': ['no-document'], 'pulseframe://catalog': ['no-document'],
   'pulseframe://made/contract': ['no-document'], // «קליפ מקוד» (wave 8 motioncode): the page contract from the core tables and the built-in catalogue; no project content
+  'pulseframe://engines/contract': ['no-document'], // «מנועים» (wave 8 engines): the run contract from the core tables, the engine descriptors and the recipes; no project content
   'pulseframe://projects/{projectId}/summary': ['reader-document'], 'pulseframe://projects/{projectId}/timeline': ['reader-document'],
   'prompts/*': ['no-document'],
 };
