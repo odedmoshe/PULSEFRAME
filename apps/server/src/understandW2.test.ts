@@ -147,7 +147,7 @@ describe('settings and the describer states', () => {
     expect(est.longSide).toBe(512);
     expect(est.perSpan.cents).toBeGreaterThan(0);
     console.log(`[estimate] Haiku 5.5, 3 frames: ${est.perSpan.inputTokens} in + ≤800 out ≈ ${est.perSpan.cents} cents a span, ${est.perMinute.cents} cents a minute of footage at density 10 (table prices; an estimate)`);
-    expect(spanBoundCents(cloud.resolved.row, [{ jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 1, 32, 2, 0]), label: 'x' }])).toBeGreaterThan(0);
+    expect(spanBoundCents(cloud.resolved.row, [{ jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 1, 32, 2, 0, ...new Array(24).fill(0)]), label: 'x' }])).toBeGreaterThan(0);
     expect(producerOf(cloud.resolved, 3, 10, 512)).toMatchObject({ describer: 'TEST-DOUBLE-describer', providerId: 'anthropic', longSide: 512, framesPerSpan: 3, id: expect.stringMatching(/^[0-9a-f]{16}$/) });
   });
 });

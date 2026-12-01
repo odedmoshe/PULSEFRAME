@@ -392,8 +392,10 @@ export function serverPart(): UnderstandProofPart {
 /** Stop the server and delete the fixtures and data. */
 export async function serverPartCleanup(): Promise<void> {
   if (!ctx) return;
-  try { await ctx.s.close(); } catch { /* closed */ }
-  fs.rmSync(ctx.root, { recursive: true, force: true });
+  try { await ctx.s.close(); } catch (e) { console.error('understand proof: closing the server', (e as Error).message); }
+  await sleep(200);
+  fs.rmSync(ctx.root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  if (fs.existsSync(ctx.root)) console.error(`understand proof: could not delete ${ctx.root}`);
   ctx = null;
 }
 
