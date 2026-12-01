@@ -275,7 +275,7 @@ export class Player {
    * only when the picture is reduced (a project of 540 lines or fewer plays at full quality), so the zebra and the scope throttle
    * read this one for "the picture is moving".
    */
-  private markMotion(): void { this.canvas.dataset.playing = String(this.playing || this.scrubbing); }
+  private markMotion(): void { const d = this.canvas.dataset as DOMStringMap | undefined; if (d) d.playing = String(this.playing || this.scrubbing); } // a canvas without a dataset (an offscreen or test canvas) has no one reading the mark
   /** The size and quality the next frame of `settings` is drawn at (pictureSize.ts: the one rule). */
   private sizeOf(settings: { width: number; height: number }) {
     return pictureSize(settings, { playing: this.playing || this.scrubbing, sharpness: this.sharpness, ...(this.opts.draftOnly ? { draftMaxHeight: this.opts.draftOnly.maxHeight } : {}) });
