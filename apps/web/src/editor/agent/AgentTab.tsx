@@ -16,7 +16,7 @@ import { useEditorState } from '../store.ts';
 import { AGENT_TESTIDS as ID } from './agent.testids.ts';
 import { ConnectCard } from './ConnectCard.tsx';
 import { RunView } from './RunView.tsx';
-import { failureText, isActive, modelRows, pickRun, tr, type Lang, type ModelRow } from './agentState.ts';
+import { defaultRunModel, dollars, estimateCents, failureText, isActive, modelOptionText, modelRows, parseDollars, pickRun, readRunPrefs, rowsOf, tr, usageTotals, writeRunPrefs, type Lang, type ModelRow, type RunPrefs } from './agentState.ts';
 import './agent.css';
 
 /** Copilot.tsx shows this panel instead of its honest «not connected» chat panel only while this is true. */
@@ -36,6 +36,11 @@ export function AgentTab() {
   const [goal, setGoal] = useState('');
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<{ code: string; text: string } | null>(null);
+  // per-viewer conveniences (browser storage; a run works without them): the spend limit and the model chosen for runs
+  const storage = (() => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } })();
+  const [prefs, setPrefs] = useState<RunPrefs>(() => readRunPrefs(storage));
+  const [spendText, setSpendText] = useState(() => (prefs.spendLimitCents === null ? '' : (prefs.spendLimitCents / 100).toFixed(2)));
+  const savePrefs = (p: RunPrefs) => { setPrefs(p); writeRunPrefs(storage, p); };
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -95,13 +100,20 @@ export function AgentTab() {
   const providerId = selected ?? providers?.defaultProviderId ?? null;
   const connected = !!providers?.defaultProviderId;
   const busy = !!current && active;
-  const reason = busy ? tr(lang, 'agent.runBusy') : !goal.trim() ? tr(lang, 'agent.goalNeeded') : undefined;
+  const spend = parseDollars(spendText);
+  const reason = busy ? tr(lang, 'agent.runBusy') : !goal.trim() ? tr(lang, 'agent.goalNeeded') : spend === undefined ? tr(lang, 'agent.run.spendBad') : undefined;
+  const providerRows = providerId ? rowsOf(models, providerId) : [];
+  const storedModel = providers?.providers.find((p) => p.id === providerId)?.model ?? null;
+  const runModel = defaultRunModel(models, providerId, providerId ? prefs.models[providerId] ?? null : null, storedModel);
+  const lastRun = current ?? null;
+  const estimate = lastRun ? estimateCents(usageTotals(lastRun.steps), providerRows.find((r) => r.id === runModel)) : null;
 
   const start = async () => {
     if (!projectId || reason) return;
     setStarting(true); setStartError(null);
     try {
-      const a = await api.startAgentRun(projectId, { goal: goal.trim(), ...(providerId ? { providerId } : {}), stepLimit: AGENT_LIMITS.defaultStepLimit });
+      const a = await api.startAgentRun(projectId, { goal: goal.trim(), ...(providerId ? { providerId } : {}), ...(runModel ? { model: runModel } : {}), stepLimit: AGENT_LIMITS.defaultStepLimit, spendLimitCents: spend ?? null });
+      savePrefs({ ...prefs, spendLimitCents: spend ?? null });
       setGoal('');
       await refresh(a.runId);
     } catch (e) { setStartError(errOf(e)); } finally { setStarting(false); }
@@ -116,6 +128,19 @@ export function AgentTab() {
       <label htmlFor="pf-agent-goal">{tr(lang, 'agent.goalLabel')}</label>
       <textarea id="pf-agent-goal" rows={3} dir="auto" maxLength={AGENT_LIMITS.goalChars} value={goal} placeholder={tr(lang, 'agent.goalPlaceholder')} onChange={(e) => setGoal(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void start(); } }} data-testid={ID.goal} />
+      <div className="pf-agent-fields">
+        {providerRows.length ? (<>
+          <label htmlFor="pf-agent-run-model">{tr(lang, 'agent.run.model')}</label>
+          <select id="pf-agent-run-model" dir="ltr" value={runModel ?? ''} onChange={(e) => providerId && savePrefs({ ...prefs, models: { ...prefs.models, [providerId]: e.target.value } })} data-testid={ID.runModel}>
+            {storedModel && !providerRows.some((r) => r.id === storedModel) ? <option value={storedModel}>{storedModel}</option> : null}
+            {providerRows.map((r) => <option key={r.id} value={r.id}>{modelOptionText(lang, r)}</option>)}
+          </select>
+        </>) : null}
+        <label htmlFor="pf-agent-spend">{tr(lang, 'agent.run.spendLimit')}</label>
+        <input id="pf-agent-spend" type="text" inputMode="decimal" dir="ltr" value={spendText} onChange={(e) => setSpendText(e.target.value)} aria-describedby="pf-agent-spend-hint" data-testid={ID.spendLimit} />
+      </div>
+      <p id="pf-agent-spend-hint" className="pf-agent-dim">{tr(lang, 'agent.run.spendHint')}</p>
+      {estimate !== null ? <p className="pf-agent-dim" data-testid={ID.estimate}>{tr(lang, 'agent.run.estimate', { cost: dollars(estimate) })}</p> : null}
       <Button type="submit" variant="primary" size="md" busy={starting} disabledReason={reason} icon={<Send size={16} aria-hidden="true" />} data-testid={ID.start}>{tr(lang, 'agent.start')}</Button>
       {startError ? <p className="pf-agent-warn" role="alert" data-testid={ID.error} data-code={startError.code}>{startError.text}</p> : null}
     </form>

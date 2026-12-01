@@ -61,7 +61,7 @@ export function createOpenAIChatAdapter(opts: AgentHttpOptions = {}): AgentModel
       const a = await postJson(joinUrl(ep.baseUrl, OPENAI_CHAT_PATH), openAIHeaders(key), toOpenAIChatRequest(req, ep.model, presetFor(ep)), signal, key, opts);
       if (a.status < 200 || a.status >= 300) throw openAIHttpError(ep.providerId, a, key);
       let out: AgentTurnResponse;
-      try { out = fromOpenAIChatResponse(parseAnswer(ep.providerId, a, key)); } catch (e) { if (e instanceof AgentProviderError) throw new AgentProviderError(e.code, e.retryable, redactKey(key, e.message)); throw e; }
+      try { out = fromOpenAIChatResponse(parseAnswer(ep.providerId, a, key), new Set(req.tools.map((t) => t.name))); } catch (e) { if (e instanceof AgentProviderError) throw new AgentProviderError(e.code, e.retryable, redactKey(key, e.message)); throw e; }
       if (out.finish === 'refusal') throw providerError('refused', redactKey(key, `${ep.providerId}: the model refused${out.text ? `: ${out.text.slice(0, 200)}` : ''}`));
       return out;
     },
