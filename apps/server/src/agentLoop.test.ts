@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { AGENT_LIMITS, AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
+import { AGENT_LIMITS, AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type EngineViewQuery, type ProjectDocument } from '@pulseframe/core';
 import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, type ScriptedTurn } from '@pulseframe/providers';
 import { createOpenAIChatAdapter } from '@pulseframe/providers/agentOpenAIChat.ts';
 import { Auth } from './auth.ts';
@@ -20,6 +20,7 @@ import { loadConfig, type Config } from './config.ts';
 import { Exporter } from './export.ts';
 import { Governance, type Principal } from './governance.ts';
 import { createMcp } from './mcp.ts';
+import { logPageOf } from './engines/routes.ts';
 import { Presence } from './presence.ts';
 import { Store, type JobRow } from './store.ts';
 import type { AgentProviders } from './agent/contract.ts';
@@ -426,6 +427,36 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     expect(tools.map((s) => [s.tool!.tool, s.tool!.errorCode])).toEqual([['find_tools', null], ['list_sequences', null], ['start_agent_run', 'unknown_tool'], ['finish', null]]);
     expect(tools[1]!.tool!.resultSummary).toContain('sequences');
   });
+
+  it('engines: find_tools {query: "ffmpeg waveform"} shows run_engine first; view_engine_run on a 32 MB log answers under 6,000 characters with the page named (no model is called by the engine tools)', async () => {
+    // a LABELLED stand-in of the engine routes' service: one failed run whose log is 32 MB (the real logPageOf pages it)
+    const bigLog = Array.from({ length: 400_000 }, (_, i) => `[err] frame=${i} fps=30 q=28.0 size=${i * 81}kB time=00:00:${String(i % 60).padStart(2, '0')}.00 bitrate=1200kbits/s speed=1.0x ${'x'.repeat(10)}`).join('\n');
+    expect(bigLog.length).toBeGreaterThan(32_000_000);
+    const report = { jobId: 'job_big', status: 'failed', stage: 'done', engine: 'ffmpeg', mode: 'argv', name: 'long', submittedBy: 'user:local', progress: null, warnings: [], failure: { why: 'engine_exit', message: 'the engine stopped with exit code 1', hint: 'Read the last lines of the run log.' } };
+    (mcp as unknown as { bindEngines: (s: unknown) => void }).bindEngines({
+      report: () => report,
+      logPage: (_p: unknown, _pid: string, _j: string, q: EngineViewQuery) => logPageOf(bigLog, q),
+      still: () => { throw new Error('no stills of a failed run'); },
+    });
+    const { svc, model } = service([
+      { toolCalls: [{ name: 'find_tools', input: { query: 'ffmpeg waveform' } }] },
+      { toolCalls: [{ name: 'call_tool', input: { name: 'view_engine_run', arguments: { jobId: 'job_big' } } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'read', outcome: 'done' } }] },
+    ]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'read the run' }).runId);
+    const found = (model.requests[1]!.messages.at(-1) as any).results[0].text as string;
+    expect(found.split('\n')[0]).toMatch(/^run_engine: /);
+    const viewed = (model.requests[2]!.messages.at(-1) as any).results[0].text as string;
+    expect(viewed.length).toBeLessThan(AGENT_LIMITS.toolAnswerChars);
+    expect(viewed).not.toMatch(/^Outline of a JSON answer/); // the tool's own answer fits: nothing was cut by the loop
+    const body = JSON.parse(viewed) as { report: { failure: { why: string } }; log: { from: number; next: number | null; totalLines: number; lines: string[] } };
+    expect(body.report.failure.why).toBe('engine_exit');
+    expect(body.log.totalLines).toBe(400_000);
+    expect(body.log.lines.at(-1)).toContain('frame=399999');
+    expect(body.log.next).toBeNull(); // the default page is the end of the log; logFrom reads earlier pages
+    expect(body.log.from).toBe(400_000 - body.log.lines.length);
+    expect(a.steps.filter((s) => s.kind === 'tool').map((s) => [s.tool!.tool, s.tool!.errorCode])).toEqual([['find_tools', null], ['view_engine_run', null], ['finish', null]]);
+  }, 60_000);
 
   it('a run gets the default spend limit when none is named; null is no limit; the model\'s tool list is the short core list', async () => {
     const { svc, model } = service([{ toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);

@@ -26,6 +26,7 @@ import {
 import { describeMoment } from '@pulseframe/engine';
 import { startServer } from '@pulseframe/server';
 import { steadyFixture, writeSteadyFixture, type SteadyFixture, type SteadyVariant } from '../../fixtures/src/steady.ts';
+import { seekTo } from './seek.ts';
 
 export const STABILISE_PROOF_BUILT = true;
 export const STABILISE_CHECKS: Readonly<Record<string, string>> = {
@@ -460,7 +461,7 @@ async function main() {
       const { page, errors } = await bootPage(jp1.pid);
       for (const k of idx) {
         const st = await still(jp1.pid, k), ex = exp.frame(k);
-        await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const b = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: b.left + x, clientY: b.top + 5, bubbles: true })); }, (k / 30) * 90 + 0.5);
+        await seekTo(page, k); // the ruler at the scale it is drawn (seek.ts)
         await page.waitForFunction((t) => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null; return c?.dataset.frame === String(t) && c?.dataset.quality === 'full'; }, k, { timeout: 15000 }).catch(() => {});
         const pv = await page.evaluate(() => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; const px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; return { w: c.width, h: c.height, data: Array.from(px) }; }).catch(() => null);
         const dc = fxs.F1!.discAt(k + 30, 2)!;

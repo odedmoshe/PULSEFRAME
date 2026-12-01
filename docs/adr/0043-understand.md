@@ -1,0 +1,78 @@
+# ADR-0043: «מה יש בקליפ» — footage notes: shots measured on import, descriptions through the agent's model adapters, search over them
+
+Status: **Accepted (lead, 2026-11-26; decisions «understand» 1–8, verify C1–C13); integrated on `wt/und-int` (2026-12-01).** On the
+integration branch, after the last merge: `pnpm typecheck`; the understand unit tests (23 files, 183 pass); the guard tables
+(autonomy source walk, drawnSites, test-ports, peopleSurfaces, openapi, ops-fuzz, lessonContract, understand-fuzz: 147 pass); the suites
+that count revisions or analyses (shorts, templates, import, agent, MCP: 187 pass; every startServer suite: 225 pass); `proof:agent`'s
+adapter part (checks 11 and 13: the request shapes after empty `tools` are no longer sent); `pnpm build`; `pnpm proof:understand`
+**18/18 named checks** (20 rows with 16b and 16c). Not run here: `proof:shorts`, `proof:search`, `proof:pearls`, `proof:phase9`,
+`proof:editor-interactions`, `audit:a11y`, `audit:testids` (this track adds no rows to the last three yet). The describer in every proof
+and test is the LABELLED test double `TEST-DOUBLE-describer/1`; **no real model has described any footage, and nobody has read a real
+model's description.**
+
+## Context
+Creators want to find "the shot where the blue car passes" in their own footage and want the agent to know what is in each clip without
+watching it. Search by names, dates and words said (wave 7) cannot see pictures. This track measures shots without a model on every
+video import, and — when the owner has connected a model that takes pictures — writes short descriptions of stretches of footage that
+the editor's search, the agent and the source viewer read. Plan: `.artifacts/wave8/understand-plan.md`; corrections C1–C13:
+`understand-verify.md` (wins over the plan).
+
+## Decisions
+1. **Notes live outside the document, in the main database** (`footage_notes`, `footage_note_spans`; `apps/server/src/understand/notesDb.ts`).
+   A notes file is JSON text keyed by (content hash, producer id), validated by `FootageNotesDataSchema` before it is written (C13: text,
+   not a blob, so storage clean-up never walks it and backups carry it). The document holds only a **pointer** per asset
+   (`analyses[assetId].notes`: producer, model, digest of the JSON, span counts) written by the registered op `attach_footage_notes`
+   through `Store.commit`. A pointer whose digest differs from the stored row shows nothing. Notes travel in a project archive
+   (`notes/<hash>-<producer>.json`, validated and put back on import; an existing row is never replaced).
+2. **Shots on import, no model** (decision 4, C3, C6): a store `revision` whose ops hold `import_asset` starts (or joins) the project's one
+   `understand` job; never the `derivative` event. Shots are measured with the existing scene detector on the editing proxy with the
+   proxy's own start time, one file at a time under the `heavy` lane (a 429 `busy` is retried); all shots of a pass are ONE commit of N
+   `attach_analysis` ops by `server:understand`, shown «אוטומטי», undoable. A scenes record a person edited is never overwritten
+   (re-checked right before the commit). **Consequences, said here (C13):** after every video import the project gets one more revision
+   (`server:understand`, «Find scene cuts»); scene cuts become timeline snap targets; the shorts planner reads them, so an existing shorts
+   plan turns stale when shots land (its fingerprint changes); scene markers are taken before beats in the marker budget, so many false
+   cuts can push beat markers out. The suites that count revisions or analyses pass with the new commit (no test needed changing).
+3. **The describer is the agent track's adapter** (decision 1, C1): `providers.resolve(providerId, model)`; one `adapter.turn` per span
+   with 1–4 JPEG key frames in ONE request (default 1 for a local model, 3 for a cloud one; long side 768 local / 512 cloud), no tools,
+   no temperature, 800 reply tokens, no cache marks; one spending-ledger row per call (reserve → settle / release / unknown). No second
+   wire client, no key stored by this track; connecting a provider stays the agent track's floor. Replies are validated by
+   `validateDescribeReply` (nothing repaired, Hebrew fields kept only with Hebrew letters, a cut reply is `reply_cut`); text from media
+   and from model replies is data, not instructions (said in every tool description).
+4. **Money (owner, 2026-12-01: cost is the top concern).** An automatic run NEVER calls a cloud model: it measures shots and ends
+   `needs_request`; descriptions with a cloud model start only when the owner presses «תיאור הקליפים» or an agent calls
+   `understand_footage` (calling it IS the request; its description says it costs money). A local model describes on import by itself.
+   Settings, status and the estimate make no call. Every describe job has a spend limit (25 cents); it stops `spend_limit_reached`
+   with the numbers, keeps what was described, and the next start continues from the stored spans. The editor shows the labelled
+   estimate (cents a stretch, a minute, this file) before the button and the amount spent of the limit while and after a run; the status
+   answer carries the project's latest ended job for that (additive field `last`). Proven: `understandCost.test.ts` (zero calls and zero
+   ledger rows for settings, status and an automatic run with a cloud describer and a stored key; an explicit start makes calls with one
+   ledger row each) and proof checks 16b and 16c.
+5. **Times and alignment** (decision 3, C2, C4): spans are planned by core `understandSpans` (density 10 or 30 s, minimum span 2 s);
+   key frames are decoded from the proxy by decode index; every time a reader sees goes through `sourceTimeOfFrame` as an exact rational.
+   Proof checks 3 and 4: the barcode read from every frame the double received equals the span's keys, and span times equal
+   `sourceTimeOfFrame` exactly, including a file whose picture starts 0.5 s late.
+6. **Resume and cancel** (C12): each validated span is stored at once, keyed by its key frames; a restart re-sends at most the span in
+   flight (its first ledger row `unknown`); cancel stops at a span boundary and attaches nothing; the next run reuses the stored spans.
+   A start that joins an open job with no run in memory (between a restart and recovery) writes the request onto the job row.
+7. **Readers** (decisions 5, 6, C8–C10): `get_shots` (50 a page), `describe_clip` (20 rows a page, one caption language, words said
+   only on request) and `find_in_footage`'s notes section «לפי מה שתואר». Pages end before the answer passes the in-editor agent's
+   6,000-character tool answer (or 16 KB), so a page is never cut; each tool says what it does in its first sentence (≤ 160 characters)
+   for `find_tools`. Notes are given to every credential in both modes; nothing is withheld from agents. On-screen numbers are not read
+   as years. Every description shown names its model and «לא נבדק».
+8. **Open by default** (ADR-0036): no owner-only route; reading is `observe`, starting and settings are `edit`, cancelling needs
+   governance `job`. No new gate.
+9. **Cut for version 1** (decision 7): automatic re-describe when the model changes (a button instead: state `stale_model`), the 3 s
+   density, clip-to-timeline mapping in `describe_clip`, the drawer card status line, sound events, OCR engine, video upload to a
+   provider, embeddings of text.
+
+## What only the laptop can show (BLOCKERS rows L1–L11 of the plan)
+The default local model and its VRAM; seconds per frame; Hebrew caption quality; JSON validity of real replies; cost per hour of
+footage on each cloud row; whether omitting an empty `tools` and sending several images works on each real provider; whether a local
+server needs `response_format` (not added: the research only says llama.cpp supports `json_schema`). Nothing is claimed about quality
+before those rows.
+
+## Consequences
+- One more automatic revision per video import (point 2), visible and undoable.
+- The source viewer lists shots for every measured video, with descriptions once a model has described them.
+- Known open items: the editor-interactions and a11y audits have no rows for this track's panel yet; the browser proof (check 17)
+  checks the spend line after a run, while the estimate before the button is covered by unit tests only.

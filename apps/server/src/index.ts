@@ -54,6 +54,10 @@ import { actsAsOwner, AutonomySettings, stampOpen } from './autonomy.ts';
 import { AssistantFiles } from './assistant/credential.ts';
 import type { SourcesDeps } from './sources/contract.ts';
 import { createSourcesRuntime, type SourcesRuntimeImpl, type SourcesRuntimeOptions } from './sources/runtime.ts';
+import { sourcesMaxBytes } from '@pulseframe/core';
+import { readConnectorSettings } from './connectors/keys.ts';
+import { createLinkImporter } from './engines/link.ts';
+import { createEngineRunner, type EngineRuntime } from './engines/runner.ts';
 export { loadConfig, type Config } from './config.ts';
 export interface RunningServer {
   url: string; /** Link that opens the editor as the owner (carries the launch secret). */ ownerUrl: string; cfg: Config; store: Store; auth: Auth; derivatives: Derivatives; governance: Governance; backup: BackupScheduler;
@@ -64,6 +68,7 @@ export interface RunningServer {
   /** «מאגר» (wave 8 sources): the stock-source runtime, for proofs and tests that look inside */ sources: SourcesRuntimeImpl;
   /** The phone pickup door «לטלפון ב־QR» (ADR-0035): for proofs and tests that look inside (listening()). */
   pickup: PickupDoor;
+  /** «מנועים» (wave 8 engines): the engine runner (jobs, detector), for proofs and tests that look inside */ engines: EngineRuntime;
   close(): Promise<void>;
 }
 
@@ -159,7 +164,14 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const made = createMadeRunner(store, new MadeJobs({ store, lane, host: madeHost }));
   // the generic cancel (REST /jobs/:id/cancel and MCP cancel_job) dispatches a made render to made.cancel (http.ts, mcp.ts bindMade)
   // ---- end made clips ----
-  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand });
+  // ---- «מנועים» (wave 8 engines, W1): the engine.run job and its runner (engines/runner.ts); REST and MCP share it through createApp ----
+  // the last step of a link import (engines/link.ts): imports.receive copies the file into storage before the run folder is removed
+  const importLinkResult = createLinkImporter({ store, gov: governance, imports });
+  const engines: EngineRuntime = createEngineRunner({ store, lane, cfg, importLink: importLinkResult,
+    // the download limit of a link import: the sources setting within the upload limit in effect (core sourcesMaxBytes, as sources/runtime.ts)
+    linkMaxBytes: () => { const cap = uploadCapFor(cfg); return sourcesMaxBytes(cfg.sourcesMaxBytes ?? readConnectorSettings(cfg.dataDir).sources.maxDownloadBytes, Number.isFinite(cap) ? cap : null); } });
+  // ---- end engines ----
+  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines });
   const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port });
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const bound = (server.address() as AddressInfo).port;
@@ -190,9 +202,10 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   recoverAgentRuns(agentService); // the in-editor agent: runs cut off by the restart resume by the resume rule (agent/contract.ts)
   made.recover(); // «קליפ מקוד»: a render cut off by the restart ends failed (made_restarted); it never resumes
   understand.recover(); // «מה יש בקליפ» (wave 8 understand): describe jobs cut off by the restart continue; described spans are not sent again
+  await engines.recover(); // «מנועים»: a run cut off by the restart ends failed (engine_restarted), its group killed only when the pid's start time matches; never run again
   backup.start();
   return {
-    url, ownerUrl: `${url}/?key=${auth.tokens.owner}`, cfg, store, auth, derivatives, governance, backup, imports, door, pickup, renderCache, made: { host: madeHost, runner: made }, sources,
+    url, ownerUrl: `${url}/?key=${auth.tokens.owner}`, cfg, store, auth, derivatives, governance, backup, imports, door, pickup, renderCache, made: { host: madeHost, runner: made }, sources, engines,
     async close() {
       (app as any).browserExport?.stop();
       await agentService.stop(); // the agent's steps in flight finish their write; its runs stay running for recover
@@ -218,6 +231,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
       await new Promise((r) => { server.close(r); (server as unknown as { closeAllConnections?: () => void }).closeAllConnections?.(); });
       await host.close();
       await made.stop(); // a running made render is stopped; its row stays for recover() (wave 8 motioncode)
+      await engines.stop(); // running engines are killed (their process tree); their rows stay for recover() (wave 8 engines)
       await madeHost.close(); // the made browser
       store.onPrivacyChange = null;
       setStorageHooks(store, null);

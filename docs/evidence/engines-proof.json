@@ -1,0 +1,415 @@
+{
+  "when": "2026-12-01T19:31:00.919Z",
+  "checks": 23,
+  "failed": 0,
+  "skipped": 1,
+  "note": "one run on this machine; timings are one sample; no model was called; nobody has looked at the stills",
+  "results": [
+    {
+      "check": "1 list_engines: ffmpeg ready with its version and a 64-hex digest of the binary that runs (absolute path); yt-dlp not_installed with where the editor looks (unless PF_YTDLP_PATH); manim/blender/remotion/hyperframes planned; test.stand-in labelled «מנוע בדיקה — לא אמיתי» and present only with PF_ENGINES_TEST=1",
+      "pass": true,
+      "numbers": {
+        "ffmpeg": {
+          "state": "ready",
+          "version": "6.1.1-3ubuntu5",
+          "path": "/usr/bin/ffmpeg",
+          "sha256": "sha256:ed16af623947494a72e284b6eb8ff225f2da22b38b5d5069c2fd4b4ba3384e41"
+        },
+        "ytDlp": {
+          "state": "not_installed",
+          "looksAt": "PF_YTDLP_PATH (not set); PATH (yt-dlp)"
+        },
+        "standIn": "test_only"
+      }
+    },
+    {
+      "check": "2 graph mode showwaves over the fixture's sound (recipe engines.waveform) → succeeded; VP9 with hasAlpha, frames = expect.frames, not empty; three stills written",
+      "pass": true,
+      "numbers": {
+        "submit": 202,
+        "status": "succeeded",
+        "meta": {
+          "ext": "webm",
+          "mime": "video/webm",
+          "checks": {
+            "decodedFrames": 60,
+            "maxLuma": 160,
+            "maxAlpha": 226,
+            "flashPerSecond": {
+              "black": 0,
+              "white": 0
+            },
+            "alpha": true,
+            "lengthDifferenceSeconds": 0
+          },
+          "describe": {
+            "kind": "video",
+            "container": "webm",
+            "mimeType": "video/webm",
+            "duration": {
+              "value": "2",
+              "timescale": 1
+            },
+            "video": {
+              "width": 320,
+              "height": 90,
+              "frameRate": {
+                "num": 30,
+                "den": 1
+              },
+              "codec": "vp9",
+              "rotation": 0,
+              "frameCount": 60,
+              "hasAlpha": true
+            },
+            "timeOrigin": {
+              "value": "33",
+              "timescale": 1000
+            }
+          }
+        },
+        "warnings": [],
+        "stills": [
+          "docs/evidence/engines-proof/check2-wave-0.png",
+          "docs/evidence/engines-proof/check2-wave-1.png",
+          "docs/evidence/engines-proof/check2-wave-2.png"
+        ],
+        "seconds": 0.4,
+        "note": "stills written for the integrator to look at; nobody has looked at them"
+      }
+    },
+    {
+      "check": "3 then.place as an AGENT credential (open mode) → one new transaction committed as that agent; undo removes asset, track and clip; redo restores them byte-identically",
+      "pass": true,
+      "numbers": {
+        "ownerApply": 200,
+        "agentRun": "succeeded",
+        "autoApply": {
+          "status": "applied",
+          "revision": 4
+        },
+        "transactions": [
+          "user:local",
+          "agent:proof-a"
+        ],
+        "history": [
+          [
+            3,
+            "user:local",
+            [
+              "apply_engine_result"
+            ]
+          ],
+          [
+            4,
+            "agent:proof-a",
+            [
+              "apply_engine_result"
+            ]
+          ]
+        ],
+        "undo": 200,
+        "redo": 200
+      }
+    },
+    {
+      "check": "4 the ASS recipe with a Hebrew ASS file and {font: Heebo} staged into fonts/ (ass=in/subs.ass:alpha=1:shaping=complex:fontsdir=fonts) → non-empty pixels in the text box region; the run folder path held Hebrew and a space",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "opaquePixelsFrame10": 2708,
+        "opaqueInLowerBox": 2708,
+        "runFolderPath": "/tmp/pf-engines-proof-ppeBeg/data/מנועים עם רווח",
+        "stills": [
+          "docs/evidence/engines-proof/check4-ass-0.png",
+          "docs/evidence/engines-proof/check4-ass-1.png",
+          "docs/evidence/engines-proof/check4-ass-2.png"
+        ],
+        "note": "numbers only: whether the letters are shaped right is for a person to look at"
+      }
+    },
+    {
+      "check": "5 argv mode hqdn3d copy (recipe engines.denoise) with then.replaceClipId on a camera clip with linked sound → the picture clip shows the new file, same place and length; its sound clip follows when the output has sound (C2)",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "autoApply": {
+          "status": "applied",
+          "revision": 9
+        },
+        "pictureAsset": "ast_1bc5d289af0",
+        "soundAsset": "ast_1bc5d289af0",
+        "linked": true
+      }
+    },
+    {
+      "check": "6 a command that exits 1 → failed engine_exit with the last 20 log lines; the log blob kept 7 days; nothing imported; revision unchanged",
+      "pass": true,
+      "numbers": {
+        "failure": "engine_exit",
+        "tailLines": 20,
+        "logSha256": "sha256:7267e51c9c4ad9226169ba10a89e7ca719c257666a2e70aab7acdaa56cbe4e76",
+        "pinned": true,
+        "revisionUnchanged": true
+      }
+    },
+    {
+      "check": "7 declared output missing → engine_output_missing; junk bytes as .mp4 → engine_output_invalid; a fully transparent video → engine_output_empty; an opaque all-black plate and digital silence SUCCEED with engine_black / engine_silent and their numbers (C12)",
+      "pass": true,
+      "numbers": {
+        "missing": "engine_output_missing",
+        "junk": "engine_output_invalid",
+        "empty": "engine_output_empty",
+        "black": {
+          "status": "succeeded",
+          "warnings": [
+            {
+              "why": "engine_black",
+              "message": "the output o is black in every frame (brightest pixel 0 of 255)"
+            }
+          ]
+        },
+        "silent": {
+          "status": "succeeded",
+          "warnings": [
+            {
+              "why": "engine_silent",
+              "message": "the output o is silent (peak -inf dBFS)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "check": "8 the stand-in sleeps 30 s with seconds 5 → engine_timeout within 8 s; its grandchild pid is gone (/proc/<pid>); pid and start time were in pid.json and the job row (C5)",
+      "pass": true,
+      "numbers": {
+        "failure": "engine_timeout",
+        "ms": 5047,
+        "pidJson": {
+          "pid": 4037,
+          "startTime": "812976",
+          "platform": "linux"
+        },
+        "grandchild": 4038,
+        "grandchildAlive": false,
+        "pidInJobRow": true,
+        "note": "one timing sample on this machine"
+      }
+    },
+    {
+      "check": "9 cancel during a run (REST /jobs/:id/cancel and MCP cancel_job) → canceled; process group gone; in/ out/ tmp/ home/ fonts/ removed; log kept; capabilities.cancel never called (C14c)",
+      "pass": true,
+      "numbers": {
+        "rest": {
+          "status": "canceled",
+          "groupGone": true,
+          "foldersLeft": [],
+          "logKept": true
+        },
+        "mcp": {
+          "status": "canceled",
+          "groupGone": true,
+          "foldersLeft": [],
+          "logKept": true
+        },
+        "capabilitiesCancel": "never reached: apps/server/src/enginesContracts.test.ts C14c (the proof server exposes no capabilities handle)"
+      }
+    },
+    {
+      "check": "10 environment: the stand-in's printed environment has no PF_ name and no token value; HOME/TMP/APPDATA inside the run folder; XDG_CACHE_HOME in the persistent cache (C10)",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "names": [
+          "APPDATA",
+          "HOME",
+          "LANG",
+          "LOCALAPPDATA",
+          "PATH",
+          "TEMP",
+          "TMP",
+          "TMPDIR",
+          "USERPROFILE",
+          "XDG_CACHE_HOME"
+        ],
+        "HOME": "/tmp/pf-engines-proof-ppeBeg/data/מנועים עם רווח/runs/job_29JMwAxgRmI/home",
+        "XDG_CACHE_HOME": "/tmp/pf-engines-proof-ppeBeg/data/מנועים עם רווח/cache/test.stand-in"
+      }
+    },
+    {
+      "check": "11 the stand-in overwrites in/src.mp4 → the source blob's sha256 is unchanged (inputs are copies)",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "before": "sha256:ff9efcb92c514ce5f584145628e63ba4e2ba0f9e79bf631083f9794ae4cbb543",
+        "after": "sha256:ff9efcb92c514ce5f584145628e63ba4e2ba0f9e79bf631083f9794ae4cbb543"
+      }
+    },
+    {
+      "check": "12 a server restart during a run → engine_restarted; no process left (the recorded pid with its start time is killed); not re-run",
+      "pass": true,
+      "numbers": {
+        "status": "failed",
+        "failure": "engine_restarted",
+        "pid": 4065,
+        "alive": false,
+        "attempt": 0
+      }
+    },
+    {
+      "check": "13 re-make: GET recipe, change the colour in the graph, run with then.replaceAssetId → both clips that showed the old file (one in a second sequence, one a camera clip with linked sound) show the new; one undo restores both",
+      "pass": true,
+      "numbers": {
+        "recipe": 200,
+        "missingInputs": [],
+        "remake": "succeeded",
+        "autoApply": {
+          "status": "applied",
+          "revision": 11
+        },
+        "allChanged": true,
+        "oneUndoRestored": true,
+        "colourRemake": "succeeded"
+      }
+    },
+    {
+      "check": "14 made from (C1): showwaves over a synthetic library-recorded NC sound → the credit line and the non-commercial mark appear; a shared archive leaves the engine copy out; a cut by the recording's times names it untimed_copy",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "credits": [
+          "Proof song by Nobody, CC BY-NC 4.0"
+        ],
+        "nonCommercial": [
+          "ast_15b41f0ca30"
+        ],
+        "archiveOmits": [
+          "ast_15b41f0ca30",
+          "ast_1d92588cf90"
+        ],
+        "relation": {
+          "kind": "untimed",
+          "viaAssetId": "ast_15b41f0ca30"
+        }
+      }
+    },
+    {
+      "check": "15 input copies deleted on success (C6): the run folder holds only the log until it is stored; EXDEV (another drive) handled by copy-while-hashing into the data tmp then putBlob (unit test, named here)",
+      "pass": true,
+      "numbers": {
+        "runFolder": "removed",
+        "exdev": "unit test of W1 (injected rename that throws EXDEV), named here"
+      }
+    },
+    {
+      "check": "16 output and log routes (C14d): never text/html or SVG; nosniff; json as an attachment; a .html output declared as video answers application/octet-stream as an attachment",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "outputType": "application/octet-stream",
+        "disposition": "attachment; filename=\"page.html\"",
+        "logType": "text/plain; charset=utf-8"
+      }
+    },
+    {
+      "check": "17 guarded mode: an agent credential is refused 403 engines_guarded on run, link and apply; the owner runs; open mode: the agent runs and places, and the history entry's actor is the agent",
+      "pass": true,
+      "numbers": {
+        "guardedAgent": [
+          "engines_guarded",
+          "engines_guarded",
+          "engines_guarded"
+        ],
+        "ownerRun": 202,
+        "openModeAgent": "check 3 (the agent ran, placed, and the history names it)"
+      }
+    },
+    {
+      "check": "18 a strobing graph (black/white each frame) → succeeded with engine_flash and its rates over black and over white",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "flash": [
+          "the output o flashes 15 times a second (measured on black), above 3"
+        ]
+      }
+    },
+    {
+      "check": "19 view_engine_run returns the report, the last log lines (which include the substituted argv) and the stills as images to the submitter; 403 engine_not_yours to another agent in guarded mode",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "images": 3,
+        "logLines": 33,
+        "next": null,
+        "argvInLog": true,
+        "otherAgent": "{\"error\":{\"code\":\"engine_not_yours\",\"message\":\"this run was started by another credential\",\"details\":{\"jobId\":\"job_wotZ2"
+      }
+    },
+    {
+      "check": "20 scan warnings: an argv naming /etc/hostname, a ../../blobs path, C:/x and a graph with movie= produce engine_path / engine_scan warnings with offsets and still run (C15)",
+      "pass": true,
+      "numbers": {
+        "argv": [
+          {
+            "why": "engine_path",
+            "message": "the command names a path outside its run folder: .. (at character 59)",
+            "at": 59
+          },
+          {
+            "why": "engine_path",
+            "message": "the command names a path outside its run folder: .. (at character 62)",
+            "at": 62
+          },
+          {
+            "why": "engine_path",
+            "message": "the command names a path outside its run folder: blobs (at character 65)",
+            "at": 65
+          },
+          {
+            "why": "engine_path",
+            "message": "the command names a path outside its run folder: C:/ (at character 71)",
+            "at": 71
+          }
+        ],
+        "graph": [
+          {
+            "why": "engine_scan",
+            "message": "the command uses movie (at character 0)",
+            "at": 0
+          }
+        ]
+      }
+    },
+    {
+      "check": "21 an argv output with variable frame rate is conformed inside the job before success (engine_conformed) or fails engine_output_needs_conform with the reasons (C13)",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "warnings": [
+          "engine_conformed"
+        ]
+      }
+    },
+    {
+      "check": "22 yt-dlp (only with PF_YTDLP_PATH): detected version and digest; a link to 127.0.0.1 refused engine_link_address; NO network download is made by the proof",
+      "pass": "skipped",
+      "numbers": {
+        "reason": "PF_YTDLP_PATH is not set: yt-dlp is not on this machine (nothing is downloaded by the proof)",
+        "addressCheck": "engine_link_address"
+      }
+    },
+    {
+      "check": "23 script mode: the labelled stand-in writes its declared outputs through the same runner; extra files → engine_extra_files, not imported",
+      "pass": true,
+      "numbers": {
+        "status": "succeeded",
+        "warnings": [
+          "engine_extra_files"
+        ],
+        "applied": 200
+      }
+    }
+  ]
+}

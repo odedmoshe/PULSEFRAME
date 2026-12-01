@@ -1,0 +1,84 @@
+/**
+ * One way for every browser proof to move the paused editor to a frame: a click on the ruler where the ruler itself draws that
+ * frame, as the owner does. The scale is read from the timeline (`.tl-inner[data-pps]`, the px a second the ruler's ticks are
+ * drawn at), never assumed: the editor fits a short film to the ruler when it opens (wave 8D), the timeline scrolls sideways,
+ * and the track heads cover its left edge, so a fixed 90 px/s or a fraction of the ruler's width lands on another frame.
+ *
+ *   seekTo(page, frame)  scrolls the timeline so the frame's x is in view (past the track heads), clicks it with Alt held
+ *                        (Alt turns off snapping to edit points, the editor's own way to land exactly), waits until the
+ *                        playhead's data-frame equals the frame and throws with both numbers when it does not.
+ */
+import type { Page } from 'playwright';
+
+export interface Rate { num: number; den: number }
+export interface SeekGeometry {
+  /** The ruler's px a second (`.tl-inner[data-pps]`). */
+  pps: number;
+  /** The ruler's left edge in client px (it moves with the timeline's scroll). */
+  rulerLeft: number;
+  /** The timeline viewport (`.tl-scroll`) in client px and its scroll. */
+  viewLeft: number; viewWidth: number; scrollLeft: number; maxScroll: number;
+  /** The width of the track heads that cover the viewport's left edge (`--tl-head`). */
+  head: number;
+}
+export interface SeekPlan { x: number; scrollLeft: number }
+
+/** Where to click (client x) for `frame`, and the scroll that puts it in view (unchanged when it already is). Pure. */
+export function seekPlan(g: SeekGeometry, frame: number, rate: Rate = { num: 30, den: 1 }): SeekPlan {
+  if (!(g.pps > 0)) throw new Error(`seekTo: the timeline has no scale (data-pps = ${g.pps})`);
+  const offset = ((frame * rate.den) / rate.num) * g.pps; // px from the ruler's time origin
+  const x = g.rulerLeft + offset;
+  const from = g.viewLeft + g.head + 2, to = g.viewLeft + g.viewWidth - 2;
+  if (x >= from && x <= to) return { x, scrollLeft: g.scrollLeft };
+  // put it a quarter into the visible lanes, as the editor does when it follows the playhead
+  const want = Math.max(0, Math.min(g.maxScroll, g.scrollLeft + (x - from) - (to - from) / 4));
+  return { x: x - (want - g.scrollLeft), scrollLeft: want };
+}
+
+const geometry = (page: Page): Promise<SeekGeometry> => page.evaluate(() => {
+  const r = document.querySelector<HTMLElement>('[data-testid=ruler]'), sc = document.querySelector<HTMLElement>('.tl-scroll'), inner = document.querySelector<HTMLElement>('.tl-inner');
+  if (!r || !sc || !inner) throw new Error('seekTo: no ruler on the page');
+  const v = sc.getBoundingClientRect();
+  return { pps: Number(inner.getAttribute('data-pps')), rulerLeft: r.getBoundingClientRect().left, viewLeft: v.left + sc.clientLeft, viewWidth: sc.clientWidth,
+    scrollLeft: sc.scrollLeft, maxScroll: sc.scrollWidth - sc.clientWidth, head: parseFloat(getComputedStyle(inner).getPropertyValue('--tl-head')) || 0 };
+});
+
+export interface SeekResult { frame: number; shown: number; pps: number; x: number; via: 'mouse' | 'pointer-event' }
+
+/**
+ * Seeks the editor to `frame` through the ruler (see the file note). Throws `seekTo: asked frame A, the playhead shows B …` when
+ * the playhead does not reach it within `timeout` ms.
+ */
+export async function seekTo(page: Page, frame: number, opts: { rate?: Rate; timeout?: number } = {}): Promise<SeekResult> {
+  const rate = opts.rate ?? { num: 30, den: 1 };
+  await page.getByTestId('ruler').waitFor({ timeout: opts.timeout ?? 30_000 });
+  let g = await geometry(page);
+  let plan = seekPlan(g, frame, rate);
+  if (plan.scrollLeft !== g.scrollLeft) {
+    await page.evaluate((left) => { document.querySelector<HTMLElement>('.tl-scroll')!.scrollLeft = left; }, plan.scrollLeft);
+    await page.waitForFunction(() => new Promise((r) => requestAnimationFrame(() => r(true))));
+    g = await geometry(page);
+    plan = seekPlan(g, frame, rate);
+  }
+  const rb = (await page.getByTestId('ruler').boundingBox())!;
+  const y = rb.y + rb.height / 2;
+  // a real click when the ruler is what is under that point; otherwise (a sheet or popover over the timeline) the same press is
+  // sent to the ruler as a pointer event, which the editor takes as a press on the ruler (scrub.logic.ts pressStartsScrub)
+  const onRuler = await page.evaluate(([x, yy]) => !!document.elementFromPoint(x!, yy!)?.closest('[data-testid=ruler]'), [plan.x, y]);
+  let via: SeekResult['via'] = 'mouse';
+  if (onRuler) {
+    await page.keyboard.down('Alt');
+    try { await page.mouse.click(plan.x, y); } finally { await page.keyboard.up('Alt'); }
+  } else {
+    via = 'pointer-event';
+    await page.evaluate(([x, yy]) => {
+      const el = document.querySelector('[data-testid=ruler]')!;
+      const init = { clientX: x, clientY: yy, bubbles: true, altKey: true, button: 0, isPrimary: true, pointerType: 'mouse' };
+      el.dispatchEvent(new PointerEvent('pointerdown', init)); el.dispatchEvent(new PointerEvent('pointerup', init));
+    }, [plan.x, y]);
+  }
+  const reached = await page.waitForFunction((f) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f), frame, { timeout: opts.timeout ?? 5000 }).then(() => true, () => false);
+  const shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
+  if (!reached) throw new Error(`seekTo: asked frame ${frame}, the playhead shows ${shown} (ruler at ${g.pps} px/s, clicked x ${Math.round(plan.x - g.rulerLeft)} px from its origin, via ${via})`);
+  return { frame, shown, pps: g.pps, x: plan.x, via };
+}

@@ -34,6 +34,17 @@ export interface Config {
    * <dataDir>/connectors.json; null/absent = the setting, else the upload limit. Never above maxUploadBytes (core sourcesMaxBytes, C6).
    */
   sourcesMaxBytes?: number | null;
+  /**
+   * «מנועים» (wave 8 engines): the engines folder (PF_ENGINES_DIR, default <dataDir>/engines). Run folders are runs/<jobId>; it must be on
+   * the data folder's drive (putBlob renames; engines/contract.ts). Optional so hand-built test configs stay valid (absent = the default).
+   */
+  enginesDir?: string;
+  /** The yt-dlp program for the video-site link import (PF_YTDLP_PATH; absent = looked up on PATH; not found = an honest not_installed state). */
+  ytDlpPath?: string | null;
+  /** Registers the labelled stand-in engine of script mode (PF_ENGINES_TEST=1; tests and proofs only). */
+  enginesTest?: boolean;
+  /** Names of extra environment variables passed to engines (PF_ENGINES_EXTRA_ENV, comma-separated names; never PF_* names). */
+  enginesExtraEnv?: string[];
   /** Ceiling for everything in the data directory (media, derivatives, exports, database), in bytes; 0 = no ceiling (the default). New uploads and exports are refused once it is reached. */
   maxStorageBytes: number;
   /**
@@ -183,6 +194,10 @@ export function loadConfig(env = process.env): Config {
     assistantHosts: (env.PF_ASSISTANT_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
     libraryDir: env.PF_LIBRARY_DIR ? path.resolve(env.PF_LIBRARY_DIR) : null,
     sourcesMaxBytes: env.PF_SOURCES_MAX_BYTES && Number(env.PF_SOURCES_MAX_BYTES) > 0 ? Math.floor(Number(env.PF_SOURCES_MAX_BYTES)) : null,
+    enginesDir: env.PF_ENGINES_DIR ? path.resolve(env.PF_ENGINES_DIR) : path.join(dataDir, 'engines'),
+    ytDlpPath: env.PF_YTDLP_PATH ? path.resolve(env.PF_YTDLP_PATH) : null,
+    enginesTest: env.PF_ENGINES_TEST === '1',
+    enginesExtraEnv: (env.PF_ENGINES_EXTRA_ENV ?? '').split(',').map((n) => n.trim()).filter((n) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(n) && !n.toUpperCase().startsWith('PF_')),
     maxStorageBytes: Math.max(0, Number(env.PF_MAX_STORAGE_BYTES ?? 0)) || 0,
     agentRequestsPerMinute: Math.max(0, Number(env.PF_AGENT_RPM ?? 0)) || 0,
     // `loadConfig({})` (test and proof harnesses) also reads PF_MODE from the process, and ONLY that variable: vitest.config.ts

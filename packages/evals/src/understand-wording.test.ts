@@ -5,6 +5,8 @@
  * in both languages; one feature name; no gendered singular participle («מתאר»); nothing is called checked, right or verified (only «לא
  * נבדק»). W3 owns this file after the pre-pass.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, ASSET_UNDERSTAND_STATES, createProject, DESCRIBER_STATES, NOTE_FAILURES, OpError, UNDERSTAND_API, UNDERSTAND_OP_REFUSALS, type ProjectDocument } from '@pulseframe/core';
@@ -58,5 +60,18 @@ describe('understand wording', () => {
     expect([...Object.values(UNDERSTAND_EN)].join('\n')).not.toMatch(/\b(verified|accurate|correct)\b/i);
     expect(UNDERSTAND_HE['understand.by']).toContain('לא נבדק');
     expect(UNDERSTAND_HE['understand.progress']).toBe('בתיאור: {done} מתוך {total}');
+  });
+  it('every understand.* / footage.src.* key the interface asks for exists in both languages, and no owner-only wording', () => {
+    const dir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../apps/web/src/editor');
+    const files = ['understand/ShotList.tsx', 'understand/UnderstandSettings.tsx', 'understand/NotesSection.tsx', 'understand/understand.logic.ts', 'search/search.logic.ts'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+    const used = new Set<string>();
+    for (const text of files) for (const m of text.matchAll(/['`](understand\.[A-Za-z.]+|footage\.src\.[a-z]+)['`]/g)) used.add(m[1]!);
+    expect(used.size).toBeGreaterThan(20);
+    for (const k of used) {
+      if (k.endsWith('.')) continue; // a prefix completed at run time: its members are checked above by state, describer and failure
+      expect((UNDERSTAND_HE as Record<string, string>)[k] ?? (UNDERSTAND_EN as Record<string, string>)[k], k).toBeTruthy();
+    }
+    expect(Object.values(UNDERSTAND_HE).join('\n')).not.toMatch(/הבעלים|בעל\/ת|owner/i);
+    expect(Object.values(UNDERSTAND_EN).join('\n')).not.toMatch(/owner-only|only the owner/i);
   });
 });

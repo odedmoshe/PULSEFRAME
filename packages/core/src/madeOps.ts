@@ -7,6 +7,8 @@
  * - `asset` is parsed as AssetSchema without its id; refused with noRecord without provenance.made and notVideo unless kind 'video';
  *   then imported with import_asset's own deduplication by contentHash (the public op is called through getOp(..).apply, so the
  *   two cannot drift);
+ * The import / place / replace steps are the shared apply body (mediaApply.ts applyMediaResult, owned by the engines pre-pass);
+ * for a made file (no sound) it does exactly what this op did before:
  * - place: without trackId, add_track (video) on the sequence — new picture tracks go on top of the picture tracks (ops.ts newTrack)
  *   — then add_clip with withLinkedAudio false, both through getOp(..).apply as apply_take does (takeOps.ts); add_clip's own
  *   refusals (start not on a frame, a busy or non-picture track) pass on in their own words;
@@ -19,10 +21,10 @@
  * The made record is checked against the file by validateProject at the end of the transaction (validate.ts made_provenance:
  * frames, transparency, values) — a mismatch is refused as invalid_result, a fact about the file.
  */
-import * as T from '@pulseframe/time';
-import { defineOp, findClip, getOp, OpError, type OpContext, type OpErrorCode, type OpResult } from './ops.ts';
-import { AssetSchema, type ProjectDocument } from './schema.ts';
+import { defineOp, OpError, type OpErrorCode } from './ops.ts';
+import { AssetSchema } from './schema.ts';
 import { ApplyMadeClipArgsSchema, MADE_OP, MADE_OP_REFUSALS, type ApplyMadeClipOutput, type MadeRow } from './madeContract.ts';
+import { applyMediaResult } from './mediaApply.ts';
 
 /** A refusal of apply_made_clip: the row's code, its sentence and next step; details.why names the case. */
 export function madeRefusal<K extends keyof typeof MADE_OP_REFUSALS>(key: K, details: Record<string, unknown>, ...values: Parameters<(typeof MADE_OP_REFUSALS)[K]['message']>): OpError {
@@ -31,18 +33,6 @@ export function madeRefusal<K extends keyof typeof MADE_OP_REFUSALS>(key: K, det
 }
 
 const MadeAssetSchema = AssetSchema.omit({ id: true });
-
-/** Run a public op as a step of this one (parsed by its own schema, so its refusals are its own). */
-function step(d: ProjectDocument, op: string, args: Record<string, unknown>, ctx: OpContext): OpResult {
-  const def = getOp(op);
-  if (!def) throw new OpError('unknown_op', `apply_made_clip: the operation ${op} is not registered`, { op });
-  const parsed = def.args.safeParse(args);
-  if (!parsed.success) throw new OpError('invalid_args', `apply_made_clip: invalid arguments for ${op}`, { op, issues: parsed.error.issues });
-  return def.apply(d, parsed.data, ctx);
-}
-const isRT = (x: unknown): x is T.RationalTime => T.isRationalTime(x);
-/** Whole frames at `rate` that cover `t` (rounded up). */
-const framesUp = (t: T.RationalTime, rate: { num: number; den: number }) => { const n = T.frameCount(t, rate); return T.lt(T.frameTime(n, rate), t) ? n + 1 : n; };
 
 defineOp({
   name: MADE_OP,
@@ -57,54 +47,14 @@ defineOp({
     const asset = parsed.data;
     if (!asset.provenance.made) throw madeRefusal('noRecord', { contentHash: asset.contentHash });
     if (asset.kind !== 'video' || !asset.video) throw madeRefusal('notVideo', { kind: asset.kind });
-    const sequenceId = a.sequenceId ?? d.mainSequenceId;
-    if (!Object.hasOwn(d.sequences, sequenceId)) throw new OpError('not_found', `sequence ${sequenceId} not found`, { sequenceId });
-    // the old file is looked up before the import, so a replace of an unknown id changes nothing
-    const replaced = a.replaceAssetId;
-    const users = replaced === undefined ? [] : Object.values(d.sequences).flatMap((sq) => sq.tracks.filter((t) => t.kind === 'video').flatMap((t) => t.clips))
-      .filter((c) => c.type === 'media' && c.assetId === replaced).map((c) => c.id);
-    if (replaced !== undefined && users.length === 0) throw madeRefusal('replaceUnused', { replaceAssetId: replaced }, replaced);
-
-    const affected = new Set<string>();
-    const imp = step(d, 'import_asset', { asset }, ctx);
-    for (const id of imp.affectedIds) affected.add(id);
-    const assetId = imp.output!.assetId as string;
-    const out: ApplyMadeClipOutput = { assetId, deduplicated: imp.output!.deduplicated === true };
-    const parts: string[] = [imp.summary];
-
-    if (a.place) {
-      let trackId = a.place.trackId;
-      if (trackId === undefined) {
-        const t = step(d, 'add_track', { sequenceId, kind: 'video' }, ctx);
-        for (const id of t.affectedIds) affected.add(id);
-        trackId = t.output!.trackId as string;
-      }
-      const c = step(d, 'add_clip', { sequenceId, assetId, trackId, start: a.place.start, withLinkedAudio: false }, ctx);
-      for (const id of c.affectedIds) affected.add(id);
-      out.trackId = c.output!.trackId as string;
-      out.clipId = c.output!.clipId as string;
-      parts.push(c.summary);
-    } else if (replaced !== undefined) {
-      const done: string[] = [];
-      if (replaced !== assetId) for (const clipId of users) {
-        let r: OpResult;
-        try { r = step(d, 'replace_clip_media', { clipId, assetId, linked: 'detach' }, ctx); } catch (e) {
-          if (e instanceof OpError && e.code === 'out_of_bounds') {
-            const clip = findClip(d, clipId)!.clip;
-            const rate = d.settings.frameRate;
-            const span = isRT(e.details.needed) ? e.details.needed : clip.duration;
-            const spare = typeof e.details.nextClipId === 'string' ? (findClip(d, e.details.nextClipId)?.clip as { transition?: { frames: number } } | undefined)?.transition?.frames ?? 0 : 0;
-            const frames = framesUp(span, rate) + spare;
-            throw madeRefusal('tooShort', { clipId, replaceAssetId: replaced, frames, cause: e.message }, clipId, frames);
-          }
-          throw e;
-        }
-        for (const id of r.affectedIds) affected.add(id);
-        done.push(clipId);
-      }
-      out.replacedClipIds = done;
-      parts.push(done.length ? `replaced the file in ${done.length} clip(s)` : 'the new file is the same as the old one; nothing replaced');
-    }
-    return { affectedIds: [...affected], summary: `Clip made by a page: ${parts.join('; ')}`, output: { ...out } };
+    // the shared apply body (mediaApply.ts, engines pre-pass): a made file has no sound, so only clips on picture tracks are served
+    const r = applyMediaResult(d, { asset, by: MADE_OP, ...(a.sequenceId !== undefined ? { sequenceId: a.sequenceId } : {}), ...(a.place ? { place: a.place } : {}), ...(a.replaceAssetId !== undefined ? { replaceAssetId: a.replaceAssetId } : {}) }, ctx, {
+      replaceUnused: (assetId) => madeRefusal('replaceUnused', { replaceAssetId: assetId }, assetId),
+      tooShort: (clipId, frames, details) => madeRefusal('tooShort', details, clipId, frames),
+      thenKind: (_kind, _then, details) => madeRefusal('notVideo', details),
+    });
+    const o = r.output;
+    const out: ApplyMadeClipOutput = { assetId: o.assetId, deduplicated: o.deduplicated, ...(o.trackId ? { trackId: o.trackId } : {}), ...(o.clipId ? { clipId: o.clipId } : {}), ...(o.replacedClipIds ? { replacedClipIds: o.replacedClipIds } : {}) };
+    return { affectedIds: r.affectedIds, summary: `Clip made by a page: ${r.parts.join('; ')}`, output: { ...out } };
   },
 });

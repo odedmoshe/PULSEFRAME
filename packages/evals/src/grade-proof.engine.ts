@@ -11,8 +11,9 @@
  *
  * G9 runs the two regression proofs it names (`proof:trend-baseline --check`, `proof:gpu`) as child processes. proof:gpu's
  * 8× shuttle check is load-dependent on this shared machine (its verdict is "blocked" under load; PROGRESS: "waits for a quiet
- * machine"): it failed on the pre-pass tree too (91/92, recorded before W1 touched gpu.ts), so G9 compares with that baseline:
- * every other check must pass, and that one may only fail with its own "blocked" verdict. That exception is named in the result.
+ * machine"): it failed on the pre-pass tree too (91/92, recorded before W1 touched gpu.ts), and it is never
+ * counted as a pass: a failing sub-proof is named in the result with its own verdict text, and a failure of that check alone reads
+ * "blocked by proof:gpu's shuttle check" (load-dependent: rerun alone).
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -464,10 +465,19 @@ const checks: GradeProofPart['checks'] = {
     const fails = gpu.out.split('\n').filter((l) => /^\s*FAIL\s/.test(l));
     const total = /GPU proof (?:FAILED|passed)[^0-9]*(\d+)\/(\d+)/.exec(gpu.out);
     const SHUTTLE = /^\s*FAIL\s+Strobes together, in the editor shuttled at 8x/;
-    const onlyShuttleBlocked = fails.every((l) => SHUTTLE.test(l) && /"verdict":"blocked"/.test(l));
-    const gpuOk = gpu.code === 0 || (fails.length > 0 && onlyShuttleBlocked);
-    note('G9', { trendBaseline: { exit: trend.code, seconds: trend.seconds, tail: trend.out.trim().split('\n').slice(-2) }, proofGpu: { exit: gpu.code, seconds: gpu.seconds, counted: total ? `${total[1]}/${total[2]}` : null, failing: fails.map((l) => l.trim().slice(0, 140)), exceptionUsed: gpu.code !== 0 && onlyShuttleBlocked ? 'the load-dependent 8× shuttle check, verdict blocked, as on the pre-pass tree (91/92)' : null } });
-    return trend.code === 0 && gpuOk ? true : `trend-baseline --check exit ${trend.code}; proof:gpu exit ${gpu.code} with ${fails.length} failing: ${fails.map((l) => l.trim().slice(0, 100)).join(' | ')}`;
+    const shuttleOnly = fails.length > 0 && fails.every((l) => SHUTTLE.test(l));
+    const verdictOf = (l: string) => /"verdict":"([^"]*)"/.exec(l)?.[1] ?? null;
+    // the check's own verdict text (its name, then the measured detail as proof:gpu printed it), so the evidence says which check
+    const verdictText = fails.map((l) => l.trim().slice(0, 600));
+    note('G9', { trendBaseline: { exit: trend.code, seconds: trend.seconds, tail: trend.out.trim().split('\n').slice(-2) }, proofGpu: { exit: gpu.code, seconds: gpu.seconds, counted: total ? `${total[1]}/${total[2]}` : null, failing: verdictText, shuttleOnly, shuttleVerdict: shuttleOnly ? verdictOf(fails[0]!) : null } });
+    if (trend.code === 0 && gpu.code === 0) return true;
+    // never a pass: a failing sub-proof is named with its own verdict. The shuttle check is load-dependent ("blocked": too few paints), said as such.
+    const parts: string[] = [];
+    if (trend.code !== 0) parts.push(`proof:trend-baseline --check exit ${trend.code}: ${trend.out.trim().split('\n').slice(-2).join(' / ').slice(0, 300)}`);
+    if (gpu.code !== 0) parts.push(shuttleOnly
+      ? `blocked by proof:gpu's shuttle check (exit ${gpu.code}, ${total ? `${total[1]}/${total[2]}` : 'count unknown'}; verdict ${verdictOf(fails[0]!) ?? 'unknown'}; load-dependent, rerun alone): ${verdictText.join(' | ')}`
+      : `proof:gpu exit ${gpu.code} with ${fails.length} failing: ${verdictText.join(' | ')}`);
+    return parts.join('; ');
   },
 
   async G10() {

@@ -78,6 +78,7 @@ import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { PLACE_PHOTO, PLACE_VIDEO, placeLeak, withExif } from '../../../apps/server/src/captureMeta.fixtures.ts';
 import { PEOPLE_REST_SURFACES } from '../../../apps/server/src/peopleSurfaces.ts';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/lifeline-proof');
@@ -369,8 +370,8 @@ async function main() {
       await page.waitForFunction(() => (document.querySelector('[data-testid=preview]') as HTMLCanvasElement)?.dataset.frame === '0', undefined, { timeout: 60_000 });
       const preview = async (n: number) => {
         const sought = await page.evaluate((frame) => { const p = (window as any).__pfPlayer; if (!p?.seek) return false; p.pause?.(); p.seek(frame); return true; }, n);
-        if (!sought) // the player is not exposed in this build: move the playhead on the ruler as the parity suite does (90 px a second)
-          await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (n / 30) * 90 + 0.5);
+        if (!sought) // the player is not exposed in this build: move the playhead on the ruler at the scale it is drawn (seek.ts)
+          await seekTo(page, n); // the ruler at the scale it is drawn (seek.ts)
         await page.waitForFunction((frame) => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; return c?.dataset.frame === String(frame) && c.dataset.quality === 'full'; }, n, { timeout: 30_000 });
         await sleep(80);
         const shot = await page.evaluate(async () => {

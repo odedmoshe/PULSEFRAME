@@ -291,6 +291,14 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'GET /api/v1/agent/providers': ['no-document'], 'PUT /api/v1/agent/providers/:providerId': ['owner-only'], 'PUT /api/v1/agent/providers/:providerId/key': ['owner-only'],
   'DELETE /api/v1/agent/providers/:providerId/key': ['owner-only'], 'POST /api/v1/agent/providers/:providerId/probe': ['owner-only'],
   'GET /api/v1/agent/models': ['no-document'], 'PUT /api/v1/agent/models': ['owner-only'],
+  // «מנועים» (wave 8 engines; engines/contract.ts): engine states, recipes, a run's report, log, outputs and stills hold no document; a
+  // run, a link import and an apply write through apply_engine_result / the import queue; the recipe of an asset is rebuilt from it
+  'GET /api/v1/engines': ['no-document'], 'GET /api/v1/engines/recipes': ['no-document'],
+  [`POST ${P}/engines/runs`]: ['write'], [`POST ${P}/engines/link`]: ['write'],
+  [`GET ${P}/engines/runs/:jobId`]: ['no-document'], [`GET ${P}/engines/runs/:jobId/log`]: ['no-document'],
+  [`GET ${P}/engines/runs/:jobId/output/:name`]: ['no-document'], [`GET ${P}/engines/runs/:jobId/output/:name/still/:index`]: ['no-document'],
+  [`POST ${P}/engines/runs/:jobId/apply`]: ['write'], [`POST ${P}/engines/runs/:jobId/dismiss`]: ['no-document'],
+  [`GET ${P}/engines/assets/:assetId/recipe`]: ['reader-document'],
   // «מאגר» / «ייבוא מקישור» (wave 8 sources; sources/contract.ts): services' answers and machine settings, no document; the imports
   // write through use_source_item and add_clip; storing a service's credential is the owner's own session
   'GET /api/v1/sources': ['no-document'], 'GET /api/v1/sources/settings': ['no-document'], 'PUT /api/v1/sources/settings': ['no-document'],
@@ -364,6 +372,8 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
   find_sharp_frames: ['reader-document'], read_sharp_frames: ['reader-document'],
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2): run rows pass forPrincipal (mcp.ts text); undo writes through Store.undoActor
   start_agent_run: ['rows-scrubbed'], get_agent_run: ['rows-scrubbed'], undo_actor_since: ['write'],
+  // «מנועים» (wave 8 engines): engine states and run reports hold no document; runs, link imports and applies write; a recipe is rebuilt from the document
+  list_engines: ['no-document'], run_engine: ['write'], view_engine_run: ['no-document'], apply_engine_run: ['write'], get_engine_recipe: ['reader-document'], import_video_link: ['write'],
   // «מאגר» (wave 8 sources): services' answers hold no document; imports write through use_source_item and add_clip
   list_sources: ['no-document'], search_sources: ['no-document'], import_source: ['write'], import_from_link: ['write'],
   // «מה יש בקליפ» (wave 8 understand): read from the reader document and the notes table; the job writes through internal ops
@@ -373,6 +383,7 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
 export const PEOPLE_MCP_RESOURCES: Readonly<Record<string, readonly PeopleFilter[]>> = {
   'pulseframe://guide': ['no-document'], 'pulseframe://ops': ['no-document'], 'pulseframe://catalog': ['no-document'],
   'pulseframe://made/contract': ['no-document'], // «קליפ מקוד» (wave 8 motioncode): the page contract from the core tables and the built-in catalogue; no project content
+  'pulseframe://engines/contract': ['no-document'], // «מנועים» (wave 8 engines): the run contract from the core tables, the engine descriptors and the recipes; no project content
   'pulseframe://projects/{projectId}/summary': ['reader-document'], 'pulseframe://projects/{projectId}/timeline': ['reader-document'],
   'prompts/*': ['no-document'],
 };

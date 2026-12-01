@@ -14,6 +14,7 @@ import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { EASINGS, isV1Easing, KEYFRAME_OPS_BUILT } from '@pulseframe/core';
 import { createFuzz } from './ops-fuzz.gen.ts';
+import { seekTo } from './seek.ts';
 
 /** The curves of ADR-0019 (keyframe curves): the dressing step puts them on picture clips so every session renders them. */
 const NEW_EASINGS = EASINGS.filter((e) => !isV1Easing(e));
@@ -249,7 +250,7 @@ async function main() {
           for (const i of targets) {
             const still = stills.get(i)!;
             const exported = execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-i', row._export, '-vf', `select=eq(n\\,${i})`, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 28 });
-            await ep.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, ((i * rate.den) / rate.num) * 90 + 0.5);
+            await seekTo(ep, i, { rate }); // the ruler at the scale it is drawn (seek.ts)
             const painted = await ep.waitForFunction((t) => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null; return cv?.dataset.frame === String(t) && cv?.dataset.quality === 'full'; }, i, { timeout: 20000 }).then(() => true, () => false);
             const b64 = await ep.evaluate(() => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; const d = cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data; const out = new Uint8Array((d.length / 4) * 3); for (let p = 0, q = 0; p < d.length; p += 4) { out[q++] = d[p]!; out[q++] = d[p + 1]!; out[q++] = d[p + 2]!; } let str = ''; for (let k = 0; k < out.length; k += 0x8000) str += String.fromCharCode(...out.subarray(k, k + 0x8000)); return { w: cv.width, h: cv.height, data: btoa(str) }; });
             const preview = Buffer.from(b64.data, 'base64');

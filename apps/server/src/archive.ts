@@ -15,6 +15,23 @@ import { ApiError, type Store } from './store.ts';
 import { readerAccess, withoutFamily, type ArchiveFamily } from './peoplePrivacy.ts';
 import type { ArchiveLibraryMode } from '@pulseframe/core';
 import { libraryError } from './library/contract.ts';
+import { FootageNotesDataSchema } from '@pulseframe/core';
+import { getNotesJson, hasNotes, putNotes } from './understand/notesDb.ts';
+
+/** «מה יש בקליפ» (wave 8 understand, D8): footage notes travel in an archive as `notes/<content hash hex>-<producer>.json`, the stored text. */
+const NOTES_ENTRY = /^notes\/([0-9a-f]{64})-([0-9a-f]{16})\.json$/;
+const NOTES_ENTRY_MAX_BYTES = 8 << 20;
+/** The notes files the document's pointers name, read from the table (only those whose digest is the pointer's). */
+function archiveNotes(store: Store, doc: ProjectDocument): { name: string; data: Buffer }[] {
+  const out = new Map<string, Buffer>();
+  for (const a of Object.values(doc.assets)) {
+    const p = doc.analyses?.[a.id]?.notes;
+    if (!p) continue;
+    const got = getNotesJson(store.db, a.contentHash, p.producer);
+    if (got && got.digest === p.data) out.set(`notes/${a.contentHash.replace(/^sha256:/, '')}-${p.producer}.json`, Buffer.from(got.json, 'utf8'));
+  }
+  return [...out.entries()].sort(([x], [y]) => (x < y ? -1 : 1)).map(([name, data]) => ({ name, data }));
+}
 
 export const ARCHIVE_FORMAT = 'pulseframe-archive/1';
 
@@ -75,10 +92,21 @@ function header(e: Entry): Buffer {
 }
 const pad = (size: number) => (BLOCK - (size % BLOCK)) % BLOCK;
 
-/** Hashes of every blob the document needs: edited media, for conformed assets the untouched original, and for a clip made by a page the page itself («קליפ מקוד», so it can be edited and drawn again after an import). */
+/** Hashes of every blob the document needs: edited media, for conformed assets the untouched original, for a clip made by a page the page itself («קליפ מקוד», so it can be edited and drawn again after an import), and for an engine result its script, argument template, text inputs and log («מנועים», so it can be made again after an import). */
+/** The blobs an engine result's record names (wave 8 engines): script, argument template, text inputs, recipe values kept as a blob, log. */
+export function engineBlobs(a: ProjectDocument['assets'][string]): string[] {
+  const e = a.provenance.engine;
+  if (!e) return [];
+  const out = [e.logSha256];
+  if (e.scriptSha256) out.push(e.scriptSha256);
+  if (e.argsSha256) out.push(e.argsSha256);
+  if (e.recipe && 'valuesSha256' in e.recipe) out.push(e.recipe.valuesSha256);
+  for (const i of Object.values(e.inputs)) if ('textSha256' in i) out.push(i.textSha256);
+  return out;
+}
 export function archiveBlobs(doc: ProjectDocument): string[] {
   const out = new Set<string>();
-  for (const a of Object.values(doc.assets)) { out.add(a.contentHash); if (a.conform) out.add(a.conform.originalContentHash); if (a.provenance.made) out.add(a.provenance.made.pageSha256); }
+  for (const a of Object.values(doc.assets)) { out.add(a.contentHash); if (a.conform) out.add(a.conform.originalContentHash); if (a.provenance.made) out.add(a.provenance.made.pageSha256); for (const h of engineBlobs(a)) out.add(h); }
   return [...out].sort();
 }
 
@@ -116,13 +144,14 @@ export function planArchive(store: Store, projectId: string, opts: { family?: Ar
   const manifest = Buffer.from(JSON.stringify({ format: ARCHIVE_FORMAT, schemaVersion: doc.schemaVersion, projectName: doc.name, exportedRevision: revision, blobs: blobs.map(({ hash, size }) => ({ hash, size })), ...(people === 'none' && family === 'keep' ? {} : { people, family }),
     ...(!restricted ? {} : strip ? { library: { mode: 'strip', omitted: lib.omitted, notices: lib.notices } } : { library: { mode: 'keep', note: 'For the owner\'s own computers only: holds library files that may not be passed on.' } }), note: 'History, derivatives, exports and credentials are not part of an archive.' }, null, 2));
   const project = Buffer.from(JSON.stringify(doc));
-  const bytes = [manifest.length, project.length, ...blobs.map((b) => b.size)].reduce((n, s) => n + BLOCK + s + pad(s), 0) + 2 * BLOCK;
-  return { doc, manifest, project, blobs, bytes, library: !restricted ? null : strip ? 'strip' as const : 'keep' as const };
+  const notes = archiveNotes(store, doc);
+  const bytes = [manifest.length, project.length, ...notes.map((x) => x.data.length), ...blobs.map((b) => b.size)].reduce((n, s) => n + BLOCK + s + pad(s), 0) + 2 * BLOCK;
+  return { doc, manifest, project, notes, blobs, bytes, library: !restricted ? null : strip ? 'strip' as const : 'keep' as const };
 }
 
 /** The archive as a stream of chunks (constant memory). */
 export async function* writeArchive(plan: ReturnType<typeof planArchive>): AsyncGenerator<Buffer> {
-  for (const [name, data] of [['manifest.json', plan.manifest], ['project.json', plan.project]] as const) { yield header({ name, size: data.length }); yield data; if (pad(data.length)) yield Buffer.alloc(pad(data.length)); }
+  for (const [name, data] of [['manifest.json', plan.manifest], ['project.json', plan.project], ...plan.notes.map((x) => [x.name, x.data] as const)] as const) { yield header({ name, size: data.length }); yield data; if (pad(data.length)) yield Buffer.alloc(pad(data.length)); }
   for (const b of plan.blobs) {
     yield header({ name: `blobs/${b.hash.replace(/^sha256:/, '')}`, size: b.size });
     for await (const chunk of fs.createReadStream(b.file, { highWaterMark: 1 << 20 })) yield chunk as Buffer;
@@ -142,6 +171,7 @@ export function importArchive(store: Store, file: string): { doc: ProjectDocumen
   const total = fs.fstatSync(fd).size;
   const staged: { hash: string; tmp: string; size: number }[] = [];
   let manifest: any = null, project: any = null;
+  const notesIn: ReturnType<typeof FootageNotesDataSchema.parse>[] = [];
   try {
     const head = Buffer.alloc(BLOCK);
     let pos = 0, entries = 0;
@@ -162,6 +192,15 @@ export function importArchive(store: Store, file: string): { doc: ProjectDocumen
         const buf = Buffer.alloc(size);
         fs.readSync(fd, buf, 0, size, pos);
         try { if (name === 'manifest.json') manifest = JSON.parse(buf.toString('utf8')); else project = JSON.parse(buf.toString('utf8')); } catch { throw bad(`${name} is not valid JSON`); }
+      } else if (NOTES_ENTRY.test(name)) {
+        const m = NOTES_ENTRY.exec(name)!;
+        if (size > NOTES_ENTRY_MAX_BYTES) throw bad(`${name} is too large`, { name });
+        const buf = Buffer.alloc(size);
+        fs.readSync(fd, buf, 0, size, pos);
+        let parsed;
+        try { parsed = FootageNotesDataSchema.safeParse(JSON.parse(buf.toString('utf8'))); } catch { throw bad(`${name} is not valid JSON`, { name }); }
+        if (!parsed.success || parsed.data.contentHash !== `sha256:${m[1]}` || parsed.data.producer.id !== m[2]) throw bad(`${name} is not a footage notes file of the named media`, { name });
+        notesIn.push(parsed.data);
       } else if (blob) {
         const tmp = path.join(store.tmpDir, `arc_${randomBytes(8).toString('hex')}`);
         const out = fs.openSync(tmp, 'w', 0o600);
@@ -230,6 +269,9 @@ export function importArchive(store: Store, file: string): { doc: ProjectDocumen
       store.putBlob(s.hash, s.tmp, s.size, mimeOf.get(s.hash) ?? 'application/octet-stream');
     }
     staged.length = 0;
+    // footage notes: only for files of this project; a row this data directory already has is kept (an archive never replaces it)
+    const hashes = new Set(Object.values(doc.assets).map((a) => a.contentHash));
+    for (const n of notesIn) if (hashes.has(n.contentHash) && !hasNotes(store.db, n.contentHash, n.producer.id)) putNotes(store.db, n);
     return { ...store.importProject(doc), blobsAdded: added, blobsAlreadyPresent: present, notes };
   } finally {
     fs.closeSync(fd);

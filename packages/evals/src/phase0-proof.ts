@@ -19,6 +19,7 @@ import { evaluate } from '@pulseframe/engine';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { startExport } from './editor-ui.ts';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/proof');
@@ -354,7 +355,7 @@ async function main() {
   const wrong: number[] = [];
   const visited = [0, 59, 60, 61, 104, 30, 90, 7, 100, 45, 75, 15];
   for (const target of visited) {
-    await page.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (target / 30) * 90 + 0.5);
+    await seekTo(page, target); // the ruler at the scale it is drawn (seek.ts)
     await waitPainted(target);
     const shot = await previewBarcode();
     const layer = evaluate(live.project, T.frameTime(target, live.project.settings.frameRate)).layers.find((l) => l.kind === 'video');

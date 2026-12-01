@@ -4,7 +4,7 @@
  * display text. Nothing here computes, keeps or shows a score: a picture moment is an ordered row with a model label, never a number.
  */
 import * as T from '@pulseframe/time';
-import type { FootageAnswer, FootageIndexStatus, Moment, MomentSource, PictureState, ProjectDocument, SearchSetup } from '@pulseframe/core';
+import type { FootageAnswer, FootageIndexStatus, Moment, MomentSource, NoteMoment, NotesState, PictureState, ProjectDocument, SearchSetup } from '@pulseframe/core';
 
 /** What the picture part knows of the project's index, from the owner's own session (GET …/search/index). */
 export interface IndexView { status: FootageIndexStatus | null; failure: { status: number; code: string } | null }
@@ -123,4 +123,31 @@ export function setupReasonKey(setup: SearchSetup | undefined): string {
 /** The count for the polite live region. */
 export function liveKey(count: number): 'footage.foundNone' | 'footage.foundOne' | 'footage.found' {
   return count === 0 ? 'footage.foundNone' : count === 1 ? 'footage.foundOne' : 'footage.found';
+}
+
+/** A row of the notes section «לפי מה שתואר» (wave 8 understand): a described moment with the file's name from the document. */
+export interface NoteRowView { key: string; moment: NoteMoment; name: string; span: string | null; canView: boolean }
+export function noteRowsOf(doc: ProjectDocument | null, notes: readonly NoteMoment[] | undefined): NoteRowView[] {
+  if (!doc || !notes) return [];
+  const rows: NoteRowView[] = [];
+  for (const m of notes) {
+    const a = own(doc.assets, m.assetId);
+    if (!a || a.kind === 'lut') continue;
+    rows.push({ key: `notes|${m.assetId}|${timeAttr(m.start)}|${timeAttr(m.end)}|${m.sources.join('+')}`, moment: m, name: a.name, span: spanText(m), canView: a.kind !== 'image' && !!a.video });
+  }
+  return rows;
+}
+
+/**
+ * The line under «לפי מה שתואר»: by the answer's own notesState (none: no descriptions yet; partly: only some files; not_built), or the
+ * failure of the call (501 = not built). null = nothing to add (ready, or a failure the problem line words).
+ */
+export function notesLineKey(state: NotesState | undefined, failureStatus: number | null, answered: boolean): string | null {
+  if (!answered) return null;
+  if (failureStatus === 501) return 'understand.describer.not_built';
+  if (failureStatus) return null;
+  if (state === 'not_built' || state === undefined) return 'understand.describer.not_built';
+  if (state === 'none') return 'understand.search.none';
+  if (state === 'partly') return 'understand.search.partly';
+  return null;
 }

@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { MADE_JOB_TYPE, type RenderCacheStatus } from '@pulseframe/core';
+import { ENGINE_JOB_TYPE, ENGINE_LIMITS, MADE_JOB_TYPE, type RenderCacheStatus } from '@pulseframe/core';
 import type { Principal } from './auth.ts';
 import { ApiError, type Store } from './store.ts';
 import { actsAsOwner } from './autonomy.ts';
@@ -94,6 +94,17 @@ export function jobPins(r: { type: string; status: string; output: string | null
     if (out?.dismissed === true || out?.appliedAssetId) return false;
     const at = Date.parse(r.updated_at);
     return !(Number.isFinite(at) && now - at >= IMPORT_JOB_PIN_MS);
+  }
+  // «מנועים» (wave 8 engines, verify C7): a run's outputs, stills, script, text inputs and log stay while it runs and while its finished
+  // result waits to be applied, until it is dismissed or 7 days after it finished; once applied, the document names what it keeps (the
+  // record names the log, script and inputs). A failed or canceled run keeps its LOG (the only hash its row names) for 7 days.
+  if (r.type === ENGINE_JOB_TYPE) {
+    if (r.status === 'queued' || r.status === 'running' || r.status === 'cancel-requested') return true;
+    const out = parse(r.output);
+    if (out?.dismissed === true || parse(r.error)?.dismissed === true) return false;
+    if (r.status === 'succeeded' && out?.appliedAssetIds && Object.keys(out.appliedAssetIds).length) return false;
+    const at = Date.parse(r.updated_at);
+    return !(Number.isFinite(at) && now - at >= ENGINE_LIMITS.keepDays * 24 * 3600_000);
   }
   if (r.type !== 'import' || (r.status !== 'failed' && r.status !== 'canceled')) return true;
   if (parse(r.error)?.dismissed === true || parse(r.output)?.dismissed === true) return false;
