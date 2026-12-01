@@ -268,7 +268,8 @@ export class UnderstandJobs {
       check();
       let worked = false;
       // ---- shots: every video without scene cuts, one at a time, ONE commit ----
-      const needShots = scope(store.wholeProject(job.projectId).doc).filter((a) => a.kind === 'video' && !cutFramesOf(store.wholeProject(job.projectId).doc, a));
+      const passDoc = store.wholeProject(job.projectId).doc;
+      const needShots = scope(passDoc).filter((a) => a.kind === 'video' && !cutFramesOf(passDoc, a));
       const measured: MeasuredShots[] = [];
       for (const a of needShots) {
         check(); out.state = 'measuring'; save(`measuring shots ${measured.length + 1}/${needShots.length}`);

@@ -1,6 +1,6 @@
 /**
  * Synthetic fixtures of «מה יש בקליפ» (wave 8 understand, W2), made by ffmpeg at test and proof time and deleted by the caller:
- * - U1: 640×360, 30 fps, 25 s (750 frames), three flat-colour shots with hard cuts at frames 150 and 270 (blue, red, green); the
+ * - U1: 640×360, 30 fps, 25 s (750 frames), three flat-colour shots with hard cuts at frames 150 and 270 (blue, green, red: far apart in brightness, so the scene score sees both cuts); the
  *   CHROMA barcode of packages/fixtures film.ts in the top sixth carries (clip << 12 | frame) on every frame (read from the blue
  *   channel), a 4-row neutral gutter below it.
  * - U2: the same pictures with clip 2, the picture starting 0.5 s (15 frames) after the file's start (-itsoffset, as film-a), with a
@@ -15,17 +15,17 @@ import { BARCODE } from '../../fixtures/src/index.ts';
 import { FILM_BARCODE, filmBarcodeValue } from '../../fixtures/src/film.ts';
 
 export const UNDERSTAND_FIXTURE = {
-  width: 640, height: 360, fps: 30, frames: 750, cuts: [150, 270] as const, colours: ['blue', 'red', 'green'] as const,
+  width: 640, height: 360, fps: 30, frames: 750, cuts: [150, 270] as const, colours: ['blue', 'green', 'red'] as const,
   u2OffsetFrames: 15, photoClip: 3,
 } as const;
-const RGB: Record<string, [number, number, number]> = { blue: [30, 50, 210], red: [210, 40, 40], green: [40, 180, 50] };
+const RGB: Record<string, [number, number, number]> = { blue: [20, 30, 200], red: [220, 40, 40], green: [70, 235, 70] };
 /** BT.709 limited-range Y, U, V of an RGB colour. */
 function yuv([r, g, b]: [number, number, number]): [number, number, number] {
   const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return [Math.round(16 + (219 * y) / 255), Math.round(128 + (224 * (b - y)) / (1.8556 * 255)), Math.round(128 + (224 * (r - y)) / (1.5748 * 255))];
 }
 const W = UNDERSTAND_FIXTURE.width, H = UNDERSTAND_FIXTURE.height, STRIP = Math.round(H * BARCODE.stripFrac), TOP = STRIP + FILM_BARCODE.gutterRows;
-export const colourAt = (frame: number): string => (frame < 150 ? 'blue' : frame < 270 ? 'red' : 'green');
+export const colourAt = (frame: number): string => (frame < 150 ? 'blue' : frame < 270 ? 'green' : 'red');
 
 function frameYuv(clip: number, f: number): Buffer {
   const buf = Buffer.alloc((W * H * 3) / 2);

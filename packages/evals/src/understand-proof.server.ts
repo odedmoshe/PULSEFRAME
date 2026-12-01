@@ -88,6 +88,11 @@ const notesOf = (c: Ctx, pid: string, assetId: string): FootageNotesData | null 
 };
 const fmt = (v: number) => `F${v >> 12}-${v & 0xfff}`;
 
+/** PF_UND_DEBUG=1: every understand job row change on stderr (progress of a long run). */
+function watchJobs(s: RunningServer): void {
+  if (!process.env.PF_UND_DEBUG) return;
+  s.store.events.on('job', (j: { id: string; type: string; projectId: string; status: string; stage: string | null }) => { if (j.type === UNDERSTAND_JOB_TYPE) console.error(`[job] ${new Date().toISOString().slice(11, 23)} ${j.id} ${j.projectId} ${j.status} ${j.stage ?? ''}`); });
+}
 async function setup(): Promise<Ctx> {
   if (ctx) return ctx;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-und-proof-'));
@@ -99,6 +104,7 @@ async function setup(): Promise<Ctx> {
   const s = await startServer({ port: 0, dataDir, backupDir: null }, { agent: { adapters: adaptersOf(dbl) } });
   const ownerCookie = s.auth.issueSession(new Request(`${s.url}/api/v1/session`, { headers: { origin: s.url, 'x-pf-owner-key': s.auth.tokens.owner } })).split(';')[0]!;
   ctx = { root, files, dataDir, s, dbl, ownerCookie, p1: '', ids: {} };
+  watchJobs(s);
   const set = await api(ctx, 'PUT', '/understand/settings', { auto: true, density: 10, describer: { providerId: 'llamacpp', model: MODEL, seeing: true, framesPerSpan: 3 } });
   if (set.status !== 200 || set.body.describer.state !== 'ready') throw new Error(fail('settings', set));
   ctx.p1 = (await api(ctx, 'POST', '/projects', { name: 'understand proof' })).body.project.id;
@@ -138,13 +144,15 @@ const checks: Record<string, () => Promise<true | string>> = {
   async '1b'() {
     const c = await setup();
     const p2 = (await api(c, 'POST', '/projects', { name: 'understand proof 2' })).body.project.id;
-    await api(c, 'PUT', '/understand/settings', { auto: true });
-    c.dbl.gate = () => new Promise((r) => setTimeout(r, 400)); // keep calls slow so the job is still open when the start arrives
+    // another producer (2 frames a span), so project 2's run has spans to describe; slow calls keep it open when the start arrives
+    await api(c, 'PUT', '/understand/settings', { auto: true, describer: { providerId: 'llamacpp', model: MODEL, seeing: true, framesPerSpan: 2 } });
+    c.dbl.gate = () => new Promise((r) => setTimeout(r, 400));
     const u2b = await upload(c, p2, c.files.u2, 'u2-again.mp4'); // same bytes: the proxy row exists, no derivative event
     const jobId = await lastJob(c, p2);
     const st = await api(c, 'POST', `/projects/${p2}/understand`, {});
     const job = await jobDone(c, jobId);
     c.dbl.gate = null;
+    await api(c, 'PUT', '/understand/settings', { auto: false, describer: { providerId: 'llamacpp', model: MODEL, seeing: true, framesPerSpan: 3 } });
     const cuts = cutFramesOf(docOf(c, p2), u2b);
     if (job.status !== 'succeeded' || JSON.stringify(cuts) !== '[150,270]' || docOf(c, p2).analyses[u2b]!.scenes!.origin.createdBy !== UNDERSTAND_ACTOR) return fail('second project', { status: job.status, cuts });
     if (st.status !== 202 || st.body.jobId !== jobId || st.body.joined !== true) return fail('a start while it runs joins it', st);
@@ -239,9 +247,11 @@ const checks: Record<string, () => Promise<true | string>> = {
     let release: () => void = () => {};
     const held = new Promise<void>((r) => { release = r; });
     c.dbl.gate = (n) => (n - first === 3 ? held : Promise.resolve());
+    setTimeout(() => release(), 120_000); // never left holding a call if the check fails early
     const jobId = (await api(c, 'POST', `/projects/${c.p1}/understand`, { assetIds: [c.ids.u1], redescribe: true })).body.jobId;
     for (let i = 0; i < 600 && c.dbl.calls - first < 4; i++) await sleep(100);
     if (c.dbl.calls - first !== 4) return fail('calls before the stop', c.dbl.calls - first);
+    c.dbl.gate = null;
     const closing = c.s.close();
     setTimeout(release, 100);
     await closing;
@@ -249,6 +259,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     c.s = await startServer({ port: 0, dataDir: c.dataDir, backupDir: null }, { agent: { adapters: adaptersOf(dbl2) } });
     c.ownerCookie = c.s.auth.issueSession(new Request(`${c.s.url}/api/v1/session`, { headers: { origin: c.s.url, 'x-pf-owner-key': c.s.auth.tokens.owner } })).split(';')[0]!;
     c.dbl = dbl2;
+    watchJobs(c.s);
     const job = await jobDone(c, jobId);
     const unknown = c.s.store.db.prepare("SELECT job_id AS id, state FROM budget_ledger WHERE job_id LIKE ? ORDER BY created_at").all(`${jobId}:%`) as { id: string; state: string }[];
     evidence.resume = { callsAfterRestart: dbl2.calls, ledger: unknown };
@@ -366,6 +377,8 @@ async function laneChecks(): Promise<Record<'14' | '15', true | string>> {
   }
 }
 
+/** The order the checks must run in (they share one server; an object's integer-like keys would sort first). */
+export const SERVER_CHECK_ORDER = ['1', '1b', '3', '5', '6', '13', '8', '7', '14', '15', '16', '16b', '16c'] as const;
 export function serverPart(): UnderstandProofPart {
   const lane: { r: Promise<Record<'14' | '15', true | string>> | null } = { r: null };
   const wrap = (fn: () => Promise<true | string>) => async () => { try { return await fn(); } catch (e) { return `threw: ${String((e as Error)?.stack ?? e).slice(0, 700)}`; } };
@@ -388,7 +401,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const part = serverPart();
   let failed = 0;
   try {
-    for (const [k, fn] of Object.entries(part.checks)) { const r = await fn(); if (r !== true) failed++; console.log(`${r === true ? 'ok  ' : 'FAIL'} ${k}${r === true ? '' : ` — ${r}`}`); }
+    for (const [k, fn] of SERVER_CHECK_ORDER.map((k) => [k, part.checks[k]!] as const)) { console.error(`[check] ${k} …`); const r = await fn(); if (r !== true) failed++; console.log(`${r === true ? 'ok  ' : 'FAIL'} ${k}${r === true ? '' : ` — ${r}`}`); }
   } finally { await serverPartCleanup(); }
   console.log(JSON.stringify(evidence, null, 1).slice(0, 4000));
   console.log(`\nunderstand server part: ${Object.keys(part.checks).length - failed}/${Object.keys(part.checks).length}`);
