@@ -1142,6 +1142,8 @@ async function main() {
       {
         await page.goto(`${s.ownerUrl}&project=${mcLib.id}`);
         if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
+        // the library checkboxes live in the media drawer: open it when an earlier state left another drawer (or none) open
+        if (!/\bis-on\b/.test((await page.getByTestId('rail-media').getAttribute('class')) ?? '')) await page.getByTestId('rail-media').click().catch(() => {});
         const boxes = page.locator('[data-testid^=pick-]');
         await boxes.first().waitFor({ timeout: 10000 }).catch(() => {});
         // keyboard only: focus each checkbox and press Space, then the «סנכרון וחיתוך» button with Enter

@@ -206,6 +206,9 @@
 .source-viewer .source-canvas { inline-size: 100%; max-block-size: 46vh; object-fit: contain; background: var(--pf-stage); border-radius: var(--pf-r-sm); }
 .source-viewer .source-canvas.sound-only { block-size: 48px; }
 .source-viewer input[type=range] { inline-size: 100%; }
+/* the light theme: the legacy .primary (dark ink on --pf-accent) measured 2.81:1 and .timecode paints a fixed dark pill under the theme's dark text (1.04:1); the frame and surface tokens follow the theme */
+.source-viewer button.primary { background-color: var(--pf-frame); background-image: none; color: var(--pf-frame-ink); }
+.source-viewer .timecode { background: var(--pf-surface-3); color: var(--pf-text); }
 
 /* The sequence tabs in the transport's end group (wave 8D integration): they take the room the other tools leave and scroll
    (shorts.css .seq-tabs), so a project with shorts does not push «חלק» and full screen out of the stage (1440×900: the row was
