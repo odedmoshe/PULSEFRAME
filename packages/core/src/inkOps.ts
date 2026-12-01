@@ -15,7 +15,7 @@ import * as T from '@pulseframe/time';
 import { defineOp, getOp, mustClip, OpError, placeDrawnClip } from './ops.ts';
 import { RationalTimeSchema } from './keyframe.ts';
 import {
-  INK_COORD_MAX, INK_HOLD_MS, INK_PLAYS, INK_SPEEDS, INK_UNIT, InkStrokeInSchema, MAX_CLIP_POINTS, MAX_CLIP_STROKES, MAX_DOC_POINTS, MAX_DRAW_MS,
+  INK_ARGS_PARSE_MAX_STROKES, INK_COORD_MAX, INK_HOLD_MS, INK_PLAYS, INK_SPEEDS, INK_UNIT, InkStrokeInSchema, MAX_CLIP_POINTS, MAX_CLIP_STROKES, MAX_DOC_POINTS, MAX_DRAW_MS,
   MAX_POINT_GAP_MS, MAX_STROKE_POINTS, inkDocumentPoints, inkPoints, inkRefusal, isInkPayload, packInkPoints, type InkPayload, type InkStroke, type InkStrokeIn,
 } from './inkContract.ts';
 
@@ -26,7 +26,7 @@ export const AddInkArgsSchema = z.object({
   trackId: z.string().optional().describe('A titles track; absent = the first unlocked titles track free over the range, else a new one'),
   start: RationalTimeSchema.describe('Frame-aligned'),
   duration: RationalTimeSchema.optional().describe('Frame-aligned; absent = the drawing time rounded up to whole frames, plus 2 s'),
-  strokes: z.array(InkStrokeInSchema).min(1).max(MAX_CLIP_STROKES),
+  strokes: z.array(InkStrokeInSchema).min(1).max(INK_ARGS_PARSE_MAX_STROKES).describe(`At most ${MAX_CLIP_STROKES} strokes (add_ink answers more with its own refusal)`),
   play: z.enum(INK_PLAYS).optional().describe('drawn (default): draws itself on as it was drawn; all: everything from the first frame'),
   speed: z.enum(INK_SPEEDS).optional(),
 }).strict();
@@ -46,20 +46,21 @@ const framesCovering = (ms: number, rate: T.Rate): number => {
 /** Checks one stroke's arrays (in order of the refusal table) and returns them unchanged. */
 function checkStroke(s: InkStrokeIn, i: number): void {
   const n = s.x.length;
-  if (s.y.length !== n || s.t.length !== n) throw inkRefusal('lengths', { stroke: i }, i);
-  if (n > MAX_STROKE_POINTS) throw inkRefusal('strokeTooLong', { stroke: i, points: n }, i, n);
-  if (s.t[0] !== 0) throw inkRefusal('time', { stroke: i }, i);
+  const k = i + 1; // the wording counts strokes from 1 (he + en); details.stroke keeps the zero-based index (lead, wave 8)
+  if (s.y.length !== n || s.t.length !== n) throw inkRefusal('lengths', { stroke: i }, k);
+  if (n > MAX_STROKE_POINTS) throw inkRefusal('strokeTooLong', { stroke: i, points: n }, k, n);
+  if (s.t[0] !== 0) throw inkRefusal('time', { stroke: i }, k);
   for (let j = 1; j < n; j++) {
     const dt = s.t[j]! - s.t[j - 1]!;
-    if (dt < 0) throw inkRefusal('time', { stroke: i }, i);
-    if (dt > MAX_POINT_GAP_MS) throw inkRefusal('gap', { stroke: i, ms: dt }, i, dt);
+    if (dt < 0) throw inkRefusal('time', { stroke: i }, k);
+    if (dt > MAX_POINT_GAP_MS) throw inkRefusal('gap', { stroke: i, ms: dt }, k, dt);
   }
   for (let j = 0; j < n; j++) {
     const v = Math.max(Math.abs(s.x[j]!), Math.abs(s.y[j]!));
-    if (v > INK_COORD_MAX) throw inkRefusal('coord', { stroke: i, units: v }, i, v);
+    if (v > INK_COORD_MAX) throw inkRefusal('coord', { stroke: i, units: v }, k, v);
   }
   const end = s.at + s.t[n - 1]!;
-  if (end > MAX_DRAW_MS) throw inkRefusal('long', { stroke: i, ms: end }, i, end);
+  if (end > MAX_DRAW_MS) throw inkRefusal('long', { stroke: i, ms: end }, k, end);
 }
 
 defineOp({

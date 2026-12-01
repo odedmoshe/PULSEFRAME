@@ -6,6 +6,7 @@ import './editor/timeline.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ToastProvider, useToasts, type ToastInput } from './ds/index.ts';
 import { CanvasHandles } from './editor/CanvasHandles.tsx';
+import { CaptionOnPicture } from './editor/CaptionOnPicture.tsx';
 // «ציור חי» (wave 8 ink): the drawing mode over the stage and, on import, the drawing's clip panel (both only once INK_UI_BUILT)
 import { INK_UI_BUILT, InkMode } from './editor/ink/InkMode.tsx';
 import { INK_MODE } from './editor/ink/inkKeys.ts';
@@ -18,6 +19,7 @@ import { ErrorBar } from './editor/ErrorBar.tsx';
 import { GalleryHost } from './editor/EffectGallery.tsx';
 import { ExportSheetHost } from './editor/ExportSheet.tsx';
 import { FolderPicker, PhoneDropHost } from './editor/ImportHosts.tsx';
+import { PhonePickupHost } from './editor/pickup/PhonePickup.tsx';
 import { Header } from './editor/Header.tsx';
 import { Inspector } from './editor/Inspector.tsx';
 import { Library } from './editor/Library.tsx';
@@ -191,6 +193,7 @@ function Shell({ canvasRef, keymap }: { canvasRef: React.RefObject<HTMLCanvasEle
         <div className="canvas-wrap">
           <canvas ref={(el) => { (canvasRef as React.MutableRefObject<HTMLCanvasElement | null>).current = el; setCanvasEl(el); }} aria-label={t('preview')} data-testid="preview" />
           <CanvasHandles canvas={canvasEl} />
+          <CaptionOnPicture canvas={canvasEl} />
           {INK_UI_BUILT && <InkMode canvas={canvasEl} />}
           {/* zebra over the viewer (wave 8 grade, W3): renders nothing until ZEBRA_BUILT; never in a still or an export */}
           <ExposureOverlay />
@@ -208,6 +211,8 @@ function Shell({ canvasRef, keymap }: { canvasRef: React.RefObject<HTMLCanvasEle
       {/* one host each: the export sheet (the top bar's Export, the palette and the Deliver panel open it) and the effects gallery (the rail, the ride bar and the inspector open it) */}
       <ExportSheetHost />
       <PhoneDropHost />
+      {/* «לטלפון ב־QR» (wave 8 pickup, ADR-0035): renders nothing until built, then only in the owner's own session */}
+      <PhonePickupHost />
       <FolderPicker />
       <GalleryHost />
       {/* the family film dialog (ADR-0026): draws nothing until an entry, the event card or the palette opens it */}

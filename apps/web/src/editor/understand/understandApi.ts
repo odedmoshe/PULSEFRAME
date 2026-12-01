@@ -3,7 +3,7 @@
  * Kept apart from apps/web/src/api.ts. Until W1/W2 build them every call answers 501 understand_not_built (ApiFailure). «ביטול התיאורים»
  * is api.undo(projectId, 'undo', row.transactionId) (C7).
  */
-import type { NotesPage, NotesQuery, ShotsPage, ShotsQuery, StartUnderstandAnswer, StartUnderstandBody, UnderstandDescriberView, UnderstandSettings, UnderstandSettingsBody, UnderstandStatusAnswer } from '@pulseframe/core';
+import type { FootageAnswer, NotesPage, NotesQuery, ShotsPage, ShotsQuery, StartUnderstandAnswer, StartUnderstandBody, UnderstandDescriberView, UnderstandSettings, UnderstandSettingsBody, UnderstandStatusAnswer } from '@pulseframe/core';
 import { ApiFailure } from '../../api.ts';
 
 async function call<R>(path: string, init?: RequestInit): Promise<R> {
@@ -21,6 +21,8 @@ export const understandApi = {
   start: (projectId: string, body: StartUnderstandBody = {}) => call<StartUnderstandAnswer>(`${pid(projectId)}/understand`, send('POST', body)),
   shots: (projectId: string, assetId: string, q: Partial<ShotsQuery> = {}) => call<ShotsPage>(`${pid(projectId)}/assets/${encodeURIComponent(assetId)}/shots?${qs(q)}`),
   notes: (projectId: string, assetId: string, q: Partial<NotesQuery> = {}, signal?: AbortSignal) => call<NotesPage>(`${pid(projectId)}/assets/${encodeURIComponent(assetId)}/notes?${qs(q)}`, signal ? { signal } : undefined),
+  /** POST …/search without the picture part: the notes section of the answer (`notes`, `notesState`), the same for every credential. */
+  searchNotes: (projectId: string, query: string, signal?: AbortSignal) => call<FootageAnswer>(`${pid(projectId)}/search`, { ...send('POST', { query, picture: false }), ...(signal ? { signal } : {}) }),
   settings: () => call<UnderstandSettingsAnswer>('/understand/settings'),
   setSettings: (body: UnderstandSettingsBody) => call<UnderstandSettingsAnswer>('/understand/settings', send('PUT', body)),
 };

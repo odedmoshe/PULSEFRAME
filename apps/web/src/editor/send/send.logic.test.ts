@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ClipLoudnessRow, ExportChecks } from '@pulseframe/core';
 import { createProject } from '@pulseframe/core';
-import { defaultCeiling, bytesOfMb, clockOf, defaultMatchTarget, fitLineParts, findingRows, frameAt, limiterState, lookedKinds, matchOpArgs, parseCeiling, parseTarget, parseTargetMb, planMatch, readFitPlan, reductionPct, sayMb, skippedRows } from './send.logic.ts';
+import { defaultCeiling, bytesOfMb, clockOf, defaultMatchTarget, fitLineParts, explainedRows, findingRows, findingCount, frameAt, limiterState, lookedKinds, matchOpArgs, parseCeiling, parseTarget, parseTargetMb, planMatch, readFitPlan, reductionPct, sayMb, skippedRows } from './send.logic.ts';
 
 const rt = (value: number, timescale = 1) => ({ value: String(value), timescale });
 const row = (clipId: string, lufs: number | null, peak: number | null, status: ClipLoudnessRow['status'] = 'measured', gain = 1): ClipLoudnessRow => ({ clipId, status, measuredLufs: lufs, peakDbfs: peak, gain, seconds: 10 });
@@ -111,5 +111,25 @@ describe('clip loudness match', () => {
     expect(parseTarget('−18')).toBe(-18);
     expect(parseTarget('-3')).toBeNull();
     expect(parseTarget('x')).toBeNull();
+  });
+});
+
+describe('findings the edit explains (wave 8 qc, C8)', () => {
+  const rate = { num: 30, den: 1 };
+  const fnd = (kind: 'black' | 'frozen' | 'silence', at: number, explained?: 'fade_edge' | 'picture_ends') => ({ kind, from: rt(at * 30, 30), to: rt(at * 30 + 60, 30), measured: { frames: 60 }, ...(explained ? { explained } : {}) });
+  const checks = { picture: { method: 'm', status: 'measured', findings: [fnd('black', 5, 'fade_edge'), fnd('frozen', 1)] }, sound: { method: 'm', status: 'measured', findings: [fnd('silence', 3)] }, lookedFor: ['black', 'frozen', 'silence'] } as unknown as ExportChecks;
+  it('the card, the ruler and the status bar list and count only unexplained findings', () => {
+    expect(findingRows(checks, rate).map((r) => r.kind)).toEqual(['frozen', 'silence']);
+    expect(findingCount(checks)).toBe(2);
+  });
+  it('the explained ones are kept apart with their reason, and never lost', () => {
+    const e = explainedRows(checks, rate);
+    expect(e.map((r) => [r.kind, r.why, r.frame])).toEqual([['black', 'fade_edge', 150]]);
+  });
+  it('a report where everything is explained counts zero', () => {
+    const all = { ...checks, picture: { ...checks.picture, findings: [fnd('black', 5, 'fade_edge')] }, sound: { ...checks.sound, findings: [] } } as ExportChecks;
+    expect(findingCount(all)).toBe(0);
+    expect(findingRows(all, rate)).toEqual([]);
+    expect(explainedRows(all, rate)).toHaveLength(1);
   });
 });

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { composeRestore, describeDiff, migrateProject, ProjectSchema, projectVariant, validateProject, type EffectInstance, type MediaClip, type ProjectDocument } from './index.ts';
+import { captureOwnTemplate, composeRestore, describeDiff, migrateProject, OWN_EFFECT_INSTANCE_KEYS, ownSlotEffectSteps, ProjectSchema, projectVariant, validateProject, type EffectInstance, type MediaClip, type ProjectDocument } from './index.ts';
 import { CURVED, clipOf, curvedArgs, f, gradeOf, project, tx, undone } from './gradeCurves.testFixture.ts';
 import { podcast, tx as mtx } from './multicam.testFixture.ts';
 
@@ -89,7 +89,19 @@ describe('colour curves survive every copy (R3, C4)', () => {
     expect(CURVED.master.length).toBe(4);
   });
 
-  it.todo('own templates (wave 8 owntemplate): the template whitelist\'s key classification lists the instance key `curves` as NOT kept; a template saved from a curved clip carries no curves (integration: needs the owntemplate merge)');
+  it('own templates (wave 8 owntemplate): `curves` is classified NOT kept; a template saved from a curved clip keeps the grade without its curves, lists curves with the time, and its shot-effect steps (ownSlotEffectSteps) carry none', () => {
+    expect(OWN_EFFECT_INSTANCE_KEYS.curves).toEqual(expect.objectContaining({ notKept: 'curves' }));
+    const p = curved();
+    const { def, report } = captureOwnTemplate(p.doc, { name: 'curved', genre: 'memories', lang: 'en', keepWords: false });
+    const slot = def.slots[0]!;
+    expect(slot.effects?.map((e) => e.type)).toEqual(['color.grade']);
+    expect(slot.effects![0]!.params?.exposure).toBe(0.3);
+    expect(JSON.stringify(def)).not.toContain('curves');
+    expect(report.notKept.find((r) => r.code === 'curves')).toEqual({ code: 'curves', count: 1, atFrames: [0] });
+    const steps = ownSlotEffectSteps(slot, 'clip');
+    expect(steps).toEqual([{ op: 'add_effect', args: { clipId: 'clip', type: 'color.grade', params: slot.effects![0]!.params } }]);
+    expect(JSON.stringify(steps)).not.toContain('curves');
+  });
 
   it('every source site that rebuilds an effect instance from `type` and `params` is classified (a new one fails here)', () => {
     const root = path.resolve(import.meta.dirname, '../../..');
@@ -102,7 +114,7 @@ describe('colour curves survive every copy (R3, C4)', () => {
       'packages/core/src/pasteAttributes.ts': 'add_effect(type, params), then the curves are copied onto the new instance (C4)',
       'packages/core/src/queries.ts': 'sound effects (audioFx), which have no curves',
       'packages/core/src/ops.ts': 'clean_voice output rows: sound effects',
-      'packages/core/src/templatePlan.ts': 'a template look is a spec {type, params} (C4 "by design")',
+      'packages/core/src/templatePlan.ts': 'a template look is a spec {type, params} (C4 "by design"); ownSlotEffectSteps (wave 8 owntemplate) adds an own template\'s shot effects as specs {type, params}: a template never holds curves (capture lists them as curves, the row above)',
       'apps/web/src/editor/commands.ts': 'the command bar adds an effect from a catalogue pick (no instance to copy)',
     };
     const found = new Set<string>();

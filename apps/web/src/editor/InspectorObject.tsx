@@ -55,6 +55,7 @@ import { cutBefore, keyframeSummary, matchingPreset, objectActions, secondsText,
 import { TextStyles } from './TextStyles.tsx';
 import { CutPanel, TransitionPanel } from './InspectorCut.tsx';
 import { MadeInspectorLine } from './made/MadeInspectorLine.tsx'; // «קליפ מקוד» (wave 8 motioncode)
+import { EngineRecipeSection } from './engines/EnginesPanel.tsx'; // «מנועים» (wave 8 engines): renders nothing for other clips, and nothing until built
 import { ProjectPanel } from './InspectorProject.tsx';
 import { FontPicker } from './FontPicker.tsx';
 import { FieldLiveLine, FieldMenu, FieldTextBox } from './lifeline/FieldMenu.tsx';
@@ -62,6 +63,8 @@ import { MulticamClipBlock } from './MulticamClipBlock.tsx';
 import { MUSICFIT_UI_BUILT } from './musicfit/MusicFitBlock.tsx';
 import { ImpactControls } from './musicfit/ImpactControls.tsx';
 import { CurvesBlock } from './grade/CurvesBlock.tsx';
+import { gradeT } from './grade/grade.strings.ts';
+import { GRADE_TESTIDS } from './grade/grade.testids.ts';
 import { BlendCard, MotionCard, PlaceCard } from './clipCards/ClipCards.tsx';
 
 type Media = Extract<Clip, { type: 'media' }>;
@@ -735,25 +738,49 @@ function ManualGrade({ clip }: { clip: Clip }) {
   return (
     <Section id="grade" title={S.secGrade} onReset={changed && gpu ? () => void set(Object.fromEntries(GRADE_FIELDS.map((f) => [f.key, f.neutral]))) : undefined}>
       {!gpu && <p className="muted" role="note" data-testid="grade-unavailable">{t('look.gpu.needed')}</p>}
-      {GRADE_FIELDS.map((f) => <GradeRow key={f.key} f={f} value={value(f.key, f.neutral)} gpu={gpu} animated={animated(f.key)} set={set} />)}
+      {GRADE_FIELDS.map((f) => <GradeRow key={f.key} clipId={clip.id} f={f} value={value(f.key, f.neutral)} gpu={gpu} animated={animated(f.key)} set={set} />)}
     </Section>
   );
 }
 
-function GradeRow({ f, value: v, gpu, animated, set }: { f: (typeof GRADE_FIELDS)[number]; value: number; gpu: boolean; animated: boolean; set: (params: Record<string, number>) => Promise<unknown> | void }) {
-  const { state, t } = useEditorState();
+function GradeRow({ clipId, f, value: v, gpu, animated, set }: { clipId: string; f: (typeof GRADE_FIELDS)[number]; value: number; gpu: boolean; animated: boolean; set: (params: Record<string, number>) => Promise<unknown> | void }) {
+  const { editor, state, t } = useEditorState();
   const S = INSPECTOR_STRINGS[state.lang];
   const [live, setDraft] = useDraft(v);
   const label = S[f.label], full = effectParamLabel(f.key, state.lang, 'color.grade');
-  const commit = (n: number) => { setDraft(n); settle(n !== v && set({ [f.key]: Math.round(n * 1e3) / 1e3 }), setDraft); };
+  // the live picture while the slider moves (once per animation frame); one commit on release, then the picture goes back to the document
+  const frame = useRef(0), pending = useRef<number | null>(null);
+  useEffect(() => () => { cancelAnimationFrame(frame.current); if (pending.current !== null) editor.previewGrade(clipId, null); }, [editor, clipId]);
+  const move = (n: number) => {
+    setDraft(n); pending.current = n;
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => { frame.current = 0; const x = pending.current; if (x !== null) editor.previewGrade(clipId, { params: { [f.key]: Math.round(x * 1e3) / 1e3 } }); });
+  };
+  const commit = (n: number) => {
+    cancelAnimationFrame(frame.current); frame.current = 0;
+    const was = pending.current; pending.current = null;
+    setDraft(n);
+    const p = n !== v && set({ [f.key]: Math.round(n * 1e3) / 1e3 });
+    settle(p, setDraft);
+    if (p) void Promise.resolve(p).finally(() => { if (pending.current === null) editor.previewGrade(clipId, null); });
+    else if (was !== null) editor.previewGrade(clipId, null);
+  };
   const shown = `${live - f.neutral > 0 ? '+' : ''}${Math.round((live - f.neutral) * 100)}`.replace('-', '\u2212');
   return (
     <Row label={label} modified={Math.abs(v - f.neutral) > 1e-6} value={<bdi className="val num pf-read">{shown}</bdi>}>
       <input type="range" dir={f.bipolar ? 'ltr' : undefined} className={f.bipolar ? 'is-bipolar' : undefined} min={f.min} max={f.max} step={f.step} value={live} disabled={!gpu || animated} aria-label={full} aria-valuetext={shown} data-testid={`grade-${f.key}`}
-        title={animated ? t('keyframes.animated') : full} onChange={(e) => setDraft(Number(e.currentTarget.value))}
+        title={animated ? t('keyframes.animated') : full} onChange={(e) => move(Number(e.currentTarget.value))}
         onPointerUp={(e) => commit(Number(e.currentTarget.value))} onKeyUp={(e) => { if (RANGE_KEYS.has(e.key)) commit(Number(e.currentTarget.value)); }} />
     </Row>
   );
+}
+
+/** The muted line under the look picker while the clip's grade holds curves: a look replaces the sliders, the curves stay (lead decision 2). */
+function LookKeepsCurves({ clip }: { clip: Clip }) {
+  const { state } = useEditorState();
+  const has = clip.type !== 'caption' && !!clip.effects?.find((e) => e.type === 'color.grade')?.curves;
+  if (!has) return null;
+  return <p className="muted pf-help" data-testid={GRADE_TESTIDS.lookKeeps}>{gradeT(state.lang)('lookKeepsCurves')}</p>;
 }
 
 function ColourTab({ clip, look, trackKind }: PanelProps) {
@@ -763,7 +790,7 @@ function ColourTab({ clip, look, trackKind }: PanelProps) {
   const media = clip.type === 'media' && trackKind === 'video';
   return (
     <>
-      <Section id="looks" title={S.secLooks} summary={S.looksCount(LOOK_CATALOG_COUNTS.looks)}><LookTargetLine look={look} /><LooksField look={look} /></Section>
+      <Section id="looks" title={S.secLooks} summary={S.looksCount(LOOK_CATALOG_COUNTS.looks)}><LookTargetLine look={look} /><LooksField look={look} /><LookKeepsCurves clip={clip} /></Section>
       <ManualGrade clip={clip} />
       {/* colour curves «עקומות» (wave 8 grade, W2): renders nothing until CURVES_UI_BUILT */}
       {clip.type !== 'caption' && <CurvesBlock clip={clip} />}
@@ -1072,6 +1099,7 @@ export function ObjectPanels({ kind, tab, onTab, keymap, firstIsClipTab }: { kin
     <div className="insp-object" data-kind={kind} data-tab={tab}>
       {!flat && tabs.length > 1 && <Tabs tabs={specs} value={tab} onChange={(id) => onTab(id as ObjectTab)} label={S.objectTabs} panelPrefix="insp-panel" collapsed={narrow && tabs.length > 5} className="insp-tabs" />}
       {clip && <MadeInspectorLine clip={clip} />}
+      {clip && <EngineRecipeSection clip={clip} />}
       {clip && sel ? <WithLook key={clip.id} clip={clip} trackKind={sel.track.kind}>{(look) => panels(look)}</WithLook> : panels(null)}
       {/* all tools on one screen: the transition at the start of a picture clip stands with the clip (in tabs it belongs to the cut) */}
       {flat && (kind === 'video' || kind === 'image') && clip?.type === 'media' && (

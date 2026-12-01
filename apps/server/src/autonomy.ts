@@ -117,6 +117,8 @@ export const FLOOR_SITES: readonly { id: string; file: string; needle: string; w
   { id: 'C9c', file: 'sources/routes.ts', needle: "if (!isOwnerFloor(p)) throw sourcesError('ownerRequired')", why: 'a source connector\'s key or contact line (typed by the owner; a readable key is used elsewhere in the owner\'s name)' },
   { id: 'A23', file: 'drop.ts', needle: "only the owner can open uploading from a phone", why: 'a door for another device on the home network' },
   { id: 'A23', file: 'importRoutes.ts', needle: "only the owner can issue, see or close a code for a phone", why: 'a door for another device on the home network' },
+  { id: 'A23', file: 'pickupContracts.ts', needle: "if (!isOwnerFloor(p)) throw pickupError('ownerOnly')", why: 'the phone pickup door (ADR-0035): opening, seeing or closing a link that lets a phone on the home network fetch an export' },
+  { id: 'A23', file: 'http.ts', needle: "if (isOwnerFloor(listener)) extras.pickup?.events.on('pickup'", why: 'the phone pickup\'s live view goes to the owner\'s window only (an agent never learns that a link exists, ADR-0035 §4)' },
 ];
 
 /**
@@ -205,4 +207,8 @@ export const OPEN_GATES: readonly OpenGate[] = [
   { id: 'D1', file: 'speech.ts', needle: "const opened = warnsOpen(this.cfg) ? { admittedOpen: true", decision: 'W', reads: 'mode' },
   { id: 'M1', file: 'made/routes.ts', needle: 'if (!actsAsOwner(p) && r.submittedBy !== p.actor) throw notYours(jobId);', decision: 'O' },
   { id: 'M1', file: 'made/runner.ts', needle: 'if (actsAsOwner(p) || p.actor === j.actor) return;', decision: 'O' },
+  // «מנועים» (wave 8 engines; decisions «engines», verify C4): guarded mode closes engines to agents (guarded is the owner's chosen
+  // "today"); open mode lets every stamped agent run, link-import and apply. The reading rule is made's M1.
+  { id: 'E1', file: 'engines/routes.ts', needle: "if (!actsAsOwner(p)) throw engineError('guarded', { mode: 'guarded' });", decision: 'O' },
+  { id: 'E2', file: 'engines/routes.ts', needle: "if (!actsAsOwner(p) && r.submittedBy !== p.actor) throw engineError('notYours', { jobId });", decision: 'O' },
 ];

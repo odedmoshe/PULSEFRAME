@@ -193,6 +193,8 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
     reveal.current = { target, tries: 0, clicked: false };
     redraw();
   }, [state.panelRequest?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a caption cue of the transcript was clicked (editor.openSpeechAt): the speech page, after the selection effect above
+  useEffect(() => { if (state.speechRequest && pages.includes('speech')) setPage('speech'); }, [state.speechRequest?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   // an effect added to the selected clip: the effects tab opens on it
   const fxCount = sel ? effectsThatOpenTheTab(sel.clip) : 0; // a living picture, made in the Motion tab, does not switch the tab
   const lastFx = useRef({ key: selKey, n: fxCount });

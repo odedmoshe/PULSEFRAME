@@ -33,7 +33,7 @@ import { collectGarbage, deleteProject, assertStorageRoom, storageReport } from 
 import { importArchive, planArchive, writeArchive } from './archive.ts';
 import { pipeline } from 'node:stream/promises';
 import { applyRecipe, planRecipeFor, regenerateRecipe } from './recipes.ts';
-import { applyTemplateFor, listTemplates, planTemplateFor, probeElements, regenerateTemplateFor, templateCatalog } from './templates.ts';
+import { applyTemplateFor, listTemplates, planTemplateFor, probeElements, regenerateTemplateFor, templateCatalog, type GalleryReader } from './templates.ts';
 import { assertMayExportStill, outputDoc } from './export.ts';
 import { envelopeDerivative, multicamView, runMulticamSyncJob, setMulticamDerivatives, syncMulticam } from './multicamSync.ts';
 import { applyShorts, cachedShortCandidates, findShortCandidates, planReframeFor, planShortsFor, shortsApiError, withShortsErrors } from './shorts.ts';
@@ -90,8 +90,14 @@ import { notBuiltUnderstandRuntime, type UnderstandRuntime } from './understand/
 import { createUnderstandView } from './understand/view.ts';
 import { UNDERSTAND_JOB_TYPE } from '@pulseframe/core';
 import { notBuiltSourcesRuntime, type SourcesRuntime } from './sources/contract.ts';
+import { registerEngineRoutes } from './engines/routes.ts';
+import type { EngineRunner } from './engines/contract.ts';
+import { ENGINE_JOB_TYPE } from '@pulseframe/core';
 import { SOURCE_JOB_TYPE } from '@pulseframe/core';
 import type { MadeRunner } from './made/contract.ts';
+import { exportFilePath } from './exportFile.ts';
+import type { PickupDoor } from './pickupContracts.ts';
+import { registerPickupRoutes } from './pickupRoutes.ts';
 import type { RenderHost } from '@pulseframe/renderer';
 
 const TxBody = z
@@ -181,7 +187,7 @@ export const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self';
 export const DATA_CSP = "default-src 'none'; frame-ancestors 'none'; sandbox";
 
 /** Services wired by the server (index.ts) that tests may leave out: the import queue and the phone drop (ADR-0023), the render cache (ADR-0024). */
-export interface AppExtras { /** The server mode (autonomy.ts); absent in unit tests that build an app by hand (then the config's mode, read-only). */ autonomy?: AutonomySettings; imports?: ImportQueue; door?: DropDoor | null; renderCache?: RenderCacheService; /** The command bar's assistant (ADR-0027): installed adapters (none in wave 1) and the owner's endpoint. */ assistant?: AssistantDeps; /** picture search (wave 7 search track; search/runtime.ts): absent = the not-built runtime */ search?: SearchRuntime; /** the local picture-model runtime and eyes (wave 8 picmodels; picmodels/runtime.ts): absent = the not-built runtime */ pictureModels?: PictureModelsRuntime; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS, never from the environment */ musicKits?: readonly MusicKit[]; /** The render host whose identity the export uses (wave 8 booth: self-check row export-gpu); absent in test apps without one */ renderHost?: RenderHost; /** «קליפ מקוד» (wave 8 motioncode): the render runner (made/contract.ts MadeRunner; W1's runner.ts adds cancel, which the generic cancel dispatches to); absent = 501 made_not_built */ made?: MadeRunner & { cancel?: (jobId: string, actor: string) => unknown }; /** «מאגר» (wave 8 sources): the runtime (sources/contract.ts SourcesRuntime, W2); absent = 501 sources_not_built */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand): the job runtime (understand/contract.ts UnderstandRuntime, W2); absent = 501 understand_not_built */ understand?: UnderstandRuntime }
+export interface AppExtras { /** The server mode (autonomy.ts); absent in unit tests that build an app by hand (then the config's mode, read-only). */ autonomy?: AutonomySettings; imports?: ImportQueue; door?: DropDoor | null; /** the phone pickup door (ADR-0035); absent = the routes answer 503 after the owner check */ pickup?: PickupDoor | null; renderCache?: RenderCacheService; /** The command bar's assistant (ADR-0027): installed adapters (none in wave 1) and the owner's endpoint. */ assistant?: AssistantDeps; /** picture search (wave 7 search track; search/runtime.ts): absent = the not-built runtime */ search?: SearchRuntime; /** the local picture-model runtime and eyes (wave 8 picmodels; picmodels/runtime.ts): absent = the not-built runtime */ pictureModels?: PictureModelsRuntime; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS, never from the environment */ musicKits?: readonly MusicKit[]; /** The render host whose identity the export uses (wave 8 booth: self-check row export-gpu); absent in test apps without one */ renderHost?: RenderHost; /** «קליפ מקוד» (wave 8 motioncode): the render runner (made/contract.ts MadeRunner; W1's runner.ts adds cancel, which the generic cancel dispatches to); absent = 501 made_not_built */ made?: MadeRunner & { cancel?: (jobId: string, actor: string) => unknown }; /** «מאגר» (wave 8 sources): the runtime (sources/contract.ts SourcesRuntime, W2); absent = 501 sources_not_built */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand): the job runtime (understand/contract.ts UnderstandRuntime, W2); absent = 501 understand_not_built */ understand?: UnderstandRuntime; /** «מנועים» (wave 8 engines): the runner (engines/contract.ts EngineRunner, W1); absent = 501 engine_not_built */ engines?: EngineRunner }
 export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Exporter, capabilities: Capabilities, derivatives: Derivatives, presence: Presence, mcp: (req: Request) => Promise<Response>, governance?: Governance, backup?: BackupScheduler, speechService?: Speech, extras: AppExtras = {}) {
   setMeasurementExporter(exporter); // colour-match jobs render stills, also when they are recovered after a restart
   const gov = governance ?? new Governance(store);
@@ -333,6 +339,16 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     // Both reads answer with what this credential may read about people (Store.getProject / Store.replay).
     const p = rev === undefined ? store.getProject(c.req.param('id')) : store.replay(c.req.param('id'), Number(rev));
     return c.json({ project: p.doc, revision: p.revision, ...peopleNote(c.var.principal, p.doc) });
+  });
+  // «שכפול הפרויקט»: a copy under a new id and name («<name> — עותק»); the media files are shared, not copied (Store.duplicateProject)
+  app.post('/api/v1/projects/:id/duplicate', async (c) => {
+    const who = need(c, 'edit');
+    if (who.grant?.projectIds) throw new ApiError(403, 'out_of_scope', 'this grant is limited to specific projects and cannot create new ones');
+    gov.assertUnrestricted(who, 'duplicate a project');
+    const b = await body(c, z.object({ name: z.string().min(1).max(80).optional() }).strict());
+    const r = store.duplicateProject(c.req.param('id'), b.name);
+    for (const a of Object.values(r.doc.assets)) derivatives.ensure(a);
+    return c.json({ project: { id: r.doc.id, name: r.doc.name }, revision: r.revision, sourceId: c.req.param('id') }, 201);
   });
   app.post('/api/v1/projects/:id/delete', async (c) => { const p = need(c, 'observe'); const b = await body(c, z.object({ confirmName: z.string() }).strict()); return c.json(deleteProject(store, p, c.req.param('id'), b.confirmName)); });
   // Automatic backups: status for anyone who may observe; running one now is the owner's action (it writes outside the data directory).
@@ -504,7 +520,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   app.post('/api/v1/projects/:id/recipe-runs/:runId/regenerate', async (c) => { const p = need(c, 'observe'); const b = await body(c, RecipeRegenerateBody); return c.json(await regenerateRecipe(store, gov, p, c.req.param('id'), c.req.param('runId'), b.params, { restoreRemoved: b.restoreRemoved }, b.expectedRevision)); });
   // Templates (ADR-0016): the gallery, a read-only plan, apply as one undoable step, regenerate keeping hand edits. Edit rights and
   // the propose-mode refusal are checked inside (templates.ts), so the refusal names the mode.
-  app.get('/api/v1/templates', async (c) => { need(c, 'observe'); return c.json({ templates: await listTemplates() }); });
+  app.get('/api/v1/templates', async (c) => { const p = need(c, 'observe'); return c.json({ templates: await listTemplates({ dataDir: store.dataDir, principal: p }) }); });
   app.post('/api/v1/projects/:id/templates/:templateId/plan', async (c) => { const p = need(c, 'observe'); const b = await body(c, TemplateBodySchema); return c.json(await planTemplateFor(store, gov, p, c.req.param('id'), c.req.param('templateId'), b.params)); });
   app.post('/api/v1/projects/:id/templates/:templateId/apply', async (c) => { const p = need(c, 'observe'); const b = await body(c, TemplateBodySchema); return c.json(await applyTemplateFor(store, gov, p, c.req.param('id'), c.req.param('templateId'), b.params, b.expectedRevision)); });
   app.post('/api/v1/projects/:id/template-runs/:runId/regenerate', async (c) => { const p = need(c, 'observe'); const b = await body(c, TemplateRegenerateBodySchema); return c.json(await regenerateTemplateFor(store, gov, p, c.req.param('id'), c.req.param('runId'), b.params, b.expectedRevision, { restoreRemoved: b.restoreRemoved })); });
@@ -660,6 +676,10 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
       let endForMode: (() => void) | null = null;
       const onMode = (m: unknown) => { const end = endForMode; if (!end) return; endForMode = null; void stream.writeSSE({ event: 'mode', data: JSON.stringify(m) }).catch(() => {}).finally(end); };
       if (!ownerKeeps(listener)) autonomy.on('mode', onMode);
+      // The phone pickup's view (ADR-0035; no token, ticket, url or film name): to the owner's OWN session only, never to an agent,
+      // an observer or a propose grant (an agent never learns that a link exists).
+      const onPickup = (v: { projectId: string }) => v.projectId === projectId && now({ event: 'pickup', data: JSON.stringify(v) });
+      if (isOwnerFloor(listener)) extras.pickup?.events.on('pickup', onPickup);
       try {
         await stream.writeSSE({ event: 'hello', data: JSON.stringify({ revision: current }) });
         for (const e of store.eventsSince(projectId, since)) await send(e);
@@ -674,6 +694,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
         presence.events.off('presence', onPresence);
         extras.door?.events.off('drop', onDrop);
         autonomy.off('mode', onMode);
+        extras.pickup?.events.off('pickup', onPickup);
       }
     });
   });
@@ -960,8 +981,10 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     assertMayTakeJobOutput(who, j, 'download this export');
     if (j.status !== 'succeeded') throw new ApiError(409, 'job_not_finished', `job is ${j.status}`, { status: j.status });
     // only an export leaves a file to download; any other kind of job (an analysis, a language-assistant request) has none
-    if (typeof j.output?.file !== 'string') throw new ApiError(404, 'not_found', 'this job has no file to download', { jobId: j.id }, 'Only a finished export has a file; read other jobs with GET /api/v1/jobs/{jobId}.');
-    return sendBlob(c, path.join(store.outDir, path.basename(j.output.file)), j.output.mimeType ?? 'video/mp4', fileMissing('output_missing', 'the exported file'), `pulseframe-${j.id}${path.extname(j.output.file)}`);
+    // the stored file comes from the one helper the phone pickup door uses too (exportFile.ts; pickup-verify.md C9)
+    const file = exportFilePath(store, j);
+    if (file === null) throw new ApiError(404, 'not_found', 'this job has no file to download', { jobId: j.id }, 'Only a finished export has a file; read other jobs with GET /api/v1/jobs/{jobId}.');
+    return sendBlob(c, file, j.output.mimeType ?? 'video/mp4', fileMissing('output_missing', 'the exported file'), `pulseframe-${j.id}${path.extname(file)}`);
   });
   app.get('/api/v1/jobs/:jobId/captions', (c) => {
     need(c, 'observe');
@@ -987,6 +1010,8 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   // ----- import queue and phone drop (ADR-0023); render cache (ADR-0024) -----
   if (extras.imports) registerImportRoutes(app, { cfg, store, gov, imports: extras.imports, door: extras.door ?? null, need });
   if (extras.renderCache) registerRenderCacheRoutes(app, extras.renderCache, need);
+  // «לטלפון ב־QR» the phone pickup (ADR-0035; pickupContracts.ts PICKUP_EDITOR_ROUTES): the owner's own session only, no-store
+  registerPickupRoutes(app, { cfg, store, need, pickup: extras.pickup ?? null });
   // the content library on disk (wave 7 library track): every library route, and GET …/credits (library/contract.ts LIBRARY_ROUTES)
   registerLibraryRoutes(app, { cfg, store, gov, imports: extras.imports ?? null, need });
   // editing craft (wave 7 craft track): named versions and find (craft/contract.ts CRAFT_ROUTES; 501 craft_not_built until W2)
@@ -1013,6 +1038,8 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   (mcp as { bindMade?: (s: typeof madeService, cancel?: (jobId: string, actor: string) => unknown) => void }).bindMade?.(madeService, extras.made?.cancel ? (jobId, actor) => extras.made!.cancel!(jobId, actor) : undefined);
   registerUnderstandRoutes(app, { store, gov, need, view: createUnderstandView(store.db), ...(extras.understand ? { runtime: extras.understand } : {}) }); // «מה יש בקליפ» (wave 8 understand; understand/contract.ts UNDERSTAND_ROUTES): 501 understand_not_built until W1/W2
   registerSourcesRoutes(app, { store, gov, need, ...(extras.sources ? { runtime: extras.sources } : {}) }); // «מאגר» (wave 8 sources; sources/contract.ts SOURCES_ROUTES): 501 sources_not_built until W2
+  const engineService = registerEngineRoutes(app, { cfg, store, gov, need, imports: extras.imports ?? null, ...(extras.engines ? { runner: extras.engines } : {}) }); // «מנועים» (wave 8 engines; engines/contract.ts ENGINE_ROUTES): 501 engine_not_built until W1/W2
+  (mcp as { bindEngines?: (s: typeof engineService) => void }).bindEngines?.(engineService); // MCP list_engines / run_engine / … / cancel_job share this service
   registerBoothRoutes(app, { cfg, store, gov, need, exporter, renderHost: extras.renderHost ?? null, speech, assistant, search: searchRuntime, door: extras.door ?? null, ...(extras.musicKits ? { musicKits: extras.musicKits } : {}) });
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2; agent/routes.ts, core AGENT_ROUTES): runs, undo-all, providers; 501 agent_not_built until built
   registerAgentRoutes(app, { store, gov, need, service: () => (mcp as { agentService?: () => AgentRunService }).agentService?.() ?? notBuiltAgentService() });
@@ -1045,7 +1072,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   app.post('/api/v1/assistant/jobs/:jobId/taken', async (c) => { await assistant.taken(assistantOwner(c), c.req.param('jobId')); return c.body(null, 204); });
 
   // ----- optional provider capabilities (Amendment A1). No route accepts a raw graph for execution. -----
-  app.get('/api/v1/catalog', (c) => { need(c, 'observe'); return c.json(catalog()); });
+  app.get('/api/v1/catalog', (c) => { const p = need(c, 'observe'); return c.json(catalog({ dataDir: store.dataDir, principal: p })); });
   app.get('/api/v1/capabilities', async (c) => { need(c, 'observe'); return c.json(await capabilities.list()); });
   app.post('/api/v1/capabilities/import', async (c) => { need(c, 'edit'); const b = await body(c, ImportBody); return c.json(capabilities.importDraft(b.graph, { id: b.id, title: b.title })); });
   app.post('/api/v1/projects/:id/capabilities/:capabilityId/runs', async (c) => {
@@ -1125,6 +1152,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     assertMayCancel(gov, p, j);
     if (j.type === ASSISTANT_JOB_TYPE) return c.json(assistant.cancel(p, j.id));
     if (j.type === MADE_JOB_TYPE && extras.made?.cancel) return c.json(extras.made.cancel(j.id, p.actor)); // a «קליפ מקוד» render (made/runner.ts)
+    if (j.type === ENGINE_JOB_TYPE) return c.json(engineService.cancel(p, j.id)); // an engine run (wave 8 engines, C14c): never capabilities.cancel; 501 until W1
     if (j.type === 'analysis') return c.json(cancelAnalysisJob(store, j.id, p.actor));
     if (j.type === TRACKING_JOB_TYPE) return c.json(cancelTrackingJob(store, j.id, p.actor));
     if (j.type === MOMENTS_JOB_TYPE) return c.json(cancelMomentsJob(store, j.id, p.actor));
@@ -1271,7 +1299,8 @@ export function findFillerWords(store: Store, projectId: string, a: z.infer<type
  * and the sound effects with their presets (audioEffects, audioPresets; ADR-0010). `soundEffects` are the synthesised sound files of
  * the sound library, a different thing.
  */
-export const catalog = () => ({
+/** Everything this build has. With a reader, `templates` holds the owner's own templates too, as that reader may read them (C2h). */
+export const catalog = (reader?: GalleryReader) => ({
   ...describeCatalog(),
   ...describeAudioCatalog(),
   captionPresets: [...CAPTION_PRESETS],
@@ -1284,7 +1313,7 @@ export const catalog = () => ({
   motionPresets: MOTION_PRESETS.map((m) => ({ id: m.id, kind: m.kind, name: m.name, defaultFrames: m.defaultFrames, properties: m.properties, note: 'Apply with apply_motion_preset. Written as keyframe recipes; not judged on a video.' })),
   textPresets: TEXT_PRESETS.map((p) => ({ id: p.id, name: p.name, style: p.style, shadow: p.shadow, note: 'Apply with apply_text_preset. Written from descriptions, not judged on a video.' })),
   recipes: describeRecipes(),
-  templates: templateCatalog(),
+  templates: templateCatalog(reader),
   madeTemplates: MADE_TEMPLATES.map((t) => ({ id: t.id, version: t.version, name: t.name, seconds: t.seconds, fields: t.fields, samples: t.samples, note: 'A built-in page of «קליפ מקוד»: draw it with submit_made_clip page {templateId} and values for its fields (POST …/made/render); the page text is GET /api/v1/made/templates. Nobody has looked at these pages yet.' })),
   formatProfiles: FORMAT_PROFILES.map((p) => ({ ...p, note: 'Generic safe-area guide, editable per variant; not a platform specification.' })),
   soundEffects: SFX.map((s) => ({ id: s.id, version: s.version, name: s.name, seconds: s.seconds, category: s.category, source: 'synthesised by formula in this build; no third-party content' })),

@@ -32,9 +32,11 @@ import { dictionaries, effectParamLabel, translateRefusal, fillIn, TREND_PACK_HE
 import { creativeProjection, beatSwitchFrame, BUILTIN_TEMPLATES, MODEL_GATED_TEMPLATES, MUSIC_GENERATOR, PACKS, removedByHand, sha256Hex, velocityNeeds, type MediaClip, type ProjectDocument } from '@pulseframe/core';
 import { TEMPLATE_TESTIDS } from '../../../apps/web/src/editor/templates.testids.ts';
 import { chooseFormat, openInspectorPage, startExport, openModes } from './editor-ui.ts';
+import { OWN_TEMPLATE_TESTIDS } from '../../../apps/web/src/editor/owntemplate/ownTemplate.testids.ts';
 import { MUSICFIT_TESTIDS } from '../../../apps/web/src/editor/musicfit/musicFit.testids.ts';
 import { SEARCH_TESTIDS } from '../../../apps/web/src/editor/search/search.testids.ts';
 import { libraryPanelsProbe } from './library-proof.ui.ts';
+import { runTeachUi } from './teach-proof.ui.ts';
 import { toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { generateShortsFixture } from '../../fixtures/src/shorts.ts';
 import { SHORTS_TESTIDS } from '../../../apps/web/src/editor/shorts.testids.ts';
@@ -2452,6 +2454,91 @@ async function main() {
       await ctx.close();
     }
 
+    // «שמירת הסרט כתבנית» (wave 8 owntemplate, W3): from the Templates drawer by keyboard only, the save dialog opens, a name is typed,
+    // «שמירה» saves, the card with the badge «נעשתה מהסרט שלכם» is at the top of the section and holds the focus, and the template
+    // applies to another project. Needs the owntemplate server routes (W2) and the planner's own branch (W1): until they are merged the
+    // dialog shows the server's own 501 text and these rows fail honestly.
+    console.log('\n# Save the film as a template: drawer, dialog, card, apply');
+    {
+      const vid = path.join(art, 'owntemplate.mp4');
+      ff(['-f', 'lavfi', '-t', '6', '-i', 'testsrc2=s=640x360:r=30', '-vf', 'format=yuv420p', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', vid]);
+      const op = (await call('/projects', { name: 'owntemplate keys', width: 640, height: 360 })).body.project.id as string;
+      const oa = await upload(op, vid);
+      await txs(op, [{ op: 'add_clip', args: { assetId: oa.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }, { op: 'add_clip', args: { assetId: oa.assetId, start: f(60), duration: f(90), withLinkedAudio: false } }]);
+      const octx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      await octx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+      const pg = await octx.newPage();
+      const errs: string[] = [];
+      pg.on('pageerror', (e) => errs.push(String(e)));
+      /** The dialog's requests to the own-template routes, with their bodies and answers (integration: the requests are checked). */
+      const sent: { path: string; body: any; status: number }[] = [];
+      pg.on('response', async (r) => {
+        const u = new URL(r.url());
+        if (!u.pathname.includes('/own-templates') || r.request().method() !== 'POST') return;
+        let body: any = null; try { body = JSON.parse(r.request().postData() ?? 'null'); } catch { /* not JSON */ }
+        sent.push({ path: u.pathname.replace(/^.*\/own-templates/, 'own-templates'), body, status: r.status() });
+      });
+      await pg.goto(`${s.ownerUrl}&project=${op}`);
+      await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+      // the Templates drawer is mounted in the rail's Templates category (UX_REDESIGN §4.3): the rail button, then the drawer's toggle, by keyboard
+      await pg.getByTestId('rail-templates').focus();
+      await pg.keyboard.press('Enter');
+      await pg.getByTestId('templates-toggle').focus();
+      if ((await pg.getByTestId('templates-toggle').getAttribute('aria-expanded')) !== 'true') await pg.keyboard.press('Enter');
+      const saveBtn = pg.getByTestId(OWN_TEMPLATE_TESTIDS.save);
+      await saveBtn.waitFor({ timeout: 10000 });
+      // once the drawer has drawn its cards (the drawer and the rail may move the focus while they load), Tab from the toggle
+      await pg.locator('[data-testid="template-card"]').first().waitFor({ timeout: 15000 }).catch(() => {});
+      await sleep(300);
+      await pg.getByTestId('templates-toggle').focus();
+      let reached = false;
+      const tabPath: (string | null)[] = [];
+      for (let i = 0; i < 12 && !reached; i++) {
+        await pg.keyboard.press('Tab');
+        const at = await pg.evaluate(() => { const el = document.activeElement as HTMLElement | null; return el?.getAttribute('data-testid') ?? el?.tagName ?? null; });
+        tabPath.push(at); reached = at === OWN_TEMPLATE_TESTIDS.save;
+      }
+      check('«שמירת הסרט כתבנית» is reached by Tab from the Templates toggle and enabled (the film has two shots)', reached && (await saveBtn.isEnabled()), { reached, path: tabPath, enabled: await saveBtn.isEnabled() });
+      await pg.keyboard.press('Enter');
+      const dlg = pg.getByTestId(OWN_TEMPLATE_TESTIDS.dialog);
+      const opened = await dlg.waitFor({ timeout: 10000 }).then(() => true, () => false);
+      const lists = opened ? await pg.waitForFunction((id) => document.querySelector(`[data-testid="${id}"] li`) !== null, OWN_TEMPLATE_TESTIDS.carried, { timeout: 20000 }).then(() => true, () => false) : false;
+      check('the save dialog opens and shows «מה נשמר» from the server\'s preview', opened && lists, { opened, lists });
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.name).fill('קצב לבדיקה');
+      const ready = await pg.waitForFunction((id) => !(document.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement | null)?.disabled, OWN_TEMPLATE_TESTIDS.confirm, { timeout: 20000 }).then(() => true, () => false);
+      // the preview made after the name was typed (a moment after typing stops) carries the name and the revision the dialog shows
+      for (let i = 0; i < 40 && !sent.some((x) => x.path === 'own-templates/preview' && x.body?.name === 'קצב לבדיקה'); i++) await sleep(100);
+      const revShown = (await call(`/projects/${op}`)).body.revision as number;
+      const previews = sent.filter((x) => x.path === 'own-templates/preview');
+      check('the dialog asks for the preview on open and after the name is typed, each with lang, keepWords off and the revision it shows (no save yet)', previews.length >= 2 && previews.every((x) => x.status === 200 && x.body?.lang === 'he' && x.body?.keepWords === false && x.body?.expectedRevision === revShown) && previews.some((x) => x.body?.name === 'קצב לבדיקה') && !sent.some((x) => x.path === 'own-templates'), { previews: previews.map((x) => ({ status: x.status, ...x.body })), revShown });
+      // the project moves behind the dialog's back (another window, an agent): «שמירה» answers 409 stale_revision, the dialog stays open
+      // with the lists made anew from the answer and says so; «שמירה» again saves against the new revision
+      await txs(op, [{ op: 'add_clip', args: { assetId: oa.assetId, start: f(150), duration: f(45), withLinkedAudio: false } }]);
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.confirm).focus();
+      await pg.keyboard.press('Enter');
+      const staleShown = await pg.getByTestId('own-template-stale').waitFor({ timeout: 15000 }).then(() => true, () => false);
+      const shotsRow = staleShown ? ((await pg.locator(`[data-testid="${OWN_TEMPLATE_TESTIDS.carried}"] [data-code="shots"]`).first().textContent()) ?? '') : '';
+      const firstSave = sent.find((x) => x.path === 'own-templates');
+      check('a commit between the preview and «שמירה» gives 409 stale_revision: the dialog stays open, says so, and shows the lists of the project as it is now (3 shots)', staleShown && firstSave?.status === 409 && firstSave.body?.expectedRevision === revShown && (await dlg.count()) === 1 && /3/.test(shotsRow), { staleShown, firstSave: firstSave && { status: firstSave.status, expectedRevision: firstSave.body?.expectedRevision }, shotsRow, open: await dlg.count() });
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.confirm).focus();
+      await pg.keyboard.press('Enter');
+      const card = pg.locator('[data-testid="template-card"][data-own="true"]');
+      const appeared = await card.first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+      const focusOnCard = appeared && (await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-own') === 'true'));
+      const saves = sent.filter((x) => x.path === 'own-templates');
+      const second = saves[1];
+      check('«שמירה» closes the dialog and the card with «נעשתה מהסרט שלכם» is in «התבניות שלכם», holding the focus', ready && appeared && focusOnCard && (await pg.getByTestId(OWN_TEMPLATE_TESTIDS.badge).count()) >= 1 && (await dlg.count()) === 0, { ready, appeared, focusOnCard });
+      check('the second «שמירה» is sent with the name, a genre and the new revision, and is answered 200', saves.length === 2 && second?.status === 200 && second.body?.name === 'קצב לבדיקה' && typeof second.body?.genre === 'string' && second.body?.expectedRevision === revShown + 1, { saves: saves.map((x) => ({ status: x.status, ...x.body })) });
+      const tid = appeared ? await card.first().getAttribute('data-template-id') : null;
+      const op2 = (await call('/projects', { name: 'owntemplate apply', width: 640, height: 360 })).body.project.id as string;
+      const oa2 = await upload(op2, vid);
+      const rev2 = (await call(`/projects/${op2}`)).body.revision as number;
+      const applied = tid ? await call(`/projects/${op2}/templates/${tid}/apply`, { params: { media: [oa2.assetId], lang: 'he' }, expectedRevision: rev2 }) : { status: 0, body: null };
+      check('the saved template applies to another project (one transaction: the revision moves, items are created)', applied.status === 200 && ((applied.body?.createdIds?.length ?? 0) > 0), { status: applied.status, body: JSON.stringify(applied.body).slice(0, 200) });
+      check('owntemplate rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
+      await octx.close();
+    }
+
     // «חיפוש בצילומים» (wave 7 search, integration): the media drawer's box finds a typed transcript word without a model; ArrowDown goes
     // into the results and Escape back to the box; Enter asks the pictures and the status line says honestly that picture search is not
     // installed (no picture row); Shift+Enter on a row places exactly that word span in ONE commit and one Ctrl+Z returns the document.
@@ -2630,6 +2717,161 @@ async function main() {
         const body = '{"styleId":"music.calm","bars":16,"seed":1,"start":{"value":"0","timescale":1}}';
         check('instruments: back on «מסונתז» the ordinary add sends exactly the request it always sent and makes the synthesised track (MUSIC_GENERATOR, the old name)', back && posts.length === 1 && posts[0] === body && assets.length === before + 1 && assets[0]!.provenance.procedural?.generator === MUSIC_GENERATOR && !assets[0]!.provenance.instruments && assets[0]!.name.endsWith(' · 16 bars.wav'), { back, posts, names: assets.map((a) => a.name) });
         check('instruments rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
+      } finally {
+        await ctx.close();
+      }
+    }
+
+    // ---- Q16 (wave 8 qc, «בדיקה לפני ייצוא»): the count line, «מעבר לקטע» on a range row, the folded explained group, Tab, English ----
+    // A 2-frame clip (frames 60–62, flash_clip with its range) between two longer ones, the last of which fades to 0 over its final
+    // 0.7 s (the black there is explained fade_edge after export). Real browser, real export; numbers are read from the page and the job.
+    console.log('\n# qc: the checks before export and the explained findings after it (Q16)');
+    {
+      const qsrc = path.join(art, 'qc-src.mp4');
+      ff(['-f', 'lavfi', '-t', '6', '-i', 'testsrc2=s=640x360:r=30', '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-an', qsrc]);
+      const qp = (await call('/projects', { name: 'qc editor', width: 640, height: 360 })).body.project.id as string;
+      const qa = await upload(qp, qsrc);
+      const placed = await txs(qp, [
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(0), sourceIn: f(0), duration: f(60), withLinkedAudio: false } },
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(60), sourceIn: f(100), duration: f(2), withLinkedAudio: false } },
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(62), sourceIn: f(0), duration: f(60), withLinkedAudio: false } },
+      ]);
+      const lastClip = placed.results[2].output.clipId as string;
+      await txs(qp, [{ op: 'set_keyframe', args: { clipId: lastClip, property: 'opacity', time: f(18), value: 1 } }, { op: 'set_keyframe', args: { clipId: lastClip, property: 'opacity', time: f(39), value: 0 } }]);
+      const qcCtx = async (lang: 'he' | 'en') => {
+        const ctx = await browser.newContext({ viewport: { width: 1500, height: 3200 }, reducedMotion: 'reduce' });
+        await ctx.addInitScript(`globalThis.__name = (f) => f`);
+        await ctx.addInitScript((l: string) => { try { localStorage.setItem('pf.lang', l); localStorage.setItem('pf.inspector.tab.v1', 'all'); } catch { /* storage unavailable */ } }, lang);
+        const pg = await ctx.newPage();
+        const errs: string[] = [];
+        pg.on('pageerror', (e) => errs.push(String(e)));
+        pg.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+        await pg.goto(`${s.ownerUrl}&project=${qp}`);
+        await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+        await pg.getByTestId('export').click();
+        await pg.getByTestId('export-sheet').waitFor({ timeout: 15000 });
+        await pg.getByTestId('export-preflight-summary').waitFor({ timeout: 30000 });
+        return { ctx, pg, errs };
+      };
+      const H = await qcCtx('he');
+      const summaryHe = ((await H.pg.getByTestId('export-preflight-summary').innerText()) ?? '').replace(/\s+/g, ' ');
+      const warnHe = Number(await H.pg.getByTestId('export-preflight-summary').getAttribute('data-warnings'));
+      check('Q16 the count line is in Hebrew with its four counts as numbers («חוסמים», «לתשומת לב», «הערות», «בדיקת הקול»), and it counts the flash_clip warning', /חוסמים: ?\d/.test(summaryHe) && /לתשומת לב: ?\d/.test(summaryHe) && /הערות: ?\d/.test(summaryHe) && /בדיקת הקול/.test(summaryHe) && warnHe >= 1 && !/תקין|עבר/.test(summaryHe), { summaryHe, warnHe });
+      const flashRow = H.pg.locator('[data-testid=export-check][data-code=flash_clip]');
+      const flashText = ((await flashRow.innerText().catch(() => '')) ?? '').replace(/\s+/g, ' ');
+      const flashJump = flashRow.locator('[data-testid=export-preflight-jump]');
+      const jumpFrame = await flashJump.getAttribute('data-frame').catch(() => null);
+      check('Q16 the flash_clip row shows its frame range and numbers in words, «כלל אצבע», and a «מעבר לקטע» whose data-frame is the first frame of the clip (60)', /60.{1,3}62/.test(flashText) && /כלל אצבע/.test(flashText) && /2 פריימים/.test(flashText) && jumpFrame === '60' && ((await flashJump.innerText()).trim() === 'מעבר לקטע'), { flashText, jumpFrame });
+      // every jump of the sheet is reached with Tab
+      const jumpsInSheet = await H.pg.locator('[data-testid=export-preflight-jump], [data-testid=export-preflight-sound-jump]').count();
+      const reached = new Set<string>();
+      await H.pg.getByTestId('export-sheet').focus().catch(() => undefined);
+      for (let i = 0; i < 160; i++) {
+        await H.pg.keyboard.press('Tab');
+        const at = await H.pg.evaluate(() => { const a = document.activeElement as HTMLElement | null; return a && /export-preflight(-sound)?-jump/.test(a.dataset.testid ?? '') ? `${a.dataset.testid}:${a.dataset.frame}:${[...document.querySelectorAll(`[data-testid="${a.dataset.testid}"]`)].indexOf(a)}` : ''; });
+        if (at) reached.add(at);
+        if (reached.size >= jumpsInSheet) break;
+      }
+      check('Q16 Tab reaches every «מעבר לקטע» of the section (flash_clip and any sound finding)', jumpsInSheet >= 1 && reached.size === jumpsInSheet, { jumpsInSheet, reached: [...reached] });
+      // the keyboard jump lands on the first frame of the range and closes the sheet
+      await flashJump.focus();
+      await H.pg.keyboard.press('Enter');
+      await H.pg.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+      const tc = ((await H.pg.getByTestId('timecode').textContent()) ?? '').trim();
+      check('Q16 «מעבר לקטע» on the flash_clip row closes the sheet and puts the playhead on its first frame (frame 60 of 30 fps = 00:00:02:00)', /^00:00:02:00$/.test(tc), { tc });
+      // after the export: the explained group is folded
+      await startExport(H.pg, { timeout: 30000 });
+      await H.pg.getByTestId('export-done').waitFor({ timeout: 240000 });
+      const folded = H.pg.getByTestId('export-checks-explained');
+      const foldedCount = await folded.count();
+      const summaryText = foldedCount ? (((await folded.locator('summary').innerText()) ?? '').replace(/\s+/g, ' ')) : '';
+      const openAttr = foldedCount ? await folded.evaluate((e) => (e as HTMLDetailsElement).open) : null;
+      const items = await H.pg.locator('[data-testid=export-checks-explained-item]').evaluateAll((els) => els.map((e) => ({ why: e.getAttribute('data-why'), kind: e.getAttribute('data-kind') })));
+      const listed = await H.pg.locator('[data-testid=export-check-item]').count();
+      const found = Number(await H.pg.getByTestId('export-checks').getAttribute('data-found'));
+      check('Q16 the file card folds «יש לזה הסבר בעריכה (n)» (closed), with the black fade at the end as fade_edge, and the card\'s own count does not include it', foldedCount === 1 && /יש לזה הסבר בעריכה/.test(summaryText) && /\d/.test(summaryText) && openAttr === false && items.some((i) => i.why === 'fade_edge' && i.kind === 'black') && found === listed, { summaryText, openAttr, items, listed, found });
+      check('Q16 the page logged no script error (Hebrew)', H.errs.length === 0, { errors: H.errs.slice(0, 4) });
+      await H.ctx.close();
+      // English shows the same keys
+      const E = await qcCtx('en');
+      const summaryEn = ((await E.pg.getByTestId('export-preflight-summary').innerText()) ?? '').replace(/\s+/g, ' ');
+      const enRow = E.pg.locator('[data-testid=export-check][data-code=flash_clip]');
+      const enFrame = await enRow.locator('[data-testid=export-preflight-jump]').getAttribute('data-frame').catch(() => null);
+      const enWarn = Number(await E.pg.getByTestId('export-preflight-summary').getAttribute('data-warnings'));
+      const enLabel = ((await enRow.locator('[data-testid=export-preflight-jump]').innerText().catch(() => '')) ?? '').trim();
+      check('Q16 English shows the same keys: the count line (Blocking / Heads up / Notes / Sound check), the same warning count, the flash_clip row with the same data-frame, a jump with its English label', /Blocking: ?\d/.test(summaryEn) && /Heads up: ?\d/.test(summaryEn) && /Notes: ?\d/.test(summaryEn) && /Sound check/.test(summaryEn) && enWarn === warnHe && enFrame === '60' && /Go to/i.test(enLabel), { summaryEn, enWarn, enFrame, enLabel });
+      await E.ctx.close();
+    }
+    // «למדו אותי פעם אחת» (wave 8 teach): the browser rows of teach-proof.ui.ts, on their own server and browser, one at a time
+    {
+      const teach = await runTeachUi();
+      for (const [id, r] of Object.entries(teach)) check(`teach ${id}: ${id === 'T1' ? 'after two edits of a title the Inspector chip says 2 and the dialog lists two parts' : 'keyboard only: the chip, untick one part, tick one clip, Enter → a toast with «ביטול»; the ticked clip got exactly the ticked part, nothing else changed; one Ctrl+Z gives back the document'}`, r === true, r === true ? undefined : r);
+    }
+    // «ציור» (wave 8 ink, W3): the mode from Shift+D; five strokes by real pointer events, two taken back with Ctrl+Z (the mode's own, never
+    // the project's), then «סיום» is ONE revision with add_ink and three strokes and the project's Ctrl+Z restores the document exactly;
+    // Escape after drawing asks, and confirming adds no revision. A build without the mode's button reports every row as not built.
+    console.log('\n# Ink: Shift+D, five strokes, two Ctrl+Z, «סיום» is one revision; Escape asks first');
+    {
+      const kp = (await call('/projects', { name: 'ink keys', width: 640, height: 360 })).body.project.id as string;
+      const kpic = await upload(kp, picFile);
+      await txs(kp, [{ op: 'add_clip', args: { assetId: kpic.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }]);
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      await ctx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+      const pg = await ctx.newPage();
+      const errs: string[] = [];
+      pg.on('pageerror', (e) => errs.push(String(e)));
+      try {
+        await pg.goto(`${s.ownerUrl}&project=${kp}`);
+        await pg.getByTestId('timecode').waitFor({ timeout: 20000 });
+        // the stage header renders after the timecode: wait for the button (a build without the mode then reports built: false)
+        await pg.getByTestId('ink-mode-toggle').waitFor({ timeout: 15000 }).catch(() => undefined);
+        const built = (await pg.getByTestId('ink-mode-toggle').count()) === 1;
+        check('ink: the stage header has «ציור» (a build without the mode shows no dead button)', built, { built });
+        if (built) {
+          const rev = async () => (await call(`/projects/${kp}`)).body.revision as number;
+          const proj = () => creativeProjection(s.store.getProject(kp).doc);
+          const inkClips = () => Object.values(s.store.getProject(kp).doc.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).filter((c: any) => c.type === 'drawn');
+          const strokesOf = async () => Number(await pg.getByTestId('ink-overlay').getAttribute('data-strokes'));
+          await pg.waitForFunction(() => !!document.querySelector('[data-testid=preview]') && document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'false');
+          // Shift+D needs the player ready (ink.commands.ts): the button stops being disabled then
+          await pg.waitForFunction(() => document.querySelector('[data-testid=ink-mode-toggle]')?.getAttribute('aria-disabled') !== 'true', undefined, { timeout: 20000 });
+          await pg.locator('body').click({ position: { x: 5, y: 5 } });
+          const r0 = await rev(), h0 = proj();
+          await pg.keyboard.press('Shift+D');
+          await pg.getByTestId('ink-overlay').waitFor({ timeout: 8000 });
+          check('ink: Shift+D opens the mode with its toolbar (role toolbar)', (await pg.getByTestId('ink-toolbar').getAttribute('role')) === 'toolbar');
+          const ob = (await pg.getByTestId('ink-overlay').boundingBox())!;
+          const draw = async (k: number) => {
+            await pg.mouse.move(ob.x + ob.width * (0.1 + 0.12 * k), ob.y + ob.height * 0.3); await pg.mouse.down();
+            await pg.mouse.move(ob.x + ob.width * (0.15 + 0.12 * k), ob.y + ob.height * 0.7, { steps: 8 }); await pg.mouse.up();
+          };
+          for (let k = 0; k < 5; k++) await draw(k);
+          check('ink: five strokes by pointer events are five session strokes, nothing stored yet', (await strokesOf()) === 5 && (await rev()) === r0, { strokes: await strokesOf() });
+          await pg.keyboard.press('Control+Z'); await pg.keyboard.press('Control+Z');
+          check('ink: Ctrl+Z takes back the last two session strokes only; the project is untouched', (await strokesOf()) === 3 && (await rev()) === r0 && proj() === h0);
+          await pg.keyboard.press('Space');
+          check('ink: Space inside the mode does not play and says why', (await pg.getByTestId('play').getAttribute('data-playing')) === 'false' && /סיום|ביטול/.test(await pg.getByTestId('ink-status').innerText()));
+          await pg.getByTestId('ink-done').click();
+          await pg.getByTestId('ink-overlay').waitFor({ state: 'detached', timeout: 15000 });
+          const r1 = await rev();
+          const clips = inkClips() as any[];
+          check('ink: «סיום» is exactly one revision: one add_ink, one drawing of three strokes', r1 === r0 + 1 && clips.length === 1 && clips[0].drawn.strokes.length === 3, { r0, r1, clips: clips.length });
+          check('ink: after «סיום» the stage says the drawing appears gradually and the playhead did not move', /בהדרגה/.test(await pg.getByTestId('ink-status').innerText().catch(() => '')) && (await pg.getByTestId('timecode').innerText()).startsWith('00:00'));
+          await pg.keyboard.press('Control+Z');
+          await pg.waitForTimeout(600);
+          check('ink: the project\'s Ctrl+Z after «סיום» restores the document exactly', proj() === h0 && inkClips().length === 0, { clips: inkClips().length });
+          // Escape after drawing asks first; confirming adds no revision
+          const r2 = await rev();
+          await pg.keyboard.press('Shift+D');
+          await pg.getByTestId('ink-overlay').waitFor({ timeout: 8000 });
+          await draw(0);
+          await pg.keyboard.press('Escape');
+          const asked = (await pg.getByTestId('ink-discard-confirm').count()) === 1;
+          await pg.getByTestId('ink-discard-yes').click();
+          await pg.getByTestId('ink-overlay').waitFor({ state: 'detached', timeout: 8000 });
+          check('ink: Escape after drawing asks first; confirming adds no revision and shows no ghost', asked && (await rev()) === r2 && inkClips().length === 0, { asked });
+        }
+        check('ink rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
       } finally {
         await ctx.close();
       }

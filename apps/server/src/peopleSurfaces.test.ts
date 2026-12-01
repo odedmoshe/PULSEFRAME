@@ -190,6 +190,8 @@ const PARAMS: Record<string, () => string> = {
   providerId: () => 'anthropic',
   // stock sources (wave 8 sources): a searchable source id and a preview handle nobody issued (the routes answer before any service is asked)
   provider: () => 'openverse', handle: () => 'none',
+  // engines (wave 8 engines): an output name of a run (the routes answer before reading an output)
+  name: () => 'none',
   // shorts (ADR-0018): the main sequence of the walked project (every project made by createProject has it)
   sequenceId: () => 'seq_main',
   // multicam (ADR-0020): a group the walked project does not have (the routes answer 404 before reading anything)
@@ -204,6 +206,8 @@ const PARAMS: Record<string, () => string> = {
   kitId: () => 'kit.calm.vsco',
   // «תא הבדיקה» (wave 8 booth): the routes answer 403 owner_required to every agent before reading the id
   which: () => 'a', rowId: () => 'ffmpeg',
+  // «לטלפון ב־QR» (wave 8 pickup): the routes answer 403 owner_required to every agent before reading the id
+  pickupId: () => 'pku_none',
 };
 /** Queries and bodies that reach the part of a route that reads the project; any other POST gets a body its schema refuses. */
 const QUERY: Record<string, () => string> = {

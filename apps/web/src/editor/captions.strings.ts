@@ -1,6 +1,11 @@
 /** Words of the Captions mode panel (UX_REDESIGN §4.9): the speech engine's honest state and the transcript header. No file paths. */
 export const CAP_STRINGS = {
   he: {
+    // the look of the captions, field by field, and their place (owner report 2026-12-01, row 5)
+    bgOn: 'רקע מאחורי הכתוביות', bgColor: 'צבע הרקע', outlineOn: 'קו מתאר לאותיות', outlineColor: 'צבע קו המתאר', outlineWidth: 'עובי קו המתאר',
+    align: 'יישור השורות', alignCenter: 'במרכז', alignLeft: 'לשמאל', alignRight: 'לימין',
+    placeReset: 'החזרת הכתוביות למקומן', placeHint: 'אפשר גם לגרור את הכתוביות על התמונה (בחירה: לחיצה עליהן, עריכת המילים: לחיצה כפולה או Enter)',
+    onPicture: 'הכתוביות על התמונה: גרירה להזזה, לחיצה כפולה או Enter לעריכת המילים', moved: 'הכתוביות הוזזו', editWords: 'עריכת מילות הכתובית',
     title: 'תמלול', phrases: (n: number) => `${n} משפטים`, search: 'חיפוש מילה בתמלול', searchLabel: 'חיפוש מילה בתמלול',
     engine: 'מנוע דיבור', ready: 'מוכן', prep: (gb: string) => `הכנה חד־פעמית · ${gb} · רק באישורכם`, off: 'לא זמין כאן', why: 'למה?', howTo: 'איך מגדירים',
     cpu: 'ירוץ על המעבד, לאט יותר', gpu: 'ירוץ על כרטיס המסך',
@@ -41,6 +46,11 @@ export const CAP_STRINGS = {
     errorOther: 'הפעולה נכשלה. נסו שוב; אם זה חוזר, פתחו את הפרטים הטכניים ושלחו אותם למי שמתקין.',
   },
   en: {
+    // the look of the captions, field by field, and their place (owner report 2026-12-01, row 5)
+    bgOn: 'Background behind the captions', bgColor: 'Background colour', outlineOn: 'Outline around the letters', outlineColor: 'Outline colour', outlineWidth: 'Outline width',
+    align: 'Line alignment', alignCenter: 'Centre', alignLeft: 'Left', alignRight: 'Right',
+    placeReset: 'Put the captions back in place', placeHint: 'You can also drag the captions on the picture (select: click them; edit the words: double-click or Enter)',
+    onPicture: 'The captions on the picture: drag to move, double-click or Enter to edit the words', moved: 'Captions moved', editWords: 'Edit the caption words',
     title: 'Transcript', phrases: (n: number) => `${n} phrases`, search: 'Find a word in the transcript', searchLabel: 'Find a word in the transcript',
     engine: 'Speech engine', ready: 'Ready', prep: (gb: string) => `One-time setup · ${gb} · only with your approval`, off: 'Not available here', why: 'Why?', howTo: 'How to set up',
     cpu: 'Runs on the processor, slower', gpu: 'Runs on the graphics card',

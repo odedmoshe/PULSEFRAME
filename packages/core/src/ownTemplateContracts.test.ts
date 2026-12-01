@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  AdjustmentClipSchema, BUILTIN_TEMPLATES, ClipSchema, createProject, DEFAULT_TEXT_STYLE, EffectInstanceSchema, MediaClipSchema, OWN_ADJUSTMENT_CLIP_KEYS, OWN_ANTICIPATED_KEYS, OWN_CLIP_TYPES,
+  AdjustmentClipSchema, BUILTIN_TEMPLATES, CaptionStyleSchema, OWN_CAPTION_STYLE_KEYS, ClipSchema, createProject, DEFAULT_TEXT_STYLE, EffectInstanceSchema, MediaClipSchema, OWN_ADJUSTMENT_CLIP_KEYS, OWN_ANTICIPATED_KEYS, OWN_CLIP_TYPES,
   OWN_EFFECT_INSTANCE_KEYS, OWN_MEDIA_CLIP_KEYS, OWN_NOT_KEPT_CODES, OWN_TEMPLATE_BUILT, OWN_TEMPLATE_REFUSALS, OWN_TEXT_ANIMATION_KEYS, OWN_TEXT_CLIP_KEYS, OWN_TEXT_STYLE_KEY_CLASSES, OWN_TRACK_KEYS,
   OWN_TRANSITION_KEYS, OwnTemplatePreviewBodySchema, OwnTemplateRefusal, OwnTemplateSaveBodySchema, partitionProblems, planTemplate, steadyGrid, TEMPLATE_LIMITS, TEMPLATE_WARNING_CODES, TemplateDefSchema,
   TemplateInputSchema, TextAnimationSchema, TextClipSchema, TextStyleSchema, TICK_DENOMS, TICKS_PER_BEAT, TrackSchema, TransitionSchema, type KeyClass, type TemplateDef,
@@ -83,24 +83,21 @@ describe('the template format: own-only fields are gated, built-ins keep their l
   });
 });
 
-describe('the planner never scales an own span (C4); stubs are honest', () => {
-  it('an own definition is refused as not built before any span is scaled', () => {
+describe('the planner never scales an own span (C4); built since integration', () => {
+  it('an own definition plans (OWN_TEMPLATE_BUILT): the first picture starts exactly at `at`, each span in ticks on the steady grid, no span scaled', () => {
     const doc = createProject({ id: 'prj_own', name: 'own', width: 1920, height: 1080, frameRate: { num: 30, den: 1 } });
-    doc.assets.img = { id: 'img', kind: 'image', name: 'img.png', contentHash: `sha256:${'1'.repeat(64)}`, byteSize: 1, container: 'png', mimeType: 'image/png', duration: T.ZERO, image: { width: 10, height: 10, codec: 'png', hasAlpha: false }, provenance: { origin: 'fixture', importedAt: '2026-11-26T00:00:00Z', importedBy: 'test' } } as never;
-    expect(OWN_TEMPLATE_BUILT).toBe(false);
-    let err: unknown;
-    try { planTemplate(doc, ownDef(), { media: ['img'], musicAssetId: null }); } catch (e) { err = e; }
-    expect(err).toBeInstanceOf(OwnTemplateRefusal);
-    expect((err as OwnTemplateRefusal).code).toBe('own_template_not_built');
-    expect(() => steadyGrid(T.ZERO, 120).timeAt(1n, 2n)).toThrow(OwnTemplateRefusal);
+    for (const id of ['img', 'img2', 'img3']) doc.assets[id] = { id, kind: 'image', name: `${id}.png`, contentHash: `sha256:${id === 'img' ? '1'.repeat(64) : id === 'img2' ? '2'.repeat(64) : '3'.repeat(64)}`, byteSize: 1, container: 'png', mimeType: 'image/png', duration: T.ZERO, image: { width: 10, height: 10, codec: 'png', hasAlpha: false }, provenance: { origin: 'fixture', importedAt: '2026-11-26T00:00:00Z', importedBy: 'test' } } as never;
+    expect(OWN_TEMPLATE_BUILT).toBe(true);
+    const plan = planTemplate(doc, ownDef(), { media: ['img', 'img2', 'img3'], musicAssetId: null, at: T.rt(2, 1) } as never);
+    // 96 BPM folded stays 96: a beat is 0.625 s; lead 96 ticks = half a beat; each slot 384 ticks = 2 beats = 1.25 s = 37.5 frames
+    expect(plan.predicted.startFrame).toBe(60);
+    expect(plan.predicted.slots.map((x) => x.startFrame)).toEqual([60, T.nearestFrameIndex(T.rt(13, 4), { num: 30, den: 1 }), T.nearestFrameIndex(T.rt(9, 2), { num: 30, den: 1 })]);
+    // the grid's exact time of n/d beats (C12)
+    expect(T.eq(steadyGrid(T.ZERO, 120).timeAt(1n, 2n)!, T.rt(1, 4))).toBe(true);
   });
-  it.todo('W1: Grid.timeAt is exact on listGrid and steadyGrid (property test at 24, 25, 30000/1001 and 60 fps, uneven 48000-timescale beats, a 6-decimal bpm; C12)');
-  it.todo('W1: a ticks definition plans without ever calling scaleSpan; a built-in never calls placeOwnSlots (both goldens unchanged)');
-  it.todo('W1: the first picture starts exactly at `at`; with a music file its sourceIn = first bar start + time(lead) (C3)');
-  it.todo('W1: tempo half and double scale position − lead, not lead (C12)');
-  it.todo('W1: a beats-axis template without music folds the tempo by octaves into 60–180, median interval when bpm is null, basis line (C11)');
-  it.todo('W1: an item whose slot was dropped or merged away gives items_dropped');
-  it.todo('W1: summarizeTemplate counts slot effects in needs.gpu (C4) and sets `own`');
+  // The builders' rows of this describe (Grid.timeAt exactness, the branch split, the first picture at `at`, tempo half / double,
+  // octave folding, items_dropped, summarizeTemplate own + needs.gpu) are real tests in ownTemplatePlan.test.ts and
+  // ownTemplate.property.test.ts (integration deleted the todo rows that pointed there).
 });
 
 describe('whitelist: every key of the read schemas is kept or listed as not kept (C2g)', () => {
@@ -114,6 +111,7 @@ describe('whitelist: every key of the read schemas is kept or listed as not kept
     ['EffectInstanceSchema', EffectInstanceSchema, OWN_EFFECT_INSTANCE_KEYS, OWN_ANTICIPATED_KEYS.effect],
     ['TransitionSchema', TransitionSchema, OWN_TRANSITION_KEYS, []],
     ['TrackSchema', TrackSchema, OWN_TRACK_KEYS, []],
+    ['CaptionStyleSchema', CaptionStyleSchema, OWN_CAPTION_STYLE_KEYS, []],
   ];
   for (const [name, schema, table, anticipated] of rows) {
     it(`${name}: every key is classified, and every classified key exists (or is anticipated from this wave)`, () => {
@@ -159,12 +157,15 @@ describe('the save preview and save answers (C6)', () => {
     for (const [k, x] of Object.entries(OWN_TEMPLATE_REFUSALS)) { expect(x.hint.length, k).toBeGreaterThan(10); expect(x.status, k).toBeGreaterThanOrEqual(400); }
     expect(OWN_TEMPLATE_REFUSALS.notOnThisComputer.message('tpl.own-0123456789ab')).toBe('the template "tpl.own-0123456789ab" is not saved on this computer; undo still works and every clip stays editable');
   });
-  it.todo('W1: captureOwnTemplate report.clips passes partitionProblems on the proof fixture film (and rows for other sequences, the caption style and credits cards)');
-  it.todo('W1: the «מה נשמר» counts are computed from the saved def itself');
-  it.todo('W1: capture refuses too_many_operations at save with the numbers when ownTemplateOpCount exceeds MAX_TEMPLATE_OPS (C8)');
-  it.todo('W1: capture never spreads a style, effect or clip object: a planted unknown key on each read schema never reaches the def');
-  it.todo('W1: person tokens become placeholders (person_field); fontFamily outside FONT_CATALOG becomes the default (font_family); color.lut is dropped whole (lut); credits cards are not kept');
-  it.todo('W1: cuts closer than the flash gap are reported cuts_close with times (C5)');
-  it.todo('W1: scanOwnTemplate runs the deny check only on free-text leaves (an asset named color.mp4 does not refuse color.lut; C2f)');
-  it.todo('W2: ownSummaryForReader strips the kept words for every reader but the owner\'s own session; the name stays (C2h)');
+  // The builders' rows here (the partition on the fixture film, counts from the def, too_many_operations, no spread, person tokens,
+  // fonts, LUT and credits, cuts_close, the scan's deny check, ownSummaryForReader) are real tests in ownTemplate.test.ts,
+  // ownTemplateScan.test.ts and ownTemplateReader.test.ts (integration deleted the todo rows that pointed there).
+  it('too_many_items has a contract row with the numbers and a next step (integration: capture threw it without one)', () => {
+    expect(OWN_TEMPLATE_REFUSALS.tooManyItems.status).toBe(409);
+    expect(OWN_TEMPLATE_REFUSALS.tooManyItems.code).toBe('too_many_items');
+    expect(OWN_TEMPLATE_REFUSALS.tooManyItems.message(81, 2, TEMPLATE_LIMITS.own.texts, TEMPLATE_LIMITS.own.adjust)).toBe('the film has 81 titles and 2 looks; a template holds at most 80 titles and 16 looks');
+  });
+  it('a transition longer than a template holds is a not-kept code with times (transition_long)', () => {
+    expect(OWN_NOT_KEPT_CODES).toContain('transition_long');
+  });
 });

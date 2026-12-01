@@ -248,7 +248,11 @@ function endingOf(fileSeconds: number, wantedSeconds: number, exact: boolean): M
 }
 
 /** Make the plan (read-only). Throws ApiError. */
-export async function prepareMusicFit(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, signal?: AbortSignal): Promise<Prepared> {
+/**
+ * `reader`: whether the requester reads an own template's kept words (ownTemplates.ts readsKeptWords; C2h). The routes pass it from
+ * the credential; without it (a caller with no credential) the definition is read as the owner saved it.
+ */
+export async function prepareMusicFit(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, signal?: AbortSignal, reader: { ownerSession: boolean } = { ownerSession: true }): Promise<Prepared> {
   return guard(async () => {
     if ('clipId' in req.target) return prepareClip(store, projectId, doc, revision, req, req.target.clipId, null, signal);
     const run = own(doc.recipeRuns, req.target.runId);
@@ -259,7 +263,7 @@ export async function prepareMusicFit(store: Store, projectId: string, doc: Proj
     }
     if (run.recipeId.startsWith('template:')) {
       if (req.recut === false) return prepareClip(store, projectId, doc, revision, req, runMusicClip(doc, run), pictureEnd(doc, seqOfClip(doc, runMusicClip(doc, run))), signal, run.id);
-      return prepareTemplate(store, projectId, doc, revision, req, run, signal);
+      return prepareTemplate(store, projectId, doc, revision, req, run, signal, reader);
     }
     throw new ApiError(400, 'invalid_request', `run ${run.id} is not a family film or a template`, { runId: run.id, recipeId: run.recipeId }, 'A montage\'s music is changed on its music clip ({clipId}).');
   });
@@ -491,8 +495,10 @@ function finishRun(doc: ProjectDocument, revision: number, req: MusicFitPlanRequ
 }
 
 // ---------- a template run ----------
-async function prepareTemplate(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, run: RecipeRun, signal: AbortSignal | undefined): Promise<Prepared> {
-  const def = templateOfRun(run);
+async function prepareTemplate(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, run: RecipeRun, signal: AbortSignal | undefined, reader: { ownerSession: boolean }): Promise<Prepared> {
+  // an own template is looked up on this computer (wave 8 owntemplate); its kept words only for a reader acting as the owner (C2h):
+  // the regeneration re-makes the run's titles, so an agent's fit must never write the owner's words into them
+  const def = templateOfRun(run, { dataDir: store.dataDir, ownerSession: reader.ownerSession });
   const elementsAvailable = await templateElements(def);
   const runBuiltin = run.params.builtinMusic as { styleId?: string; seed?: number } | null | undefined;
   const current = typeof run.params.musicAssetId === 'string' ? run.params.musicAssetId : null;

@@ -84,6 +84,35 @@ Each is built, integrated and passes its proof in this container (final regressi
 - Until then: the kit is selectable where the library is set, labelled unheard, at the placeholder gains; the product's own validation refuses a track that fails its checks.
 - **Update 2026-11-26 (later the same day): unblocked by (a).** The owner allowed drive D; the helper cloned into `D:\\PULSEFRAME-Tools\\app` (NTFS by `Get-Volume`; `fsutil` was refused without elevation and not retried), installed, and ran the check: `SUMMARY ok` (ADR-0029, evidence file). Starting gains are committed. Still open: the run with the new gains, L3 timing, and the owner listening (L5).
 
+## Owner's test report of 2026-12-01 (the owner used the editor and the agent on the laptop; each row is the owner's words, not reproduced here yet)
+1. COST, urgent: three short videos (under a minute each) edited by the in-editor agent with Claude Opus 5.5 were billed 47.16 USD.
+   Asked: cut it sharply; which free options exist; can a free local model run it.
+2. The media panel cannot be scrolled down to reach the rest of the media.
+3. The timeline cannot be scrolled left or right; only its start is visible.
+4. After a transcript is made, the transcript line under the video is not editable or clickable (neither the words on the
+   picture nor the row under the timeline).
+5. Captions: wanted — fonts, styles and edits in the caption settings, and selecting the caption ON the picture to move it and
+   change its words there.
+6. An effect cannot be put on a stretch of time (for example 3 seconds from a given second): it applies to the whole selected clip.
+7. No «קובץ» menu (new, save …): to start a new video everything has to be deleted to reach a clean screen.
+8. Download of finished videos to the phone through a QR code is not there (the pickup track's pre-pass is not merged).
+9. Asked to add music or sounds, the agent always uses only the song the owner imported as media.
+
+Status of the report, 2026-12-01 evening:
+- Row 1 (cost): changed and merged. Measured here with ESTIMATES on a scripted 16-turn run: about 1.44 M input tokens (5.94 USD at
+  Opus 5.5 prices) before, about 0.12 M after with 88 % read from the cache (0.29 USD on Opus, about 0.14 USD on Sonnet 5.5). The
+  causes found: the whole history and an 83,000-token catalogue answer re-sent uncached on every step, 44 tool definitions per
+  request, no spend limit, 100 steps, the dearest model first; the editor's own total also left cache tokens out. New defaults:
+  Sonnet 5.5, 0.50 USD a run, 30 steps, 3 stills. NOT confirmed on a real provider: cache hits, the real numbers of the three billed
+  runs (`pnpm agent:costs --runs 3` on the laptop prints them), whether the cheaper model edits well enough, a local model on 4 GB.
+- Rows 2, 3, 4, 7: fixed and merged (`proof:timeline-basics` 37/37 here, one run); row 4 is click-to-seek and phrase editing, no
+  per-word edit; «שכפול הפרויקט» is shown disabled (no server copy yet).
+- Row 9: fixed and merged (the run's tools did not contain the music tools at all).
+- Rows 5 and 6 and the project copy: built and merged (`proof:timeline-basics` 45/45 here, one run): caption background, outline,
+  alignment and free position in the settings; the caption on the picture is dragged (one op) and edited in place; the effect
+  gallery's «על טווח זמן» puts an effect on the marked range or on N seconds from the playhead (an adjustment clip, or — for effects
+  an adjustment layer cannot carry — the new op `add_effect_in_range`, unit-tested only); «שכפול הפרויקט» works. Row 8: built and merged 2026-12-01 (`proof:pickup` 15/15 on the builder's branch, one run); waiting for the real-phone check (iOS Safari and Android Chrome saving, the Hebrew file name, the Windows Firewall prompt for port 8789 — allow on private networks only).
+
 ## Unverified after this evening's merges (2026-11-26; laptop rows)
 - Made clips: sandbox, net-log channels and alpha decode are measured in the Linux container only; the owner's Windows laptop rows
   L1–L6 of the motioncode plan remain.
@@ -101,6 +130,9 @@ Each is built, integrated and passes its proof in this container (final regressi
   status a service gives a wrong key. Also no end-to-end DNS double for a name answering a public and a loopback address.
 - `proof:incremental` did not finish on the loaded machine (I14 lag 239.6 ms against 100 ms at load 25; I12 not reached): rerun
   alone on a quiet machine or on the laptop.
+
+- **«מה יש בקליפ» (merged 2026-12-01)**: laptop rows L1–L11 open (default local model, VRAM, seconds per frame, Hebrew quality, JSON validity, real cost per minute against the estimate shown). Nobody has read a real model's description. The estimate line before the describe button is unit-tested only.
+- **Load-dependent guard failure (2026-12-01)**: one of seven guard/contract test files failed once right after the understand merge and passed on the rerun; which test was not captured.
 
 ## Owner decisions recorded on 2026-11-26 (not blockers; kept here because they change standing rules)
 

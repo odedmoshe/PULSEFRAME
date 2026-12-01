@@ -267,8 +267,15 @@ export class Player {
   setScrubbing(on: boolean): void {
     if (this.scrubbing === on) return;
     this.scrubbing = on;
+    this.markMotion();
     if (!on && this.doc && !this.playing) this.request(this.frame); // the frame the drag ended on, at full quality
   }
+  /**
+   * data-playing on the preview: true while playing, shuttling or scrubbing, whatever the picture's size. data-quality says 'draft'
+   * only when the picture is reduced (a project of 540 lines or fewer plays at full quality), so the zebra and the scope throttle
+   * read this one for "the picture is moving".
+   */
+  private markMotion(): void { const d = this.canvas.dataset as DOMStringMap | undefined; if (d) d.playing = String(this.playing || this.scrubbing); } // a canvas without a dataset (an offscreen or test canvas) has no one reading the mark
   /** The size and quality the next frame of `settings` is drawn at (pictureSize.ts: the one rule). */
   private sizeOf(settings: { width: number; height: number }) {
     return pictureSize(settings, { playing: this.playing || this.scrubbing, sharpness: this.sharpness, ...(this.opts.draftOnly ? { draftMaxHeight: this.opts.draftOnly.maxHeight } : {}) });
@@ -351,6 +358,7 @@ export class Player {
         this.canvas.dataset.frame = String(frame);
         this.canvas.dataset.flashesHeld = String(this.flashGuard.leftOut); // frames on which the safety guard held a strobe flash back
         this.canvas.dataset.quality = draft ? 'draft' : 'full';
+        this.markMotion();
         this.canvas.dataset.source = draft ? 'proxy-or-original' : 'original';
         this.onTick();
       }
@@ -418,6 +426,7 @@ export class Player {
     const plan = audioPlan(doc, undefined, { bypassFx: this.bypassAudioFx });
     this.starting = false;
     this.playing = true;
+    this.markMotion();
     const gen = ++this.generation;
     this.clock = audioOk ? 'audio' : 'monotonic';
     const now = () => (audioOk ? this.actx!.currentTime : performance.now() / 1000);
@@ -850,7 +859,7 @@ export class Player {
     const last = this.frameCount - 1;
     if ((r < 0 && this.frame <= 0) || (r > 0 && this.frame >= last)) return; // nowhere to go
     const fps = this.doc.settings.frameRate, from = this.frame, t0 = performance.now();
-    this.playing = true; this.shuttleRate = r; this.clock = 'monotonic'; this.generation++;
+    this.playing = true; this.markMotion(); this.shuttleRate = r; this.clock = 'monotonic'; this.generation++;
     const tick = () => {
       if (!this.playing || this.shuttleRate !== r) return;
       const f = from + Math.trunc((((performance.now() - t0) / 1000) * r * fps.num) / fps.den); // from absolute elapsed time: no accumulated rounding
@@ -870,6 +879,7 @@ export class Player {
   }
   pause() {
     this.playing = false;
+    this.markMotion();
     this.starting = false;
     this.shuttleRate = 0;
     this.generation++;

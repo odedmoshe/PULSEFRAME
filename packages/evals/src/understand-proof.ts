@@ -1,17 +1,21 @@
 /**
- * proof:understand — «מה יש בקליפ» end to end (wave 8 understand). PRE-PASS STUB: the checks are named here, in order, from
- * understand-plan.md §5 as corrected by understand-verify.md (C2 sourceTimeOfFrame, C3 the proxy's own start, C6 the import commit,
- * C7 one batched «אוטומטי» commit and undo by transaction id, C8 notes to agents in both modes, C9 «F1-210» and a year on screen,
- * C10 pages, C12 resume by key frames) and the lead's decisions (frames per span, minimum span, no auto re-describe). Split at
- * integration into understand-proof.core.ts (W1), understand-proof.server.ts (W2) and understand-proof.ui.ts (W3) behind this aggregator.
- * Fixtures made by ffmpeg at proof time (≈ 3 MB, deleted at the end): U1 30 fps 640×360 25 s with hard cuts at frames 150 and 270 and
- * the chroma barcode of packages/fixtures film.ts carrying clip<<12|frame; U2 the same with the picture 0.5 s late (-itsoffset); one PNG
- * photo; one sound-only file; a typed Hebrew transcript for U1. The describer is the LABELLED test double (TEST-DOUBLE-describer/1,
- * family mock-scripted, every caption starting «כפיל בדיקה» / "TEST DOUBLE") placed in an agent provider's slot through
- * startServer({ agent: { adapters } }) on port 0. Nothing is claimed about any real model. Laptop rows L1–L11 choose the default model.
- * Until UNDERSTAND_BUILT.job and .routes it prints every check as todo and exits 2 (blocked: not built).
- * Run through /home/user/PULSEFRAME/.artifacts/heavy. Evidence: docs/evidence/understand-proof.json.
+ * proof:understand — «מה יש בקליפ» end to end (wave 8 understand). The checks are named here, in order, from understand-plan.md §5 as
+ * corrected by understand-verify.md (C2 sourceTimeOfFrame, C3 the proxy's own start, C6 the import commit, C7 one batched «אוטומטי»
+ * commit and undo by transaction id, C8 notes to agents in both modes, C9 «F1-210» and a year on screen, C10 pages, C12 resume by key
+ * frames) and the lead's decisions (frames per span, minimum span, no auto re-describe). INTEGRATION: this aggregator runs
+ * understand-proof.core.ts (W1: 2, 4, 9, 10, 11, 12; pure), then understand-proof.server.ts (W2) in its own SERVER_CHECK_ORDER (the
+ * checks share one server and build on each other: 1, 1b, 3, 5, 6, 13, 8, 7, 14, 15, 16, 16b, 16c), then understand-proof.ui.ts (W3: 17).
+ * Results are reported in the list order below. 16b and 16c are extra server rows (an automatic run with a cloud describer makes no
+ * model call; the per-job spend limit stops the job honestly).
+ * Fixtures are SYNTHETIC, made by ffmpeg at proof time and deleted at the end. The describer is the LABELLED test double
+ * (TEST-DOUBLE-describer/1, every caption starting «כפיל בדיקה» / "TEST DOUBLE") placed in an agent provider's slot on port 0.
+ * Nothing is claimed about any real model. Laptop rows L1–L11 choose the default model.
+ * Exit 0 all pass, 1 a failure, 2 only blocked ones besides passes. Run through /home/user/PULSEFRAME/.artifacts/heavy (needs pnpm build
+ * for check 17). Evidence: docs/evidence/understand-proof.json.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { UNDERSTAND_BUILT } from '@pulseframe/core';
 
 export const UNDERSTAND_PROOF_CHECKS = [
@@ -35,9 +39,50 @@ export const UNDERSTAND_PROOF_CHECKS = [
   '17 UI (headless Chromium): «מה יש בקליפ» renders the spans in order with «תיאור של … · לא נבדק»; keyboard path; RTL; the search section «לפי מה שתואר»; Settings block; the activity row says «אוטומטי»',
 ] as const;
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const built = UNDERSTAND_BUILT.job && UNDERSTAND_BUILT.routes;
-  for (const c of UNDERSTAND_PROOF_CHECKS) console.log(`${built ? 'TODO-WRITE' : 'todo'} ${c}`);
-  if (!built) { console.log(`\nproof:understand — blocked: the describe job and the routes are not built in this build (${UNDERSTAND_PROOF_CHECKS.length} checks named)`); process.exit(2); }
-  console.error('proof:understand: the checks are named but not written yet (W1/W2/W3)'); process.exit(1);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (!(UNDERSTAND_BUILT.job && UNDERSTAND_BUILT.routes)) {
+    for (const c of UNDERSTAND_PROOF_CHECKS) console.log(`todo ${c}`);
+    console.log(`\nproof:understand — blocked: the describe job and the routes are not built in this build (${UNDERSTAND_PROOF_CHECKS.length} checks named)`);
+    process.exit(2);
+  }
+  const { UNDERSTAND_PROOF_CORE } = await import('./understand-proof.core.ts');
+  const { serverPart, serverPartCleanup, SERVER_CHECK_ORDER } = await import('./understand-proof.server.ts');
+  const { UNDERSTAND_PROOF_UI } = await import('./understand-proof.ui.ts');
+  const server = serverPart();
+  type Run = { part: string; id: string; run: () => Promise<true | string> };
+  const runs: Run[] = [
+    ...Object.entries(UNDERSTAND_PROOF_CORE.checks).map(([id, run]) => ({ part: 'core', id, run })),
+    ...SERVER_CHECK_ORDER.map((id) => ({ part: 'server', id, run: server.checks[id]! })),
+    ...Object.entries(UNDERSTAND_PROOF_UI.checks).map(([id, run]) => ({ part: 'ui', id, run })),
+  ];
+  const say = (line: string) => { process.stdout.write(`${line}\n`); };
+  const results: { check: string; part: string; verdict: 'PASS' | 'BLOCKED' | 'FAIL'; seconds: number; reason?: string }[] = [];
+  try {
+    for (const { part, id, run } of runs) {
+      const t0 = Date.now();
+      let r: true | string;
+      try { r = await run(); } catch (e) { r = `threw: ${String((e as Error)?.stack ?? e).slice(0, 600)}`; }
+      const verdict = r === true ? 'PASS' : r.startsWith('BLOCKED') ? 'BLOCKED' : 'FAIL';
+      const seconds = Math.round((Date.now() - t0) / 100) / 10;
+      say(`${verdict} ${id} (${part}, ${seconds} s)${r === true ? '' : `: ${r}`}`);
+      results.push({ check: id, part, verdict, seconds, ...(r === true ? {} : { reason: r.slice(0, 2000) }) });
+    }
+  } finally { await serverPartCleanup(); }
+  const named = UNDERSTAND_PROOF_CHECKS.map((c) => c.split(' ')[0]!);
+  for (const id of named) if (!results.some((x) => x.check === id)) results.push({ check: id, part: 'none', verdict: 'FAIL', seconds: 0, reason: 'no part runs this check' });
+  const order = [...named, ...results.map((x) => x.check).filter((id) => !named.includes(id))];
+  results.sort((a, b) => order.indexOf(a.check) - order.indexOf(b.check));
+  const count = (v: string) => results.filter((x) => x.verdict === v).length;
+  const code = count('FAIL') ? 1 : count('BLOCKED') ? 2 : 0;
+  const namedPass = named.filter((id) => results.some((x) => x.check === id && x.verdict === 'PASS')).length;
+  say(`\nproof:understand: ${namedPass}/${named.length} named checks pass; ${count('PASS')} pass, ${count('BLOCKED')} blocked, ${count('FAIL')} fail of ${results.length} rows (exit ${code})`);
+  fs.mkdirSync(path.join(ROOT, 'docs', 'evidence'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'docs', 'evidence', 'understand-proof.json'), JSON.stringify({
+    when: new Date().toISOString(), exit: code, namedPass, named: named.length, results,
+    evidence: { core: UNDERSTAND_PROOF_CORE.evidence, server: server.evidence, ui: UNDERSTAND_PROOF_UI.evidence },
+    note: 'SYNTHETIC fixtures only (made by the proof); the describer is the labelled TEST-DOUBLE-describer/1 (plumbing and frame alignment, never quality); no real model was run; timings are one sample each on a shared machine',
+  }, null, 1) + '\n');
+  process.exit(code);
 }

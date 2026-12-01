@@ -18,6 +18,7 @@ import type { Governance } from '../governance.ts';
 import { ApiError, type CommitResult, type Store } from '../store.ts';
 import { flashRule, guard, musicFitDeps, prepareMusicFit, type Edit, type Prepared } from './plan.ts';
 import { mayApplyMusicFit, musicFitApiError } from './routes.ts';
+import { readsKeptWords } from '../ownTemplates.ts';
 
 const staleRevision = (expected: number, current: number) => new ApiError(409, 'stale_revision', `expectedRevision ${expected} is not the current revision ${current}`, { expectedRevision: expected, currentRevision: current }, 'Re-read the timeline at the current revision and plan again.');
 const blockingError = (p: Prepared['plan']) => {
@@ -31,7 +32,7 @@ export async function applyMusicFit(store: Store, gov: Governance, principal: Pr
   const p = store.getProject(projectId);
   if (p.revision !== req.expectedRevision) throw staleRevision(req.expectedRevision, p.revision);
   const { expectedRevision, ...planReq } = req;
-  const prepared = await prepareMusicFit(store, projectId, p.doc, p.revision, planReq, signal);
+  const prepared = await prepareMusicFit(store, projectId, p.doc, p.revision, planReq, signal, { ownerSession: readsKeptWords(principal) });
   if (prepared.plan.blocking.length) throw blockingError(prepared.plan);
   return guard(async () => {
     // ----- make the file (nothing is committed yet) -----

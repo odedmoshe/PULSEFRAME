@@ -14,6 +14,7 @@ import { CameraMotionSchema, ClipStabiliseSchema } from './steadyContract.ts';
 import { NotesPointerSchema } from './understandContract.ts';
 import { ClipDepthSchema } from './livingContract.ts';
 import { MadeRecordSchema } from './madeContract.ts';
+import { EngineRecordSchema } from './engineContract.ts';
 import { SourceRecordSchema } from './sourcesContract.ts';
 import { AUDIENCE_MUSIC_DB_MAX, AUDIENCE_MUSIC_DB_MIN, AUDIENCE_PROFILES, AUDIENCE_RULES_VERSION, KEEP_RULES, SOUND_ROLES } from './audienceLimits.ts';
 import { MOMENTS_MAX_WINDOWS, MomentsFileSchema, MomentsMeasuredSchema, MomentWindowSchema } from './momentsContract.ts';
@@ -372,6 +373,8 @@ export const AssetSchema = z
         instruments: RecordedInstrumentsSchema.optional(),
         /** Present for a clip made by a page («קליפ מקוד», wave 8 motioncode; madeContract.ts MadeRecordSchema). origin is 'generated', kind 'video'. */
         made: MadeRecordSchema.optional(),
+        /** Present for a result of an engine run («מנועים», wave 8 engines; engineContract.ts EngineRecordSchema): the recipe to make it again. origin is 'generated'. */
+        engine: EngineRecordSchema.optional(),
         /** Present for a file fetched from a stock source or a direct link (wave 8 `sources`; sourcesContract.ts SourceRecordSchema): service, item, licence verbatim, credit, fetch time, hash. origin 'upload' (or 'derived' for a shortened song, which carries its one source's record). Written only by use_source_item. */
         source: SourceRecordSchema.optional(),
       })
@@ -555,6 +558,11 @@ export const CaptionStyleSchema = z
     direction: z.enum(['auto', 'rtl', 'ltr']),
     /** How a word comes in when it starts being spoken (needs word timing): fade = fades in over 0.15 s, pop = starts a little larger and settles in 0.12 s. Absent or none = it is simply there. */
     wordEntrance: z.enum(['none', 'fade', 'pop']).optional(),
+    /** Moved off its place (dragged on the picture): fractions of the frame width / height added to the place `position` gives; absent = 0. */
+    offsetX: z.number().min(-0.5).max(0.5).optional(),
+    offsetY: z.number().min(-0.5).max(0.5).optional(),
+    /** Lines inside the caption block: centre (default), left or right edge of the block. */
+    align: z.enum(['center', 'left', 'right']).optional(),
   })
   .strict();
 export const DEFAULT_CAPTION_STYLE = {

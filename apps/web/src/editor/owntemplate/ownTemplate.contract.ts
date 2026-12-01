@@ -1,10 +1,10 @@
 /**
  * The props between the owntemplate interface pieces (wave 8 pre-pass; BUILDER W3 builds the bodies against these and the core wire
- * types, core ownTemplateContract.ts). OWN_TEMPLATE_UI_BUILT stays false until W3 lands: nothing is drawn, so no dead button shows.
+ * types, core ownTemplateContract.ts). OWN_TEMPLATE_UI_BUILT is true: the section, dialog, schematic and palette command are built (W3).
  */
 import type { OwnSchematic, OwnTemplatePreviewAnswer, OwnTemplateSaveAnswer, OwnTemplateSummary } from '@pulseframe/core';
 
-export const OWN_TEMPLATE_UI_BUILT: boolean = false;
+export const OWN_TEMPLATE_UI_BUILT: boolean = true;
 /** The section «התבניות שלכם» in the Templates drawer: the own summaries of the gallery, before the built-in cards. */
 export interface OwnTemplateSectionProps { lang: 'he' | 'en'; templates: readonly OwnTemplateSummary[]; onOpen: (s: OwnTemplateSummary) => void; onDeleted: (templateId: string) => void }
 /** The save dialog (ds Dialog: focus trap, Escape, the focus back to the opening button first — the deferred-focus rule). */
