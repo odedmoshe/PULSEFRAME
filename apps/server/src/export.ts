@@ -357,6 +357,8 @@ export class Exporter {
   private queue: Promise<void> = Promise.resolve();
   private cancelRequested = new Set<string>();
   private running: { jobId: string; ff?: { kill(signal?: NodeJS.Signals): boolean }; abort?: () => void } | null = null;
+  /** True while an export job is being rendered or encoded (a scheduled backup waits for it to finish). */
+  get busy(): boolean { return this.running !== null; }
   /** The compute lane (ADR-0017), set by the server: while a server export runs, frame jobs dispatch no new chunk. */
   lane: Pick<ComputeLane, 'setExportActive'> | null = null;
   /** The incremental route (ADR-0024), set by the server when the render cache is wired; null = the fast export is refused as not available. */

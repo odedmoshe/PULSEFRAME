@@ -75,6 +75,7 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'POST /api/v1/storage/gc': ['no-document'],
   'GET /api/v1/backup': ['no-document'],
   'POST /api/v1/backup': ['owner-only'],
+  'PUT /api/v1/backup/settings': ['owner-only'],
   'GET /api/v1/grants': ['owner-only'],
   'POST /api/v1/grants': ['owner-only'],
   'POST /api/v1/grants/:grantId/revoke': ['owner-only'],

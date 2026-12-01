@@ -111,6 +111,7 @@ export const api = {
   storage: () => call<StorageReport>('/storage'),
   backup: () => call<BackupStatus>('/backup'),
   backupNow: () => call<BackupStatus>('/backup', json({})),
+  setBackupSettings: (b: { dir?: string | null; schedule?: 'off' | 'daily' | 'weekly'; keep?: number }) => call<BackupStatus>('/backup/settings', { ...json(b), method: 'PUT' }),
   storageGc: (apply: boolean) => call<GcResult>('/storage/gc', json(apply ? { apply: true } : {})),
   // render cache (ADR-0024): the owner's size row and «ניקוי מטמון הרינדור»; the routes are mounted by the lead's wiring (renderCacheRoutes.ts)
   renderCache: () => call<RenderCacheStatus>('/storage/render-cache'),
@@ -355,7 +356,7 @@ export const api = {
   agentFrameUrl: (projectId: string, f: { frame: number; revision: number; sequenceId?: string; variantId?: string }) => `/api/v1/projects/${encodeURIComponent(projectId)}/frame?index=${f.frame}${f.sequenceId ? `&sequence=${encodeURIComponent(f.sequenceId)}` : ''}${f.variantId ? `&variant=${encodeURIComponent(f.variantId)}` : ''}&rev=${f.revision}`,
 };
 
-export interface BackupStatus { enabled: boolean; everyHours: number; keep: number; lastAt: number | null; lastOk: boolean | null; lastError: string | null; nextAt: number | null; snapshots: number; running: boolean }
+export interface BackupStatus { enabled: boolean; everyHours: number; keep: number; lastAt: number | null; lastOk: boolean | null; lastError: string | null; nextAt: number | null; snapshots: number; running: boolean; dir: string | null; dirSource: 'env' | 'settings' | 'none'; schedule: 'off' | 'daily' | 'weekly' | 'custom'; lastOkAt: number | null; lastBytes: number | null; lastErrorCode: 'folder_missing' | 'no_space' | 'no_permission' | 'damaged' | 'other' | null; waiting: boolean }
 
 /** A request by an agent that only the owner can decide (for example downloading model files). */
 export interface Approval { id: string; kind: string; action: { capabilityId?: string; bytes?: number; models?: { path: string }[] } & Record<string, unknown>; costCents: number; requestedBy: string; status: 'pending' | 'approved' | 'consumed' | 'rejected' | 'expired'; expiresAt: string; createdAt: string }

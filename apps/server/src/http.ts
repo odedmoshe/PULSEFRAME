@@ -352,13 +352,23 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   });
   app.post('/api/v1/projects/:id/delete', async (c) => { const p = need(c, 'observe'); const b = await body(c, z.object({ confirmName: z.string() }).strict()); return c.json(deleteProject(store, p, c.req.param('id'), b.confirmName)); });
   // Automatic backups: status for anyone who may observe; running one now is the owner's action (it writes outside the data directory).
-  app.get('/api/v1/backup', (c) => { need(c, 'observe'); return c.json(backup?.status() ?? { enabled: false, everyHours: 0, keep: 0, lastAt: null, lastOk: null, lastError: null, nextAt: null, snapshots: 0, running: false }); });
+  app.get('/api/v1/backup', (c) => { need(c, 'observe'); return c.json(backup?.status() ?? { enabled: false, everyHours: 0, keep: 0, lastAt: null, lastOk: null, lastError: null, nextAt: null, snapshots: 0, running: false, dir: null, dirSource: 'none', schedule: 'off', lastOkAt: null, lastBytes: null, lastErrorCode: null, waiting: false }); });
   app.post('/api/v1/backup', async (c) => {
     if (!actsAsOwner(need(c, 'observe'))) throw new ApiError(403, 'owner_required', 'this action needs the project owner\'s own session');
-    if (!cfg.backupDir || !backup) throw new ApiError(409, 'backup_not_configured', 'no backup destination is configured; set PF_BACKUP_DIR and restart the server');
+    if (!backup || !backup.status().dir) throw new ApiError(409, 'backup_not_configured', 'no backup folder is chosen', {}, 'Choose a backup folder in Settings (or set PF_BACKUP_DIR), then back up.');
     await backup.runNow();
     const st = backup.status();
     return c.json(st, st.lastOk ? 200 : 500);
+  });
+  // The backup folder, the schedule (off / daily / weekly) and the number of backups kept, chosen in Settings; in force at once.
+  app.put('/api/v1/backup/settings', async (c) => {
+    if (!actsAsOwner(need(c, 'observe'))) throw new ApiError(403, 'owner_required', 'this action needs the project owner\'s own session');
+    if (!backup) throw new ApiError(409, 'backup_not_configured', 'backups are not available on this server');
+    const b = await body(c, z.object({ dir: z.string().trim().min(1).max(500).nullable().optional(), schedule: z.enum(['off', 'daily', 'weekly']).optional(), keep: z.number().int().min(1).max(365).optional() }).strict());
+    if (b.dir && !path.isAbsolute(b.dir)) throw new ApiError(400, 'invalid_request', 'the backup folder must be a full path, for example E:\\PULSEFRAME-Backups', { dir: b.dir.slice(0, 200) }, 'Type the full path of a folder on another drive.');
+    try { backup.configure({ ...(b.dir !== undefined ? { dir: b.dir } : {}), ...(b.schedule ? { schedule: b.schedule } : {}), ...(b.keep ? { keep: b.keep } : {}) }); }
+    catch (e) { throw new ApiError(400, 'invalid_request', e instanceof Error ? e.message : 'the backup settings were refused', {}, 'Choose a folder outside the PULSEFRAME data folder.'); }
+    return c.json(backup.status());
   });
   app.get('/api/v1/storage', (c) => { const p = need(c, 'observe'); const rep = storageReport(store, p); const { hashes: _h, ...unref } = rep.unreferenced; return c.json({ ...rep, unreferenced: unref }); });
   app.post('/api/v1/storage/gc', async (c) => { const p = need(c, 'observe'); const b = await body(c, z.object({ apply: z.boolean().optional() }).strict()); return c.json(collectGarbage(store, p, b.apply === true)); });
