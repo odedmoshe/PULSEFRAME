@@ -81,7 +81,7 @@ export function createUnderstandRuntime(deps: UnderstandDeps): UnderstandRuntime
       });
       const o = open?.output as UnderstandJobOutput | null | undefined;
       const settings = file.read();
-      return { describer: describerView(r, settings.density), settings, assets, job: open ? { jobId: open.id, status: open.status, done: o?.progress.done ?? 0, total: o?.progress.total ?? 0, spentCents: jobSpend(deps, open.id).spentCents, limitCents: (open.input as UnderstandJobInput).spendLimitCents } : null, heuristic: true };
+      return { describer: describerView(r, settings.density), settings, assets, job: open ? { jobId: open.id, status: open.status, done: o?.progress?.done ?? 0, total: o?.progress?.total ?? 0, spentCents: jobSpend(deps, open.id).spentCents, limitCents: (open.input as UnderstandJobInput).spendLimitCents } : null, heuristic: true };
     },
     async start(p: Principal, projectId: string, body: StartUnderstandBody): Promise<StartUnderstandAnswer> {
       const { store } = deps;

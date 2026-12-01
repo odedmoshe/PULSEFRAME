@@ -141,7 +141,14 @@ export class UnderstandJobs {
   /** Add assets to the open job (a second start, an import while it runs). */
   join(job: JobRow, assetIds: string[] | null, requested = false): void {
     const r = this.running.get(job.id);
-    if (!r) return;
+    if (!r) {
+      // an open row with no run in memory (a restart before recover): keep the join on the row, so the run started by recover reads it
+      const row = this.deps.store.getJob(job.id);
+      const out = (row.output ?? {}) as Partial<UnderstandJobOutput>;
+      const joined = assetIds === null || out.joined === 'all' ? 'all' : [...new Set([...(out.joined ?? []), ...assetIds])];
+      this.deps.store.updateJob(job.id, { output: { ...out, joined, requested: !!out.requested || requested } });
+      return;
+    }
     if (requested) r.requested = true;
     if (assetIds === null) r.joined = 'all';
     else if (r.joined !== 'all') { const s = r.joined ?? new Set<string>(); for (const id of assetIds) s.add(id); r.joined = s; }
