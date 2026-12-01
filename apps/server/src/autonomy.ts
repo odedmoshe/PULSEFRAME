@@ -115,6 +115,7 @@ export const FLOOR_SITES: readonly { id: string; file: string; needle: string; w
   { id: 'C9', file: 'assistant/routes.ts', needle: "if (!isOwnerFloor(p)) throw new ApiError(403, 'owner_required', 'the language assistant", why: 'the provider key and base URL (a readable key spends the owner\'s money elsewhere)' },
   { id: 'C9b', file: 'agent/routes.ts', needle: "if (!isOwnerFloor(p)) throw new ApiError(AGENT_REFUSAL_CODES.ownerRequired.status", why: 'the in-editor agent\'s provider keys and base URLs (a readable key spends the owner\'s money elsewhere)' },
   { id: 'C9c', file: 'sources/routes.ts', needle: "if (!isOwnerFloor(p)) throw sourcesError('ownerRequired')", why: 'a source connector\'s key or contact line (typed by the owner; a readable key is used elsewhere in the owner\'s name)' },
+  { id: 'C9d', file: 'publish/routes.ts', needle: "if (!isOwnerFloor(p)) throw publishError('ownerRequired')", why: 'the owner\'s Google client and YouTube sign-in (wave 8 publish): a readable client or refresh token uploads to the owner\'s channel from anywhere' },
   { id: 'A23', file: 'drop.ts', needle: "only the owner can open uploading from a phone", why: 'a door for another device on the home network' },
   { id: 'A23', file: 'importRoutes.ts', needle: "only the owner can issue, see or close a code for a phone", why: 'a door for another device on the home network' },
   { id: 'A23', file: 'pickupContracts.ts', needle: "if (!isOwnerFloor(p)) throw pickupError('ownerOnly')", why: 'the phone pickup door (ADR-0035): opening, seeing or closing a link that lets a phone on the home network fetch an export' },
@@ -211,4 +212,6 @@ export const OPEN_GATES: readonly OpenGate[] = [
   // "today"); open mode lets every stamped agent run, link-import and apply. The reading rule is made's M1.
   { id: 'E1', file: 'engines/routes.ts', needle: "if (!actsAsOwner(p)) throw engineError('guarded', { mode: 'guarded' });", decision: 'O' },
   { id: 'E2', file: 'engines/routes.ts', needle: "if (!actsAsOwner(p) && r.submittedBy !== p.actor) throw engineError('notYours', { jobId });", decision: 'O' },
+  // «פרסום» (wave 8 publish; publish/contract.ts): guarded mode keeps publishing and setting the folder to whoever acts as the owner
+  { id: 'P1', file: 'publish/routes.ts', needle: "if (!actsAsOwner(p)) throw publishError('guarded', { mode: 'guarded' });", decision: 'O' },
 ];
