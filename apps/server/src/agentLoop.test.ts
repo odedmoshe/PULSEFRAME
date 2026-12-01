@@ -12,7 +12,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { AGENT_LIMITS, AGENT_RUN_FINAL, canonical, entityMap, type AgentRunAnswer, type EngineViewQuery, type ProjectDocument } from '@pulseframe/core';
-import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, toAnthropicRequest, type ScriptedTurn } from '@pulseframe/providers';
+import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, toAnthropicRequest, toolArgTokens, type ScriptedTurn } from '@pulseframe/providers';
 import { createOpenAIChatAdapter } from '@pulseframe/providers/agentOpenAIChat.ts';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
@@ -25,6 +25,7 @@ import { Presence } from './presence.ts';
 import { Store, type JobRow } from './store.ts';
 import type { AgentProviders } from './agent/contract.ts';
 import { createAgentService, OUTPUT_CUT_TEXT, type AgentServiceDeps } from './agent/loop.ts';
+import { expandOpEntries } from './opsEach.ts';
 import { modelCallLedgerId } from './agent/contract.ts';
 
 /** Records the scale of every still and draws a 1×1 picture; starts no export worker (a job row stays queued: what idempotency and cancelling are about). */
@@ -537,6 +538,39 @@ describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', 
     const body = toAnthropicRequest(model.requests[2]!, row.id);
     expect(body.tools!.at(-1)!.cache_control).toEqual({ type: 'ephemeral' });
     expect(body.system).toEqual([{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }]);
+  });
+
+  it('apply_transaction `each`: twelve markers and one style on many items written once, expanded by the server into ordinary ops in ONE revision (undoable as one)', async () => {
+    pid = freshProject();
+    const revision = store.wholeProject(pid).revision;
+    const values = Array.from({ length: 12 }, (_, i) => ({ time: T.rt(i, 1), label: `shot ${i + 1}` }));
+    const compact = { name: 'apply_transaction', input: { ops: [{ op: 'add_marker', args: {}, each: { values } }] } };
+    const expanded = { name: 'apply_transaction', input: { ops: values.map((v) => ({ op: 'add_marker', args: v })) } };
+    const { svc } = service([
+      { toolCalls: [compact] },
+      { toolCalls: [{ name: 'apply_transaction', input: { ops: [{ op: 'add_marker', args: { label: 'x' }, each: { values: [1, 2] } }] } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    const tx = a.steps.filter((s) => s.tool?.tool === 'apply_transaction');
+    expect(tx[0]!.status).toBe('done');
+    expect(tx[0]!.tool!.transactionIds).toHaveLength(1);
+    expect(store.wholeProject(pid).revision).toBe(revision + 1);
+    const labels = [...entityMap(store.wholeProject(pid).doc).values()].filter((x: any) => x.kind === 'marker').map((x: any) => x.marker.label);
+    expect(labels.filter((l: string) => l.startsWith('shot '))).toHaveLength(12);
+    // values that are not objects need a key: refused with the reason and the next step; nothing applied
+    expect([tx[1]!.status, tx[1]!.tool!.errorCode]).toEqual(['failed', 'bad_each']);
+    // what the model writes: the compact call is shorter than the twelve ops one by one (ESTIMATE, chars / 4)
+    console.log(`apply_transaction arguments, ESTIMATE: twelve markers one by one ${toolArgTokens(expanded)} tokens, with each ${toolArgTokens(compact)} tokens`);
+    expect(toolArgTokens(compact)).toBeLessThan(toolArgTokens(expanded) * 0.8);
+    // the same change on many items (key form): one shared args object and a list of ids (expandOpEntries is what the tool runs)
+    const ids = Array.from({ length: 12 }, (_, i) => `clp_${String(i).padStart(10, '0')}`);
+    const style = { fontSize: 64, color: '#ffffff', strokeColor: '#000000', strokeWidth: 4, align: 'center' };
+    const byKey = { name: 'apply_transaction', input: { ops: [{ op: 'update_text', args: { style }, each: { key: 'clipId', values: ids } }] } };
+    const oneByOne = { name: 'apply_transaction', input: { ops: expandOpEntries(byKey.input.ops) } };
+    expect(oneByOne.input.ops).toHaveLength(12);
+    console.log(`apply_transaction arguments, ESTIMATE: one style on twelve items one by one ${toolArgTokens(oneByOne)} tokens, with each ${toolArgTokens(byKey)} tokens`);
+    expect(toolArgTokens(byKey)).toBeLessThan(toolArgTokens(oneByOne) * 0.4);
   });
 
   it('a local model without vision is sent no pictures and no picture tools, with the lean history', async () => {
