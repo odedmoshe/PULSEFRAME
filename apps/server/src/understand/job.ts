@@ -292,7 +292,7 @@ export class UnderstandJobs {
         const at = new Date().toISOString();
         const ops = measured.filter((m) => { const a = own(doc, m.assetId); return a && !doc.analyses?.[m.assetId]?.scenes && !sceneCutsFor(doc, m.assetId); }).map((m) => shotsOp(m, at));
         if (ops.length) {
-          const c = store.commit({ projectId: job.projectId, actor: job.actor, label: 'Find scene cuts', allowInternal: true, ops });
+          const c = store.commit({ projectId: job.projectId, actor: job.actor, label: 'Find scene cuts', allowInternal: true, kind: input.auto ? 'background' : 'edit', ops }); // an automatic run's result is one nobody typed (store.ts CommitRequest.kind); a requested run's is the requester's step, as every analysis job's
           if (c.transactionId) out.shotsCommits.push({ revision: c.revision, transactionId: c.transactionId, assets: ops.length });
           out.files.measured += ops.length;
           worked = true;
@@ -382,7 +382,7 @@ export class UnderstandJobs {
         return [{ assetId: a.id, producer: producer.id, model: producer.model, data: got.digest, spans: got.data.spans.length, described: d, failed: got.data.spans.length - d, ...(got.data.truncated ? { truncated: true as const } : {}) }];
       });
       if (items.length) {
-        const c = store.commit({ projectId: job.projectId, actor: job.actor, label: 'Attach footage notes', allowInternal: true, ops: [{ op: UNDERSTAND_OP, args: { method: `${producer.describer} ${producer.providerId} ${producer.model}, ${producer.prompt}`.slice(0, 200), createdAt: new Date().toISOString(), items } }] });
+        const c = store.commit({ projectId: job.projectId, actor: job.actor, label: 'Attach footage notes', allowInternal: true, kind: input.auto ? 'background' : 'edit', ops: [{ op: UNDERSTAND_OP, args: { method: `${producer.describer} ${producer.providerId} ${producer.model}, ${producer.prompt}`.slice(0, 200), createdAt: new Date().toISOString(), items } }] });
         if (c.transactionId) out.notesCommits.push({ revision: c.revision, transactionId: c.transactionId, assets: items.length });
         worked = true;
       }

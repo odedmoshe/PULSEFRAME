@@ -9,7 +9,7 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
-import { applyTransaction, canonical, createProject, diffEntities, entityMap, migrateProject, OpError, referencedIds, sameEntity, type EntityChange, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { analysisEntityId, applyTransaction, canonical, createProject, diffEntities, entityMap, migrateProject, OpError, referencedIds, sameEntity, transcriptEntityId, type EntityChange, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { docForReader } from './peoplePrivacy.ts';
 import { privacyChanged } from './privacyPurge.ts';
 
@@ -42,10 +42,12 @@ export interface CommitRequest {
   /** Authorization hook: sees the exact entity diff before anything is written; throw ApiError to refuse. */
   guard?: (ctx: { changes: EntityChange[]; before: ProjectDocument; after: ProjectDocument }) => void;
   /**
-   * 'undo' and 'redo' are set only by Store.undo/redo. 'background' (ADR-0023) is set only by the import queue: a file that
-   * finished importing while its owner kept editing. Store.undo's default target skips it (kind IN ('edit','redo')) and it does
-   * not abandon a redo (only a later 'edit' does), so Ctrl+Z still undoes the person's own last edit; it is reversed by
-   * transaction id, or by removing the file from the library.
+   * 'undo' and 'redo' are set only by Store.undo/redo. 'background' (ADR-0023) is a result nobody typed: the import queue's
+   * file that finished importing while its owner kept editing, and an automatic analysis of a file (understand/job.ts,
+   * actor server:understand). Store.undo's default target skips it (kind IN ('edit','redo')) and it does not abandon a redo
+   * (only a later 'edit' does), so Ctrl+Z still undoes the person's own last edit; it is reversed by transaction id, or by
+   * removing the file from the library. A record of a file (its analysis or transcript) written ONLY by background commits
+   * follows that file when an undo takes the file away (Store.backgroundDependents), so it never refuses that undo.
    */
   kind?: 'edit' | 'undo' | 'redo' | 'background';
   undoes?: string;
@@ -334,7 +336,9 @@ export class Store {
       // a composite's redo clears its marks; a Ctrl+Z of that redo marks the same transactions again (lead decision 5)
       const tr = JSON.parse(target.result) as { undoesAll?: string[]; redoesAll?: string[] };
       composite = (mode === 'redo' ? tr.undoesAll : tr.redoesAll) ?? null;
-      return { projectId, actor, label, allowInternal: true, kind: mode, undoes: target.id, ops: [{ op: 'restore_entities', args: { targets: changes.map((c) => ({ id: c.id, state: c.before })) } }] };
+      const targets: { id: string; state: unknown }[] = changes.map((c) => ({ id: c.id, state: c.before }));
+      targets.push(...this.backgroundDependents(projectId, live, targets, target.revision));
+      return { projectId, actor, label, allowInternal: true, kind: mode, undoes: target.id, ops: [{ op: 'restore_entities', args: { targets } }] };
     });
     const req = run.immediate();
     try {
@@ -429,6 +433,7 @@ export class Store {
         if (sameEntity(f.before as never, after as never)) continue; // composed to nothing (made and removed, or undone by itself)
         targets.push({ id: eid, state: f.before });
       }
+      targets.push(...this.backgroundDependents(projectId, live, targets, sinceRevision));
       return { revision, undoes: walk.map((r) => r.id), targets, conflicts: [...conflicts.values()].sort((a, b) => a.changedAtRevision - b.changedAtRevision || a.entityId.localeCompare(b.entityId)) };
     };
     const p = this.db.transaction(plan).immediate();
@@ -453,6 +458,28 @@ export class Store {
       throw e;
     }
   }
+  /**
+   * Records of a file that an undo takes away (its analysis, its transcript) which only BACKGROUND commits wrote after
+   * `afterRevision` (an automatic analysis: kind 'background'): they go with the file in the same compensating transaction,
+   * so a measurement nobody asked for never refuses the person's undo, and the redo (restoring that undo's `before` states)
+   * brings both back exactly. A record anyone wrote by hand (kind 'edit') is left out, so that undo stays an honest conflict.
+   */
+  private backgroundDependents(projectId: string, live: Map<string, unknown>, targets: { id: string; state: unknown }[], afterRevision: number): { id: string; state: null }[] {
+    const out: { id: string; state: null }[] = [];
+    const have = new Set(targets.map((t) => t.id));
+    const touching = this.db.prepare('SELECT kind, changes FROM transactions WHERE project_id = ? AND revision > ? AND changes LIKE ?');
+    for (const t of targets) {
+      if (t.state !== null || (live.get(t.id) as { kind?: string } | undefined)?.kind !== 'asset') continue;
+      for (const eid of [analysisEntityId(t.id), transcriptEntityId(t.id)]) {
+        if (have.has(eid) || !live.has(eid)) continue;
+        const rows = (touching.all(projectId, afterRevision, `%${JSON.stringify(eid)}%`) as { kind: string; changes: string }[])
+          .filter((r) => (JSON.parse(r.changes) as EntityChange[]).some((c) => c.id === eid));
+        if (rows.length && rows.every((r) => r.kind === 'background')) { out.push({ id: eid, state: null }); have.add(eid); }
+      }
+    }
+    return out;
+  }
+
   /** The transaction an actor committed with this idempotency key, if any: tools that plan before committing check it FIRST (wave 8 autonomy C8), so a resend never re-plans on a moved document. */
   findTransactionByKey(projectId: string, actor: string, key: string): CommitResult | null {
     const r = this.db.prepare('SELECT id, revision, result FROM transactions WHERE project_id = ? AND actor = ? AND idempotency_key = ?').get(projectId, actor, key) as { id: string; revision: number; result: string } | undefined;
