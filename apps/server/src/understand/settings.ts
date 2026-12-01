@@ -43,7 +43,7 @@ export class UnderstandSettingsFile {
 /** What the describer choice resolves to now: the provider (with its key for this call only) or why it is not ready. */
 export type DescriberResolution =
   | { state: 'ready'; choice: UnderstandDescriberChoice; resolved: ResolvedProvider; local: boolean; framesPerSpan: number }
-  | { state: 'none' }
+  | { state: 'none'; suggestion: string }
   | { state: 'not_connected' | 'no_vision'; choice: UnderstandDescriberChoice; local: boolean | null; framesPerSpan: number; detail: string };
 
 export const framesPerSpanOf = (choice: UnderstandDescriberChoice, local: boolean): number =>
@@ -52,9 +52,25 @@ export const framesPerSpanOf = (choice: UnderstandDescriberChoice, local: boolea
 const NOT_CONNECTED_DETAIL = 'Connect the provider in the «סוכן» tab (address, model and, where it needs one, a key), then choose it again as the describer.';
 const NO_VISION_DETAIL = 'This model\'s table row does not say it takes pictures: choose a model whose row says it does, or mark a local model as seeing.';
 
+/**
+ * The cheapest model that takes pictures of a provider (default: the connected default provider), by its table prices (input +
+ * output per million tokens): what the describer suggests (owner, 2026-12-01: the cheapest capable model by default). null = none known.
+ */
+export function cheapestVisionModel(providers: UnderstandDeps['providers'], providerId?: string | null): { providerId: string; model: string } | null {
+  const id = providerId ?? (() => { try { return providers.view().defaultProviderId; } catch { return null; } })();
+  if (!id) return null;
+  const rows = (providers.models?.().rows ?? []).filter((r) => r.providerId === id && r.vision && r.priceInPerMTok !== null && r.priceOutPerMTok !== null);
+  rows.sort((a, b) => (a.priceInPerMTok! + a.priceOutPerMTok!) - (b.priceInPerMTok! + b.priceOutPerMTok!));
+  return rows[0] ? { providerId: id, model: rows[0].id } : null;
+}
+const suggestion = (providers: UnderstandDeps['providers'], providerId?: string | null): string => {
+  const c = cheapestVisionModel(providers, providerId);
+  return c ? ` The cheapest model of ${c.providerId} that takes pictures by the model table is ${c.model}.` : '';
+};
+
 /** Resolve a describer choice through the agent providers (no network: resolve only reads files). */
 export function resolveDescriber(providers: UnderstandDeps['providers'], choice: UnderstandDescriberChoice | null): DescriberResolution {
-  if (!choice) return { state: 'none' };
+  if (!choice) return { state: 'none', suggestion: suggestion(providers) };
   let resolved: ResolvedProvider;
   try { resolved = providers.resolve(choice.providerId, choice.model); }
   catch (e) {
@@ -66,13 +82,13 @@ export function resolveDescriber(providers: UnderstandDeps['providers'], choice:
   // the row of the merged table (resolve found it), or the service's table when the caller passed a bare AgentProviders
   const row = resolved.row ?? providers.models?.().rows.find((r) => r.providerId === resolved.endpoint.providerId && r.id === resolved.endpoint.model) ?? null;
   const sees = row?.vision === true || (local && choice.seeing === true);
-  if (!sees) return { state: 'no_vision', choice, local, framesPerSpan, detail: NO_VISION_DETAIL };
+  if (!sees) return { state: 'no_vision', choice, local, framesPerSpan, detail: NO_VISION_DETAIL + suggestion(providers, resolved.endpoint.providerId) };
   return { state: 'ready', choice, resolved, local, framesPerSpan };
 }
 
 /** The describer as GET …/understand and GET /understand/settings show it (never a key). */
 export function describerView(r: DescriberResolution): UnderstandDescriberView {
-  if (r.state === 'none') return { state: 'none', providerId: null, model: null, local: null, framesPerSpan: 0, sends: 'nothing', detail: 'No describing model is chosen: shots are measured without a model; choose a connected model that takes pictures to describe the footage.' };
+  if (r.state === 'none') return { state: 'none', providerId: null, model: null, local: null, framesPerSpan: 0, sends: 'nothing', detail: 'No describing model is chosen: shots are measured without a model; choose a connected model that takes pictures to describe the footage.' + r.suggestion };
   if (r.state === 'ready') return { state: 'ready', providerId: r.resolved.endpoint.providerId, model: r.resolved.endpoint.model, local: r.local, framesPerSpan: r.framesPerSpan, sends: r.local ? 'nothing' : 'frames', detail: null };
   return { state: r.state, providerId: r.choice.providerId, model: r.choice.model, local: r.local, framesPerSpan: r.framesPerSpan, sends: 'nothing', detail: r.detail };
 }

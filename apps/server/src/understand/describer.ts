@@ -16,18 +16,19 @@
 import { createHash } from 'node:crypto';
 import { DESCRIBE_PROMPT_ID, DESCRIBE_SYSTEM, describeUserText, producerCanonical, sourceTimeOfFrame, UNDERSTAND_LIMITS, type Asset, type DescriberKind, type NotesProducer, type NotesProducerBody } from '@pulseframe/core';
 import { AgentProviderError, costCents, type AgentModelRow, type AgentTurnRequest, type AgentTurnResponse } from '@pulseframe/providers';
-import { boundCents, chargedIsUnknown, markModelCallUnknown, releaseModelCall, reserveModelCall, settleModelCall } from '../agent/ledger.ts';
+import { chargedIsUnknown, markModelCallUnknown, releaseModelCall, reserveModelCall, settleModelCall } from '../agent/ledger.ts';
 import type { ResolvedProvider } from '../agent/contract.ts';
 import type { Principal } from '../governance.ts';
 import type { Store } from '../store.ts';
 import type { DescribeFrame, Describer } from './contract.ts';
+import { jpegSize } from './testDescriber.ts';
 
 export const describerKindOf = (family: ResolvedProvider['adapter']['family']): DescriberKind => (family === 'mock-scripted' ? 'TEST-DOUBLE-describer' : family);
 
-export function producerOf(resolved: ResolvedProvider, framesPerSpan: number, density: number): NotesProducer {
+export function producerOf(resolved: ResolvedProvider, framesPerSpan: number, density: number, longSide: number = UNDERSTAND_LIMITS.longSide): NotesProducer {
   const body: NotesProducerBody = {
     describer: describerKindOf(resolved.adapter.family), providerId: resolved.endpoint.providerId, model: resolved.endpoint.model, modelFile: null,
-    prompt: DESCRIBE_PROMPT_ID, longSide: UNDERSTAND_LIMITS.longSide, density, framesPerSpan, minSpanSeconds: UNDERSTAND_LIMITS.minSpanSeconds,
+    prompt: DESCRIBE_PROMPT_ID, longSide, density, framesPerSpan, minSpanSeconds: UNDERSTAND_LIMITS.minSpanSeconds,
   };
   return { ...body, id: createHash('sha256').update(producerCanonical(body), 'utf8').digest('hex').slice(0, 16) };
 }
@@ -68,12 +69,28 @@ export interface LedgerCtx { store: Store; principal: Principal; jobId: string; 
 export type DescribeOutcome = { ok: true; res: AgentTurnResponse } | { ok: false; error: AgentProviderError };
 
 /**
+ * Estimated input tokens of one describe request (a HEURISTIC, labelled wherever it is shown): text ≈ characters / 4; a picture ≈ one
+ * token per 28×28 pixel patch of its size read from the JPEG header (packages/providers agentCost.ts's rule for pictures; the
+ * base64 characters are NOT counted as text, which would over-reserve about 30 times). The provider's own `usage` settles the call.
+ */
+export function estimateRequestTokens(frames: readonly DescribeFrame[]): { text: number; images: number; total: number } {
+  const req = describeRequest(frames);
+  const text = Math.ceil((req.system.length + (req.messages[0] as { text: string }).text.length) / 4);
+  const images = frames.reduce((n, f) => { const { w, h } = jpegSize(f.jpeg); return n + Math.ceil(w / 28) * Math.ceil(h / 28); }, 0);
+  return { text, images, total: text + images };
+}
+/** The reserved bound of one call in cents: the estimate above plus the full reply limit at the row's prices; 0 when unpriced. */
+export function spanBoundCents(row: AgentModelRow | null, frames: readonly DescribeFrame[]): number {
+  const c = costCents(row, { inputTokens: estimateRequestTokens(frames).total, outputTokens: UNDERSTAND_LIMITS.replyMaxTokens });
+  return c === null ? 0 : Math.ceil(c * 10000) / 10000;
+}
+
+/**
  * One describe call with its ledger row `n`. Throws ApiError 402 budget_reached (nothing sent) and whatever is not a provider's
  * answer (an abort: the row is left unknown, the call may have been sent).
  */
 export async function describeWithLedger(ctx: LedgerCtx, n: number, describer: Describer, frames: readonly DescribeFrame[], signal: AbortSignal): Promise<DescribeOutcome> {
-  const bound = boundCents(ctx.row, JSON.stringify(describeRequest(frames)).length, UNDERSTAND_LIMITS.replyMaxTokens);
-  reserveModelCall(ctx.store, ctx.principal, ctx.jobId, n, bound, ctx.ownerBudgetCents);
+  reserveModelCall(ctx.store, ctx.principal, ctx.jobId, n, spanBoundCents(ctx.row, frames), ctx.ownerBudgetCents);
   let res: AgentTurnResponse;
   try { res = await describer.describe(frames, signal); }
   catch (e) {
