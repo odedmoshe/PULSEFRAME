@@ -22,7 +22,7 @@
 import * as T from '@pulseframe/time';
 import {
   applyTransaction, barsForDuration, BUILTIN_MUSIC_ASSET_KEY, clipEnd, cutStats, exactLayoutFor, FAMILY_FILM_RUN_RECIPE_ID, FAMILY_FILM_TEMPLATE_ID, FAMILY_FILM_VERSION, FilmError, FILM_BINDS,
-  filmRunParams, filmRunRecordParams, findClip, findMusicStyle, fitLicenceProblem, fitLicenceRefusal, flashGapFrames, followable, isBuiltinMusic, joinMeasuredSentence, knownGridOf, MUSIC_GENERATOR,
+  filmRunParams, filmRunRecordParams, findClip, findMusicStyle, fitLicenceProblem, fitLicenceRefusal, fitSourceNotes, flashGapFrames, followable, isBuiltinMusic, joinMeasuredSentence, knownGridOf, MUSIC_GENERATOR,
   MUSIC_MAX_SECONDS, MUSIC_SAMPLE_RATE, MUSICFIT, MUSICFIT_COMPOSED_AGAIN, musicFitRefusal, MusicFitNotBuilt, musicLayout, musicProvenanceParams, musicStartOf, OpError, ownBeats, placedMusicGrid, planFamilyFilm,
   planImpact, planMusicSwap, sampleFramesFor, sha256Hex, TemplateError,
   type Asset, type CutStats, type FamilyFilmPlan, type FittedGrid, type JoinCandidate, type JoinRemoval, type KnownGrid, type MediaClip, type MusicFitNote, type MusicFitPlan, type MusicFitPlanRequest, type OpCall,
@@ -248,7 +248,11 @@ function endingOf(fileSeconds: number, wantedSeconds: number, exact: boolean): M
 }
 
 /** Make the plan (read-only). Throws ApiError. */
-export async function prepareMusicFit(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, signal?: AbortSignal): Promise<Prepared> {
+/**
+ * `reader`: whether the requester reads an own template's kept words (ownTemplates.ts readsKeptWords; C2h). The routes pass it from
+ * the credential; without it (a caller with no credential) the definition is read as the owner saved it.
+ */
+export async function prepareMusicFit(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, signal?: AbortSignal, reader: { ownerSession: boolean } = { ownerSession: true }): Promise<Prepared> {
   return guard(async () => {
     if ('clipId' in req.target) return prepareClip(store, projectId, doc, revision, req, req.target.clipId, null, signal);
     const run = own(doc.recipeRuns, req.target.runId);
@@ -259,7 +263,7 @@ export async function prepareMusicFit(store: Store, projectId: string, doc: Proj
     }
     if (run.recipeId.startsWith('template:')) {
       if (req.recut === false) return prepareClip(store, projectId, doc, revision, req, runMusicClip(doc, run), pictureEnd(doc, seqOfClip(doc, runMusicClip(doc, run))), signal, run.id);
-      return prepareTemplate(store, projectId, doc, revision, req, run, signal);
+      return prepareTemplate(store, projectId, doc, revision, req, run, signal, reader);
     }
     throw new ApiError(400, 'invalid_request', `run ${run.id} is not a family film or a template`, { runId: run.id, recipeId: run.recipeId }, 'A montage\'s music is changed on its music clip ({clipId}).');
   });
@@ -310,7 +314,7 @@ async function prepareClip(store: Store, projectId: string, doc: ProjectDocument
     // the clip ends where the made file ends when that comes before the target (ending early): the same rule planMusicSwap applies
     // on the made file in apply's second plan (its end floored to a frame from the clip's start), else apply refuses fit_unstable
     if (found.usableEnd) firstEndFrame = Math.min(firstEndFrame, T.frameIndexAt(T.add(clip.start, madeLength(startAt, c.removal, found.usableEnd)), doc.settings.frameRate));
-    warnings.push(...joinNotes(c));
+    warnings.push(...joinNotes(c), ...fitSourceNotes(doc, choice.assetId)); // wave 8 sources (C4): licence findings of a fetched song are warnings
     basis.push(...found.basis, ...joinBasis(c));
   } else {
     // the file as it is: its own end, or cut at the clip's end with a fade
@@ -439,7 +443,7 @@ async function prepareFilm(store: Store, projectId: string, doc: ProjectDocument
     make = { kind: 'fitted', sourceAssetId: choice.assetId, startAt, removal: c.removal };
     planMake = { kind: 'fitted', sourceAssetId: choice.assetId, candidates: r.candidates, chosen: r.chosen };
     ending = endingOf(c.madeSeconds, T.toSeconds(wanted), false);
-    warnings.push(...joinNotes(c));
+    warnings.push(...joinNotes(c), ...fitSourceNotes(doc, choice.assetId)); // wave 8 sources (C4): licence findings of a fetched song are warnings
     basis.push(...found.basis, ...joinBasis(c), 'the cuts shown are planned on the whole song; they are planned again on the shortened file before anything is committed');
     first = { doc, assetId: choice.assetId };
   } else {
@@ -491,8 +495,10 @@ function finishRun(doc: ProjectDocument, revision: number, req: MusicFitPlanRequ
 }
 
 // ---------- a template run ----------
-async function prepareTemplate(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, run: RecipeRun, signal: AbortSignal | undefined): Promise<Prepared> {
-  const def = templateOfRun(run);
+async function prepareTemplate(store: Store, projectId: string, doc: ProjectDocument, revision: number, req: MusicFitPlanRequest, run: RecipeRun, signal: AbortSignal | undefined, reader: { ownerSession: boolean }): Promise<Prepared> {
+  // an own template is looked up on this computer (wave 8 owntemplate); its kept words only for a reader acting as the owner (C2h):
+  // the regeneration re-makes the run's titles, so an agent's fit must never write the owner's words into them
+  const def = templateOfRun(run, { dataDir: store.dataDir, ownerSession: reader.ownerSession });
   const elementsAvailable = await templateElements(def);
   const runBuiltin = run.params.builtinMusic as { styleId?: string; seed?: number } | null | undefined;
   const current = typeof run.params.musicAssetId === 'string' ? run.params.musicAssetId : null;
@@ -523,7 +529,7 @@ async function prepareTemplate(store: Store, projectId: string, doc: ProjectDocu
     make = { kind: 'fitted', sourceAssetId: choice.assetId, startAt, removal: c.removal };
     planMake = { kind: 'fitted', sourceAssetId: choice.assetId, candidates: r.candidates, chosen: r.chosen };
     ending = endingOf(c.madeSeconds, T.toSeconds(wanted), false);
-    warnings.push(...joinNotes(c));
+    warnings.push(...joinNotes(c), ...fitSourceNotes(doc, choice.assetId)); // wave 8 sources (C4): licence findings of a fetched song are warnings
     basis.push(...found.basis, ...joinBasis(c), 'the cuts shown are planned on the whole song; they are planned again on the shortened file before anything is committed');
     params = (assetId) => ({ musicAssetId: assetId, builtinMusic: null });
     firstAsset = choice.assetId;

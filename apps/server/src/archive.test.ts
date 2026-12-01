@@ -189,3 +189,26 @@ describe('the import note\'s number', () => {
     expect(IMPORTED_REVIEW_CLEARED.en(['«English»', '«Français»', '«Deutsch»'])).toContain('The translations «English», «Français», «Deutsch» need review again; their wording is kept. Go through them in the "Transcript" panel');
   });
 });
+
+describe('project duplicate (File menu «שכפול הפרויקט»)', () => {
+  it('copies the document under a new id and name «<name> — עותק»; no media bytes are copied; the source and its history are untouched', () => {
+    const store = world();
+    const { pid, blobs } = seeded(store);
+    const before = store.wholeProject(pid);
+    const files = (dir: string) => fs.readdirSync(dir, { recursive: true }).length;
+    const blobCount = files(path.dirname(store.blobPath(blobs[0]!.hash)));
+    const r = store.duplicateProject(pid);
+    expect(r.doc.id).not.toBe(pid);
+    expect(r.doc.name).toBe('פרויקט ארכיון — עותק');
+    expect(r.revision).toBe(0);
+    expect(Object.values(r.doc.assets).map((a) => a.contentHash).sort()).toEqual(Object.values(before.doc.assets).map((a) => a.contentHash).sort());
+    expect(files(path.dirname(store.blobPath(blobs[0]!.hash)))).toBe(blobCount);
+    const after = store.wholeProject(pid);
+    expect(after.revision).toBe(before.revision);
+    expect(after.doc).toEqual(before.doc);
+    expect({ ...store.wholeProject(r.doc.id).doc, id: pid, name: before.doc.name }).toEqual(before.doc);
+    expect(store.listProjects().filter((p) => p.name === 'פרויקט ארכיון — עותק')).toHaveLength(1);
+    expect(store.duplicateProject(pid, 'שם אחר').doc.name).toBe('שם אחר');
+  });
+});
+

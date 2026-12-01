@@ -30,3 +30,9 @@
 .ch-proxy[data-proxy='move'] { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid var(--pf-frame); background: var(--pf-text); box-shadow: none; cursor: move; }
 /* the handle it stands for has the keyboard focus but is cut off: the ring shows here (the colour of a focused handle) */
 .ch-proxy.ch-mirror { outline: 2px solid var(--pf-pulse); outline-offset: 1px; }
+
+/* the captions on the picture (CaptionOnPicture.tsx): a box over the caption under the playhead; drag to move, double-click / Enter to edit */
+.ch-caption { position: absolute; box-sizing: border-box; margin: 0; padding: 0; background: transparent; border: 1.5px dashed transparent; border-radius: var(--pf-r-xs); cursor: move; pointer-events: auto; touch-action: none; }
+.ch-caption:hover, .ch-caption:focus-visible { border-color: var(--pf-frame); }
+.ch-caption:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
+.ch-caption-edit { position: absolute; box-sizing: border-box; padding: 2px 6px; border: 1.5px solid var(--pf-frame); border-radius: var(--pf-r-xs); background: var(--pf-surface-3); color: var(--pf-text); pointer-events: auto; font-family: inherit; }

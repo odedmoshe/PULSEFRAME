@@ -17,6 +17,11 @@ describe('qc test ids (wave 8)', () => {
     expect(fs.readFileSync(path.join(dir, 'ExportSheet.tsx'), 'utf8')).toMatch(/<PreflightSummary[\s\S]*<PreflightSound/);
     expect(fs.readFileSync(path.join(dir, 'send/ChecksResult.tsx'), 'utf8')).toContain('<ExplainedFindings');
   });
-  // B2 (qc-b2.md): the elements
-  it.todo('every id is written on an element of the sheet or the file card (ExportSheet.tsx, send/*.tsx, qc/*.tsx), as send.testids.test.ts does');
+  it('every id is written on an element of the sheet or the file card (ExportSheet.tsx, send/*.tsx, qc/*.tsx)', () => {
+    const dir = path.resolve(import.meta.dirname, '..');
+    const files = ['ExportSheet.tsx', ...fs.readdirSync(path.join(dir, 'send')).filter((f) => f.endsWith('.tsx')).map((f) => `send/${f}`), ...fs.readdirSync(path.join(dir, 'qc')).filter((f) => f.endsWith('.tsx')).map((f) => `qc/${f}`)];
+    const text = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+    const missing = Object.entries(QC_TESTIDS).filter(([k, id]) => !text.includes(`"${id}"`) && !text.includes(`'${id}'`) && !new RegExp(`QC_TESTIDS\\.${k}\\b`).test(text)).map(([, id]) => id);
+    expect(missing).toEqual([]);
+  });
 });

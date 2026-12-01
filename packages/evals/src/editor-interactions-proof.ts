@@ -31,10 +31,12 @@ import { drumLoop } from '../../../apps/server/src/beats.fixtures.ts';
 import { dictionaries, effectParamLabel, translateRefusal, fillIn, TREND_PACK_HE } from '../../i18n/src/index.ts';
 import { creativeProjection, beatSwitchFrame, BUILTIN_TEMPLATES, MODEL_GATED_TEMPLATES, MUSIC_GENERATOR, PACKS, removedByHand, sha256Hex, velocityNeeds, type MediaClip, type ProjectDocument } from '@pulseframe/core';
 import { TEMPLATE_TESTIDS } from '../../../apps/web/src/editor/templates.testids.ts';
-import { chooseFormat, openInspectorPage, startExport } from './editor-ui.ts';
+import { chooseFormat, openInspectorPage, startExport, openModes } from './editor-ui.ts';
+import { OWN_TEMPLATE_TESTIDS } from '../../../apps/web/src/editor/owntemplate/ownTemplate.testids.ts';
 import { MUSICFIT_TESTIDS } from '../../../apps/web/src/editor/musicfit/musicFit.testids.ts';
 import { SEARCH_TESTIDS } from '../../../apps/web/src/editor/search/search.testids.ts';
 import { libraryPanelsProbe } from './library-proof.ui.ts';
+import { runTeachUi } from './teach-proof.ui.ts';
 import { toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { generateShortsFixture } from '../../fixtures/src/shorts.ts';
 import { SHORTS_TESTIDS } from '../../../apps/web/src/editor/shorts.testids.ts';
@@ -141,6 +143,11 @@ async function main() {
     check('"hide in this format" hides the clip there only; "clear override" removes the override', hidden && cleared);
     await chooseFormat(page, '');
 
+    // The zoom the timeline opened at: a film under 3 minutes is fitted to the ruler when it opens (wave 8D WP1), so pixel
+    // positions are worked out from it (PF = pixels per frame) instead of the 90 px/s the editor used to open at; every expected
+    // frame below is unchanged.
+    const PF = Number(await page.locator('.tl-inner').getAttribute('data-pps')) / 30;
+    console.log(`timeline zoom on open: ${Math.round(PF * 30 * 10) / 10} px/s`);
     console.log('\n# clip moves snap to beats');
     d = await doc();
     const beatFrames: number[] = (await call(`/projects/${pid}/timeline`)).body.markers.beatSeconds.map((x2: number) => Math.round(x2 * 30));
@@ -157,9 +164,9 @@ async function main() {
       return fr(clipOf(await doc(), picClip).start);
     };
     const snapOn = await page.getByTestId('snap-beats').isChecked();
-    const afterSnap = await dragClip(21); // 7 px = 2.3 frames at 90 px/s: lands near frame 14, one frame from the beat at 15
+    const afterSnap = await dragClip(7 * PF); // 2.3 frames (7 px at 90 px/s): lands near frame 14, one frame from the beat at 15
     await page.getByTestId('snap-beats').click();
-    const afterFree = await dragClip(21);
+    const afterFree = await dragClip(7 * PF);
     await page.getByTestId('snap-beats').click();
     check('with snapping on, a clip dropped near a beat lands exactly on it; with snapping off the same drag lands on a plain frame', snapOn && beatFrames.includes(afterSnap) && !beatFrames.includes(afterFree) && afterFree !== afterSnap, { beatFrames: beatFrames.slice(0, 5), afterSnap, afterFree });
 
@@ -167,7 +174,7 @@ async function main() {
     await page.locator(`.clip[data-clip-id="${musicClip}"]`).click();
     await page.getByTestId('analysis-panel').waitFor();
     const rb = (await page.getByTestId('ruler').boundingBox())!;
-    await page.mouse.click(rb.x + 77, rb.y + rb.height / 2); // somewhere between beats
+    await page.mouse.click(rb.x + (77 / 3) * PF, rb.y + rb.height / 2); // somewhere between beats
     const n0 = (await doc()).analyses[music.assetId].beats.beats.length;
     await page.getByTestId('analysis-add-beat').click();
     const added = await until((x2) => x2.analyses[music.assetId].beats.beats.length === n0 + 1);
@@ -203,7 +210,7 @@ async function main() {
     await page.locator(`.clip[data-clip-id="${picClip}"]`).click();
     const srcClip = clipOf(await doc(), picClip);
     await page.keyboard.press('Control+c');
-    await page.mouse.click(rb.x + 600, rb.y + rb.height / 2); // playhead to 6.67 s = frame 200 (90 px/s)
+    await page.mouse.click(rb.x + 200 * PF, rb.y + rb.height / 2); // playhead to 6.67 s = frame 200
     const countVideo = async () => (await doc()).sequences.seq_main.tracks.filter((t: any) => t.kind === 'video').flatMap((t: any) => t.clips).length;
     const v0 = await countVideo();
     await page.keyboard.press('Control+v');
@@ -215,7 +222,7 @@ async function main() {
     check('Ctrl+C then Ctrl+V pastes a full copy at the playhead (same source, trim and length) and selects it; Ctrl+D duplicates the selection right after itself', pasted && !!paste && fr(paste.duration) === fr(srcClip.duration) && fr(paste.sourceIn) === fr(srcClip.sourceIn) && duplicated, { pastedAtFrame: paste ? fr(paste.start) : null });
     await chooseFormat(page, tall);
     await page.locator(`.clip[data-clip-id="${title}"]`).click();
-    await page.mouse.click(rb.x + 30, rb.y + rb.height / 2); // playhead inside the title: the sliders are enabled only while the clip is on screen
+    await page.mouse.click(rb.x + 10 * PF, rb.y + rb.height / 2); // playhead inside the title: the sliders are enabled only while the clip is on screen
     await page.locator('[data-testid=transform-scope][data-scope=format]').waitFor();
     const masterScale = clipOf(await doc(), title).transform.scale;
     await page.getByTestId('transform-scale').fill('1.5');
@@ -257,14 +264,14 @@ async function main() {
     console.log('\n# effect parameter keyframes; cut and paste');
     await page.locator(`.clip[data-clip-id="${picClip}"]`).click();
     const pc0 = clipOf(await doc(), picClip);
-    const px0 = rb.x + (fr(pc0.start) + 5) * 3; // 90 px/s = 3 px per frame: five frames into the clip
+    const px0 = rb.x + (fr(pc0.start) + 5) * PF; // five frames into the clip
     await page.mouse.click(px0, rb.y + rb.height / 2);
     await page.getByTestId('effect-add').selectOption('blur.gaussian');
     await until((x2) => clipOf(x2, picClip).effects?.length === 1);
     await page.locator('[data-testid=effect-key][data-param=radius]').click();
     const firstKey = await until((x2) => clipOf(x2, picClip).effects?.[0]?.keyframes?.radius?.length === 1);
     // No wait for the panel here, on purpose: the slider is used straight after the ◆ click and must still write a key (the decision is taken when the edit's turn comes).
-    await page.mouse.click(px0 + 60, rb.y + rb.height / 2); // 20 frames later
+    await page.mouse.click(px0 + 20 * PF, rb.y + rb.height / 2); // 20 frames later
     await page.locator('[data-testid=effect-param][data-param=radius]').fill('0.1');
     await page.locator('[data-testid=effect-param][data-param=radius]').dispatchEvent('pointerup');
     const secondKey = await until((x2) => clipOf(x2, picClip).effects?.[0]?.keyframes?.radius?.length === 2);
@@ -323,7 +330,7 @@ async function main() {
     await page.keyboard.press('Control+x');
     const pending = await page.locator(`.clip.cut-pending[data-clip-id="${picClip}"]`).count();
     const r2 = await revOf();
-    await page.mouse.click(rb.x + 900, rb.y + rb.height / 2); // frame 300
+    await page.mouse.click(rb.x + 300 * PF, rb.y + rb.height / 2); // frame 300
     await page.keyboard.press('Control+v');
     const moved = await until((x2) => !clipOf(x2, picClip));
     const dAfter = await doc();
@@ -336,7 +343,7 @@ async function main() {
     console.log('\n# volume automation in the Sound tab');
     await page.locator(`.clip[data-clip-id="${musicClip}"]`).click({ position: { x: 5, y: 5 } });
     const volKeys = (d: any) => (clipOf(d, musicClip).volume ?? []).map((k: any) => [fr(k.time), k.value]);
-    const setLevelAt = async (frame: number, v: string) => { await page.mouse.click(rb.x + frame * 3 + 0.5, rb.y + 5); await page.getByTestId('volume-level').fill(v); // typed straight after the seek, on purpose: the key must land at the new playhead
+    const setLevelAt = async (frame: number, v: string) => { await page.mouse.click(rb.x + frame * PF + 0.5, rb.y + 5); await page.getByTestId('volume-level').fill(v); // typed straight after the seek, on purpose: the key must land at the new playhead
       await page.getByTestId('volume-level').press('Enter'); };
     // The server having the key is not enough: the next step types into the panel, so wait until the panel shows it (as a person would).
     const panelKeys = (n: number) => page.waitForFunction((k) => document.querySelector('[data-testid=volume-key-count]')?.textContent?.includes(`(${k})`), n, { timeout: 8000 }).catch(() => {});
@@ -346,10 +353,10 @@ async function main() {
     await setLevelAt(90, '1.2');
     const vk2 = await until((x2) => JSON.stringify(volKeys(x2)) === JSON.stringify([[30, 0.5], [90, 1.2]]));
     await panelKeys(2);
-    await page.mouse.click(rb.x + 60 * 3 + 0.5, rb.y + 5);
+    await page.mouse.click(rb.x + 60 * PF + 0.5, rb.y + 5);
     await page.waitForFunction(() => (document.querySelector('[data-testid=volume-level]') as HTMLInputElement)?.value === '0.85', undefined, { timeout: 5000 }).catch(() => {});
     const midShown = await page.getByTestId('volume-level').inputValue();
-    await page.mouse.click(rb.x + 90 * 3 + 0.5, rb.y + 5);
+    await page.mouse.click(rb.x + 90 * PF + 0.5, rb.y + 5);
     await page.getByTestId('volume-key-remove').click();
     const vk3 = await until((x2) => JSON.stringify(volKeys(x2)) === JSON.stringify([[30, 0.5]]));
     check('Sound tab: typing a level writes a volume key at the playhead; between two keys the field shows the interpolated level (0.85 halfway between 0.5 and 1.2); "remove this key" removes only that key', vk1 && vk2 && midShown === '0.85' && vk3, { midShown, keys: volKeys(await doc()) });
@@ -359,18 +366,18 @@ async function main() {
     await vkeysEl.first().waitFor({ timeout: 5000 });
     const lineBox = (await vline.boundingBox())!;
     const k0 = (await vkeysEl.first().boundingBox())!;
-    const handleAt = Math.abs(k0.x + k0.width / 2 - (lineBox.x + 30 * 3)) < 1.5; // the key at clip frame 30 sits 90 px into the clip
+    const handleAt = Math.abs(k0.x + k0.width / 2 - (lineBox.x + 30 * PF)) < 1.5; // the key at clip frame 30 sits 30 frames into the clip
     const tcBefore = (await page.getByTestId('timecode').textContent()) ?? '';
     // drag the handle 30 px right (10 frames) and 13 px up (+1.0 on the 0..2 scale)
     await page.mouse.move(k0.x + k0.width / 2, k0.y + k0.height / 2);
     await page.mouse.down();
-    await page.mouse.move(k0.x + k0.width / 2 + 15, k0.y + k0.height / 2 - 6, { steps: 3 });
-    await page.mouse.move(k0.x + k0.width / 2 + 30, k0.y + k0.height / 2 - 13, { steps: 3 });
+    await page.mouse.move(k0.x + k0.width / 2 + 5 * PF, k0.y + k0.height / 2 - 6, { steps: 3 });
+    await page.mouse.move(k0.x + k0.width / 2 + 10 * PF, k0.y + k0.height / 2 - 13, { steps: 3 });
     await page.mouse.up();
     const vl1 = await until((x2) => JSON.stringify(volKeys(x2)) === JSON.stringify([[40, 1.5]]));
     // double-click on the line at clip frame 80 (the level there is held at 1.5): a key appears
     await page.waitForFunction(() => document.querySelector('[data-testid=volume-line-key]')?.getAttribute('data-frame') === '40', undefined, { timeout: 5000 }).catch(() => {});
-    await page.mouse.dblclick(lineBox.x + 80 * 3, lineBox.y + 10.5);
+    await page.mouse.dblclick(lineBox.x + 80 * PF, lineBox.y + 10.5);
     const vl2 = await until((x2) => JSON.stringify(volKeys(x2)) === JSON.stringify([[40, 1.5], [80, 1.5]]));
     await page.waitForFunction(() => document.querySelectorAll('[data-testid=volume-line-key]').length === 2, undefined, { timeout: 5000 }).catch(() => {});
     // keyboard on the handle: down twice, left once; the playhead and the clip are not affected
@@ -389,10 +396,10 @@ async function main() {
     const tcAfter = (await page.getByTestId('timecode').textContent()) ?? '';
     // a drag that starts on the line moves the clip, as a drag on the clip does (then undone)
     const startWas = fr(clipOf(await doc(), musicClip).start);
-    await page.mouse.move(lineBox.x + 200, lineBox.y + 10.5);
+    await page.mouse.move(lineBox.x + (200 / 3) * PF, lineBox.y + 10.5);
     await page.mouse.down();
-    await page.mouse.move(lineBox.x + 215, lineBox.y + 10.5, { steps: 3 });
-    await page.mouse.move(lineBox.x + 230, lineBox.y + 10.5, { steps: 3 });
+    await page.mouse.move(lineBox.x + (215 / 3) * PF, lineBox.y + 10.5, { steps: 3 });
+    await page.mouse.move(lineBox.x + (230 / 3) * PF, lineBox.y + 10.5, { steps: 3 });
     await page.mouse.up();
     const vl5 = await until((x2) => fr(clipOf(x2, musicClip).start) === startWas + 10, 4000);
     if (vl5) { await page.keyboard.press('Control+z'); await until((x2) => fr(clipOf(x2, musicClip).start) === startWas); }
@@ -405,7 +412,7 @@ async function main() {
     const smoothSet = await until((x2) => clipOf(x2, musicClip).volume?.[0]?.curve === 'smooth');
     await page.waitForFunction(() => document.querySelector('[data-testid=volume-line-key]')?.getAttribute('data-curve') === 'smooth', undefined, { timeout: 5000 }).catch(() => {});
     const musicStart = fr(clipOf(await doc(), musicClip).start);
-    await page.mouse.click(rb.x + (musicStart + 45) * 3 + 0.5, rb.y + 5); // a quarter of the way along the stretch
+    await page.mouse.click(rb.x + (musicStart + 45) * PF + 0.5, rb.y + 5); // a quarter of the way along the stretch
     await page.waitForFunction(() => (document.querySelector('[data-testid=volume-level]') as HTMLInputElement)?.value === '0.609', undefined, { timeout: 5000 }).catch(() => {});
     const quarterShown = await page.getByTestId('volume-level').inputValue(); // 0.5 + 0.7 × (3·0.25² − 2·0.25³) = 0.609; a straight line gives 0.675
     // freehand: Alt + drag from the line at clip frame 110 (level 1.2, held after the last key) down to about 0.4 at frame 170
@@ -413,9 +420,9 @@ async function main() {
     const yOf = (v: number) => lb2.y + 34 - 4 - (v / 2) * 26;
     const revBeforeDraw = (await call(`/projects/${pid}`)).body.revision as number;
     await page.keyboard.down('Alt');
-    await page.mouse.move(lb2.x + 110 * 3, yOf(1.2));
+    await page.mouse.move(lb2.x + 110 * PF, yOf(1.2));
     await page.mouse.down();
-    for (let i = 1; i <= 10; i++) await page.mouse.move(lb2.x + (110 + i * 6) * 3, yOf(1.2 - 0.08 * i));
+    for (let i = 1; i <= 10; i++) await page.mouse.move(lb2.x + (110 + i * 6) * PF, yOf(1.2 - 0.08 * i));
     await page.mouse.up();
     await page.keyboard.up('Alt');
     const drew = await until((x2) => (clipOf(x2, musicClip).volume?.length ?? 0) > 6);
@@ -445,7 +452,7 @@ async function main() {
     console.log('\n# markers');
     const markersOf = (d: any) => Object.values(d.markers ?? {}).sort((x: any, y: any) => fr(x.time) - fr(y.time)) as any[];
     const tc = async () => (await page.getByTestId('timecode').textContent()) ?? '';
-    await page.mouse.click(rb.x + 180.5, rb.y + 5); // frame 60
+    await page.mouse.click(rb.x + 60 * PF + 0.5, rb.y + 5); // frame 60
     await page.keyboard.press('m');
     const mAdded = await until((x2) => markersOf(x2).length === 1 && fr(markersOf(x2)[0].time) === 60);
     await page.getByTestId('marker-label').fill('פזמון chorus');
@@ -476,7 +483,7 @@ async function main() {
     const speedOver = async (ms: number) => { const a = await tcFrame(), t = Date.now(); await sleep(ms); const b = await tcFrame(); const v = (b - a) / (((Date.now() - t) / 1000) * 30); return v; };
     // the undo above reaches the page a moment after the server: wait for it, because a project change arriving during playback pauses it
     await page.waitForFunction(() => document.querySelectorAll('[data-testid=user-marker]').length === 2, undefined, { timeout: 8000 });
-    await page.mouse.click(rb.x + 90.5, rb.y + 5); // frame 30
+    await page.mouse.click(rb.x + 30 * PF + 0.5, rb.y + 5); // frame 30
     await page.keyboard.press('l');
     await page.waitForFunction(() => document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'true', undefined, { timeout: 5000 });
     const sh0 = await shuttleText(); // ordinary playback: no shuttle indicator
@@ -500,7 +507,7 @@ async function main() {
     const kAt = await tcFrame();
     await sleep(300);
     const kStops = (await shuttleText()) === '' && (await tcFrame()) === kAt && (await page.getByTestId('play').getAttribute('data-playing')) === 'false';
-    await page.mouse.click(rb.x + 60.5, rb.y + 5); // frame 20
+    await page.mouse.click(rb.x + 20 * PF + 0.5, rb.y + 5); // frame 20
     for (let i = 0; i < 3; i++) await page.keyboard.press('j'); // ×4 backwards: reaches the start within a fraction of a second
     await page.waitForFunction(() => !document.querySelector('[data-testid=shuttle]') && document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'false', undefined, { timeout: 5000 }).catch(() => {});
     const atStart = await tcFrame(), shEnd = await shuttleText();
@@ -508,7 +515,7 @@ async function main() {
     check('shuttle: L plays, L again goes to 2× (indicator shown, measured speed about 2×); J goes backwards at 1× and J again at 2×; Space stops and the frame holds; shuttling backwards stops at the first frame', sh0 === '' && /▶▶ ×2/.test(sh1) && fwd2 > 1.5 && fwd2 < 2.5 && /◀◀ ×1/.test(sh2) && back1 < -0.6 && back1 > -1.4 && /◀◀ ×2/.test(sh3) && sh4 === '' && still && pausedIcon && atStart === 0 && shEnd === '', { sh0, sh1, fwd2: +fwd2.toFixed(2), sh2, back1: +back1.toFixed(2), sh3, sh4, still, pausedIcon, atStart, shEnd });
 
     console.log('\n# playback continues when the project changes');
-    await page.mouse.click(rb.x + 30.5, rb.y + 5); // frame 10
+    await page.mouse.click(rb.x + 10 * PF + 0.5, rb.y + 5); // frame 10
     await page.keyboard.press('Space');
     await page.waitForFunction(() => document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'true', undefined, { timeout: 5000 });
     const revPlay0 = (await call(`/projects/${pid}`)).body.revision;
@@ -552,11 +559,12 @@ async function main() {
     const twoSelected = await mpage.locator('.clip.selected').count();
     const rev0 = (await mdoc()).revision as number;
     const bb = (await clipEl(mB).boundingBox())!;
+    const mPF = Number(await mpage.locator('.tl-inner').getAttribute('data-pps')) / 30; // this project's zoom on open
     await mpage.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await mpage.mouse.down();
-    for (const dx of [10, 25, 40, 60]) await mpage.mouse.move(bb.x + bb.width / 2 + dx, bb.y + bb.height / 2, { steps: 2 });
+    for (const dx of [10, 25, 40, 60]) await mpage.mouse.move(bb.x + bb.width / 2 + (dx / 3) * mPF, bb.y + bb.height / 2, { steps: 2 });
     await mpage.keyboard.down('Alt'); // no snapping: the result must be exactly 20 frames
-    await mpage.mouse.move(bb.x + bb.width / 2 + 60, bb.y + bb.height / 2);
+    await mpage.mouse.move(bb.x + bb.width / 2 + 20 * mPF, bb.y + bb.height / 2);
     await mpage.mouse.up();
     await mpage.keyboard.up('Alt');
     const revDrag = await mUntil([20, 65, 120]);
@@ -779,7 +787,7 @@ async function main() {
       tpage.on('pageerror', (e) => tErrors.push(String(e)));
       await tpage.goto(`${s.ownerUrl}&project=${tp}`);
       const seek = async (frame: number) => {
-        await tpage.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x, clientY: r.top + 5, bubbles: true })); }, (frame / 30) * 90 + 0.5);
+        await tpage.evaluate((fr) => { const el = document.querySelector('[data-testid=ruler]')!; const r = el.getBoundingClientRect(); const pps = Number(document.querySelector('.tl-inner')?.getAttribute('data-pps')); /* the zoom the film opened at (fitted, wave 8D) */ el.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + (fr / 30) * pps + 0.5, clientY: r.top + 5, bubbles: true })); }, frame);
         await tpage.waitForFunction((t) => { const c = document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null; return c?.dataset.frame === String(t) && c?.dataset.quality === 'full'; }, frame, { timeout: 15000 }).catch(() => {});
       };
       await tpage.locator(`.clip[data-clip-id="${vclip}"]`).click();
@@ -1314,6 +1322,7 @@ async function main() {
       await sPage.getByTestId('timecode').waitFor();
       if ((await sPage.evaluate(() => document.documentElement.lang)) !== 'he') await sPage.locator('[data-testid=lang-toggle]').click().catch(() => {});
       // the mode button takes the focus and Enter opens the panel: no pointer
+      await openModes(sPage); // the modes open under the top bar's «מצב: …» button (DESIGN_REVIEW WP1)
       await sPage.getByTestId('workspace-shorts').focus();
       await sPage.keyboard.press('Enter');
       await sPage.getByTestId(ID.panel).waitFor({ timeout: 8000 });
@@ -1408,6 +1417,7 @@ async function main() {
       await ppage.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await ppage.keyboard.press('Shift+Digit7');
       const entered = await ppage.getByTestId(PID.view).waitFor({ timeout: 10000 }).then(() => true, () => false);
+      await openModes(ppage);
       const bar = await ppage.locator('[data-testid=workspace-switch] [data-testid^=workspace-]').evaluateAll((els) => els.map((e) => ({ id: (e as HTMLElement).dataset.testid, top: Math.round(e.getBoundingClientRect().top), checked: e.getAttribute('aria-checked') })));
       const oneRow = bar.length === 7 && new Set(bar.map((b) => b.top)).size === 1;
       check('perform: Shift+7 enters the perform mode (its view mounts, its mode button is checked); the 7-button mode bar is one row at 1280 px', entered && bar.find((b) => b.id === 'workspace-perform')?.checked === 'true' && oneRow, { entered, bar });
@@ -2444,6 +2454,91 @@ async function main() {
       await ctx.close();
     }
 
+    // «שמירת הסרט כתבנית» (wave 8 owntemplate, W3): from the Templates drawer by keyboard only, the save dialog opens, a name is typed,
+    // «שמירה» saves, the card with the badge «נעשתה מהסרט שלכם» is at the top of the section and holds the focus, and the template
+    // applies to another project. Needs the owntemplate server routes (W2) and the planner's own branch (W1): until they are merged the
+    // dialog shows the server's own 501 text and these rows fail honestly.
+    console.log('\n# Save the film as a template: drawer, dialog, card, apply');
+    {
+      const vid = path.join(art, 'owntemplate.mp4');
+      ff(['-f', 'lavfi', '-t', '6', '-i', 'testsrc2=s=640x360:r=30', '-vf', 'format=yuv420p', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', vid]);
+      const op = (await call('/projects', { name: 'owntemplate keys', width: 640, height: 360 })).body.project.id as string;
+      const oa = await upload(op, vid);
+      await txs(op, [{ op: 'add_clip', args: { assetId: oa.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }, { op: 'add_clip', args: { assetId: oa.assetId, start: f(60), duration: f(90), withLinkedAudio: false } }]);
+      const octx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      await octx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+      const pg = await octx.newPage();
+      const errs: string[] = [];
+      pg.on('pageerror', (e) => errs.push(String(e)));
+      /** The dialog's requests to the own-template routes, with their bodies and answers (integration: the requests are checked). */
+      const sent: { path: string; body: any; status: number }[] = [];
+      pg.on('response', async (r) => {
+        const u = new URL(r.url());
+        if (!u.pathname.includes('/own-templates') || r.request().method() !== 'POST') return;
+        let body: any = null; try { body = JSON.parse(r.request().postData() ?? 'null'); } catch { /* not JSON */ }
+        sent.push({ path: u.pathname.replace(/^.*\/own-templates/, 'own-templates'), body, status: r.status() });
+      });
+      await pg.goto(`${s.ownerUrl}&project=${op}`);
+      await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+      // the Templates drawer is mounted in the rail's Templates category (UX_REDESIGN §4.3): the rail button, then the drawer's toggle, by keyboard
+      await pg.getByTestId('rail-templates').focus();
+      await pg.keyboard.press('Enter');
+      await pg.getByTestId('templates-toggle').focus();
+      if ((await pg.getByTestId('templates-toggle').getAttribute('aria-expanded')) !== 'true') await pg.keyboard.press('Enter');
+      const saveBtn = pg.getByTestId(OWN_TEMPLATE_TESTIDS.save);
+      await saveBtn.waitFor({ timeout: 10000 });
+      // once the drawer has drawn its cards (the drawer and the rail may move the focus while they load), Tab from the toggle
+      await pg.locator('[data-testid="template-card"]').first().waitFor({ timeout: 15000 }).catch(() => {});
+      await sleep(300);
+      await pg.getByTestId('templates-toggle').focus();
+      let reached = false;
+      const tabPath: (string | null)[] = [];
+      for (let i = 0; i < 12 && !reached; i++) {
+        await pg.keyboard.press('Tab');
+        const at = await pg.evaluate(() => { const el = document.activeElement as HTMLElement | null; return el?.getAttribute('data-testid') ?? el?.tagName ?? null; });
+        tabPath.push(at); reached = at === OWN_TEMPLATE_TESTIDS.save;
+      }
+      check('«שמירת הסרט כתבנית» is reached by Tab from the Templates toggle and enabled (the film has two shots)', reached && (await saveBtn.isEnabled()), { reached, path: tabPath, enabled: await saveBtn.isEnabled() });
+      await pg.keyboard.press('Enter');
+      const dlg = pg.getByTestId(OWN_TEMPLATE_TESTIDS.dialog);
+      const opened = await dlg.waitFor({ timeout: 10000 }).then(() => true, () => false);
+      const lists = opened ? await pg.waitForFunction((id) => document.querySelector(`[data-testid="${id}"] li`) !== null, OWN_TEMPLATE_TESTIDS.carried, { timeout: 20000 }).then(() => true, () => false) : false;
+      check('the save dialog opens and shows «מה נשמר» from the server\'s preview', opened && lists, { opened, lists });
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.name).fill('קצב לבדיקה');
+      const ready = await pg.waitForFunction((id) => !(document.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement | null)?.disabled, OWN_TEMPLATE_TESTIDS.confirm, { timeout: 20000 }).then(() => true, () => false);
+      // the preview made after the name was typed (a moment after typing stops) carries the name and the revision the dialog shows
+      for (let i = 0; i < 40 && !sent.some((x) => x.path === 'own-templates/preview' && x.body?.name === 'קצב לבדיקה'); i++) await sleep(100);
+      const revShown = (await call(`/projects/${op}`)).body.revision as number;
+      const previews = sent.filter((x) => x.path === 'own-templates/preview');
+      check('the dialog asks for the preview on open and after the name is typed, each with lang, keepWords off and the revision it shows (no save yet)', previews.length >= 2 && previews.every((x) => x.status === 200 && x.body?.lang === 'he' && x.body?.keepWords === false && x.body?.expectedRevision === revShown) && previews.some((x) => x.body?.name === 'קצב לבדיקה') && !sent.some((x) => x.path === 'own-templates'), { previews: previews.map((x) => ({ status: x.status, ...x.body })), revShown });
+      // the project moves behind the dialog's back (another window, an agent): «שמירה» answers 409 stale_revision, the dialog stays open
+      // with the lists made anew from the answer and says so; «שמירה» again saves against the new revision
+      await txs(op, [{ op: 'add_clip', args: { assetId: oa.assetId, start: f(150), duration: f(45), withLinkedAudio: false } }]);
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.confirm).focus();
+      await pg.keyboard.press('Enter');
+      const staleShown = await pg.getByTestId('own-template-stale').waitFor({ timeout: 15000 }).then(() => true, () => false);
+      const shotsRow = staleShown ? ((await pg.locator(`[data-testid="${OWN_TEMPLATE_TESTIDS.carried}"] [data-code="shots"]`).first().textContent()) ?? '') : '';
+      const firstSave = sent.find((x) => x.path === 'own-templates');
+      check('a commit between the preview and «שמירה» gives 409 stale_revision: the dialog stays open, says so, and shows the lists of the project as it is now (3 shots)', staleShown && firstSave?.status === 409 && firstSave.body?.expectedRevision === revShown && (await dlg.count()) === 1 && /3/.test(shotsRow), { staleShown, firstSave: firstSave && { status: firstSave.status, expectedRevision: firstSave.body?.expectedRevision }, shotsRow, open: await dlg.count() });
+      await pg.getByTestId(OWN_TEMPLATE_TESTIDS.confirm).focus();
+      await pg.keyboard.press('Enter');
+      const card = pg.locator('[data-testid="template-card"][data-own="true"]');
+      const appeared = await card.first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+      const focusOnCard = appeared && (await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-own') === 'true'));
+      const saves = sent.filter((x) => x.path === 'own-templates');
+      const second = saves[1];
+      check('«שמירה» closes the dialog and the card with «נעשתה מהסרט שלכם» is in «התבניות שלכם», holding the focus', ready && appeared && focusOnCard && (await pg.getByTestId(OWN_TEMPLATE_TESTIDS.badge).count()) >= 1 && (await dlg.count()) === 0, { ready, appeared, focusOnCard });
+      check('the second «שמירה» is sent with the name, a genre and the new revision, and is answered 200', saves.length === 2 && second?.status === 200 && second.body?.name === 'קצב לבדיקה' && typeof second.body?.genre === 'string' && second.body?.expectedRevision === revShown + 1, { saves: saves.map((x) => ({ status: x.status, ...x.body })) });
+      const tid = appeared ? await card.first().getAttribute('data-template-id') : null;
+      const op2 = (await call('/projects', { name: 'owntemplate apply', width: 640, height: 360 })).body.project.id as string;
+      const oa2 = await upload(op2, vid);
+      const rev2 = (await call(`/projects/${op2}`)).body.revision as number;
+      const applied = tid ? await call(`/projects/${op2}/templates/${tid}/apply`, { params: { media: [oa2.assetId], lang: 'he' }, expectedRevision: rev2 }) : { status: 0, body: null };
+      check('the saved template applies to another project (one transaction: the revision moves, items are created)', applied.status === 200 && ((applied.body?.createdIds?.length ?? 0) > 0), { status: applied.status, body: JSON.stringify(applied.body).slice(0, 200) });
+      check('owntemplate rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
+      await octx.close();
+    }
+
     // «חיפוש בצילומים» (wave 7 search, integration): the media drawer's box finds a typed transcript word without a model; ArrowDown goes
     // into the results and Escape back to the box; Enter asks the pictures and the status line says honestly that picture search is not
     // installed (no picture row); Shift+Enter on a row places exactly that word span in ONE commit and one Ctrl+Z returns the document.
@@ -2622,6 +2717,161 @@ async function main() {
         const body = '{"styleId":"music.calm","bars":16,"seed":1,"start":{"value":"0","timescale":1}}';
         check('instruments: back on «מסונתז» the ordinary add sends exactly the request it always sent and makes the synthesised track (MUSIC_GENERATOR, the old name)', back && posts.length === 1 && posts[0] === body && assets.length === before + 1 && assets[0]!.provenance.procedural?.generator === MUSIC_GENERATOR && !assets[0]!.provenance.instruments && assets[0]!.name.endsWith(' · 16 bars.wav'), { back, posts, names: assets.map((a) => a.name) });
         check('instruments rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
+      } finally {
+        await ctx.close();
+      }
+    }
+
+    // ---- Q16 (wave 8 qc, «בדיקה לפני ייצוא»): the count line, «מעבר לקטע» on a range row, the folded explained group, Tab, English ----
+    // A 2-frame clip (frames 60–62, flash_clip with its range) between two longer ones, the last of which fades to 0 over its final
+    // 0.7 s (the black there is explained fade_edge after export). Real browser, real export; numbers are read from the page and the job.
+    console.log('\n# qc: the checks before export and the explained findings after it (Q16)');
+    {
+      const qsrc = path.join(art, 'qc-src.mp4');
+      ff(['-f', 'lavfi', '-t', '6', '-i', 'testsrc2=s=640x360:r=30', '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-an', qsrc]);
+      const qp = (await call('/projects', { name: 'qc editor', width: 640, height: 360 })).body.project.id as string;
+      const qa = await upload(qp, qsrc);
+      const placed = await txs(qp, [
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(0), sourceIn: f(0), duration: f(60), withLinkedAudio: false } },
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(60), sourceIn: f(100), duration: f(2), withLinkedAudio: false } },
+        { op: 'add_clip', args: { assetId: qa.assetId, start: f(62), sourceIn: f(0), duration: f(60), withLinkedAudio: false } },
+      ]);
+      const lastClip = placed.results[2].output.clipId as string;
+      await txs(qp, [{ op: 'set_keyframe', args: { clipId: lastClip, property: 'opacity', time: f(18), value: 1 } }, { op: 'set_keyframe', args: { clipId: lastClip, property: 'opacity', time: f(39), value: 0 } }]);
+      const qcCtx = async (lang: 'he' | 'en') => {
+        const ctx = await browser.newContext({ viewport: { width: 1500, height: 3200 }, reducedMotion: 'reduce' });
+        await ctx.addInitScript(`globalThis.__name = (f) => f`);
+        await ctx.addInitScript((l: string) => { try { localStorage.setItem('pf.lang', l); localStorage.setItem('pf.inspector.tab.v1', 'all'); } catch { /* storage unavailable */ } }, lang);
+        const pg = await ctx.newPage();
+        const errs: string[] = [];
+        pg.on('pageerror', (e) => errs.push(String(e)));
+        pg.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+        await pg.goto(`${s.ownerUrl}&project=${qp}`);
+        await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+        await pg.getByTestId('export').click();
+        await pg.getByTestId('export-sheet').waitFor({ timeout: 15000 });
+        await pg.getByTestId('export-preflight-summary').waitFor({ timeout: 30000 });
+        return { ctx, pg, errs };
+      };
+      const H = await qcCtx('he');
+      const summaryHe = ((await H.pg.getByTestId('export-preflight-summary').innerText()) ?? '').replace(/\s+/g, ' ');
+      const warnHe = Number(await H.pg.getByTestId('export-preflight-summary').getAttribute('data-warnings'));
+      check('Q16 the count line is in Hebrew with its four counts as numbers («חוסמים», «לתשומת לב», «הערות», «בדיקת הקול»), and it counts the flash_clip warning', /חוסמים: ?\d/.test(summaryHe) && /לתשומת לב: ?\d/.test(summaryHe) && /הערות: ?\d/.test(summaryHe) && /בדיקת הקול/.test(summaryHe) && warnHe >= 1 && !/תקין|עבר/.test(summaryHe), { summaryHe, warnHe });
+      const flashRow = H.pg.locator('[data-testid=export-check][data-code=flash_clip]');
+      const flashText = ((await flashRow.innerText().catch(() => '')) ?? '').replace(/\s+/g, ' ');
+      const flashJump = flashRow.locator('[data-testid=export-preflight-jump]');
+      const jumpFrame = await flashJump.getAttribute('data-frame').catch(() => null);
+      check('Q16 the flash_clip row shows its frame range and numbers in words, «כלל אצבע», and a «מעבר לקטע» whose data-frame is the first frame of the clip (60)', /60.{1,3}62/.test(flashText) && /כלל אצבע/.test(flashText) && /2 פריימים/.test(flashText) && jumpFrame === '60' && ((await flashJump.innerText()).trim() === 'מעבר לקטע'), { flashText, jumpFrame });
+      // every jump of the sheet is reached with Tab
+      const jumpsInSheet = await H.pg.locator('[data-testid=export-preflight-jump], [data-testid=export-preflight-sound-jump]').count();
+      const reached = new Set<string>();
+      await H.pg.getByTestId('export-sheet').focus().catch(() => undefined);
+      for (let i = 0; i < 160; i++) {
+        await H.pg.keyboard.press('Tab');
+        const at = await H.pg.evaluate(() => { const a = document.activeElement as HTMLElement | null; return a && /export-preflight(-sound)?-jump/.test(a.dataset.testid ?? '') ? `${a.dataset.testid}:${a.dataset.frame}:${[...document.querySelectorAll(`[data-testid="${a.dataset.testid}"]`)].indexOf(a)}` : ''; });
+        if (at) reached.add(at);
+        if (reached.size >= jumpsInSheet) break;
+      }
+      check('Q16 Tab reaches every «מעבר לקטע» of the section (flash_clip and any sound finding)', jumpsInSheet >= 1 && reached.size === jumpsInSheet, { jumpsInSheet, reached: [...reached] });
+      // the keyboard jump lands on the first frame of the range and closes the sheet
+      await flashJump.focus();
+      await H.pg.keyboard.press('Enter');
+      await H.pg.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+      const tc = ((await H.pg.getByTestId('timecode').textContent()) ?? '').trim();
+      check('Q16 «מעבר לקטע» on the flash_clip row closes the sheet and puts the playhead on its first frame (frame 60 of 30 fps = 00:00:02:00)', /^00:00:02:00$/.test(tc), { tc });
+      // after the export: the explained group is folded
+      await startExport(H.pg, { timeout: 30000 });
+      await H.pg.getByTestId('export-done').waitFor({ timeout: 240000 });
+      const folded = H.pg.getByTestId('export-checks-explained');
+      const foldedCount = await folded.count();
+      const summaryText = foldedCount ? (((await folded.locator('summary').innerText()) ?? '').replace(/\s+/g, ' ')) : '';
+      const openAttr = foldedCount ? await folded.evaluate((e) => (e as HTMLDetailsElement).open) : null;
+      const items = await H.pg.locator('[data-testid=export-checks-explained-item]').evaluateAll((els) => els.map((e) => ({ why: e.getAttribute('data-why'), kind: e.getAttribute('data-kind') })));
+      const listed = await H.pg.locator('[data-testid=export-check-item]').count();
+      const found = Number(await H.pg.getByTestId('export-checks').getAttribute('data-found'));
+      check('Q16 the file card folds «יש לזה הסבר בעריכה (n)» (closed), with the black fade at the end as fade_edge, and the card\'s own count does not include it', foldedCount === 1 && /יש לזה הסבר בעריכה/.test(summaryText) && /\d/.test(summaryText) && openAttr === false && items.some((i) => i.why === 'fade_edge' && i.kind === 'black') && found === listed, { summaryText, openAttr, items, listed, found });
+      check('Q16 the page logged no script error (Hebrew)', H.errs.length === 0, { errors: H.errs.slice(0, 4) });
+      await H.ctx.close();
+      // English shows the same keys
+      const E = await qcCtx('en');
+      const summaryEn = ((await E.pg.getByTestId('export-preflight-summary').innerText()) ?? '').replace(/\s+/g, ' ');
+      const enRow = E.pg.locator('[data-testid=export-check][data-code=flash_clip]');
+      const enFrame = await enRow.locator('[data-testid=export-preflight-jump]').getAttribute('data-frame').catch(() => null);
+      const enWarn = Number(await E.pg.getByTestId('export-preflight-summary').getAttribute('data-warnings'));
+      const enLabel = ((await enRow.locator('[data-testid=export-preflight-jump]').innerText().catch(() => '')) ?? '').trim();
+      check('Q16 English shows the same keys: the count line (Blocking / Heads up / Notes / Sound check), the same warning count, the flash_clip row with the same data-frame, a jump with its English label', /Blocking: ?\d/.test(summaryEn) && /Heads up: ?\d/.test(summaryEn) && /Notes: ?\d/.test(summaryEn) && /Sound check/.test(summaryEn) && enWarn === warnHe && enFrame === '60' && /Go to/i.test(enLabel), { summaryEn, enWarn, enFrame, enLabel });
+      await E.ctx.close();
+    }
+    // «למדו אותי פעם אחת» (wave 8 teach): the browser rows of teach-proof.ui.ts, on their own server and browser, one at a time
+    {
+      const teach = await runTeachUi();
+      for (const [id, r] of Object.entries(teach)) check(`teach ${id}: ${id === 'T1' ? 'after two edits of a title the Inspector chip says 2 and the dialog lists two parts' : 'keyboard only: the chip, untick one part, tick one clip, Enter → a toast with «ביטול»; the ticked clip got exactly the ticked part, nothing else changed; one Ctrl+Z gives back the document'}`, r === true, r === true ? undefined : r);
+    }
+    // «ציור» (wave 8 ink, W3): the mode from Shift+D; five strokes by real pointer events, two taken back with Ctrl+Z (the mode's own, never
+    // the project's), then «סיום» is ONE revision with add_ink and three strokes and the project's Ctrl+Z restores the document exactly;
+    // Escape after drawing asks, and confirming adds no revision. A build without the mode's button reports every row as not built.
+    console.log('\n# Ink: Shift+D, five strokes, two Ctrl+Z, «סיום» is one revision; Escape asks first');
+    {
+      const kp = (await call('/projects', { name: 'ink keys', width: 640, height: 360 })).body.project.id as string;
+      const kpic = await upload(kp, picFile);
+      await txs(kp, [{ op: 'add_clip', args: { assetId: kpic.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }]);
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      await ctx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+      const pg = await ctx.newPage();
+      const errs: string[] = [];
+      pg.on('pageerror', (e) => errs.push(String(e)));
+      try {
+        await pg.goto(`${s.ownerUrl}&project=${kp}`);
+        await pg.getByTestId('timecode').waitFor({ timeout: 20000 });
+        // the stage header renders after the timecode: wait for the button (a build without the mode then reports built: false)
+        await pg.getByTestId('ink-mode-toggle').waitFor({ timeout: 15000 }).catch(() => undefined);
+        const built = (await pg.getByTestId('ink-mode-toggle').count()) === 1;
+        check('ink: the stage header has «ציור» (a build without the mode shows no dead button)', built, { built });
+        if (built) {
+          const rev = async () => (await call(`/projects/${kp}`)).body.revision as number;
+          const proj = () => creativeProjection(s.store.getProject(kp).doc);
+          const inkClips = () => Object.values(s.store.getProject(kp).doc.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).filter((c: any) => c.type === 'drawn');
+          const strokesOf = async () => Number(await pg.getByTestId('ink-overlay').getAttribute('data-strokes'));
+          await pg.waitForFunction(() => !!document.querySelector('[data-testid=preview]') && document.querySelector('[data-testid=play]')?.getAttribute('data-playing') === 'false');
+          // Shift+D needs the player ready (ink.commands.ts): the button stops being disabled then
+          await pg.waitForFunction(() => document.querySelector('[data-testid=ink-mode-toggle]')?.getAttribute('aria-disabled') !== 'true', undefined, { timeout: 20000 });
+          await pg.locator('body').click({ position: { x: 5, y: 5 } });
+          const r0 = await rev(), h0 = proj();
+          await pg.keyboard.press('Shift+D');
+          await pg.getByTestId('ink-overlay').waitFor({ timeout: 8000 });
+          check('ink: Shift+D opens the mode with its toolbar (role toolbar)', (await pg.getByTestId('ink-toolbar').getAttribute('role')) === 'toolbar');
+          const ob = (await pg.getByTestId('ink-overlay').boundingBox())!;
+          const draw = async (k: number) => {
+            await pg.mouse.move(ob.x + ob.width * (0.1 + 0.12 * k), ob.y + ob.height * 0.3); await pg.mouse.down();
+            await pg.mouse.move(ob.x + ob.width * (0.15 + 0.12 * k), ob.y + ob.height * 0.7, { steps: 8 }); await pg.mouse.up();
+          };
+          for (let k = 0; k < 5; k++) await draw(k);
+          check('ink: five strokes by pointer events are five session strokes, nothing stored yet', (await strokesOf()) === 5 && (await rev()) === r0, { strokes: await strokesOf() });
+          await pg.keyboard.press('Control+Z'); await pg.keyboard.press('Control+Z');
+          check('ink: Ctrl+Z takes back the last two session strokes only; the project is untouched', (await strokesOf()) === 3 && (await rev()) === r0 && proj() === h0);
+          await pg.keyboard.press('Space');
+          check('ink: Space inside the mode does not play and says why', (await pg.getByTestId('play').getAttribute('data-playing')) === 'false' && /סיום|ביטול/.test(await pg.getByTestId('ink-status').innerText()));
+          await pg.getByTestId('ink-done').click();
+          await pg.getByTestId('ink-overlay').waitFor({ state: 'detached', timeout: 15000 });
+          const r1 = await rev();
+          const clips = inkClips() as any[];
+          check('ink: «סיום» is exactly one revision: one add_ink, one drawing of three strokes', r1 === r0 + 1 && clips.length === 1 && clips[0].drawn.strokes.length === 3, { r0, r1, clips: clips.length });
+          check('ink: after «סיום» the stage says the drawing appears gradually and the playhead did not move', /בהדרגה/.test(await pg.getByTestId('ink-status').innerText().catch(() => '')) && (await pg.getByTestId('timecode').innerText()).startsWith('00:00'));
+          await pg.keyboard.press('Control+Z');
+          await pg.waitForTimeout(600);
+          check('ink: the project\'s Ctrl+Z after «סיום» restores the document exactly', proj() === h0 && inkClips().length === 0, { clips: inkClips().length });
+          // Escape after drawing asks first; confirming adds no revision
+          const r2 = await rev();
+          await pg.keyboard.press('Shift+D');
+          await pg.getByTestId('ink-overlay').waitFor({ timeout: 8000 });
+          await draw(0);
+          await pg.keyboard.press('Escape');
+          const asked = (await pg.getByTestId('ink-discard-confirm').count()) === 1;
+          await pg.getByTestId('ink-discard-yes').click();
+          await pg.getByTestId('ink-overlay').waitFor({ state: 'detached', timeout: 8000 });
+          check('ink: Escape after drawing asks first; confirming adds no revision and shows no ghost', asked && (await rev()) === r2 && inkClips().length === 0, { asked });
+        }
+        check('ink rows: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 4) });
       } finally {
         await ctx.close();
       }

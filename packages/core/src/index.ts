@@ -249,3 +249,11 @@ export * from './engineCheck.ts';
 export * from './madeFrom.ts';
 export * from './mediaApply.ts';
 export * from './engineOps.ts';
+// «מה יש בקליפ» (wave 8 understand track): the contract (limits, notes format, producer, pointer, settings, states, wire types, the
+// describer's prompt, refusals) and attach_footage_notes are lead-built; understand.ts is W1's, understandReply.ts is W2's
+export * from './understandContract.ts';
+export * from './understand.ts';
+export * from './understandReply.ts';
+export * from './understandOps.ts';
+// «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): shapes, limits and words, lead-built and complete
+export * from './pickupView.ts';

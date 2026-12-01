@@ -24,6 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Page } from 'playwright';
 import * as T from '@pulseframe/time';
+import { AGENT_LIMITS } from '@pulseframe/core';
 import { AGENT_PROVIDER_PRESETS, createScriptedModel, lastToolResult, MOCK_SCRIPTED_ID, type AgentModelAdapter, type ScriptedTurn } from '@pulseframe/providers';
 import { startServer } from '@pulseframe/server';
 
@@ -125,7 +126,7 @@ export async function runAgentUiProof(report: Report): Promise<void> {
       const stepRows = page.getByTestId('agent-step');
       await page.waitForFunction(() => document.querySelectorAll('[data-testid=agent-step][data-kind=tool]').length >= 3, null, { timeout: 60000 });
       const st = page.getByTestId('agent-status');
-      report('U8 the live run (MOCK model, real loop): status running, «צעד N מתוך 100», a cost line from the table\'s prices', (await st.getAttribute('data-status')) === 'running' && /צעד \d+ מתוך 100/.test((await page.getByTestId('agent-counter').textContent()) ?? '') && HEBREW.test((await page.getByTestId('agent-cost').textContent()) ?? '') ? 'pass' : 'fail', { counter: await page.getByTestId('agent-counter').textContent(), cost: await page.getByTestId('agent-cost').textContent() });
+      report(`U8 the live run (MOCK model, real loop): status running, «צעד N מתוך ${AGENT_LIMITS.defaultStepLimit}» (100 until 2026-12-01), a cost line from the table's prices`, (await st.getAttribute('data-status')) === 'running' && new RegExp(`צעד \\d+ מתוך ${AGENT_LIMITS.defaultStepLimit}`).test((await page.getByTestId('agent-counter').textContent()) ?? '') && HEBREW.test((await page.getByTestId('agent-cost').textContent()) ?? '') ? 'pass' : 'fail', { counter: await page.getByTestId('agent-counter').textContent(), cost: await page.getByTestId('agent-cost').textContent() });
       const items = page.getByTestId('agent-plan-item');
       report('U9 the plan the model wrote (update_plan) lists its items with their status', (await items.count()) === 3 && (await items.nth(1).getAttribute('data-status')) === 'running' ? 'pass' : 'fail');
       // the picture it looked at: the render_frame step, expanded; drawn while the project is at that revision

@@ -29,7 +29,8 @@
  * delete (undone again). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
  * In both themes, «תא הבדיקה» (wave 8 booth, a11y-booth.ts): the first screen, the self-check, a music card, a picture card (or its
  * «דורש כרטיס מסך» state), the report.
- * delete (undone again). In both themes, wave 8: the audience panel open on a calm version (a11y-audiences.ts). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
+ * delete (undone again). In both themes, wave 8: the audience panel open on a calm version (a11y-audiences.ts); «תמונה חיה»: the block offered and
+ * on, and the depth dialog (a11y-living.ts). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
  *   pnpm build && pnpm audit:a11y
  */
 import { execFileSync } from 'node:child_process';
@@ -42,7 +43,8 @@ import { sha256Hex } from '@pulseframe/core';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { withExif } from '../../../apps/server/src/captureMeta.fixtures.ts';
-import { chooseFormat, formatOptions, openCardMenu } from './editor-ui.ts';
+import { chooseFormat, formatOptions, openCardMenu, openModes, setWorkspace } from './editor-ui.ts';
+import { SCOPE_TESTIDS as SCOPE_ID } from '../../../apps/web/src/editor/grade/grade.testids.ts';
 import { makeRenderCacheCtx, renderCacheA11yScenarios } from './a11y-render-cache.ts';
 import { craftA11yScenarios } from './a11y-craft.ts';
 import { stabiliseA11yScenarios } from './a11y-stabilise.ts';
@@ -57,10 +59,32 @@ import { storyA11yScenarios } from './a11y-story.ts';
 import { growingA11yScenarios } from './a11y-growing.ts';
 import { eyesA11yScenarios } from './a11y-eyes.ts';
 import { searchA11yScenarios } from './a11y-search.ts';
+import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
+import { teachA11yScenarios } from './a11y-teach.ts';
+import { ownTemplateA11yScenarios } from './a11y-owntemplate.ts';
 import { agentA11yScenarios } from './a11y-agent.ts';
+import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
 import { KF_TESTIDS } from '../../../apps/web/src/editor/keyframes.testids.ts';
+import { GRADE_TESTIDS } from '../../../apps/web/src/editor/grade/grade.testids.ts';
+
+/** The state «grade-curves» (wave 8 grade): the Colour tab of a title with curves, the curves block open and a point focused. */
+async function gradeCurvesState(page: import('playwright').Page, lang: string, origin: string, pid: string, clipId: string, auditState: (name: string, extra?: Record<string, unknown>, modal?: boolean) => Promise<void>): Promise<void> {
+  await page.goto(`${origin}&project=${pid}`);
+  await page.getByTestId('timecode').waitFor();
+  if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
+  await page.locator(`.clip[data-clip-id="${clipId}"]`).click({ position: { x: 4, y: 4 } });
+  await page.getByTestId('insp-tab-colour').click({ timeout: 8000 }).catch(() => {});
+  const sec = page.getByTestId('section-curves');
+  await sec.waitFor({ timeout: 8000 }).catch(() => {});
+  if ((await sec.getAttribute('data-open').catch(() => null)) === 'false') await sec.locator('.pf-section-toggle').click().catch(() => {});
+  await page.locator(`[data-testid=${GRADE_TESTIDS.point}][data-index="1"]`).focus({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  const points = await page.locator(`[data-testid=${GRADE_TESTIDS.point}]`).count();
+  const focused = await page.evaluate((id) => (document.activeElement as HTMLElement | null)?.dataset?.testid === id, GRADE_TESTIDS.point);
+  await auditState('grade-curves', { shown: points === 4 && focused, points, pointFocused: focused });
+}
 import { auditInPage, focusAudit, toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { dictionaries } from '../../i18n/src/index.ts';
 import { TEMPLATE_STRINGS } from '../../../apps/web/src/editor/templates.strings.ts';
@@ -230,6 +254,25 @@ async function restoreRemovedState(page: Page, lang: 'he' | 'en'): Promise<{ ext
   return { extra: { shown, text, slots: slotClips.length }, undo: async () => { if (await btn.count()) { await page.getByTestId('undo').click({ timeout: 5000 }).catch(() => {}); await btn.waitFor({ state: 'detached', timeout: 8000 }).catch(() => {}); } await page.waitForTimeout(300); return { closed: (await btn.count()) === 0 }; } };
 }
 
+/** The «scopes-zebra» state (wave 8 grade W3): prepares the page and says whether the state is shown; the audit then runs its heuristic on it. */
+async function scopesZebraA11y(page: Page, pid: string): Promise<{ shown: boolean; detail: Record<string, unknown>; leave: () => Promise<void> }> {
+  const u = new URL(page.url());
+  u.searchParams.set('project', pid);
+  await page.goto(u.toString());
+  await page.getByTestId('timecode').waitFor({ timeout: 30000 });
+  await setWorkspace(page, 'color');
+  const scopes = await page.getByTestId('scopes').waitFor({ timeout: 10000 }).then(() => true, () => false);
+  const toggle = page.getByTestId(SCOPE_ID.zebraToggle);
+  if (scopes && !(await toggle.isChecked().catch(() => false))) await toggle.check().catch(() => undefined);
+  const overlay = await page.getByTestId(SCOPE_ID.overlay).waitFor({ timeout: 5000 }).then(() => true, () => false);
+  const parts = { parade: await page.getByTestId(SCOPE_ID.parade).count(), legend: await page.getByTestId(SCOPE_ID.vecLegend).count(), skinNote: await page.getByTestId(SCOPE_ID.skinNote).count(), chip: await page.getByTestId(SCOPE_ID.overlayNote).count() };
+  return {
+    shown: scopes && overlay && parts.parade === 1 && parts.legend === 1 && parts.skinNote === 1 && parts.chip === 1,
+    detail: { ...parts, overlay },
+    leave: async () => { await toggle.uncheck().catch(() => undefined); await setWorkspace(page, 'pro').catch(() => undefined); },
+  };
+}
+
 async function main() {
   fs.rmSync(art, { recursive: true, force: true });
   fs.mkdirSync(art, { recursive: true });
@@ -261,6 +304,9 @@ async function main() {
     const emptyPid = (await post('/projects', { name: 'a11y-empty', width: 1920, height: 1080 })).project.id as string;
     // keyframe curves (ADR-0019): a title with x keyed at 0, 15, 30 and y at 0, 30 (a strip, a path with vertices and bend grips)
     const kfPid = (await post('/projects', { name: 'a11y-keyframes', width: 640, height: 360 })).project.id as string;
+    const gcPid = (await post('/projects', { name: 'a11y-grade-curves', width: 640, height: 360 })).project.id as string;
+    const gcClip = (await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'עקומות', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
+    await post(`/projects/${gcPid}/transactions`, { ops: [{ op: 'set_grade_curves', args: { clipId: gcClip, curves: { master: [[0, 0], [64, 56], [192, 200], [255, 255]] } } }] });
     const kfClip = (await post(`/projects/${kfPid}/transactions`, { ops: [{ op: 'add_text', args: { text: 'מסלול', start: f(0), duration: f(60) } }] })).results[0].output.clipId as string;
     await post(`/projects/${kfPid}/transactions`, { ops: [[0, -0.3], [15, 0.1], [30, 0.3]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'x', time: f(k!), value: v, easing: 'linear' } })).concat([[0, -0.2], [30, 0.2]].map(([k, v]) => ({ op: 'set_keyframe', args: { clipId: kfClip, property: 'y', time: f(k!), value: v, easing: 'linear' } }))) });
     // multicam (ADR-0020): two barcode videos grouped by hand (the second synced by a hand offset, so no sound match is needed),
@@ -422,6 +468,31 @@ async function main() {
       // marker bar (a marker sits on frame 0, where the playhead is)
       await page.locator('[data-testid=marker-bar]').waitFor({ timeout: 5000 }).catch(() => {});
       await auditState('marker-bar', { shown: (await page.getByTestId('marker-bar').count()) === 1 });
+      // «ציור» (wave 8 ink): the drawing mode on the paused frame, then its discard question after one stroke made with the mouse
+      // (shown:false when this build has no ink button: the state is then reported as absent, never as clean)
+      {
+        const toggle = page.getByTestId('ink-mode-toggle');
+        await toggle.waitFor({ timeout: 10000 }).catch(() => undefined);
+        const built = (await toggle.count()) === 1;
+        // the button works once the player is ready (ink.commands.ts / InkModeButton)
+        if (built) await page.waitForFunction(() => document.querySelector('[data-testid=ink-mode-toggle]')?.getAttribute('aria-disabled') !== 'true', undefined, { timeout: 20000 }).catch(() => undefined);
+        let atMode = false, atConfirm = false;
+        if (built) {
+          await toggle.click();
+          atMode = await page.getByTestId('ink-toolbar').waitFor({ timeout: 5000 }).then(() => true, () => false);
+          await auditState('ink-mode', { shown: atMode && (await page.getByTestId('ink-overlay').count()) === 1 });
+          const ob = await page.getByTestId('ink-overlay').boundingBox();
+          if (ob) {
+            await page.mouse.move(ob.x + ob.width * 0.3, ob.y + ob.height * 0.4); await page.mouse.down();
+            await page.mouse.move(ob.x + ob.width * 0.5, ob.y + ob.height * 0.6, { steps: 6 }); await page.mouse.up();
+          }
+          await page.keyboard.press('Escape');
+          atConfirm = await page.getByTestId('ink-discard-confirm').waitFor({ timeout: 5000 }).then(() => true, () => false);
+          await auditState('ink-discard-confirm', { shown: atConfirm && (await page.getByTestId('ink-discard-yes').count()) === 1 });
+          if (atConfirm) await page.getByTestId('ink-discard-yes').click(); else await page.keyboard.press('Escape');
+          await page.getByTestId('ink-toolbar').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+        } else { states.push({ state: 'ink-mode', shown: false, controls: 0, unnamed: [], lowContrast: [], tabIssues: [], noFocusRing: [], note: 'no ink button in this build' }); }
+      }
       // a linked format selected: format badge, safe-area guide, "edited for this format only" notes
       // the format chooser is the stage header's FormatPrism radiogroup (UX_REDESIGN §8): one chip per linked format, '' the master
       const variantId = (await formatOptions(page))[0] ?? '';
@@ -917,8 +988,26 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «מאגר» and Settings › «חיבורים» (wave 8 sources): the tab, a result with its licence badge and quoted deed (an audit fixture), the connections section (a11y-sources.ts)
+      for (const sc of sourcesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
+      // colour scopes with zebra on (wave 8 grade, scopes-zebra): the Colour workspace, the parade, the targets legend, the skin-line note and the zebra toggle checked, the overlay and its chip (grade-a11y-scopes.ts)
+      {
+        const r = await scopesZebraA11y(page, pid);
+        await auditState('scopes-zebra', { shown: r.shown, ...r.detail });
+        await r.leave();
+      }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
+      // «למדו אותי פעם אחת» (wave 8 teach): the Inspector chip, the dialog, the per-clip rows, the toast after an apply (a11y-teach.ts)
+      for (const sc of teachA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
@@ -953,6 +1042,14 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «שמירת הסרט כתבנית» (wave 8 owntemplate): the drawer's own section, the save dialog with its lists, a toast inside it (a11y-owntemplate.ts)
+      for (const sc of ownTemplateA11yScenarios) { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); }
+      // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project (a11y-living.ts)
+      for (const sc of livingA11yScenarios) {
+        const r = await sc.prepare({ page, lang });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang });
+      }
       if (await page.getByTestId('cache-fast-switch').count() === 0) { await page.getByTestId('export').click(); await page.getByTestId('cache-fast-switch').waitFor({ timeout: 8000 }).catch(() => {}); }
       if ((await page.getByTestId('cache-fast-switch').getAttribute('aria-checked').catch(() => null)) === 'true') await page.getByTestId('cache-fast-switch').click();
       if (await page.getByTestId('export-sheet').count()) { await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); }
@@ -969,7 +1066,7 @@ async function main() {
         await page.goto(`${s.ownerUrl}&project=${pid}`);
         await page.getByTestId('timecode').waitFor();
         if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
-        await page.getByTestId('workspace-shorts').click({ timeout: 8000 }).catch(() => {});
+        await openModes(page).catch(() => {}); await page.getByTestId('workspace-shorts').click({ timeout: 8000 }).catch(() => {});
         await page.getByTestId('shorts-panel').waitFor({ timeout: 8000 }).catch(() => {});
         await auditState('shorts-panel', { shown: (await page.getByTestId('shorts-panel').count()) === 1 && (await page.locator('[data-testid=shorts-step]').count()) === 4 });
         const made = await shApi.tx(pid, [{ op: 'add_sequence', args: { name: lang === 'he' ? 'קטע בדיקה' : 'Test short', format: { width: 720, height: 1280, fit: 'cover', profileId: 'vertical-9x16', safeArea: null } } }]).catch(() => null);
@@ -984,7 +1081,7 @@ async function main() {
           Object.assign(states.at(-1), await sd.close());
           await shApi.tx(pid, [{ op: 'remove_sequence', args: { sequenceId: shortId, withContents: true } }]).catch(() => null);
         }
-        await page.getByTestId('workspace-pro').click().catch(() => {});
+        await openModes(page).catch(() => {}); await page.getByTestId('workspace-pro').click().catch(() => {});
       }
       // keyframe curves and motion paths (ADR-0019): the strip and the path of a selected title, then the curve picker opened with
       // Enter on a strip key (focus inside, Tab kept inside, Escape closes and gives focus back to the key)
@@ -1001,6 +1098,7 @@ async function main() {
         await auditState('curve-picker', { startsInside: cp.startsInside, tabStepsThatLeftTheDialog: cp.tabStepsThatLeftTheDialog, shown: (await page.locator(`[data-testid^="curve-tile-"]`).count()) >= 12 }, true);
         await toastState('toast-in-curve-picker', KF_TESTIDS.picker, cp);
       }
+      await gradeCurvesState(page, lang, s.ownerUrl, gcPid, gcClip, auditState);
       // multicam (ADR-0020): the docked panel, the sync dialog (modal), and a keyboard-only path from the library selection to a placed program
       if (mc.trackId) {
         await page.evaluate(([id, track]) => { try { localStorage.setItem(`pf.targets.v1.${id}`, JSON.stringify({ video: track, audio: null })); } catch { /* storage unavailable */ } }, [mc.id, mc.trackId]);
@@ -1128,6 +1226,8 @@ async function main() {
       await page.getByTestId('welcome').waitFor({ timeout: 10000 }).catch(() => {});
       if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
       await auditState('start-hub', { shown: (await page.getByTestId('welcome').count()) === 1 && (await page.getByTestId('welcome-import').count()) === 1 });
+      // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
+      await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
       for (const st of states) console.log(`[${lang}] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.startsInside !== undefined ? ` startsInside=${st.startsInside} leftDialog=${st.tabStepsThatLeftTheDialog} openUntilEscape=${st.openUntilEscape} closed=${st.closed} focusReturned=${st.focusReturned} (focus after close: ${st.focusAfterClose})` : ''}${st.shown !== undefined ? ` shown=${st.shown}` : ''}${st.formatSelected !== undefined ? ` formatSelected=${st.formatSelected} scopeNotes=${st.scopeNotes}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'dark', focus, plantedDefectsDetected: sensitivity, states });
       console.log(`[${lang}] lang=${found.lang} dir=${found.dir} controls=${found.controls} unnamed=${found.unnamed.length} lowContrast=${found.lowContrast.length} tabIssues=${found.tabIssues.length} focusReached=${focus.reached} noFocusRing=${focus.missing.length}`);
@@ -1214,6 +1314,7 @@ async function main() {
       await page.locator(`.clip[data-clip-id="${kfClip}"]`).click({ position: { x: 4, y: 4 } });
       await page.getByTestId(KF_TESTIDS.strip).waitFor({ timeout: 8000 }).catch(() => {});
       await lightToast('toast-in-curve-picker', KF_TESTIDS.picker, async () => { await page.locator(`[data-testid=${KF_TESTIDS.key}][data-frame="15"]`).focus(); await page.keyboard.press('Enter'); });
+      await gradeCurvesState(page, lang, s.ownerUrl, gcPid, gcClip, auditState);
       await page.goto(lightProjectUrl);
       await page.getByTestId('timecode').waitFor({ timeout: 15000 });
       if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
@@ -1294,8 +1395,20 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // colour scopes with zebra on (wave 8 grade, scopes-zebra): the Colour workspace, the parade, the targets legend, the skin-line note and the zebra toggle checked, the overlay and its chip (grade-a11y-scopes.ts)
+      {
+        const r = await scopesZebraA11y(page, pid);
+        await auditState('scopes-zebra', { shown: r.shown, ...r.detail });
+        await r.leave();
+      }
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, in the light theme, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
+      // «למדו אותי פעם אחת» (wave 8 teach): the Inspector chip, the dialog, the per-clip rows, the toast after an apply (a11y-teach.ts)
+      for (const sc of teachA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
@@ -1308,6 +1421,12 @@ async function main() {
       }
       // «חיפוש בצילומים» (wave 7 search) in the light theme: the same scenarios as the dark pass, each on its own scratch project (a11y-search.ts)
       for (const sc of searchA11yScenarios) {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      }
+      // «מאגר» and Settings › «חיבורים» (wave 8 sources): the tab, a result with its licence badge and quoted deed (an audit fixture), the connections section (a11y-sources.ts)
+      for (const sc of sourcesA11yScenarios) {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
@@ -1342,6 +1461,14 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       }
+      // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
+      await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
+      // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project in the light theme (a11y-living.ts)
+      for (const sc of livingA11yScenarios) {
+        const r = await sc.prepare({ page, lang });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang });
+      }
       for (const st of states) console.log(`[${lang} light] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.shown !== undefined ? ` shown=${st.shown}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'light', focus, states });
       console.log(`[${lang} light] controls=${found.controls} unnamed=${found.unnamed.length} lowContrast=${found.lowContrast.length} tabIssues=${found.tabIssues.length} focusReached=${focus.reached} noFocusRing=${focus.missing.length}`);
@@ -1366,3 +1493,45 @@ async function main() {
   if (process.env.PF_A11Y_STRICT === '1' && total > 0) process.exitCode = 1;
 }
 main().catch((e) => { console.error(e); process.exit(1); });
+
+/**
+ * «בדיקה לפני ייצוא» (wave 8 qc): two states of the export sheet, audited like the others on a SECOND page of the same context (the
+ * language and theme are the context's; the first page is left as it was). "export-qc-findings": a 2-frame clip between two longer
+ * ones, so the section shows its count line and a flash_clip row with «מעבר לקטע». "export-qc-quiet": one long clip, so the section
+ * shows «לא נמצא דבר לפי הבדיקות האלה» and the rules with their numbers. `shown` is true only when the state's own elements are on
+ * the page. Nobody looked at it: the audit measures names, contrast and focus.
+ */
+async function qcA11yStates(c: { page: import('playwright').Page; lang: 'he' | 'en'; states: any[]; s: any; h: Record<string, string>; fixtureFile: string; art: string }): Promise<void> {
+  const { s, h } = c;
+  const post = async (p: string, body: unknown) => (await fetch(`${s.url}/api/v1${p}`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json() as Promise<any>;
+  const make = async (name: string, spans: [number, number, number][]) => {
+    const pid = (await post('/projects', { name, width: 640, height: 360 })).project.id as string;
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(c.fixtureFile) })).json();
+    const t = (n: number) => ({ value: String(n), timescale: 30 });
+    for (const [start, sourceIn, duration] of spans) await post(`/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up.assetId, start: t(start), sourceIn: t(sourceIn), duration: t(duration), withLinkedAudio: false } }] });
+    return pid;
+  };
+  const withFlash = await make('a11y qc findings', [[0, 0, 40], [40, 50, 2], [42, 0, 40]]);
+  const quiet = await make('a11y qc quiet', [[0, 0, 90]]);
+  const pg = await c.page.context().newPage();
+  try {
+    await pg.addInitScript('globalThis.__name = (f) => f');
+    for (const [name, pid, shownSel] of [['export-qc-findings', withFlash, '[data-testid=export-preflight-jump]'], ['export-qc-quiet', quiet, '[data-testid=export-preflight-quiet-rules]']] as const) {
+      await pg.goto(`${s.ownerUrl}&project=${pid}`);
+      await pg.getByTestId('timecode').waitFor({ timeout: 30000 });
+      await pg.getByTestId('export').click();
+      await pg.getByTestId('export-sheet').waitFor({ timeout: 15000 });
+      await pg.locator(shownSel).first().waitFor({ timeout: 30000 }).catch(() => undefined);
+      await pg.waitForTimeout(300);
+      const shown = (await pg.locator(shownSel).count()) > 0 && (await pg.getByTestId('export-preflight-summary').count()) === 1;
+      const r = await pg.evaluate(auditInPage);
+      const fr = await focusAudit(pg, 14, false);
+      c.states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, shown });
+      await pg.screenshot({ path: path.join(c.art, `state-${name}-${c.lang}.png`) });
+      await pg.keyboard.press('Escape');
+      await pg.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
+    }
+  } finally {
+    await pg.close();
+  }
+}

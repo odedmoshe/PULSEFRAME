@@ -1,0 +1,676 @@
+{
+  "proof": "owntemplate",
+  "ok": true,
+  "seconds": 52,
+  "note": "one run, one sample; synthetic fixtures made and deleted by the proof; nobody has looked at a film made from a saved template",
+  "checks": {
+    "K1": "capture of the fixture film gives lead 384 (two beats after the bar start) and slot starts [0, 384, 672, 768, 1280, 1536, 2112] ticks relative to the lead (whole, half and third beats with the smallest denominator; the gap before the seventh picture is added to the sixth shot, gap_closed)",
+    "K2": "applied in a new project with the same music and other media, the first picture starts EXACTLY at `at` (C3) and every cut is on the original film's exact frame (rational equality of clip starts)",
+    "K3": "with music.cinematic (72 BPM) every cut start equals nearestFrame(at + (ticks − lead)/192 · 60/72) computed independently in the proof (music shifted by the lead)",
+    "K4": "with the uneven hand-set grid every cut equals the independent interpolation between the two measured beats around it",
+    "K5": "tempo half and double put cuts at (position − lead)·2 and ÷2 on the same grid (C12); at double tempo a cut that falls within the flash gap of the one before it is merged (cuts_merged) and every remaining cut is on its exact frame",
+    "K6": "frames axis (the film without music): cuts reproduce exactly at 30 fps; in a 25 fps project each cut is nearestFrame(frames/30)",
+    "K7": "a pair of cuts closer than the flash gap gives cuts_merged on apply; the same pair in a hand-edited film is reported cuts_close at save with the time of the later cut of the pair (C5)",
+    "K8": "titles start and end at their own from/to on the new grid, not at slot edges; style fields equal the original's (fontFamily outside the catalogue became the default: font_family); the live token {year} is kept in the definition (with a placeholder fallback, used with the notice field_no_date when the pictures under it have no capture date); person tokens and words are placeholders",
+    "K9": "with «להשאיר את הטקסט» the words equal the original for the owner; the agent and observer tokens and a grant of another project read the placeholders in GET /api/v1/templates, catalog() and the plan (C2h); without it, none of the words is in the stored file",
+    "K10": "the bytes of own-templates.json hold no asset id, asset name or stem, project name, people name, title / caption / transcript word or date shape",
+    "K11": "an asset named color.mp4 does not refuse a template that carries a color.* effect (C2f: the deny check runs on free-text leaves only); a definition with an injected file name in an effect string param is refused 500 privacy_scan_failed naming the path only (the value absent from the answer)",
+    "K12": "the report lists exactly: gap_closed, camera_move, redact, speed, drawn, other_pictures, own_sound, music_file, effect_text_param, lut, credits_card, person_field, font_family (with times); the built-in music under the film has no row (its style is carried); the template holds none of them (the date-stamp effect is kept without its typed text); every clip of the main sequence is in exactly one list (partitionProblems)",
+    "K13": "preview and save carry expectedRevision; a commit between them makes save answer 409 stale_revision; the «מה נשמר» counts equal the saved definition's",
+    "K14": "apply is one transaction; one undo returns the document byte-identical; replaying the log after deleting the own template gives the same document",
+    "K15": "regenerate (shuffle) of an own run works; after DELETE it answers 404 «התבנית הזו לא שמורה במחשב הזה…» (C10), also through music fit",
+    "K16": "saving with the agent or observer token → 403 owner_required; the gallery lists the own template to an observer with name and schematic only",
+    "K17": "the same film twice → 409 already_saved; the 51st → 409 too_many_templates; a film whose ops exceed 2000 → 409 too_many_operations at save (C8)",
+    "K18": "pnpm backup of the data directory holds own-templates.json byte for byte, and a restore lists the template (C1)",
+    "K19": "built-in templates: templateParity.golden.json (36) and templateParity2.golden.json (96) unchanged",
+    "K20": "the agent path in both server modes: guarded, the agent token cannot save (403 owner_required) but lists the template (role words), plans and applies it through REST and MCP (list_catalog, plan_template, apply_template); open (ADR-0036, gate A17), the agent saves a film as a template, lists it with its words, plans and applies it through REST and MCP; in both the observer and a propose grant are refused (403) and the observer reads role words"
+  },
+  "results": [
+    {
+      "id": "K13",
+      "ok": true,
+      "detail": {
+        "stale": 409,
+        "code": "stale_revision",
+        "counts": {
+          "shots": 7,
+          "titles": 2,
+          "looks": 1,
+          "transitions": 1,
+          "shot_effects": 1
+        },
+        "fromDef": {
+          "shots": 7,
+          "titles": 2,
+          "looks": 1,
+          "transitions": 1,
+          "shot_effects": 1
+        }
+      }
+    },
+    {
+      "id": "K1",
+      "ok": true,
+      "detail": {
+        "axis": "beats",
+        "lead": 384,
+        "spans": [
+          384,
+          288,
+          96,
+          512,
+          256,
+          576,
+          192
+        ],
+        "starts": [
+          0,
+          384,
+          672,
+          768,
+          1280,
+          1536,
+          2112
+        ]
+      }
+    },
+    {
+      "id": "K10",
+      "ok": true,
+      "detail": {
+        "found": [],
+        "dates": [],
+        "bytes": 2550
+      }
+    },
+    {
+      "id": "K12",
+      "ok": true,
+      "detail": {
+        "codes": [
+          "camera_move",
+          "credits_card",
+          "drawn",
+          "effect_text_param",
+          "font_family",
+          "gap_closed",
+          "lut",
+          "music_file",
+          "other_pictures",
+          "own_sound",
+          "person_field",
+          "redact",
+          "speed"
+        ],
+        "expected": [
+          "camera_move",
+          "credits_card",
+          "drawn",
+          "effect_text_param",
+          "font_family",
+          "gap_closed",
+          "lut",
+          "music_file",
+          "other_pictures",
+          "own_sound",
+          "person_field",
+          "redact",
+          "speed"
+        ],
+        "rows": [
+          {
+            "code": "gap_closed",
+            "count": 1,
+            "atFrames": [
+              270
+            ]
+          },
+          {
+            "code": "camera_move",
+            "count": 1,
+            "atFrames": [
+              90
+            ]
+          },
+          {
+            "code": "speed",
+            "count": 1,
+            "atFrames": [
+              135
+            ]
+          },
+          {
+            "code": "redact",
+            "count": 1,
+            "atFrames": [
+              124
+            ]
+          },
+          {
+            "code": "other_pictures",
+            "count": 1,
+            "atFrames": [
+              90
+            ]
+          },
+          {
+            "code": "drawn",
+            "count": 1,
+            "atFrames": [
+              45
+            ]
+          },
+          {
+            "code": "lut",
+            "count": 1,
+            "atFrames": [
+              195
+            ]
+          },
+          {
+            "code": "effect_text_param",
+            "count": 1,
+            "atFrames": [
+              195
+            ]
+          },
+          {
+            "code": "person_field",
+            "count": 1,
+            "atFrames": [
+              68
+            ]
+          },
+          {
+            "code": "credits_card",
+            "count": 2,
+            "atFrames": [
+              720
+            ]
+          },
+          {
+            "code": "font_family",
+            "count": 1,
+            "atFrames": [
+              68
+            ]
+          },
+          {
+            "code": "own_sound",
+            "count": 1,
+            "atFrames": [
+              45
+            ]
+          },
+          {
+            "code": "music_file",
+            "count": 1,
+            "atFrames": [
+              330
+            ]
+          }
+        ],
+        "held": [],
+        "problems": [],
+        "builtin": "music.calm",
+        "builtinVerdict": {
+          "clipId": "clp_9bbcc691e31",
+          "kept": false,
+          "code": "music_file"
+        },
+        "musicStyle": 1
+      }
+    },
+    {
+      "id": "K11",
+      "ok": true,
+      "detail": {
+        "colourSave": 200,
+        "plan": 500,
+        "code": "privacy_scan_failed",
+        "paths": [
+          "slots[0].effects[0].params.note",
+          "slots[0].effects[0].params.<key>"
+        ],
+        "listed": false
+      }
+    },
+    {
+      "id": "K2",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "at": {
+          "value": "0",
+          "timescale": 1
+        },
+        "first": {
+          "value": "0",
+          "timescale": 1
+        },
+        "applied": [
+          0,
+          45,
+          79,
+          90,
+          150,
+          180,
+          248
+        ],
+        "original": [
+          0,
+          45,
+          79,
+          90,
+          150,
+          180,
+          248
+        ]
+      }
+    },
+    {
+      "id": "K8",
+      "ok": true,
+      "detail": {
+        "titles": [
+          [
+            23,
+            113
+          ],
+          [
+            158,
+            203
+          ]
+        ],
+        "want": [
+          [
+            23,
+            113
+          ],
+          [
+            158,
+            203
+          ]
+        ],
+        "texts": [
+          "Title 1",
+          "Title 2"
+        ],
+        "stored": {
+          "default": {
+            "he": "{year}",
+            "en": "{year}"
+          },
+          "fallback": {
+            "he": "כותרת 2",
+            "en": "Title 2"
+          }
+        },
+        "notices": [
+          "field_no_date"
+        ],
+        "style": {
+          "fontFamily": "Heebo",
+          "fontWeight": 700,
+          "sizeFrac": 0.06,
+          "color": "#FFCC00",
+          "align": "center",
+          "direction": "auto",
+          "lineHeight": 1.2,
+          "background": null,
+          "stroke": "#000000",
+          "strokeFrac": 0.08,
+          "gradient": null,
+          "tracking": null,
+          "stroke2": null,
+          "glow": null,
+          "extrude": null,
+          "longShadow": null
+        },
+        "want1": {
+          "fontFamily": "Heebo",
+          "fontWeight": 700,
+          "sizeFrac": 0.06,
+          "color": "#FFCC00",
+          "align": "center",
+          "direction": "auto",
+          "lineHeight": 1.2,
+          "background": null,
+          "stroke": "#000000",
+          "strokeFrac": 0.08,
+          "gradient": null,
+          "tracking": null,
+          "stroke2": null,
+          "glow": null,
+          "extrude": null,
+          "longShadow": null
+        }
+      }
+    },
+    {
+      "id": "K3",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "got": [
+          0,
+          50,
+          88,
+          100,
+          167,
+          200,
+          275
+        ],
+        "want": [
+          0,
+          50,
+          88,
+          100,
+          167,
+          200,
+          275
+        ]
+      }
+    },
+    {
+      "id": "K5",
+      "ok": true,
+      "detail": {
+        "half": {
+          "status": 200,
+          "got": [
+            300,
+            400,
+            475,
+            500,
+            633,
+            700,
+            850
+          ],
+          "want": [
+            300,
+            400,
+            475,
+            500,
+            633,
+            700,
+            850
+          ],
+          "missing": [],
+          "warnings": []
+        },
+        "double": {
+          "status": 200,
+          "got": [
+            300,
+            325,
+            344,
+            383,
+            400,
+            438
+          ],
+          "want": [
+            300,
+            325,
+            344,
+            350,
+            383,
+            400,
+            438
+          ],
+          "missing": [
+            350
+          ],
+          "warnings": [
+            "cuts_merged",
+            "media_unused"
+          ]
+        }
+      }
+    },
+    {
+      "id": "K4",
+      "ok": true,
+      "detail": {
+        "analyze": 200,
+        "status": 200,
+        "got": [
+          0,
+          42,
+          75,
+          87,
+          143,
+          174,
+          237
+        ],
+        "want": [
+          0,
+          42,
+          75,
+          87,
+          143,
+          174,
+          237
+        ]
+      }
+    },
+    {
+      "id": "K6",
+      "ok": true,
+      "detail": {
+        "save": 200,
+        "axis": "frames",
+        "30fps": {
+          "status": 200,
+          "got": [
+            0,
+            40,
+            65,
+            98
+          ],
+          "want": [
+            0,
+            40,
+            65,
+            98
+          ]
+        },
+        "25fps": {
+          "status": 200,
+          "got": [
+            0,
+            33,
+            54,
+            82
+          ],
+          "want": [
+            0,
+            33,
+            54,
+            82
+          ]
+        }
+      }
+    },
+    {
+      "id": "K7",
+      "ok": true,
+      "detail": {
+        "save": 200,
+        "cutsClose": {
+          "atFrames": [
+            36
+          ],
+          "gapFrames": 11
+        },
+        "apply": 200,
+        "warnings": [
+          "cuts_merged",
+          "media_unused"
+        ]
+      }
+    },
+    {
+      "id": "K9",
+      "ok": true,
+      "detail": {
+        "save": 200,
+        "ownerWords": [
+          "at the lake",
+          "Picnic {year}"
+        ],
+        "leaks": {
+          "agent: templates": [],
+          "agent: catalog": [],
+          "observer: templates": [],
+          "observer: catalog": [],
+          "grant of another project: templates": [],
+          "grant of another project: catalog": [],
+          "agent: plan": [],
+          "agent: created titles": []
+        },
+        "plan": 200,
+        "apply": 200,
+        "fileWithoutWords": []
+      }
+    },
+    {
+      "id": "K16",
+      "ok": true,
+      "detail": {
+        "agent": 403,
+        "observer": 403,
+        "listed": true,
+        "name": {
+          "he": "My rhythm with words",
+          "en": "My rhythm with words"
+        },
+        "schematicSlots": 7
+      }
+    },
+    {
+      "id": "K17",
+      "ok": true,
+      "detail": {
+        "again": "already_saved",
+        "fiftyFirst": "too_many_templates",
+        "heavy": [
+          409,
+          "this template would need 2043 operations to apply; at most 2000 fit in one step"
+        ],
+        "many": [
+          409,
+          "the film has 121 shots; a template holds at most 120"
+        ]
+      }
+    },
+    {
+      "id": "K20",
+      "ok": true,
+      "detail": {
+        "modeAtStart": "guarded",
+        "guarded": {
+          "save": 403,
+          "path": {
+            "listed": true,
+            "agentWords": false,
+            "catalogueHas": true,
+            "restPlan": 200,
+            "restApply": 200,
+            "mcpPlan": true,
+            "mcpApply": true,
+            "madeTitles": [
+              "Title 1",
+              "Title 2",
+              "Title 1",
+              "Title 2"
+            ],
+            "propose": 403,
+            "observerWords": []
+          }
+        },
+        "open": {
+          "switch": 200,
+          "preview": 200,
+          "save": 200,
+          "observerSave": 403,
+          "proposeSave": 403,
+          "path": {
+            "listed": true,
+            "agentWords": true,
+            "catalogueHas": true,
+            "restPlan": 200,
+            "restApply": 200,
+            "mcpPlan": true,
+            "mcpApply": true,
+            "madeTitles": [
+              "Picnic",
+              "Picnic"
+            ],
+            "propose": 403,
+            "observerWords": []
+          }
+        },
+        "back": 200
+      }
+    },
+    {
+      "id": "K18",
+      "ok": true,
+      "detail": {
+        "sameBytes": true,
+        "want": [
+          "tpl.own-baaefe71351c",
+          "tpl.own-8abf0494c2ca",
+          "tpl.own-25c6f4dbcc55",
+          "tpl.own-f603e689cbd2",
+          "tpl.own-b4846119a065"
+        ],
+        "restored": [
+          "tpl.own-baaefe71351c",
+          "tpl.own-8abf0494c2ca",
+          "tpl.own-25c6f4dbcc55",
+          "tpl.own-f603e689cbd2",
+          "tpl.own-b4846119a065"
+        ]
+      }
+    },
+    {
+      "id": "K15",
+      "ok": true,
+      "detail": {
+        "regen": 200,
+        "del": 200,
+        "regenGone": [
+          404,
+          "the template \"tpl.own-baaefe71351c\" is not saved on this computer; undo still works and every clip stays editable"
+        ],
+        "fitGone": [
+          404,
+          "the template \"tpl.own-baaefe71351c\" is not saved on this computer; undo still works and every clip stays editable"
+        ]
+      }
+    },
+    {
+      "id": "K14",
+      "ok": true,
+      "detail": {
+        "applyRevisions": 1,
+        "undoRevision": 10,
+        "equal": true,
+        "replayEqual": true
+      }
+    },
+    {
+      "id": "K19",
+      "ok": true,
+      "detail": {
+        "golden1": 36,
+        "golden2": 96,
+        "same1": true,
+        "same2": true
+      }
+    }
+  ],
+  "missing": []
+}

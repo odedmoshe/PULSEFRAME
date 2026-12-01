@@ -1,14 +1,14 @@
 /**
  * Lead contract of «ציור חי» (wave 8 ink pre-pass; inkContract.ts, inkOps.ts): the packed form is canonical and exact, the caps are
  * the computed ones, the kind is registered on the carrier, add_ink / edit_ink place, refuse and undo exactly, split and trim-start
- * keep the drawing continuous, agents see counts and a box only. W1 owns this file after the pre-pass (the todo rows are W1's).
+ * keep the drawing continuous, agents see counts and a box only. W1 owns this file after the pre-pass (the builders' rows are W1's).
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
   applyTransaction, createProject, creativeProjection, diffEntities, drawnKinds, drawnSummary, INK_COORD_MAX, INK_HEADER_MAX, INK_MAX_CHARS, INK_STROKE_OVERHEAD_MAX,
   inkDocumentPoints, inkDrawnMs, InkPayloadSchema, inkStrokeProgress, isDrawnClip, isInkPayload, MAX_CLIP_POINTS, MAX_CLIP_STROKES, MAX_DOC_POINTS,
-  MAX_DRAW_MS, MAX_STROKE_POINTS, OpError, packInkPoints, ProjectSchema, restoreEntities, timeline, unpackInkPoints, validateProject,
+  MAX_DRAW_MS, MAX_STROKE_POINTS, OpError, INK_SIMPLIFY_EPS, simplifyInkStroke, packInkPoints, ProjectSchema, restoreEntities, timeline, unpackInkPoints, validateProject,
   type DrawnClip, type InkPayload, type InkStrokeIn, type OpCall, type ProjectDocument,
 } from './index.ts';
 
@@ -167,8 +167,85 @@ describe('edit_ink and the text ops', () => {
 });
 
 describe('builders (W1)', () => {
-  it.todo('simplifyInkStroke: consecutive duplicates dropped (first keeps its time); RDP at eps 6 with an explicit stack; farthest first, lowest index on a tie; a closed loop measured from A; first and last points kept');
-  it.todo('simplifyInkStroke: a property test against a brute-force RDP on 200 seeded raw strokes (doubles), and every kept point within eps of the raw polyline');
-  it.todo('simplifyInkStroke at MAX_RAW_STROKE_POINTS: one timing sample recorded, not gated');
-  it.todo('inheritedIds and the fuzz meet add_ink / edit_ink (rows in ops-fuzz.gen.ts genInk; fixed steps in ops-fuzz.test.ts)');
+  it('simplifyInkStroke meets add_ink: a simplified raw stroke packs, is stored as given, and every raw point lies within eps of it (the rules, the brute-force property on 200 strokes and the timing sample are in inkSimplify.test.ts)', () => {
+    const n = 600;
+    const raw = { x: Array.from({ length: n }, (_, j) => Math.round(3000 * Math.cos(j / 40))), y: Array.from({ length: n }, (_, j) => Math.round(2000 * Math.sin(j / 25))), t: Array.from({ length: n }, (_, j) => 8 * j) };
+    const s = simplifyInkStroke(raw);
+    expect(s.x.length).toBeLessThan(n);
+    const r = acceptAndUndo(project(), [{ op: 'add_ink', args: { start: f(0), strokes: [{ brush: 'neon', color: '#33ccff', width: 80, at: 0, ...s }] } }]);
+    const stored = inkOf(r.doc)[0]!.drawn as InkPayload;
+    expect(stored.strokes[0]!.n).toBe(s.x.length);
+    const back = unpackInkPoints(stored.strokes[0]!.pts);
+    expect(back.t).toEqual(s.t);
+    const dx = s.x[0]! - back.x[0]!, dy = s.y[0]! - back.y[0]!; // the anchor
+    expect(back.x.map((v) => v + dx)).toEqual(s.x);
+    expect(back.y.map((v) => v + dy)).toEqual(s.y);
+    const seg = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => { const ux = bx - ax, uy = by - ay, l = ux * ux + uy * uy; const u = l ? Math.max(0, Math.min(1, ((px - ax) * ux + (py - ay) * uy) / l)) : 0; return Math.hypot(px - ax - u * ux, py - ay - u * uy); };
+    for (let j = 0; j < n; j++) {
+      let d = Infinity;
+      for (let k = 0; k + 1 < s.x.length; k++) d = Math.min(d, seg(raw.x[j]!, raw.y[j]!, s.x[k]!, s.y[k]!, s.x[k + 1]!, s.y[k + 1]!));
+      expect(d).toBeLessThanOrEqual(INK_SIMPLIFY_EPS);
+    }
+  });
+  it('inherited names as ids are refused before the op runs (refuseInheritedIds), never a TypeError', () => {
+    const r = tx(project(), [{ op: 'add_ink', args: { start: f(0), strokes: [line()] } }]);
+    for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+      expect(refusal(() => tx(r.doc, [{ op: 'edit_ink', args: { clipId: name, play: 'all' } }])).code, name).toBe('not_found');
+      expect(refusal(() => tx(r.doc, [{ op: 'add_ink', args: { trackId: name, start: f(0), strokes: [line()] } }])).code, name).toBe('not_found');
+      expect(refusal(() => tx(r.doc, [{ op: 'add_ink', args: { sequenceId: name, start: f(0), strokes: [line()] } }])).code, name).toBe('not_found');
+    }
+  });
+  it('a seeded fuzz of add_ink / edit_ink: each call is accepted (valid document, exact undo, document cap held) or refused with an OpError (an ink row, a placement code, or a schema refusal); 300 steps', () => {
+    let r = 11;
+    const rnd = () => (r = (Math.imul(r, 1103515245) + 12345) >>> 0) / 2 ** 32;
+    const int = (k: number) => Math.floor(rnd() * k);
+    const pick = <V>(xs: readonly V[]) => xs[int(xs.length)]!;
+    let doc = tx(project(), [{ op: 'add_text', args: { text: 'כותרת', start: f(0), duration: f(60) } }]).doc;
+    const seen = { accepted: 0, byOp: {} as Record<string, number>, ink: new Set<string>(), other: new Set<string>() };
+    for (let step = 0; step < 300; step++) {
+      const all = Object.values(doc.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips));
+      const inks = inkOf(doc);
+      let call: OpCall;
+      if (inks.length && rnd() < 0.3) {
+        const args: Record<string, unknown> = { clipId: rnd() < 0.8 ? pick(inks).id : rnd() < 0.7 ? pick(all.filter((c) => c.type !== 'drawn')).id : 'clp_none' };
+        if (rnd() < 0.6) args.play = pick(['drawn', 'all']);
+        if (rnd() < 0.3) args.speed = pick(['1', '2']);
+        if (rnd() < 0.3) args.fadeOut = true;
+        call = { op: 'edit_ink', args };
+      } else if (inks.length && rnd() < 0.15) {
+        const c = pick(inks);
+        call = rnd() < 0.5 ? { op: 'split_clip', args: { clipId: c.id, at: T.add(c.start, f(1 + int(20))) } } : { op: 'trim_clip', args: { clipId: c.id, edge: 'start', to: T.add(c.start, f(int(10))) } };
+      } else {
+        // a walk: each point one random step from the last (times never go back, so the time refusals come from the bad rows only)
+        const walk = (n: number, v0: number, step: () => number) => { const out = [v0]; while (out.length < n) out.push(out.at(-1)! + step()); return out; };
+        const stroke = (): InkStrokeIn => {
+          const n = 1 + int(rnd() < 0.05 ? MAX_STROKE_POINTS + 10 : 40);
+          const x0 = int(16_000) - 8_000, y0 = int(9_000) - 4_500;
+          const s = line({ brush: pick(['marker', 'highlighter', 'neon']), color: pick(['#ffcc00', '#FF3366', '#00ffAA']), width: pick([40, 160, 400]), at: int(3_000), x: walk(n, x0, () => int(61) - 30), y: walk(n, y0, () => int(61) - 30), t: walk(n, 0, () => int(31)) });
+          const bad = rnd();
+          if (bad < 0.03) s.t[0] = 5; else if (bad < 0.06 && n > 1) s.t[n - 1] = s.t[n - 1]! + 70_000; else if (bad < 0.08) s.x[0] = 40_000; else if (bad < 0.1) s.y.push(0); else if (bad < 0.12) s.width = 5;
+          return s;
+        };
+        call = { op: 'add_ink', args: { start: f(int(600)), strokes: Array.from({ length: 1 + int(4) }, stroke), ...(rnd() < 0.4 ? { duration: f(1 + int(120)) } : {}), ...(rnd() < 0.2 ? { play: 'all' } : {}) } };
+      }
+      try {
+        const res = tx(doc, [call]);
+        expect(validateProject(res.doc), `${step} ${call.op}`).toEqual([]);
+        const back = structuredClone(res.doc);
+        restoreEntities(back, diffEntities(doc, res.doc).map((c) => ({ id: c.id, state: c.before })));
+        expect(creativeProjection(back), `${step} ${call.op} undo`).toBe(creativeProjection(doc));
+        if (call.op === 'add_ink') expect(inkDocumentPoints(res.doc)).toBeLessThanOrEqual(MAX_DOC_POINTS);
+        doc = res.doc;
+        seen.accepted++; seen.byOp[call.op] = (seen.byOp[call.op] ?? 0) + 1;
+      } catch (e) {
+        if (!(e instanceof OpError)) throw e;
+        const row = (e.details as { ink?: string } | undefined)?.ink;
+        if (row) seen.ink.add(row); else seen.other.add(`${call.op}:${e.code}`);
+      }
+    }
+    console.log(`ink fuzz (300 steps): ${seen.accepted} accepted ${JSON.stringify(seen.byOp)}; ink rows ${[...seen.ink].sort().join(', ')}; other codes ${[...seen.other].sort().join(', ')}`);
+    expect(seen.accepted).toBeGreaterThan(100);
+    expect(seen.byOp.add_ink).toBeGreaterThan(50);
+    expect([...seen.ink].sort()).toEqual(expect.arrayContaining(['coord', 'gap', 'lengths', 'notInk', 'nothing', 'time']));
+  });
 });

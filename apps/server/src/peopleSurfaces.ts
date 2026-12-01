@@ -89,6 +89,7 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'POST /api/v1/projects/import': ['no-document'],
   [`GET ${P}`]: ['reader-document'],
   [`POST ${P}/delete`]: ['no-document'],
+  [`POST ${P}/duplicate`]: ['no-document'],
   [`GET ${P}/summary`]: ['reader-document'],
   [`GET ${P}/timeline`]: ['reader-document'],
   [`GET ${P}/transcripts/:assetId`]: ['reader-document'],
@@ -304,6 +305,17 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'GET /api/v1/sources/:provider/search': ['no-document'], 'GET /api/v1/source-previews/:handle': ['no-document'],
   'PUT /api/v1/sources/:provider/credentials': ['owner-only'], 'DELETE /api/v1/sources/:provider/credentials': ['owner-only'],
   [`POST ${P}/sources/import`]: ['write'], [`POST ${P}/sources/link`]: ['write'],
+  // «מה יש בקליפ» (wave 8 understand; understand/contract.ts): shots and notes are read from the credential's reader document and the
+  // notes table (a model's descriptions of what is seen; the describer is never given a name, a date or the transcript); the job writes
+  // through attach_analysis and attach_footage_notes; the settings are machine settings, no document. No owner-only route (decision 6).
+  [`GET ${P}/understand`]: ['reader-document'], [`POST ${P}/understand`]: ['write'],
+  [`GET ${P}/assets/:assetId/shots`]: ['reader-document'], [`GET ${P}/assets/:assetId/notes`]: ['reader-document'],
+  'GET /api/v1/understand/settings': ['no-document'], 'PUT /api/v1/understand/settings': ['no-document'],
+  // «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): one export file to the owner's phone; every route the owner's own
+  // session only (403 owner_required for every agent, observer and propose credential before anything is read); no MCP tool
+  'POST /api/v1/projects/:id/pickup': ['owner-only'],
+  'GET /api/v1/projects/:id/pickup': ['owner-only'],
+  'DELETE /api/v1/projects/:id/pickup/:pickupId': ['owner-only'],
   // MCP over HTTP: see PEOPLE_MCP_TOOLS and PEOPLE_MCP_RESOURCES
   'ALL /mcp': ['reader-document'],
 };
@@ -364,6 +376,8 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
   list_engines: ['no-document'], run_engine: ['write'], view_engine_run: ['no-document'], apply_engine_run: ['write'], get_engine_recipe: ['reader-document'], import_video_link: ['write'],
   // «מאגר» (wave 8 sources): services' answers hold no document; imports write through use_source_item and add_clip
   list_sources: ['no-document'], search_sources: ['no-document'], import_source: ['write'], import_from_link: ['write'],
+  // «מה יש בקליפ» (wave 8 understand): read from the reader document and the notes table; the job writes through internal ops
+  get_shots: ['reader-document'], describe_clip: ['reader-document'], understand_footage: ['write'],
 };
 /** MCP resources and prompts (every resource answer passes forPrincipal; prompts carry no project content). */
 export const PEOPLE_MCP_RESOURCES: Readonly<Record<string, readonly PeopleFilter[]>> = {

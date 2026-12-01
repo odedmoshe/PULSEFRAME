@@ -1,8 +1,8 @@
 /**
  * The painter of «ציור חי» drawings (wave 8 ink; core inkContract.ts; the carrier's painter contract is drawnPainters.ts). Lead
- * pre-pass: the exact drawing rule of each brush, as constants and signatures; W2 builds the bodies and sets INK_PAINTER_BUILT,
- * which registers the painter. Until then a frame with a drawing reports `drawn.ink` (the carrier's rule), so a preview says so and a
- * still or an export refuses: nothing is drawn wrongly in the meantime.
+ * pre-pass: the exact drawing rule of each brush, as constants and signatures; W2 built the bodies and set INK_PAINTER_BUILT,
+ * which registers the painter for the kind `ink` when this module is imported (engine index.ts). A build without it reports
+ * `drawn.ink` (the carrier's rule), so a preview says so and a still or an export refuses.
  *
  * THE RULE (one stroke; preview, still and export run it through the one compositor, ADR-0005):
  * - Units: a point (x, y) is at (x / INK_UNIT · H, y / INK_UNIT · H) pixels from the anchor, H = env.height (the context is already at
@@ -28,13 +28,14 @@
  * - Order: strokes in stored order, each finished before the next. No clock, no randomness (no wiggle, no chalk in version 1).
  */
 import type * as T from '@pulseframe/time';
-import { inkDrawnMs, type InkBrush, type InkPayload, type InkStroke } from '@pulseframe/core';
+import { INK_UNIT, inkDrawnMs, inkStrokeProgress, unpackInkPoints, type InkBrush, type InkPayload, type InkStroke } from '@pulseframe/core';
 import type { Ctx2D } from './compositor2d.ts';
-import { registerDrawnPainter, type DrawnPaintEnv, type DrawnPainter } from './drawnPainters.ts';
-import { TEXT_FX_SLOTS } from './textEffects.ts';
+import { drawnPainter, registerDrawnPainter, type DrawnPaintEnv, type DrawnPainter } from './drawnPainters.ts';
+import { deviceBox, glow, TEXT_FX_SLOTS } from './textEffects.ts';
+import { scratch } from './look.ts';
 
-/** True once W2 has built paintInk (it is then registered for the kind `ink`). */
-export const INK_PAINTER_BUILT = false;
+/** True: paintInk is built and registered for the kind `ink`. */
+export const INK_PAINTER_BUILT = true;
 
 export const HIGHLIGHTER_ALPHA = 0.45;
 export const NEON = { glowRadius: 1.5, coreWidth: 0.45, coreToWhite: 0.7, intensity: 1 } as const;
@@ -49,25 +50,79 @@ export const INK_BRUSH_RULES: Readonly<Record<InkBrush, { via: 'direct' | 'silho
   neon: { via: 'glow', alpha: 1 },
 };
 
-export class InkPaintNotBuiltError extends Error {
-  readonly code = 'ink_not_built';
-  constructor(readonly fn: string) { super(`${fn}: the drawing painter is not built in this build yet`); }
-}
-
 /** `#RRGGBB` mixed toward white by `k` ∈ [0, 1] per channel, rounded to integers (the neon core). */
 export function mixToWhite(color: string, k: number): string {
-  void color; void k;
-  throw new InkPaintNotBuiltError('mixToWhite');
+  const m = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(color);
+  if (!m) throw new RangeError(`mixToWhite: ${color} is not #RRGGBB`);
+  if (!(k >= 0 && k <= 1)) throw new RangeError(`mixToWhite: ${k} is outside 0…1`);
+  return '#' + m.slice(1, 4).map((h) => { const c = parseInt(h, 16); return Math.round(c + (255 - c) * k).toString(16).toUpperCase().padStart(2, '0'); }).join('');
 }
 /** The part of one stroke reached at drawing time `drawnMs`, as pixel points around the anchor (the polyline the rule draws). */
 export function inkStrokePixels(stroke: InkStroke, drawnMs: number, height: number): { xs: number[]; ys: number[]; widthPx: number } {
-  void stroke; void drawnMs; void height;
-  throw new InkPaintNotBuiltError('inkStrokePixels');
+  const pt = unpackInkPoints(stroke.pts);
+  const { points, frac } = inkStrokeProgress(stroke.at, pt.t, drawnMs);
+  const k = height / INK_UNIT, xs: number[] = [], ys: number[] = [];
+  for (let j = 0; j < points; j++) { xs.push(pt.x[j]! * k); ys.push(pt.y[j]! * k); }
+  if (points > 0 && frac > 0) {
+    const x0 = pt.x[points - 1]!, y0 = pt.y[points - 1]!, x1 = pt.x[points]!, y1 = pt.y[points]!;
+    xs.push((x0 + frac * (x1 - x0)) * k); ys.push((y0 + frac * (y1 - y0)) * k);
+  }
+  return { xs, ys, widthPx: stroke.width * k };
 }
+/** True when every point of the polyline is the same point (it is then drawn as a dot). */
+const isDot = (xs: readonly number[], ys: readonly number[]) => xs.every((x, i) => x === xs[0] && ys[i] === ys[0]);
+/** The polyline (round caps and joins) at width w in `style`, or the dot of diameter w (an arc fill: every browser draws it). */
+function strokeShape(c: Ctx2D, xs: readonly number[], ys: readonly number[], w: number, style: string): void {
+  c.beginPath();
+  if (isDot(xs, ys)) {
+    c.arc(xs[0]!, ys[0]!, w / 2, 0, 2 * Math.PI);
+    c.fillStyle = style;
+    c.fill();
+    return;
+  }
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = style;
+  c.moveTo(xs[0]!, ys[0]!);
+  for (let j = 1; j < xs.length; j++) c.lineTo(xs[j]!, ys[j]!);
+  c.stroke();
+}
+const GLOW_UNAVAILABLE = "this browser's canvas has no filter, so the neon glow of the drawing cannot be drawn";
 /** One stroke by its brush's rule (above). */
 export function paintInkStroke(ctx: Ctx2D, stroke: InkStroke, drawnMs: number, env: DrawnPaintEnv): void {
-  void ctx; void stroke; void drawnMs; void env;
-  throw new InkPaintNotBuiltError('paintInkStroke');
+  const { xs, ys, widthPx: w } = inkStrokePixels(stroke, drawnMs, env.height);
+  if (!xs.length) return;
+  const via = INK_BRUSH_RULES[stroke.brush].via;
+  const core = () => strokeShape(ctx, xs, ys, NEON.coreWidth * w, mixToWhite(stroke.color, NEON.coreToWhite));
+  ctx.save();
+  try {
+    if (via === 'direct') { strokeShape(ctx, xs, ys, w, stroke.color); return; }
+    if (via === 'glow' && !('filter' in ctx)) {
+      env.note(INK_GLOW_NOTE, GLOW_UNAVAILABLE);
+      strokeShape(ctx, xs, ys, w, stroke.color);
+      core();
+      return;
+    }
+    // the silhouette slot, in device space, inside the stroke's device box (widened by the glow's reach)
+    const m = ctx.getTransform(), scale = Math.hypot(m.a, m.b);
+    const glowPx = via === 'glow' ? NEON.glowRadius * w * scale : 0;
+    const cw = ctx.canvas.width, ch = ctx.canvas.height;
+    const box = deviceBox(xs.map((x, i) => ({ x: m.a * x + m.c * ys[i]! + m.e, y: m.b * x + m.d * ys[i]! + m.f })), (w / 2) * scale + 3 * glowPx + 2, cw, ch);
+    if (!box) return; // entirely outside the canvas
+    const S = scratch(TEXT_FX_SLOTS.silhouette, cw, ch); // cleared whole when fetched
+    S.ctx.setTransform(m);
+    if (via === 'silhouette') {
+      strokeShape(S.ctx, xs, ys, w, stroke.color);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = ctx.globalAlpha * HIGHLIGHTER_ALPHA;
+      ctx.drawImage(S.canvas, box.x, box.y, box.w, box.h, box.x, box.y, box.w, box.h);
+    } else {
+      strokeShape(S.ctx, xs, ys, w, '#FFFFFF');
+      glow(ctx, S, box, { color: stroke.color, radiusFrac: NEON.glowRadius, intensity: NEON.intensity }, glowPx);
+      core();
+    }
+    S.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    S.ctx.clearRect(box.x, box.y, box.w, box.h);
+  } finally { ctx.restore(); }
 }
 /** The registered painter: drawnMs = inkDrawnMs(payload, env.clipTime, env.fps), then every stroke in order. */
 export const paintInk: DrawnPainter = (ctx, payload, env) => {
@@ -75,4 +130,4 @@ export const paintInk: DrawnPainter = (ctx, payload, env) => {
   const drawnMs = inkDrawnMs(p, env.clipTime as T.RationalTime, env.fps);
   for (const s of p.strokes) paintInkStroke(ctx, s, drawnMs, env);
 };
-if (INK_PAINTER_BUILT) registerDrawnPainter('ink', paintInk);
+if (INK_PAINTER_BUILT && !drawnPainter('ink')) registerDrawnPainter('ink', paintInk); // the guard: a module evaluated twice (dev reload) keeps the first

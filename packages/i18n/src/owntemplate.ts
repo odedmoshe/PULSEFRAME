@@ -62,6 +62,7 @@ export const OWNTEMPLATE_HE = {
   'owntemplate.notKept.own_sound': 'קול, קריינות והקלטות', 'owntemplate.notKept.music_file': 'קובץ המוזיקה עצמו (נשמר רק הקצב)', 'owntemplate.notKept.recorded_music': 'מוזיקה מכלים מוקלטים',
   'owntemplate.notKept.element': 'אלמנטים גרפיים', 'owntemplate.notKept.sfx': 'אפקטים קוליים',
   'owntemplate.notKept.cuts_close': 'חיתוכים קרובים מדי זה לזה', 'owntemplate.notKept.cut_rounded': 'חיתוכים שעוגלו לפריים הקרוב', 'owntemplate.notKept.outside_beats': 'חיתוכים מחוץ לפעימות שנמדדו (הוארכו לפי הפעימה הקרובה)',
+  'owntemplate.notKept.transition_long': 'מעברים ארוכים משתי שניות (נשמרו באורך שתי שניות)',
   'owntemplate.notKept.other_sequences': 'רצפים אחרים של הפרויקט',
   // why the rhythm is in frames
   'owntemplate.axis.beats': 'הקצב נשמר בפעימות של המוזיקה', 'owntemplate.axis.frames': 'הקצב נשמר באורכים של הסרט',
@@ -69,6 +70,7 @@ export const OWNTEMPLATE_HE = {
   // error headlines of the new codes
   'error.code.own_template_not_built': 'שמירת הסרט כתבנית עוד לא נבנתה', 'error.code.nothing_to_save': 'אין מה לשמור',
   'error.code.too_many_slots': 'יותר מדי צילומים לתבנית', 'error.code.too_many_templates': 'כבר שמורות הרבה תבניות',
+  'error.code.too_many_items': 'יותר מדי כותרות או מראות לתבנית',
   'error.code.already_saved': 'התבנית כבר שמורה', 'error.code.too_many_operations': 'יותר מדי פעולות לצעד אחד',
   'error.code.own_template_too_large': 'התבנית גדולה מדי', 'error.code.privacy_scan_failed': 'התבנית לא נשמרה',
 } as const;
@@ -123,11 +125,13 @@ export const OWNTEMPLATE_EN: Record<OwnTemplateKey, string> = {
   'owntemplate.notKept.own_sound': 'Sound, narration and recordings', 'owntemplate.notKept.music_file': 'The music file itself (only its rhythm is kept)', 'owntemplate.notKept.recorded_music': 'Music from recorded instruments',
   'owntemplate.notKept.element': 'Graphic elements', 'owntemplate.notKept.sfx': 'Sound effects',
   'owntemplate.notKept.cuts_close': 'Cuts too close together', 'owntemplate.notKept.cut_rounded': 'Cuts rounded to the nearest frame', 'owntemplate.notKept.outside_beats': 'Cuts outside the measured beats (extended by the nearest beat)',
+  'owntemplate.notKept.transition_long': 'Transitions longer than two seconds (kept at two seconds)',
   'owntemplate.notKept.other_sequences': 'Other sequences of the project',
   'owntemplate.axis.beats': 'The rhythm is kept on the music\'s beats', 'owntemplate.axis.frames': 'The rhythm is kept in the film\'s own lengths',
   'owntemplate.axis.music_none': 'The film has no music whose beat was measured', 'owntemplate.axis.music_many': 'The film has more than one piece of music', 'owntemplate.axis.music_speed': 'The film\'s music is sped up or slowed down',
   'error.code.own_template_not_built': 'Saving a film as a template is not built yet', 'error.code.nothing_to_save': 'Nothing to save',
   'error.code.too_many_slots': 'Too many shots for a template', 'error.code.too_many_templates': 'Many templates are saved already',
+  'error.code.too_many_items': 'Too many titles or looks for a template',
   'error.code.already_saved': 'The template is saved already', 'error.code.too_many_operations': 'Too many operations for one step',
   'error.code.own_template_too_large': 'The template is too large', 'error.code.privacy_scan_failed': 'The template was not saved',
 };
@@ -138,6 +142,7 @@ export const HE_OWNTEMPLATE: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^saving a film as a template is not built in this build yet \((\w+)\)$/, () => 'שמירת הסרט כתבנית עוד לא נבנתה בגרסה הזו. לא נשמר דבר'],
   [/^there are no shots to save: add pictures or videos to the picture track$/, () => 'אין בסרט צילומים לשמור: הוסיפו תמונות או סרטונים לרצועת התמונה ושמרו שוב'],
   [/^the film has (\d+) shots; a template holds at most (\d+)$/, (m) => `בסרט יש ${ltr(m[1]!)} צילומים; תבנית מחזיקה עד ${ltr(m[2]!)}. שמרו סרט קצר יותר או אחדו כמה צילומים`],
+  [/^the film has (\d+) titles and (\d+) looks; a template holds at most (\d+) titles and (\d+) looks$/, (m) => `בסרט יש ${ltr(m[1]!)} כותרות ו־${ltr(m[2]!)} מראות; תבנית מחזיקה עד ${ltr(m[3]!)} כותרות ועד ${ltr(m[4]!)} מראות. שמרו סרט עם פחות כותרות או מראות`],
   [/^(\d+) templates are saved already; delete one first$/, (m) => `כבר שמורות ${ltr(m[1]!)} תבניות. מחקו אחת מ«התבניות שלכם» ושמרו שוב`],
   [/^this template is already saved as “(.*)”$/, (m) => `התבנית הזו כבר שמורה בשם «${m[1]}». היא נמצאת ב«התבניות שלכם»`],
   [/^this template would need (\d+) operations to apply; at most (\d+) fit in one step$/, (m) => `להחלת התבנית היו צריכים ${ltr(m[1]!)} פעולות, ובצעד אחד נכנסות עד ${ltr(m[2]!)}. שמרו סרט עם פחות צילומים, כותרות או אפקטים`],

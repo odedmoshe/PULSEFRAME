@@ -13,7 +13,7 @@ import { focusIn } from '../ds/focus.ts';
 import { useEditorState } from './store.ts';
 import { TEMPLATE_STRINGS } from './templates.strings.ts';
 import { TEMPLATE_TESTIDS as TID } from './templates.testids.ts';
-import { beatState, buildParams, counter, defaultMusic, initialMedia, moveItem, musicAssets, pictureAssets, planChoices, planRows, syncMedia, takeAlternative, templateApi, toggleItem, type AlternativeState, type MediaItem } from './templateDialog.logic.ts';
+import { beatState, buildParams, counter, defaultMusic, initialMediaFor, moveItem, musicAssets, pictureAssets, planChoices, planRows, syncMedia, takeAlternative, templateApi, toggleItem, type AlternativeState, type MediaItem } from './templateDialog.logic.ts';
 import { templateRefusal, type Failure } from './templateRefusals.ts';
 
 const STEPS = ['media', 'music', 'texts', 'plan'] as const;
@@ -31,7 +31,7 @@ export function TemplateDialog({ summary, onClose, onApplied }: { summary: Templ
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState<Step>('media');
-  const [media, setMedia] = useState<MediaItem[]>(() => (doc ? initialMedia(doc) : []));
+  const [media, setMedia] = useState<MediaItem[]>(() => (doc ? initialMediaFor(doc, summary) : []));
   const [music, setMusic] = useState<string>(() => (doc ? defaultMusic(doc, summary.needs.music) : ''));
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [motionNone, setMotionNone] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);

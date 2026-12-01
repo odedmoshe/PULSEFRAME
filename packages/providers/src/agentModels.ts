@@ -22,28 +22,37 @@ export const AgentModelRowSchema = z.object({
   source: z.string().max(200),
   /** price notes the table cannot hold (tiers, a date change) */
   note: z.string().max(300).optional(),
+  /** US dollars per million tokens READ from the prompt cache; null/absent = not read from a source (priced as plain input: an upper bound) */
+  priceCacheReadPerMTok: z.number().nonnegative().nullable().optional(),
+  /** US dollars per million tokens WRITTEN to the prompt cache (5-minute entries); null/absent = not read (priced as plain input) */
+  priceCacheWritePerMTok: z.number().nonnegative().nullable().optional(),
+  /** where the two cache prices come from and when they were read */
+  cacheSource: z.string().max(200).optional(),
+  /** the provider's suggested default in the «סוכן» tab: the cheapest row this table calls capable of the agent's tool loop (a choice by price, not a measured quality claim) */
+  suggested: z.boolean().optional(),
 }).strict();
 export type AgentModelRow = z.infer<typeof AgentModelRowSchema>;
 export const AgentModelTableSchema = z.array(AgentModelRowSchema).max(500);
 
 const R = '2026-11-26';
+const C = 'claude-api skill pricing (cached 2026-11-03), read 2026-12-01: cache read as printed; write = 1.25x input (5-minute entries)';
 export const AGENT_MODEL_TABLE: readonly AgentModelRow[] = Object.freeze([
   // R§1.1, R§1.4 (platform.claude.com models overview and pricing)
-  { providerId: 'anthropic', id: 'claude-opus-5-5', label: 'Claude Opus 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 4, priceOutPerMTok: 20, vision: true, readAt: R, source: 'R§1.1', note: 'the docs\' default recommendation' },
-  { providerId: 'anthropic', id: 'claude-fable-5-2', label: 'Claude Fable 5.2', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 8, priceOutPerMTok: 40, vision: true, readAt: R, source: 'R§1.1' },
-  { providerId: 'anthropic', id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§1.1' },
-  { providerId: 'anthropic', id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 0.1, priceOutPerMTok: 0.5, vision: true, readAt: R, source: 'R§1.1, R§1.4', note: 'prompts over 100,000 tokens: 0.50 in / 2.50 out' },
+  { providerId: 'anthropic', id: 'claude-opus-5-5', label: 'Claude Opus 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 4, priceOutPerMTok: 20, vision: true, readAt: R, source: 'R§1.1', note: 'the docs\' default recommendation', priceCacheReadPerMTok: 0.2, priceCacheWritePerMTok: 5, cacheSource: C },
+  { providerId: 'anthropic', id: 'claude-fable-5-2', label: 'Claude Fable 5.2', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 8, priceOutPerMTok: 40, vision: true, readAt: R, source: 'R§1.1', priceCacheReadPerMTok: 0.2, priceCacheWritePerMTok: 10, cacheSource: C },
+  { providerId: 'anthropic', id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§1.1', priceCacheReadPerMTok: 0.1, priceCacheWritePerMTok: 2.5, cacheSource: C, suggested: true },
+  { providerId: 'anthropic', id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 0.1, priceOutPerMTok: 0.5, vision: true, readAt: R, source: 'R§1.1, R§1.4', note: 'prompts over 100,000 tokens: 0.50 in / 2.50 out; the cache read price was not printed where it was read (priced as input)', priceCacheReadPerMTok: null, priceCacheWritePerMTok: 0.125, cacheSource: C },
   // R§2.2 (developers.openai.com models)
   { providerId: 'openai', id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 8, priceOutPerMTok: 40, vision: true, readAt: R, source: 'R§2.2', note: 'id from the page URL (the ID line was not printed); over 272K input: input x2, output x1.5' },
   { providerId: 'openai', id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§2.2' },
-  { providerId: 'openai', id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 1, priceOutPerMTok: 5, vision: true, readAt: R, source: 'R§2.2' },
+  { providerId: 'openai', id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 1, priceOutPerMTok: 5, vision: true, readAt: R, source: 'R§2.2', suggested: true },
   { providerId: 'openai', id: 'gpt-6-luna', label: 'GPT-6 Luna', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 0.1, priceOutPerMTok: 0.5, vision: true, readAt: R, source: 'R§2.2' },
   // R§3.1 (docs.x.ai models)
   { providerId: 'xai', id: 'grok-4.7', label: 'Grok 4.7', contextTokens: 500_000, maxOutputTokens: null, priceInPerMTok: 2, priceOutPerMTok: 6, vision: true, readAt: R, source: 'R§3.1', note: 'prompts of 200k tokens or more: 4.00 in / 12.00 out; images jpg/png only' },
-  { providerId: 'xai', id: 'grok-4.3', label: 'Grok 4.3', contextTokens: 1_000_000, maxOutputTokens: null, priceInPerMTok: 1.25, priceOutPerMTok: 2.5, vision: true, readAt: R, source: 'R§3.1', note: 'prompts of 200k tokens or more: 2.50 in / 5.00 out' },
+  { providerId: 'xai', id: 'grok-4.3', label: 'Grok 4.3', contextTokens: 1_000_000, maxOutputTokens: null, priceInPerMTok: 1.25, priceOutPerMTok: 2.5, vision: true, readAt: R, source: 'R§3.1', note: 'prompts of 200k tokens or more: 2.50 in / 5.00 out', suggested: true },
   // R§4.1 (ai.google.dev models and pricing; used through the OpenAI-compatible endpoint, R§4.8)
   { providerId: 'gemini', id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', contextTokens: 1_000_000, maxOutputTokens: 64_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§4.1', note: 'from 2026-12-01: 4.00 in / 20.00 out; not on the free tier' },
-  { providerId: 'gemini', id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', contextTokens: 1_000_000, maxOutputTokens: 64_000, priceInPerMTok: 1.5, priceOutPerMTok: 7.5, vision: true, readAt: R, source: 'R§4.1', note: 'a free tier exists; on it Google may use what is sent to improve its products (R§4.7)' },
+  { providerId: 'gemini', id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', contextTokens: 1_000_000, maxOutputTokens: 64_000, priceInPerMTok: 1.5, priceOutPerMTok: 7.5, vision: true, readAt: R, source: 'R§4.1', note: 'a free tier exists; on it Google may use what is sent to improve its products (R§4.7)', suggested: true },
 ]);
 
 /** The table the server answers: the owner's rows replace a built-in row with the same providerId and id, and the rest are added after. */
@@ -55,8 +64,19 @@ export function mergeModelTable(builtIn: readonly AgentModelRow[], owner: readon
   for (const r of owner) if (!seen.has(key(r))) out.push(r);
   return out;
 }
-/** Cost in cents of one call, or null when the row has no price for either side. */
-export function costCents(row: Pick<AgentModelRow, 'priceInPerMTok' | 'priceOutPerMTok'> | null, usage: { inputTokens: number; outputTokens: number }): number | null {
+/**
+ * Cost in cents of one call, or null when the row has no price for either side. `inputTokens` is the input NOT read from or written
+ * to the cache (both adapters report it so: Anthropic's input_tokens excludes the cache, the OpenAI-style adapter subtracts
+ * cached_tokens); cache reads and writes are priced from their own fields, or as plain input when the row has none (an upper bound
+ * for reads, never a guessed price).
+ */
+export function costCents(row: Pick<AgentModelRow, 'priceInPerMTok' | 'priceOutPerMTok' | 'priceCacheReadPerMTok' | 'priceCacheWritePerMTok'> | null, usage: { inputTokens: number; outputTokens: number; cacheReadTokens?: number; cacheWriteTokens?: number }): number | null {
   if (!row || row.priceInPerMTok === null || row.priceOutPerMTok === null) return null;
-  return ((usage.inputTokens * row.priceInPerMTok + usage.outputTokens * row.priceOutPerMTok) / 1_000_000) * 100;
+  const read = row.priceCacheReadPerMTok ?? row.priceInPerMTok, write = row.priceCacheWritePerMTok ?? row.priceInPerMTok;
+  return ((usage.inputTokens * row.priceInPerMTok + (usage.cacheReadTokens ?? 0) * read + (usage.cacheWriteTokens ?? 0) * write + usage.outputTokens * row.priceOutPerMTok) / 1_000_000) * 100;
+}
+/** The suggested (cheapest capable) row of a provider, else its cheapest priced row, else null. */
+export function suggestedModel(rows: readonly AgentModelRow[], providerId: string): AgentModelRow | null {
+  const mine = rows.filter((r) => r.providerId === providerId);
+  return mine.find((r) => r.suggested) ?? [...mine].filter((r) => r.priceInPerMTok !== null).sort((a, b) => a.priceInPerMTok! - b.priceInPerMTok!)[0] ?? null;
 }

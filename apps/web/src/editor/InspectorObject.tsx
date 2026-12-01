@@ -49,7 +49,7 @@ import { Section, SectionsContext } from './Section.tsx';
 import { FilmWhy } from './FilmWhy.tsx';
 import { IconKeyframeFull, IconKeyframeHalf, IconKeyframeHollow, IconOnBeat } from './icons.tsx';
 import { Menu, ScrubField, Tabs, type MenuItem, type TabSpec } from '../ds/index.ts';
-import { isolate } from '../ds/util.tsx';
+import { isolate, NumUnit } from '../ds/util.tsx';
 import { INSPECTOR_STRINGS } from './inspector.strings.ts';
 import { cutBefore, keyframeSummary, matchingPreset, objectActions, secondsText, shortTimecode, tabsFor, type InspectorPage, type ObjectAction, type ObjectKind, type ObjectTab } from './inspector.model.ts';
 import { TextStyles } from './TextStyles.tsx';
@@ -63,6 +63,9 @@ import { MulticamClipBlock } from './MulticamClipBlock.tsx';
 import { MUSICFIT_UI_BUILT } from './musicfit/MusicFitBlock.tsx';
 import { ImpactControls } from './musicfit/ImpactControls.tsx';
 import { CurvesBlock } from './grade/CurvesBlock.tsx';
+import { gradeT } from './grade/grade.strings.ts';
+import { GRADE_TESTIDS } from './grade/grade.testids.ts';
+import { BlendCard, MotionCard, PlaceCard } from './clipCards/ClipCards.tsx';
 
 type Media = Extract<Clip, { type: 'media' }>;
 const run = (editor: Editor, id: string) => { const c = COMMANDS.find((x) => x.id === id)!; if (!c.enabled || c.enabled(editor)) void c.run(editor); };
@@ -89,7 +92,7 @@ export function ObjectHeader({ kind, keymap }: { kind: ObjectKind; keymap: Keyma
   const fps = editor.rate.num / editor.rate.den;
   if (!doc) return null;
   let name: string = doc.name, meta: ReactNode = null, tile: ReactNode = ico(Film, 20), tone = 'project';
-  const sec = (d: T.RationalTime) => <bdi className="num">{secondsText(T.toSeconds(d))} {S.seconds}</bdi>;
+  const sec = (d: T.RationalTime) => <NumUnit value={secondsText(T.toSeconds(d))} unit={S.seconds} />;
   if (kind === 'none') {
     meta = <><bdi className="num">{doc.settings.width}×{doc.settings.height}</bdi> · {sec(editor.duration)}</>;
   } else if (kind === 'multi') {
@@ -614,6 +617,9 @@ function BasicTab({ clip, viewClip, shown, keymap }: PanelProps) {
   const S = INSPECTOR_STRINGS[state.lang];
   const variantId = state.viewVariantId;
   const media = clip.type === 'media' ? clip : null;
+  // the three cards (wave 8D P6) are for a picture or a video clip on a picture track; a sound clip keeps its sections
+  const asset = media ? state.doc?.assets[media.assetId] : undefined;
+  const cards = !!media && editor.selected?.track.kind !== 'audio' && (asset?.kind === 'image' || !!asset?.video);
   const ks = keyframeSummary(clip);
   const blend = clip.type === 'caption' ? 'normal' : clip.blend ?? 'normal';
   const fps = editor.rate.num / editor.rate.den;
@@ -623,17 +629,26 @@ function BasicTab({ clip, viewClip, shown, keymap }: PanelProps) {
     <>
       {/* why this clip is in the family film (ADR-0026): draws nothing for a clip that is in no film run */}
       {media && state.selection.length === 1 && <FilmWhy key={`film-why:${media.id}`} clipId={media.id} lang={state.lang} />}
+      {cards ? (
+        <PlaceCard clip={media!} shown={shown} scope={<FormatScope clip={clip} />} rows={<TransformRows clip={clip} viewClip={viewClip} shown={shown} />} />
+      ) : (<>
       <Section id="transform" title={S.secPlace} onReset={moved && editor.playheadOnSelection ? reset : undefined}>
         {/* Values shown are the ones rendered at the playhead. Editing an animated property writes a keyframe there. */}
         <FormatScope clip={clip} />
         <TransformRows clip={clip} viewClip={viewClip} shown={shown} />
       </Section>
       {media && <Section id="fill" title={S.secFill}><FrameFill clip={media} shown={shown} /></Section>}
+      </>)}
       <BeatRow clip={clip} onOpen={() => editor.openInspectorTab('effects')} />
       {media && !variantId && <CutLink clip={media} />}
       {media && <MulticamClipBlock clip={media} />}
+      {cards ? (<>
+        <BlendCard clip={clip} field={<BlendField clip={clip} />} />
+        <MotionCard clip={clip} shown={shown} advanced={<KeyframeButtons clip={clip} keymap={keymap} />} />
+      </>) : (<>
       <Section id="keys" title={S.secKeys} defaultOpen={false} summary={ks.count ? S.keysCount(ks.count) : S.keysNone}><KeyframeButtons clip={clip} keymap={keymap} /></Section>
       <Section id="blend" title={S.secBlend} defaultOpen={false} summary={S.blend[blend] ?? blend}><BlendField clip={clip} /></Section>
+      </>)}
       <Section id="time" title={S.secTime} defaultOpen={false} summary={`${shortTimecode(T.frameIndexAt(clip.start, editor.rate), fps)} · ${secondsText(T.toSeconds(clip.duration))} ${S.seconds}`}><TimeBlock clip={clip} keymap={keymap} /></Section>
       {media && !variantId && (
         <Section id="media" title={S.secMedia} defaultOpen={false} summary={(state.doc?.assets[media.assetId]?.name ?? '').replace(/\.[a-z0-9]{2,5}$/i, '')}>
@@ -723,25 +738,49 @@ function ManualGrade({ clip }: { clip: Clip }) {
   return (
     <Section id="grade" title={S.secGrade} onReset={changed && gpu ? () => void set(Object.fromEntries(GRADE_FIELDS.map((f) => [f.key, f.neutral]))) : undefined}>
       {!gpu && <p className="muted" role="note" data-testid="grade-unavailable">{t('look.gpu.needed')}</p>}
-      {GRADE_FIELDS.map((f) => <GradeRow key={f.key} f={f} value={value(f.key, f.neutral)} gpu={gpu} animated={animated(f.key)} set={set} />)}
+      {GRADE_FIELDS.map((f) => <GradeRow key={f.key} clipId={clip.id} f={f} value={value(f.key, f.neutral)} gpu={gpu} animated={animated(f.key)} set={set} />)}
     </Section>
   );
 }
 
-function GradeRow({ f, value: v, gpu, animated, set }: { f: (typeof GRADE_FIELDS)[number]; value: number; gpu: boolean; animated: boolean; set: (params: Record<string, number>) => Promise<unknown> | void }) {
-  const { state, t } = useEditorState();
+function GradeRow({ clipId, f, value: v, gpu, animated, set }: { clipId: string; f: (typeof GRADE_FIELDS)[number]; value: number; gpu: boolean; animated: boolean; set: (params: Record<string, number>) => Promise<unknown> | void }) {
+  const { editor, state, t } = useEditorState();
   const S = INSPECTOR_STRINGS[state.lang];
   const [live, setDraft] = useDraft(v);
   const label = S[f.label], full = effectParamLabel(f.key, state.lang, 'color.grade');
-  const commit = (n: number) => { setDraft(n); settle(n !== v && set({ [f.key]: Math.round(n * 1e3) / 1e3 }), setDraft); };
+  // the live picture while the slider moves (once per animation frame); one commit on release, then the picture goes back to the document
+  const frame = useRef(0), pending = useRef<number | null>(null);
+  useEffect(() => () => { cancelAnimationFrame(frame.current); if (pending.current !== null) editor.previewGrade(clipId, null); }, [editor, clipId]);
+  const move = (n: number) => {
+    setDraft(n); pending.current = n;
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => { frame.current = 0; const x = pending.current; if (x !== null) editor.previewGrade(clipId, { params: { [f.key]: Math.round(x * 1e3) / 1e3 } }); });
+  };
+  const commit = (n: number) => {
+    cancelAnimationFrame(frame.current); frame.current = 0;
+    const was = pending.current; pending.current = null;
+    setDraft(n);
+    const p = n !== v && set({ [f.key]: Math.round(n * 1e3) / 1e3 });
+    settle(p, setDraft);
+    if (p) void Promise.resolve(p).finally(() => { if (pending.current === null) editor.previewGrade(clipId, null); });
+    else if (was !== null) editor.previewGrade(clipId, null);
+  };
   const shown = `${live - f.neutral > 0 ? '+' : ''}${Math.round((live - f.neutral) * 100)}`.replace('-', '\u2212');
   return (
     <Row label={label} modified={Math.abs(v - f.neutral) > 1e-6} value={<bdi className="val num pf-read">{shown}</bdi>}>
       <input type="range" dir={f.bipolar ? 'ltr' : undefined} className={f.bipolar ? 'is-bipolar' : undefined} min={f.min} max={f.max} step={f.step} value={live} disabled={!gpu || animated} aria-label={full} aria-valuetext={shown} data-testid={`grade-${f.key}`}
-        title={animated ? t('keyframes.animated') : full} onChange={(e) => setDraft(Number(e.currentTarget.value))}
+        title={animated ? t('keyframes.animated') : full} onChange={(e) => move(Number(e.currentTarget.value))}
         onPointerUp={(e) => commit(Number(e.currentTarget.value))} onKeyUp={(e) => { if (RANGE_KEYS.has(e.key)) commit(Number(e.currentTarget.value)); }} />
     </Row>
   );
+}
+
+/** The muted line under the look picker while the clip's grade holds curves: a look replaces the sliders, the curves stay (lead decision 2). */
+function LookKeepsCurves({ clip }: { clip: Clip }) {
+  const { state } = useEditorState();
+  const has = clip.type !== 'caption' && !!clip.effects?.find((e) => e.type === 'color.grade')?.curves;
+  if (!has) return null;
+  return <p className="muted pf-help" data-testid={GRADE_TESTIDS.lookKeeps}>{gradeT(state.lang)('lookKeepsCurves')}</p>;
 }
 
 function ColourTab({ clip, look, trackKind }: PanelProps) {
@@ -751,7 +790,7 @@ function ColourTab({ clip, look, trackKind }: PanelProps) {
   const media = clip.type === 'media' && trackKind === 'video';
   return (
     <>
-      <Section id="looks" title={S.secLooks} summary={S.looksCount(LOOK_CATALOG_COUNTS.looks)}><LookTargetLine look={look} /><LooksField look={look} /></Section>
+      <Section id="looks" title={S.secLooks} summary={S.looksCount(LOOK_CATALOG_COUNTS.looks)}><LookTargetLine look={look} /><LooksField look={look} /><LookKeepsCurves clip={clip} /></Section>
       <ManualGrade clip={clip} />
       {/* colour curves «עקומות» (wave 8 grade, W2): renders nothing until CURVES_UI_BUILT */}
       {clip.type !== 'caption' && <CurvesBlock clip={clip} />}

@@ -17,7 +17,7 @@ describe('the local prompt', () => {
     expect(localPromptDigestOf(`${LOCAL_ASSISTANT_SYSTEM} `, p.schema)).not.toBe(p.digest);
   });
   it('leaves the cloud prompt and its pin byte-for-byte as reviewed', () => {
-    expect(ASSISTANT_PROMPT_DIGEST).toBe('sha256:90a0e5b93c02fd3999c13bf5a9c5eca28d9985d66582baed37f7c4ee4551425c');
+    expect(ASSISTANT_PROMPT_DIGEST).toBe('sha256:b7177418555b33e64a8c1b94cec6853d7aaad539319979971aa9898e5beb9f3c');
     expect(assistantPrompt().digest).toBe(ASSISTANT_PROMPT_DIGEST);
   });
   it('is small: a few kilobytes, not the cloud tool schema', () => {

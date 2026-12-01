@@ -841,9 +841,29 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     return { op: 'use_library_item', args: { asset } };
   };
   /**
+   * «מה יש בקליפ» (wave 8 understand; internal: the describe job commits it with allowInternal). `genFootageNotes(doc)` returns a random
+   * attach_footage_notes call: one to three items naming picture assets (sometimes a sound file, a missing id, the same id twice), counts
+   * that add up (sometimes not), a photo with one span (sometimes two), truncated now and then. Not drawn by `gen`.
+   */
+  const genFootageNotes = (doc: ProjectDocument): OpCall => {
+    const lib = Object.values(doc.assets);
+    const anyId = () => (lib.length && rnd() < 0.9 ? pick(lib).id : 'ast_none');
+    const n = 1 + int(3);
+    const items = Array.from({ length: n }, (_, k) => {
+      const assetId = k > 0 && rnd() < 0.1 ? 'dup' : anyId();
+      const a = Object.hasOwn(doc.assets, assetId) ? doc.assets[assetId] : undefined;
+      const spans = a?.kind === 'image' ? (rnd() < 0.9 ? 1 : 2) : int(40);
+      const described = int(spans + 1);
+      const failed = rnd() < 0.9 ? spans - described : spans - described + 1;
+      return { assetId, producer: sha256Hex(`p${int(3)}`).slice(0, 16), model: pick(['TEST-DOUBLE-describer/1', 'qwen3-vl-2b', 'claude-haiku-5-5']), data: `sha256:${sha256Hex(`n${k}${int(9)}`)}`, spans, described, failed, ...(rnd() < 0.1 ? { truncated: true as const } : {}) };
+    });
+    if (items.length > 1 && items[1]!.assetId === 'dup') items[1]!.assetId = items[0]!.assetId;
+    return { op: 'attach_footage_notes', args: { method: 'fuzz notes', createdAt: '2026-11-26T00:00:00Z', items } };
+  };
+  /**
    * Stock sources (wave 8 `sources`; internal: the source_fetch job commits it with allowInternal). `genSource()` returns a random
    * use_source_item call: a fetched file with a source record — licences CC0, PDM, CC BY with and without credit, CC BY-NC with and
-   * without its marks, CC BY-SA, CC BY-ND, provider:pixabay, unknown — a link record on a non-link provider, a hash that differs from
+   * without its marks, CC BY-SA, CC BY-ND, provider:pixabay, unknown with and without its mark, an id outside the table — a link record on a non-link provider, a hash that differs from
    * the record's, and sometimes no record. Not drawn by `gen`. Until W1 builds the body every call is refused with sources_not_built;
    * after, a licence finding is never a refusal (only the data facts of SOURCE_OP_REFUSALS are).
    */
@@ -856,6 +876,9 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       ['CC-BY-NC-4.0', { credit, flags: { nonCommercial: true, notShareable: true } }], ['CC-BY-NC-4.0', { credit }],
       ['CC-BY-SA-4.0', { credit, flags: { shareAlike: true, licenceUnconfirmed: true, notShareable: true } }], ['CC-BY-ND-4.0', { credit, flags: { noDerivatives: true, licenceUnconfirmed: true, notShareable: true } }],
       ['provider:pixabay', { flags: { licenceUnconfirmed: true, notShareable: true } }], ['unknown', {}],
+      // ACCEPTED: an unknown licence (a link that named none) and an id outside the table, each marked licenceUnconfirmed
+      ['unknown', { licence: { id: 'unknown', name: '', from: 'none' }, flags: { licenceUnconfirmed: true, notShareable: true } }],
+      ['custom:site-licence', { flags: { licenceUnconfirmed: true, notShareable: true } }],
     ];
     const [id, extra] = pick(licences);
     const provider = pick(['openverse', 'pixabay', 'wikimedia', 'link']);
@@ -1013,6 +1036,28 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       effect: () => ({ kind: 'effect', steps: [{ op: 'add_effect', args: { clipId: slot, type: pick(['blur.gaussian', 'color.adjust', 'time.echo']), ...(rnd() < 0.3 ? { params: {} } : {}) }, bind: 'fx' }, ...(rnd() < 0.5 ? [{ op: 'update_effect', args: { clipId: slot, effectId: { $ref: 'fx', out: 'effectId' }, enabled: false } }] : [])] }),
       transition: () => ({ kind: 'transition', steps: [{ op: 'set_transition', args: { clipId: slot, type: pick(['dissolve', 'wipe-left']), frames: { $frames: 1 + int(20), rate } } }] }),
       soundFx: () => ({ kind: 'soundFx', steps: [{ op: 'apply_audio_preset', args: { clipId: slot, presetId: pick([...AUDIO_PRESETS.map((p) => p.id), null]) } }] }),
+      // W1's menu: every other step op of the table, with the bindings each carries
+      speed: () => ({ kind: 'speed', steps: [pick([
+        { op: 'set_clip_speed', args: { clipId: slot, speed: pick([0.5, 1, 1.5, 2]), ...(rnd() < 0.2 ? { includeLinked: false } : {}) } },
+        { op: 'set_clip_reverse', args: { clipId: slot, reverse: rnd() < 0.6 } },
+        { op: 'set_clip_pitch', args: { clipId: { $slot: 'sound' }, keepPitch: rnd() < 0.6 } },
+      ])] }),
+      motion: () => ({ kind: 'motion', steps: [rnd() < 0.5
+        ? { op: 'apply_motion_preset', args: { clipId: slot, presetId: pick(['motion.in.fade', 'motion.in.pop', 'motion.out.fade']), ...(rnd() < 0.5 ? { frames: { $frames: 1 + int(30), rate } } : {}) } }
+        : { op: 'animate_clip', args: { clipId: slot, in: pick(['fade', 'pop']), ...(rnd() < 0.5 ? { inFrames: { $frames: 1 + int(30), rate } } : {}) } }] }),
+      title: () => ({ kind: 'title', steps: [pick([
+        { op: 'apply_text_preset', args: { clipId: slot, presetId: pick(['clean-white', 'bold-shadow', 'preset_none']) } },
+        { op: 'update_text', args: { clipId: slot, style: { color: pick(['#FF0000', '#FFFFFF']), ...(rnd() < 0.3 ? { fontFamily: 'Heebo' } : {}) } } },
+        { op: 'set_text_animation', args: { clipId: slot, animation: rnd() < 0.2 ? null : { in: 'fade', inFrames: { $frames: 1 + int(30), rate } } } },
+      ])] }),
+      blend: () => ({ kind: 'effect', steps: [{ op: 'set_clip_blend', args: { clipId: slot, mode: pick(['normal', 'screen', 'multiply']) } }] }),
+      effectLife: () => ({ kind: 'effect', steps: [
+        rnd() < 0.5 ? { op: 'add_effect', args: { clipId: slot, type: 'time.echo', params: { delay: { $frames: 1 + int(8), rate }, mode: 'trail' } }, bind: 'e' } : { op: 'add_effect', args: { clipId: slot, type: 'blur.gaussian', params: { radius: 0.05 } }, bind: 'e' },
+        ...(rnd() < 0.5 ? [{ op: 'set_effect_modulator', args: { clipId: slot, effectId: { $ref: 'e', out: 'effectId' }, param: 'radius', modulator: { depth: 0.02 } } }] : []),
+      ] }),
+      transitionOptions: () => ({ kind: 'transition', steps: [{ op: 'set_transition', args: { clipId: slot, type: 'dissolve', frames: { $frames: 1 + int(20), rate } } }, { op: 'set_transition_options', args: { clipId: slot, sync: rnd() < 0.7 ? 'beat' : null } }] }),
+      soundEffect: () => ({ kind: 'soundFx', steps: [{ op: 'add_audio_effect', args: { clipId: slot, type: pick(['space.reverb', 'voice.telephone']), params: { amount: pick([0.3, 0.9]) }, ...(rnd() < 0.3 ? { enabled: false } : {}) } }] }),
+      stabilise: () => ({ kind: 'stabilise', steps: [{ op: 'set_clip_stabilise', args: { clipId: slot, stabilise: rnd() < 0.2 ? null : { strength: 1 + int(100), ...(rnd() < 0.3 ? { maxCrop: pick([5, 20]) } : {}) } } }] }),
     };
     const keys = Object.keys(steps);
     const parts = Array.from({ length: 1 + int(3) }, (_, i) => ({ key: `p${i}`, ...steps[pick(keys)]!() }));
@@ -1107,7 +1152,9 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       const x0 = int(16_000) - 8_000, y0 = int(9_000) - 4_500;
       const x = Array.from({ length: n }, (_, j) => x0 + j * (int(60) - 30));
       const y = Array.from({ length: n }, (_, j) => y0 + j * (int(60) - 30));
-      const t = Array.from({ length: n }, (_, j) => j * (1 + int(30)));
+      // a running sum: each point 1–30 ms after the previous one (a product j·random went backwards and almost every add was refused)
+      let clock = 0;
+      const t = Array.from({ length: n }, (_, j) => (j === 0 ? 0 : (clock += 1 + int(30))));
       const bad = rnd();
       if (bad < 0.03) t[0] = 5; else if (bad < 0.06 && n > 1) t[n - 1] = t[n - 1]! + 70_000; else if (bad < 0.08) x[0] = 40_000; else if (bad < 0.1) y.push(0);
       return { brush: pick(['marker', 'highlighter', 'neon'] as const), color: pick(['#FFCC00', '#ff3366', '#00ffAA', '#FFFFFF']), width: pick([40, 80, 160, 240, 400]), at: int(3_000), x, y, t };
@@ -1124,5 +1171,5 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     for (let i = 0; i < 400 && !ops.includes(call.op); i++) call = gen(doc);
     return call;
   };
-  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genEngine };
+  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine };
 }

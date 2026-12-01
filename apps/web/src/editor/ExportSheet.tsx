@@ -24,7 +24,7 @@ import { translateRefusal, dictionaries, jobStageLabel } from '@pulseframe/i18n'
 import * as T from '@pulseframe/time';
 import { api, ApiFailure, type PreflightIssue, type PreflightReport } from '../api.ts';
 import { useEditorState, type Editor } from './store.ts';
-import { EXPORT_STRINGS, type ExportStrings } from './exportSheet.strings.ts';
+import { EXPORT_STRINGS, ISSUE_DETAIL_IS_MESSAGE, type ExportStrings } from './exportSheet.strings.ts';
 import {
   alsoSuggestion, DEFAULT_CHOICES, variantPick, DESTINATIONS, describeExport, destinationPick, jobsOnOpen, mergeJobViews, destinationKey, exportOptions, exportTargets, formatFileSize, formatLength, fourKReachable, isActiveJob, jobFraction, overallFraction,
   parseStage, scaledSize, shortSideLabel, STAGE_ORDER, type Destination, type ExportCaptions, type ExportChoices, type ExportQuality, type ExportScale, type ExportTarget,
@@ -38,10 +38,15 @@ import { SendSize } from './send/SendSize.tsx';
 import { ChecksResult } from './send/ChecksResult.tsx';
 import { PreflightSummary } from './qc/PreflightSummary.tsx';
 import { PreflightSound } from './qc/PreflightSound.tsx';
+import { IssueFacts } from './qc/IssueFacts.tsx';
+import { QC_TESTIDS } from './qc/qc.testids.ts';
+import { quietRules, soundView } from './qc/qc.logic.ts';
+import { Say } from './qc/Say.tsx';
 import { SEND_TESTIDS as SEND_ID } from './send/send.testids.ts';
 import { SEND_STRINGS } from './send/send.strings.ts';
 import { fitLineParts, frameAt, readFitPlan, type FitView } from './send/send.logic.ts';
 import { writeLastTarget } from './send/sendPrefs.ts';
+import { PickupButton } from './pickup/PickupButton.tsx';
 
 // ---------------------------------------------------------------- the sheet's own small store (open state and the jobs it started)
 /** `pending`: an export the sheet did not start (the chip's followed job), named from the project until its stored options are read. */
@@ -160,10 +165,10 @@ function Sheet({ editor }: { editor: Editor }) {
 
 // ---------------------------------------------------------------- settings
 /** The choices live above the footer and the body so the primary button can read them. */
-interface Pick { keys: string[]; choices: ExportChoices; dest: Destination['id'] | null; /** what the server's plan says about the target size (the Preview's request fills it) */ fit: FitView; /** a destination openExportSheet was asked to choose, applied by Settings (destinationPick) */ want?: Destination['id'] | null }
+interface Pick { /** the counts of the preflight checks, for the line beside the export button (null until they are counted) */ pre: { blockers: number; warnings: number; notes: number } | null; keys: string[]; choices: ExportChoices; dest: Destination['id'] | null; /** what the server's plan says about the target size (the Preview's request fills it) */ fit: FitView; /** a destination openExportSheet was asked to choose, applied by Settings (destinationPick) */ want?: Destination['id'] | null }
 // a destination is chosen from the start (saving a file on this computer: the original shape, full quality), so the sheet never opens on nothing
 const FIRST = DESTINATIONS.find((d) => d.id === 'computer')!;
-let pick: Pick = { fit: { kind: 'none' }, keys: ['master'], choices: { ...DEFAULT_CHOICES, ...FIRST.choices }, dest: FIRST.id };
+let pick: Pick = { pre: null, fit: { kind: 'none' }, keys: ['master'], choices: { ...DEFAULT_CHOICES, ...FIRST.choices }, dest: FIRST.id };
 const pickListeners = new Set<() => void>();
 const setPick = (p: Partial<Pick>) => { pick = { ...pick, ...p }; for (const l of pickListeners) l(); };
 /** The sheet's current choice of targets and settings (read-only; the tests of openExportSheet read it). */
@@ -305,24 +310,28 @@ function FormatCard({ t, on, onToggle, S, lang }: { t: ExportTarget; on: boolean
   const src = `/api/v1/projects/${doc.id}/frame?index=${editor.frame}${t.variantId ? `&variant=${encodeURIComponent(t.variantId)}` : ''}${t.kind === 'profile' ? '&x=1' : ''}`;
   const name = t.kind === 'master' ? `${S.master} ${t.name[lang].split(' ').slice(-1)[0]}` : t.name[lang];
   const aspectBox = { aspectRatio: `${t.width} / ${t.height}` };
+  const [noPicture, setNoPicture] = useState(false); // a frame that cannot be drawn leaves no grey box (design review I9)
+  useEffect(() => setNoPicture(false), [state.revision, src]);
   return (
     <label className={`pf-xs-fmt${on ? ' is-on' : ''}`} data-testid="export-format" data-key={t.key}>
       <input type="checkbox" checked={on} onChange={onToggle} />
-      <span className="pf-xs-fmt-box" style={aspectBox} aria-hidden="true">
-        {t.kind !== 'profile' ? <FrameImg src={src} cover={t.fit === 'cover'} rev={state.revision} /> : <><FrameImg src={`/api/v1/projects/${doc.id}/frame?index=${editor.frame}`} cover rev={state.revision} /><i /></>}
-      </span>
+      {!noPicture && (
+        <span className="pf-xs-fmt-box" style={aspectBox} aria-hidden="true">
+          {t.kind !== 'profile' ? <FrameImg src={src} cover={t.fit === 'cover'} rev={state.revision} onFail={setNoPicture} /> : <><FrameImg src={`/api/v1/projects/${doc.id}/frame?index=${editor.frame}`} cover rev={state.revision} onFail={setNoPicture} /><i /></>}
+        </span>
+      )}
       <span className="pf-xs-fmt-text"><b>{isolate(name)}</b><span className="num">{t.width}×{t.height}</span>{t.kind === 'profile' && <em>{S.willLink}</em>}</span>
     </label>
   );
 }
 
 /** One server-rendered frame (the render_frame route: the same evaluate + compositor as preview and export), or a quiet box while it loads. */
-function FrameImg({ src, cover, rev }: { src: string; cover?: boolean; rev: number }) {
+function FrameImg({ src, cover, rev, onFail }: { src: string; cover?: boolean; rev: number; /** told when the frame could not be drawn, so a card can leave its picture box out instead of showing a grey one */ onFail?: (failed: boolean) => void }) {
   const [ok, setOk] = useState<'loading' | 'ok' | 'fail'>('loading');
-  useEffect(() => setOk('loading'), [src, rev]);
+  useEffect(() => { setOk('loading'); onFail?.(false); }, [src, rev]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <img src={`${src}&r=${rev}`} alt="" loading="lazy" decoding="async" style={{ objectFit: cover ? 'cover' : 'contain', opacity: ok === 'ok' ? 1 : 0 }} onLoad={() => setOk('ok')} onError={() => setOk('fail')} />
+      <img src={`${src}&r=${rev}`} alt="" loading="lazy" decoding="async" style={{ objectFit: cover ? 'cover' : 'contain', opacity: ok === 'ok' ? 1 : 0 }} onLoad={() => setOk('ok')} onError={() => { setOk('fail'); onFail?.(true); }} />
       {ok === 'loading' && <i className="pf-xs-shimmer" />}
     </>
   );
@@ -401,7 +410,16 @@ function Checks({ editor, S, lead, chosen }: { editor: Editor; S: ExportStrings;
   const loudBad = lufs != null && target !== -14 && Math.abs(lufs + 14) > 2;
   const fmt = (v: number) => v.toFixed(1).replace('-', '−');
   const issues = rep?.issues.filter((i) => i.code !== 'no_loudness_target') ?? [];
-  const words = (i: PreflightIssue): [string, string, string] => S.issue[i.code] ?? [i.message, '', ''];
+  const D = dictionaries[state.lang];
+  const sv = soundView(sound);
+  const soundMeasured = sv !== null;
+  const quiet = !!rep && !failed && issues.length === 0 && sound !== 'measuring' && (sv?.open.length ?? 0) === 0;
+  const rules = quiet ? quietRules(doc.settings.frameRate, soundMeasured) : [];
+  useEffect(() => {
+    setPick({ pre: rep && !failed ? { blockers: issues.filter((i) => i.severity === 'blocker').length, warnings: issues.filter((i) => i.severity === 'warning').length, notes: issues.filter((i) => i.severity === 'note').length } : null });
+    return () => setPick({ pre: null });
+  }, [rep, failed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const words = (i: PreflightIssue): [string, string, string] => { const w = S.issue[i.code]; return w ? [w[0], w[1] || (ISSUE_DETAIL_IS_MESSAGE.has(i.code) ? i.message : ''), w[2]] : [i.message, '', '']; };
   return (
     <section aria-labelledby="xs-pre" data-testid="export-preflight">
       <h3 id="xs-pre">{S.preflight}</h3>
@@ -409,26 +427,33 @@ function Checks({ editor, S, lead, chosen }: { editor: Editor; S: ExportStrings;
       <ul className="pf-xs-checks" aria-busy={busy}>
         {busy && !rep && <li className="pf-xs-check"><span>{S.checking}</span></li>}
         {failed && <li className="pf-xs-check is-warn"><span><b>{S.preflightFail}</b></span><Button size="sm" variant="secondary" onClick={() => void run()}>{S.retry}</Button></li>}
-        {rep && issues.length === 0 && !failed && <li className="pf-xs-check is-ok"><Check size={16} aria-hidden="true" /><span><b>{S.allClear}</b></span></li>}
+        {quiet && (
+          <li className="pf-xs-check" data-testid="export-preflight-quiet">
+            <span>
+              <b>{D['qc.quiet']}</b>
+              <small data-testid={QC_TESTIDS.quietRules}>{D['qc.ruleOfThumb']}: {rules.map((r, k) => <span key={r.key}>{k > 0 && '; '}<Say t={D[`qc.rule.${r.key}` as 'qc.rule.flash_clip']} vars={r.vars} /></span>)}{soundMeasured ? '' : `. ${D['qc.quietNotMeasured']}`}</small>
+            </span>
+          </li>
+        )}
         {issues.map((i, n) => {
           const [head, detail, fixLabel] = words(i);
           return (
             <li key={`${i.code}${n}`} className={`pf-xs-check ${i.severity === 'note' ? '' : 'is-warn'}`} data-testid="export-check" data-code={i.code} data-severity={i.severity}>
               <TriangleAlert size={16} aria-hidden="true" />
-              <span><b>{head}</b>{detail && <small>{detail}</small>}<small className="pf-xs-sev">{i.severity === 'blocker' ? S.blocker : i.severity === 'warning' ? S.warning : ''}</small></span>
+              <span><b>{head}</b>{detail && <small>{detail}</small>}<IssueFacts lang={state.lang} issue={i} frames={S.frames} /><small className="pf-xs-sev">{i.severity === 'blocker' ? S.blocker : i.severity === 'warning' ? S.warning : ''}</small></span>
+              {i.range && <Button size="sm" variant="secondary" data-testid={QC_TESTIDS.jump} data-frame={i.range.startFrame} onClick={() => { editor.seek(i.range!.startFrame); closeExportSheet(); }}>{D['send.jump']}</Button>}
               {i.fix && <Button size="sm" variant="secondary" onClick={() => void fix(i)}>{fixLabel || fixLabelOf(S.fix, i.fix.label)}</Button>}
             </li>
           );
         })}
         <li className={`pf-xs-check ${loudBad ? 'is-warn' : ''}`} data-testid="export-loudness">
-          {loudBad ? <TriangleAlert size={16} aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}
+          {loudBad && <TriangleAlert size={16} aria-hidden="true" />}
           <span><b>{S.loud}</b><small>{loud === 'measuring' ? S.loudMeasuring : loud === 'none' || lufs == null ? S.loudNone : loudBad ? (lufs < -14 ? S.loudLow(fmt(lufs)) : S.loudHigh(fmt(lufs))) : S.loudOk(fmt(lufs))}</small>{chosen > 1 && <small data-testid="export-loudness-lead-only">{S.loudLeadOnly} {isolate(lead.name[state.lang])}</small>}</span>
           {loudBad && <Button size="sm" variant="secondary" onClick={() => void editor.commit(lc.fix(-14), 'Loudness target')}>{S.loudSet}</Button>}
         </li>
         <PreflightSound lang={state.lang} sound={sound === 'measuring' ? null : sound} rate={doc.settings.frameRate} onJump={(frame) => { editor.seek(frame); closeExportSheet(); }} />
         <li className="pf-xs-check" data-testid="export-flash-pending">
-          <ShieldCheck size={16} aria-hidden="true" />
-          <span><b>{S.flashRow}</b><small>{S.flashPending}</small></span>
+          <span><b>{D['qc.atExport']}</b><small>{D['qc.atExportNote']}</small></span>
         </li>
       </ul>
     </section>
@@ -477,6 +502,7 @@ function SettingsFooter({ editor, S }: { editor: Editor; S: ExportStrings }) {
   return (
     <>
       <span className="pf-xs-ambient">{S.ambient}</span>
+      {p.pre && <span className="pf-xs-pre" role="status" data-testid="export-pre-summary" data-blockers={p.pre.blockers}>{S.preSummary(p.pre.blockers, p.pre.warnings, p.pre.notes)}</span>}
       <Button variant="ghost" size="lg" onClick={closeExportSheet}>{S.cancel}</Button>
       <Button variant="primary" size="lg" icon={<Upload size={18} strokeWidth={1.75} aria-hidden="true" />} busy={s.starting} disabledReason={reason} onClick={() => void start()} data-testid="export-start" keys={['Enter']}>{S.exportN(chosen.length)}</Button>
       {s.error && <span className="pf-xs-err" role="alert">{s.error}{s.blockers.length > 0 && <> · {s.blockers.map((b) => b.message).join('; ')}</>}</span>}
@@ -621,6 +647,8 @@ function FileCard({ j, S, editor }: { j: SheetJob; S: ExportStrings; editor: Edi
           {j.output?.segments && <CacheDoneLine report={j.output.segments} lang={state.lang} />}
         </div>
         <a className="pf-btn pf-btn-secondary pf-btn-md pf-ds" href={url} download data-testid="export-download"><Download size={16} aria-hidden="true" /><span className="pf-btn-label">{S.download}</span></a>
+        {/* «לטלפון ב־QR» (wave 8 pickup): nothing until built; then the owner's own session only */}
+        <PickupButton jobId={j.id} place="file-card" />
       </div>
       {report && <FlashResult report={report} S={S} editor={editor} />}
       <ChecksResult lang={state.lang} checks={checks} rate={rate} onJump={(at) => { editor.seek(frameAt(at, rate)); closeExportSheet(); }} />

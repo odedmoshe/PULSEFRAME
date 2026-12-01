@@ -30,7 +30,9 @@ import { DEFAULT_TRANSITION_FRAMES, isOn, pickCall, pickRefusal, thumbSize, tran
 import { singleFlight } from './oneAtATime.ts';
 import { ADJUST_STRINGS } from './adjust.strings.ts';
 import { TEMPLATE_TESTIDS as TID } from './templates.testids.ts';
-import { wholeEditAdjustment } from './commands.ts';
+import { rangeEffectOps, wholeEditAdjustment } from './commands.ts';
+import { useRange } from './range/range.state.ts';
+import { fullRange } from './range/range.logic.ts';
 import './effectGallery.css';
 import { focusNow } from '../ds/focus.ts';
 
@@ -227,6 +229,13 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
   const adjustment = clip.type === 'adjustment';
   const [applyTo, setApplyToState] = useState<ApplyTo>(adjustment ? 'clip' : initialApplyTo);
   const setApplyTo = (v: ApplyTo) => { setApplyToState(v); onApplyTo?.(v); };
+  // "on a stretch of time" (owner report 2026-12-01, row 6): the marked range (I / O), else a length from the playhead
+  const marks = useRange(editor.doc?.id);
+  const [rangeOn, setRangeOn] = useState(false);
+  const [rangeSecs, setRangeSecs] = useState('3');
+  const rate = editor.rate, rateFps = rate.num / rate.den;
+  const span = fullRange(marks) ? { start: marks.in, frames: marks.out - marks.in } : { start: editor.frame, frames: Math.round((Number(rangeSecs) || 0) * rateFps) };
+  const secsText = (frames: number) => (frames / rateFps).toFixed(1);
   const tabs = useMemo<TabId[]>(() => [...(isText || media || drawn || adjustment ? (['effects', 'looks'] as TabId[]) : []), ...(media ? (['transitions'] as TabId[]) : []), ...(isText ? (['text'] as TabId[]) : []), ...(isText || media || drawn ? (['motion'] as TabId[]) : [])], [isText, media, drawn, adjustment]);
   const [tab, setTab] = useState<TabId>(() => (initialTab && tabs.includes(initialTab) ? initialTab : tabs[0] ?? 'effects'));
   const [query, setQuery] = useState('');
@@ -480,6 +489,24 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
         if (frames < wanted) short = { frames, limit: room.limit, ...(room.velocity ? { velocity: room.velocity } : {}) };
       }
     }
+    if (rangeOn && !adjustment && (it.kind === 'effect' || it.kind === 'look') && editor.doc) {
+      const plan = rangeEffectOps(editor.doc, clip.id, it.kind === 'effect' ? { kind: 'effect', type: it.id } : { kind: 'look', lookId: it.id }, span.start, span.frames);
+      if ('why' in plan) { setStatus({ kind: 'error', text: G.refused(name), reason: plan.why === 'empty' ? A.rangeEmpty : plan.why === 'outside' ? A.rangeOutside : plan.why === 'noclip' ? A.rangeNoClip : G.noReason }); return; }
+      setBusyKey(it.key);
+      try {
+        const done = await flight.run(() => editor.commit(plan.ops, `Gallery: ${it.id} (range)`));
+        if (done.dropped) return;
+        if (done.value) {
+          remember(it);
+          const a = secsText(span.start), b = secsText(span.start + span.frames);
+          setStatus({ kind: 'info', text: (plan.how === 'adjustment' ? A.rangeAdjusted : A.rangeSplit).replace('{name}', name).replace('{a}', a).replace('{b}', b) });
+          return;
+        }
+        const why = pickRefusal(editor.getState());
+        setStatus({ kind: 'error', text: G.refused(name), reason: why.reason ?? (why.conflict ? G.conflict : G.noReason) });
+      } finally { setBusyKey(null); }
+      return;
+    }
     const toEdit = wholeEdit && (it.kind === 'effect' || it.kind === 'look');
     const onEdit = toEdit && editor.doc ? wholeEditAdjustment(editor.doc)?.clip : undefined;
     // the whole edit: on its adjustment layer (made by the same transaction when there is none yet), never twice the same effect
@@ -692,6 +719,22 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
         )}
         <div className="pf-gal-body">
           {!adjustment && (tab === 'effects' || tab === 'looks') && <ApplyToGroup value={applyTo} onChange={setApplyTo} />}
+          {!adjustment && (tab === 'effects' || tab === 'looks') && (
+            <fieldset className="pf-apply-to" data-testid="gallery-range">
+              <legend>{A.rangeLegend}</legend>
+              <label className="check">
+                <input type="checkbox" checked={rangeOn} data-testid="gallery-range-on" onChange={(e) => setRangeOn(e.target.checked)} />
+                {' '}{fullRange(marks) ? A.rangeMarked.replace('{a}', secsText(marks.in)).replace('{b}', secsText(marks.out)) : A.rangeFor}
+              </label>
+              {!fullRange(marks) && (
+                <label className="check">
+                  <input type="number" min="0.1" step="0.1" value={rangeSecs} data-testid="gallery-range-secs" aria-label={A.rangeSecsLabel} disabled={!rangeOn} style={{ width: '5em' }} onChange={(e) => setRangeSecs(e.target.value)} />
+                  {' '}{A.rangeSecs}
+                </label>
+              )}
+              {rangeOn && <p className="muted">{A.rangeNote}</p>}
+            </fieldset>
+          )}
           <p className="pf-gal-note" role="status">{tab !== 'text' && snap === null ? G.noFrame : G.thumbNote}</p>
           {tab === 'motion' && <p className="pf-gal-note pf-gal-note-small" data-testid="gallery-motion-note">{G.motionNote}</p>}
           {tabs.map(panel)}
