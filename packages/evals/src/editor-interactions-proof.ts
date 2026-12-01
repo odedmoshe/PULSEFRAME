@@ -2787,7 +2787,7 @@ async function main() {
       const summaryText = foldedCount ? (((await folded.locator('summary').innerText()) ?? '').replace(/\s+/g, ' ')) : '';
       const openAttr = foldedCount ? await folded.evaluate((e) => (e as HTMLDetailsElement).open) : null;
       const items = await H.pg.locator('[data-testid=export-checks-explained-item]').evaluateAll((els) => els.map((e) => ({ why: e.getAttribute('data-why'), kind: e.getAttribute('data-kind') })));
-      const listed = await H.pg.locator('[data-testid=export-check-item]').count();
+      const listed = await H.pg.getByTestId('export-checks').locator('[data-testid=export-check-item]').count();
       const found = Number(await H.pg.getByTestId('export-checks').getAttribute('data-found'));
       check('Q16 the file card folds «יש לזה הסבר בעריכה (n)» (closed), with the black fade at the end as fade_edge, and the card\'s own count does not include it', foldedCount === 1 && /יש לזה הסבר בעריכה/.test(summaryText) && /\d/.test(summaryText) && openAttr === false && items.some((i) => i.why === 'fade_edge' && i.kind === 'black') && found === listed, { summaryText, openAttr, items, listed, found });
       check('Q16 the page logged no script error (Hebrew)', H.errs.length === 0, { errors: H.errs.slice(0, 4) });
