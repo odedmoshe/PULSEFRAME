@@ -89,6 +89,7 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'POST /api/v1/projects/import': ['no-document'],
   [`GET ${P}`]: ['reader-document'],
   [`POST ${P}/delete`]: ['no-document'],
+  [`POST ${P}/duplicate`]: ['no-document'],
   [`GET ${P}/summary`]: ['reader-document'],
   [`GET ${P}/timeline`]: ['reader-document'],
   [`GET ${P}/transcripts/:assetId`]: ['reader-document'],

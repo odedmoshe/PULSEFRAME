@@ -8,7 +8,7 @@ import { dictionaries } from '@pulseframe/i18n';
 
 export type Lang = 'he' | 'en';
 /** The shape of a model table row the card reads (packages/providers AgentModelRow); the web app does not depend on that package. */
-export interface ModelRow { providerId: string; id: string; label: string; priceInPerMTok: number | null; priceOutPerMTok: number | null; readAt: string; vision?: boolean; note?: string }
+export interface ModelRow { providerId: string; id: string; label: string; priceInPerMTok: number | null; priceOutPerMTok: number | null; readAt: string; vision?: boolean; note?: string; priceCacheReadPerMTok?: number | null; priceCacheWritePerMTok?: number | null; suggested?: boolean }
 
 /** One string in a language with {placeholders} filled; a missing key shows the key itself (never a blank). */
 export function tr(lang: Lang, key: string, vars: Record<string, string | number> = {}): string {
@@ -44,11 +44,78 @@ export function costLines(lang: Lang, run: Pick<AgentRun, 'spentCents' | 'tokens
   return out;
 }
 
+// ---------- what a run costs, by part (owner's report of 2026-12-01: shown while it runs and after, from the steps' own usage) ----------
+export interface UsageTotals { input: number; output: number; cacheRead: number; cacheWrite: number; calls: number }
+/** The provider's own token counts of a run's model steps, summed (input = not read from or written to the cache). */
+export function usageTotals(steps: readonly Pick<AgentStep, 'kind' | 'model'>[]): UsageTotals {
+  const t: UsageTotals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, calls: 0 };
+  for (const s of steps) {
+    const u = s.kind === 'model' ? s.model?.usage : null;
+    if (!u) continue;
+    t.input += u.inputTokens; t.output += u.outputTokens; t.cacheRead += u.cacheReadTokens ?? 0; t.cacheWrite += u.cacheWriteTokens ?? 0; t.calls++;
+  }
+  return t;
+}
+const num = (lang: Lang, n: number) => n.toLocaleString(lang === 'he' ? 'he-IL' : 'en-US');
+/** «קלט … · פלט … · נקרא מהמטמון … · נכתב למטמון …» */
+export function usageLine(lang: Lang, t: UsageTotals): string {
+  return tr(lang, 'agent.usage', { input: num(lang, t.input), output: num(lang, t.output), read: num(lang, t.cacheRead), write: num(lang, t.cacheWrite) });
+}
+/** One model step's cost and tokens, for its row in the step list ('' when it has no usage). */
+export function stepCostText(lang: Lang, s: Pick<AgentStep, 'kind' | 'model'>): string {
+  const u = s.kind === 'model' ? s.model?.usage : null;
+  if (!u) return '';
+  const cents = s.model!.cost.cents;
+  return tr(lang, cents === null ? 'agent.stepTokens' : 'agent.stepCost', { cost: cents === null ? '' : dollars(cents), input: num(lang, u.inputTokens), output: num(lang, u.outputTokens), read: num(lang, u.cacheReadTokens ?? 0) });
+}
+/**
+ * ESTIMATE: what the same tokens would cost at a row's prices (cache reads and writes at their own prices, or as plain input when the
+ * row has none): «ריצה כמו הקודמת הייתה עולה בערך X». null when the row has no prices or the run has no usage.
+ */
+export function estimateCents(t: UsageTotals, r: ModelRow | null | undefined): number | null {
+  if (!r || r.priceInPerMTok === null || r.priceOutPerMTok === null || !t.calls) return null;
+  const read = r.priceCacheReadPerMTok ?? r.priceInPerMTok, write = r.priceCacheWritePerMTok ?? r.priceInPerMTok;
+  return ((t.input * r.priceInPerMTok + t.cacheRead * read + t.cacheWrite * write + t.output * r.priceOutPerMTok) / 1_000_000) * 100;
+}
+/** The run's model: the owner's earlier choice in this browser when the table still has it, else the provider's suggested (cheapest capable) row, else the stored model. */
+export function defaultRunModel(rows: readonly ModelRow[], providerId: string | null, chosen: string | null, stored: string | null): string | null {
+  const mine = rows.filter((r) => r.providerId === providerId);
+  if (chosen && (mine.some((r) => r.id === chosen) || chosen === stored)) return chosen;
+  return mine.find((r) => r.suggested)?.id ?? stored ?? mine[0]?.id ?? null;
+}
+/** One option of the run's model choice: the label and its price per million tokens from the table. */
+export function modelOptionText(lang: Lang, r: ModelRow): string {
+  const price = r.priceInPerMTok === null || r.priceOutPerMTok === null ? tr(lang, 'agent.connect.noPrice') : tr(lang, 'agent.run.price', { in: r.priceInPerMTok, out: r.priceOutPerMTok });
+  return `${r.label} · ${price}${r.suggested ? ` ${tr(lang, 'agent.run.suggested')}` : ''}`;
+}
+/** Per-viewer conveniences (never needed for a run to work): the run's spend limit and model choice in this browser. */
+export const RUN_PREFS_KEY = 'pf.agent.runPrefs';
+export interface RunPrefs { spendLimitCents: number | null; models: Record<string, string> }
+export function readRunPrefs(storage: Pick<Storage, 'getItem'> | null): RunPrefs {
+  const d: RunPrefs = { spendLimitCents: AGENT_LIMITS.defaultSpendLimitCents, models: {} };
+  try {
+    const raw = storage?.getItem(RUN_PREFS_KEY);
+    if (!raw) return d;
+    const v = JSON.parse(raw) as Partial<RunPrefs>;
+    const cents = v.spendLimitCents === null ? null : Number.isInteger(v.spendLimitCents) && v.spendLimitCents! >= 0 ? v.spendLimitCents! : d.spendLimitCents;
+    const models = v.models && typeof v.models === 'object' ? Object.fromEntries(Object.entries(v.models).filter(([, m]) => typeof m === 'string')) as Record<string, string> : {};
+    return { spendLimitCents: cents, models };
+  } catch { return d; }
+}
+export function writeRunPrefs(storage: Pick<Storage, 'setItem'> | null, prefs: RunPrefs): void { try { storage?.setItem(RUN_PREFS_KEY, JSON.stringify(prefs)); } catch { /* private window: the default is used next time */ } }
+/** "0.50" → 50 cents; '' → null (no limit); anything else → undefined (not a sum). */
+export function parseDollars(text: string): number | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  if (!/^\d{1,5}(\.\d{1,2})?$/.test(t)) return undefined;
+  return Math.round(Number(t) * 100);
+}
+
 /** The status word and WHY it is that way, to sit on one line (verifier C16). */
-export function statusWords(lang: Lang, run: Pick<AgentRun, 'status' | 'stopReason' | 'stepLimit'>, steps: readonly Pick<AgentStep, 'kind' | 'note'>[] = []): { status: string; why: string } {
+export function statusWords(lang: Lang, run: Pick<AgentRun, 'status' | 'stopReason' | 'stepLimit'> & Partial<Pick<AgentRun, 'spendLimitCents'>>, steps: readonly Pick<AgentStep, 'kind' | 'note'>[] = []): { status: string; why: string } {
   const status = tr(lang, `agent.status.${run.status}`);
   let why = '';
-  if (run.stopReason) why = tr(lang, `agent.stop.${run.stopReason}`, { limit: run.stepLimit ?? '' });
+  if (run.stopReason) why = tr(lang, `agent.stop.${run.stopReason}`, { limit: run.stepLimit ?? '', spend: run.spendLimitCents === null || run.spendLimitCents === undefined ? '' : dollars(run.spendLimitCents) });
   else if (run.status === 'waiting') { const note = [...steps].reverse().find((s) => s.kind === 'note' && s.note); why = note?.note ? note.note.text : tr(lang, 'agent.note.paused'); }
   return { status, why };
 }

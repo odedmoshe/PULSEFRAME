@@ -219,7 +219,16 @@ function MarkerSlot({ markers, pps, head }: { markers: Marker[]; pps: number; he
 function PlayheadLine({ pps, head }: { pps: number; head: number }) {
   const { editor, state } = useEditorState();
   void state.tick;
-  return <div className="playhead" data-testid="playhead" data-frame={editor.frame} style={{ left: head + T.toSeconds(editor.playhead) * pps }} />;
+  const line = useRef<HTMLDivElement>(null);
+  // the playhead stays reachable: when it moves (playing, a seek, a key) out of the visible lanes, the view turns to it
+  useLayoutEffect(() => {
+    const sc = line.current?.closest<HTMLElement>('.tl-scroll');
+    if (!sc || !(sc.clientWidth > head)) return;
+    const x = head + T.toSeconds(editor.playhead) * pps, from = sc.scrollLeft + head, to = sc.scrollLeft + sc.clientWidth;
+    if (x >= from && x <= to - 8) return;
+    sc.scrollLeft = Math.max(0, x - head - (sc.clientWidth - head) / 4);
+  }, [editor.frame]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <div ref={line} className="playhead" data-testid="playhead" data-frame={editor.frame} style={{ left: head + T.toSeconds(editor.playhead) * pps }} />;
 }
 /**
  * The cap on the ruler with the timecode, the part of the line over the top rows, and the lit beat on the Pulse Strip.
@@ -402,7 +411,11 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
           </div>
         )}
         {autoCues.map((q) => (
-          <span key={q.key} className="cue-auto" data-testid="cue-auto" data-frame={q.frame} style={{ left: q.start * pps, width: Math.max(4, (q.end - q.start) * pps - 1), top: CLIP_PAD, height: clipH }} title={q.text}>
+          <span key={q.key} className="cue-auto" data-testid="cue-auto" data-frame={q.frame} style={{ left: q.start * pps, width: Math.max(4, (q.end - q.start) * pps - 1), top: CLIP_PAD, height: clipH }} title={q.text}
+            role="button" tabIndex={0} aria-label={`${s.cueEdit}: ${q.text}`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); editor.openSpeechAt(T.frameTime(q.frame, rate)); }}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); editor.openSpeechAt(T.frameTime(q.frame, rate)); } }}>
             <Captions size={12} strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{q.text}</span>
           </span>
         ))}

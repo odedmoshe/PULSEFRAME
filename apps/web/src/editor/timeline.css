@@ -140,7 +140,7 @@
 }
 
 /* ---------- the scrolling area ---------- */
-.timeline.pf-ds .tl-scroll { flex: 1 1 0; min-height: 0; overflow: auto; background: var(--pf-canvas); scrollbar-width: thin; scrollbar-color: var(--pf-surface-4) transparent; overscroll-behavior: contain; }
+.timeline.pf-ds .tl-scroll { flex: 1 1 0; min-height: 0; overflow: auto; background: var(--pf-canvas); scrollbar-width: thin; scrollbar-color: var(--pf-surface-4) var(--pf-surface-1); overscroll-behavior: contain; }
 .timeline.pf-ds .tl-inner { position: relative; padding: 0; min-height: 100%; min-inline-size: 100%; user-select: none; }
 
 /* top rows: Pulse Strip, ruler, flash lane. They stay in view while the lanes scroll; their first cell stays at the left edge. */

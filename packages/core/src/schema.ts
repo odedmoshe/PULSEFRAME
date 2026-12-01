@@ -555,6 +555,11 @@ export const CaptionStyleSchema = z
     direction: z.enum(['auto', 'rtl', 'ltr']),
     /** How a word comes in when it starts being spoken (needs word timing): fade = fades in over 0.15 s, pop = starts a little larger and settles in 0.12 s. Absent or none = it is simply there. */
     wordEntrance: z.enum(['none', 'fade', 'pop']).optional(),
+    /** Moved off its place (dragged on the picture): fractions of the frame width / height added to the place `position` gives; absent = 0. */
+    offsetX: z.number().min(-0.5).max(0.5).optional(),
+    offsetY: z.number().min(-0.5).max(0.5).optional(),
+    /** Lines inside the caption block: centre (default), left or right edge of the block. */
+    align: z.enum(['center', 'left', 'right']).optional(),
   })
   .strict();
 export const DEFAULT_CAPTION_STYLE = {

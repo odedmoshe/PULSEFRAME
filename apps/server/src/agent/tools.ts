@@ -36,14 +36,41 @@ export function mayNameOtherProject(name: string, annotations: unknown): boolean
   return !!annotations && typeof annotations === 'object' && (annotations as { readOnlyHint?: unknown }).readOnlyHint === true;
 }
 
-/** render_frame / render_contact_sheet arguments the loop adds when the model leaves them out (C11). */
-export function defaultFrameScale(outputWidth: number): 1 | 0.5 { return outputWidth > 1280 ? AGENT_LIMITS.frameScaleOver1280 : 1; }
+/**
+ * The CORE list the model is given by default (owner's report of 2026-12-01, row 1: every tool's definition was sent on every
+ * step). Every other registered tool stays available: `find_tools` names and describes them, `call_tool` runs one by name. The
+ * list is fixed for a run, so the cached prefix (tools render first) never changes mid-run. Music and sound are core (row 9).
+ */
+export const CORE_TOOLS = [
+  'get_summary', 'get_timeline', 'describe_ops', 'apply_transaction', 'undo', 'render_contact_sheet', 'render_frame', 'get_transcript',
+  'list_catalog', 'add_builtin_music', 'add_sound_effect', 'export_project', 'get_job',
+] as const;
+/** Pictures: the core tools a model without vision is not given (it is told why in the prompt). */
+export const PICTURE_TOOLS = ['render_frame', 'render_contact_sheet'] as const;
+/** MCP tools a run never calls (a run starting runs, or undoing other actors through the run surface). */
+export const NOT_FOR_RUNS = ['start_agent_run', 'get_agent_run', 'undo_actor_since'] as const;
+
+/** render_frame arguments the loop adds when the model leaves them out (C11; smaller since 2026-12-01: ≈180 picture tokens at 1920 wide). */
+export function defaultFrameScale(outputWidth: number): 1 | 0.5 | 0.25 { return outputWidth > 1280 ? AGENT_LIMITS.frameScaleOver1280 : outputWidth > 640 ? 0.5 : 1; }
 
 // ---------- the loop's own tools ----------
 export const UpdatePlanInput = z.object({ steps: AgentPlanSchema.describe('The whole plan, in order; send it again whenever a step changes status') }).strict();
 export const WaitForJobInput = z.object({ projectId: z.string(), jobId: z.string(), timeoutSeconds: z.number().int().min(1).max(AGENT_LIMITS.waitForJobMaxSeconds).optional() }).strict();
 export const FinishInput = z.object({ summary: z.string().min(1).max(AGENT_LIMITS.finishSummaryChars).describe('What was done, what was not and why, in the language of the goal'), outcome: z.enum(['done', 'partial', 'blocked']) }).strict();
+export const FindToolsInput = z.object({
+  query: z.string().max(200).optional().describe('Words for what you want to do (for example "music", "captions", "stock sound", "shorts"); empty lists every tool by name'),
+  names: z.array(z.string().max(128)).max(8).optional().describe('Tool names to describe in full (their input schema), before call_tool'),
+}).strict();
+export const CallToolInput = z.object({ name: z.string().min(1).max(128).describe('A tool name from find_tools'), arguments: z.record(z.string(), z.unknown()).default({}).describe('Its arguments as find_tools described them (projectId is filled in)') }).strict();
+export const ReadMoreInput = z.object({
+  callId: z.string().min(1).max(128).describe('The id of the call whose answer was shortened'),
+  path: z.string().max(200).optional().describe('A dot path into a JSON answer, for example "music" or "effects.3"'),
+  offset: z.number().int().min(0).optional().describe('Characters to skip (the shortened line says where it stopped)'),
+}).strict();
 export const LOOP_TOOLS = {
+  find_tools: { description: 'Find editor tools that are not in your list: by words (name and first line of each match) or by names (the full description and input schema). Run one with call_tool. Does not count as a step of its own.', input: FindToolsInput },
+  call_tool: { description: 'Run any editor tool by name (one find_tools found), with its arguments. It acts exactly as if the tool were in your list.', input: CallToolInput },
+  read_more: { description: `Read more of a tool answer that was shortened (answers are cut at ${AGENT_LIMITS.toolAnswerChars} characters and older answers to a line): a slice from offset, or one part of a JSON answer by path.`, input: ReadMoreInput },
   update_plan: { description: 'Write or rewrite your plan: a numbered list the owner sees as «תוכנית». Call it before your first acting step and whenever a step starts, finishes or fails.', input: UpdatePlanInput },
   wait_for_job: { description: `Wait until a job (export, transcription, analysis, capability, download) finishes or ${AGENT_LIMITS.waitForJobMaxSeconds} s pass; returns its status, stage and result like get_job. Does not count as a step.`, input: WaitForJobInput },
   finish: { description: 'End the run with a summary for the owner. Call it when the goal is done, or when it cannot be done here (say what is missing and the next step).', input: FinishInput },
@@ -59,4 +86,9 @@ export function loopToolSpecs(): { name: string; description: string; inputSchem
 export function plannerToolNames(registered: Iterable<string>): string[] {
   const have = new Set(registered);
   return [...PLANNER_TOOLS.filter((t) => have.has(t)), ...LOOP_TOOL_NAMES];
+}
+/** The core list a run's model is given (registered tools only, CORE_TOOLS order; no picture tools without vision), then the loop's own. */
+export function coreToolNames(registered: Iterable<string>, vision: boolean): string[] {
+  const have = new Set(registered);
+  return [...CORE_TOOLS.filter((t) => have.has(t) && (vision || !(PICTURE_TOOLS as readonly string[]).includes(t))), ...LOOP_TOOL_NAMES];
 }
