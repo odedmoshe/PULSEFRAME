@@ -12,8 +12,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { AGENT_LIMITS, AGENT_RUN_FINAL, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
-import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AGENT_REQUEST_PARTS, anthropicPieces, createScriptedModel, lastToolResult, simulateAnthropicCache, toAnthropicRequest, type AgentTurnRequest, type RequestMeasure, type ScriptedTurn } from '@pulseframe/providers';
+import { AGENT_RUN_FINAL, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
+import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AGENT_REQUEST_PARTS, anthropicPieces, createScriptedModel, lastToolResult, openAIChatPieces, simulateAnthropicCache, simulateImplicitCache, toAnthropicRequest, toOpenAIChatRequest, type AgentTurnRequest, type RequestMeasure, type ScriptedTurn } from '@pulseframe/providers';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
@@ -124,7 +124,19 @@ describe('where a run\'s input tokens go (MOCK scripted model; estimates)', () =
     const { run, measures, requests } = await measureRun();
     console.log(`${table(measures)}\nrun ${run.run.status}; tools sent ${requests[0]!.tools.length}; estimated cost at Opus 5.5 prices with ${OUT_TOKENS_PER_TURN} output tokens a turn: $${dollarsOf(measures).toFixed(3)}`);
     expect(run.run.status).toBe('succeeded');
-    expect(measures.length).toBeGreaterThanOrEqual(16);
-    expect(AGENT_LIMITS.keepImages).toBeGreaterThan(0);
+    expect(measures.length).toBe(16);
+    // BEFORE (2026-12-01, this table at commit 84e12e8): 1,437,337 input tokens, 1,135,945 of them uncached; 44 tools, 13,604 tokens
+    // of definitions a request; one catalogue answer of ~83,000 tokens sent again on every step; about $5.94 at Opus 5.5 prices.
+    const sum = (f: (m: RequestMeasure) => number) => measures.reduce((n, m) => n + f(m), 0);
+    expect(sum((m) => m.total)).toBeLessThan(200_000);
+    expect(sum((m) => m.uncached + m.cacheWrite)).toBeLessThan(40_000);
+    expect(sum((m) => m.cacheRead) / sum((m) => m.total)).toBeGreaterThan(0.8);
+    expect(Math.max(...measures.map((m) => m.byPart.tools))).toBeLessThan(6_000);
+    expect(Math.max(...measures.map((m) => m.total))).toBeLessThan(15_000);
+    expect(dollarsOf(measures)).toBeLessThan(0.5);
+    // family C sends no markers: the loop keeps the prefix stable so the provider's implicit cache can hit (an upper estimate)
+    const preset = AGENT_PROVIDER_PRESETS.find((p) => p.id === 'openai')!;
+    const implicit = simulateImplicitCache(requests.map((r) => openAIChatPieces(toOpenAIChatRequest(r, 'm', preset))));
+    expect(implicit.reduce((n, m) => n + m.cacheRead, 0) / implicit.reduce((n, m) => n + m.total, 0)).toBeGreaterThan(0.7);
   }, 60_000);
 });

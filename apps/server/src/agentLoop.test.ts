@@ -376,6 +376,81 @@ describe('the loop (MOCK scripted model)', () => {
   });
 });
 
+describe('cost and music (owner\'s report of 2026-12-01; MOCK scripted model)', () => {
+  it('row 9: an "add background music" goal is given the built-in music and sound tools and a prompt that points at them; the owner\'s file only when named', async () => {
+    pid = freshProject();
+    let style = '';
+    const { svc, model } = service([
+      { toolCalls: [{ name: 'list_catalog', input: {} }] },
+      (req) => ({ toolCalls: [{ name: 'read_more', input: { callId: (req.messages.at(-2) as any).toolCalls[0].id, path: 'music' } }] }),
+      (req) => {
+        const music = lastToolResult(req, 'read_more') as any;
+        style = (Array.isArray(music) ? music[0] : Object.values(music)[0] as any)?.id ?? '';
+        return { toolCalls: [{ name: 'add_builtin_music', input: { styleId: style, fitSeconds: '4', start: T.rt(0, 1) } }] };
+      },
+      { toolCalls: [{ name: 'finish', input: { summary: 'מוזיקה נוספה', outcome: 'done' } }] },
+    ]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'תוסיפו מוזיקת רקע / add background music' }).runId);
+    const r0 = model.requests[0]!;
+    const names = r0.tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(['add_builtin_music', 'add_sound_effect', 'list_catalog', 'find_tools', 'call_tool', 'read_more']));
+    expect(r0.system).toMatch(/background music use add_builtin_music/);
+    expect(r0.system).toMatch(/fitSeconds = the film's length/);
+    expect(r0.system).toMatch(/add_sound_effect/);
+    expect(r0.system).toMatch(/only when the goal names it/);
+    // the stock sources (registered in every build): searched and imported through call_tool
+    expect(r0.system).toMatch(/stock music and sound effects: list_sources, then search_sources and import_source \(through call_tool\)/);
+    expect(names).not.toContain('search_sources');
+    expect(a.steps.find((s) => s.tool?.tool === 'list_catalog')!.status).toBe('done');
+    // the catalogue answer was cut to its outline, and one part read by path
+    const sent = (model.requests[1]!.messages.at(-1) as any).results[0].text as string;
+    expect(sent.length).toBeLessThanOrEqual(AGENT_LIMITS.toolAnswerChars);
+    expect(sent).toMatch(/^Outline of a JSON answer/);
+    expect(style).not.toBe('');
+    const add = a.steps.find((s) => s.tool?.tool === 'add_builtin_music')!;
+    expect([add.status, add.tool!.isError, a.run.status]).toEqual(['done', false, 'succeeded']);
+  }, 30_000);
+
+  it('call_tool runs a tool outside the core list and the step records that tool; find_tools finds it by words', async () => {
+    const { svc, model } = service([
+      { toolCalls: [{ name: 'find_tools', input: { query: 'sequences' } }] },
+      { toolCalls: [{ name: 'call_tool', input: { name: 'list_sequences', arguments: {} } }, { name: 'call_tool', input: { name: 'start_agent_run', arguments: {} } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    expect(model.requests[0]!.tools.map((t) => t.name)).not.toContain('list_sequences');
+    expect((model.requests[1]!.messages.at(-1) as any).results[0].text).toMatch(/^list_sequences: /m);
+    const tools = a.steps.filter((s) => s.kind === 'tool');
+    expect(tools.map((s) => [s.tool!.tool, s.tool!.errorCode])).toEqual([['find_tools', null], ['list_sequences', null], ['start_agent_run', 'unknown_tool'], ['finish', null]]);
+    expect(tools[1]!.tool!.resultSummary).toContain('sequences');
+  });
+
+  it('a run gets the default spend limit when none is named; null is no limit; the model\'s tool list is the short core list', async () => {
+    const { svc, model } = service([{ toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    expect([a.run.spendLimitCents, a.run.stepLimit]).toEqual([AGENT_LIMITS.defaultSpendLimitCents, AGENT_LIMITS.defaultStepLimit]);
+    expect(model.requests[0]!.tools.length).toBeLessThanOrEqual(20);
+    const b = service([{ toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] }]);
+    expect((await final(b.svc, b.svc.start(OWNER, pid, { goal: 'x', spendLimitCents: null }).runId)).run.spendLimitCents).toBeNull();
+  });
+
+  it('a local model without vision is sent no pictures and no picture tools, with the lean history', async () => {
+    const model = createScriptedModel([
+      { toolCalls: [{ name: 'call_tool', input: { name: 'render_frame', arguments: { frameIndex: 0 } } }] },
+      { toolCalls: [{ name: 'finish', input: { summary: 'ok', outcome: 'done' } }] },
+    ]);
+    const local = AGENT_PROVIDER_PRESETS.find((p) => p.id === 'ollama')!;
+    const providers: AgentProviders = { resolve: () => ({ preset: local, endpoint: { providerId: 'ollama', family: 'openai-chat', baseUrl: local.baseUrl, model: 'qwen-small' }, adapter: model, key: null, row: null }), view: () => { throw new Error('not used'); } };
+    const svc = createAgentService({ store, gov, mcp, providers, adapters: new Map([['openai-chat', model]]), sleep: async () => {} });
+    const a = await final(svc, svc.start(OWNER, pid, { goal: 'x' }).runId);
+    expect(a.run.status).toBe('succeeded');
+    expect(model.requests[0]!.tools.map((t) => t.name)).not.toContain('render_frame');
+    expect(model.requests[0]!.system).toMatch(/not sent pictures/);
+    const res = (model.requests[1]!.messages.at(-1) as any).results[0];
+    expect([res.images, res.text]).toEqual([undefined, expect.stringContaining('(this model is not sent pictures)')]);
+  });
+});
+
 describe('«ביטול הכול» through the service (C6, C7)', () => {
   it('undo-all after an edit and an export: ONE revision back to the start state, the export job cancelled, notUndone lists the export file, money and data sent', async () => {
     pid = freshProject();
