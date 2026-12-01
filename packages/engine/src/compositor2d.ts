@@ -287,16 +287,17 @@ function drawCaption(ctx: Ctx2D, g: RenderGraph, layer: CaptionLayer) {
   const blockW = Math.max(...lineW), blockH = lineH * lines.length;
   const pad = px * 0.3;
   const margin = s.marginFrac * g.height;
-  const top = s.position === 'top' ? margin + pad : s.position === 'center' ? (g.height - blockH) / 2 : g.height - margin - pad - blockH;
+  const top = (s.position === 'top' ? margin + pad : s.position === 'center' ? (g.height - blockH) / 2 : g.height - margin - pad - blockH) + (s.offsetY ?? 0) * g.height;
+  const midX = g.width / 2 + (s.offsetX ?? 0) * g.width;
   if (s.background) {
     ctx.fillStyle = s.background;
     ctx.beginPath();
-    ctx.roundRect(g.width / 2 - blockW / 2 - pad, top - pad * 0.7, blockW + pad * 2, blockH + pad * 1.4, px * 0.2);
+    ctx.roundRect(midX - blockW / 2 - pad, top - pad * 0.7, blockW + pad * 2, blockH + pad * 1.4, px * 0.2);
     ctx.fill();
   }
   lines.forEach((line, li) => {
     const order = visualOrder(line.map((i) => words[i]!.text), base);
-    let x = g.width / 2 - lineW[li]! / 2;
+    let x = s.align === 'left' ? midX - blockW / 2 : s.align === 'right' ? midX + blockW / 2 - lineW[li]! : midX - lineW[li]! / 2;
     const baseline = top + lineH * li + lineH / 2 + px * 0.34;
     for (const k of order) {
       const i = line[k]!, w = words[i]!;
