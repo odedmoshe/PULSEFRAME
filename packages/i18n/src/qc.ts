@@ -22,7 +22,9 @@ export const QC_HE = {
   'qc.flash.ignore': 'אם זה בכוונה, אפשר להתעלם', 'qc.held.end': 'הקול בקובץ ממשיך אחרי התמונה, והתמונה האחרונה נשארת',
   'qc.held.start': 'התמונה בקובץ מתחילה אחרי הקול, והתמונה הראשונה נשארת', 'qc.held.noFix': 'אין כאן תיקון אוטומטי: הקול הוא מה שמאריך את הקובץ',
   'qc.word.approximate': 'זמני המילים משוערים', 'qc.word.skippedSegment': 'בתמליל של הקליפ הזה אין זמני מילים, ולכן הוא לא נבדק',
-  'qc.frames': '{n} פריימים',
+  'qc.frames': '{n} פריימים', 'qc.range': 'פריימים {a}–{b}',
+  'qc.word.times': 'זמני המילה: {a}–{b} ms · הנקודה: {c} ms', 'qc.word.more': 'עוד {n} חיתוכים בתוך מילים, שלא מוצגים אחד אחד (מוצגים {m})',
+  'qc.sound.explainedTitle': 'בקול, יש לזה הסבר בעריכה ({n})', 'qc.quietNotMeasured': 'הקול לא נמדד, ולכן אין כאן בדיקה שלו',
   // the sound findings shown before export (measured on the chosen output, C2)
   'qc.sound.title': 'בדיקת הקול', 'qc.sound.leadOnly': 'נמדד רק הפורמט הראשון שנבחר',
   // the flash row, renamed: these run at the end of the export (C7: no shield icon, no «עבר»)
@@ -45,7 +47,9 @@ export const QC_EN: Record<keyof typeof QC_HE, string> = {
   'qc.flash.ignore': 'If this is on purpose, it can be ignored', 'qc.held.end': 'The sound in the file goes on after the picture, and the last picture stays',
   'qc.held.start': 'The picture in the file starts after the sound, and the first picture stays', 'qc.held.noFix': 'No automatic fix here: the sound is what makes the file long',
   'qc.word.approximate': 'The word times are estimated', 'qc.word.skippedSegment': 'This clip\'s transcript has no word times, so it was not checked',
-  'qc.frames': '{n} frames',
+  'qc.frames': '{n} frames', 'qc.range': 'Frames {a}–{b}',
+  'qc.word.times': 'Word times: {a}–{b} ms · the point: {c} ms', 'qc.word.more': '{n} more cuts inside words, not listed one by one ({m} are listed)',
+  'qc.sound.explainedTitle': 'In the sound, the edit explains these ({n})', 'qc.quietNotMeasured': 'The sound was not measured, so it was not checked here',
   'qc.sound.title': 'Sound check', 'qc.sound.leadOnly': 'Only the first chosen format is measured',
   'qc.atExport': 'Checks during the export: flashing, black picture, frozen picture', 'qc.atExportNote': 'They run at the end of the export and show on the file card, with a jump to the stretch',
   'qc.explained.title': 'The edit explains these ({n})',

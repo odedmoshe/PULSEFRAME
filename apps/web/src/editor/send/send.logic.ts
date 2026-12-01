@@ -3,7 +3,7 @@
  * export report as rows, the clip loudness match as rows, and the limiter meter. No React and no I/O, so it is unit-tested.
  * Nothing here says a file is fine or what an app will do with it: only bytes are promised, and a finding is a finding.
  */
-import { planMatchGain, matchCeiling, medianLufs, LOUDNESS_MATCH, SEND_FIT, type ExportChecks, type ExportFinding, type MatchClipInput, type MatchClipOutput, type ClipLoudnessRow, type ProjectDocument } from '@pulseframe/core';
+import { planMatchGain, matchCeiling, medianLufs, LOUDNESS_MATCH, SEND_FIT, type ExportChecks, type ExportFinding, type ExplainedReason, type MatchClipInput, type MatchClipOutput, type ClipLoudnessRow, type ProjectDocument } from '@pulseframe/core';
 import type { RationalTime } from '@pulseframe/time';
 
 // ---------------------------------------------------------------- target size
@@ -66,21 +66,30 @@ export function frameAt(t: RationalTime, rate: { num: number; den: number }): nu
   const q = n / d;
   return Number(n < 0n && n % d !== 0n ? q - 1n : q);
 }
-export interface FindingRow { key: string; kind: ExportFinding['kind']; from: RationalTime; to: RationalTime; fromText: string; toText: string; frame: number; context: ExportFinding['context'] | null; soundPlays: boolean | null; measured: string }
+export interface FindingRow { key: string; kind: ExportFinding['kind']; from: RationalTime; to: RationalTime; fromText: string; toText: string; frame: number; context: ExportFinding['context'] | null; soundPlays: boolean | null; measured: string; /** set when the edit explains the finding (wave 8 qc) */ why: ExplainedReason | null }
 const lt = (a: RationalTime, b: RationalTime) => BigInt(a.value) * BigInt(b.timescale) < BigInt(b.value) * BigInt(a.timescale);
-/** Every finding of the report, earliest first, with the measurement behind it as "name value" pairs. */
-export function findingRows(checks: ExportChecks | null | undefined, rate: { num: number; den: number }): FindingRow[] {
-  if (!checks) return [];
-  const all = [...checks.picture.findings, ...checks.sound.findings];
+/** The measured numbers as "name value" pairs (the raw keys stay as they are; translating them is not in v1). */
+export const measuredText = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : Number(v.toFixed(3))}`).join(' · ');
+/** Findings as rows, earliest first, with the measurement behind each; explained ones are marked with `why`, not removed. */
+export function rowsOfFindings(findings: readonly ExportFinding[], rate: { num: number; den: number }): FindingRow[] {
+  const all = [...findings];
   all.sort((a, b) => (lt(a.from, b.from) ? -1 : lt(b.from, a.from) ? 1 : 0));
   return all.map((f, i) => ({
     key: `${f.kind}:${f.from.value}/${f.from.timescale}:${i}`, kind: f.kind, from: f.from, to: f.to, fromText: clockOf(f.from), toText: clockOf(f.to), frame: frameAt(f.from, rate),
-    context: f.context ?? null, soundPlays: f.soundPlays ?? null,
-    measured: Object.entries(f.measured ?? {}).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : Number(v.toFixed(3))}`).join(' · '),
+    context: f.context ?? null, soundPlays: f.soundPlays ?? null, measured: measuredText(f.measured), why: f.explained ?? null,
   }));
 }
-/** How many findings a job's report holds (0 for no report: an old export, or a part that did not measure). */
-export const findingCount = (checks: ExportChecks | null | undefined) => (checks ? checks.picture.findings.length + checks.sound.findings.length : 0);
+const allFindings = (checks: ExportChecks) => [...checks.picture.findings, ...checks.sound.findings];
+/** The findings nothing in the edit explains, earliest first: what the card lists, the ruler marks and the status bar counts (C8). */
+export function findingRows(checks: ExportChecks | null | undefined, rate: { num: number; den: number }): FindingRow[] {
+  return checks ? rowsOfFindings(allFindings(checks), rate).filter((r) => !r.why) : [];
+}
+/** The findings the edit explains (folded on the card under «יש לזה הסבר בעריכה (n)»; not counted anywhere). */
+export function explainedRows(checks: ExportChecks | null | undefined, rate: { num: number; den: number }): FindingRow[] {
+  return checks ? rowsOfFindings(allFindings(checks), rate).filter((r) => r.why) : [];
+}
+/** How many findings a job's report holds that the edit does not explain (0 for no report: an old export, or a part that did not measure). */
+export const findingCount = (checks: ExportChecks | null | undefined) => (checks ? allFindings(checks).filter((f) => !f.explained).length : 0);
 /** The kinds a quiet report may name: only the ones whose part measured (never "fine" for a part that did not look). */
 export function lookedKinds(checks: ExportChecks): { kinds: ExportFinding['kind'][]; allMeasured: boolean } {
   const pic = checks.picture.status === 'measured', snd = checks.sound.status === 'measured';
