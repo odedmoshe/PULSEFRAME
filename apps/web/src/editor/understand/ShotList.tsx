@@ -145,7 +145,7 @@ export function ShotNotes({ assetId, onSeek }: { assetId: string; onSeek: (frame
       {setup && <p className="pf-un-setup" data-testid={ID.setup} data-describer={status?.describer.state}>{F(setup)}</p>}
       {open && status?.job && status.job.total > 0 && <progress className="pf-un-progress" max={status.job.total} value={status.job.done} aria-label={F('understand.progress', { done: status.job.done, total: status.job.total })} />}
       <div className="pf-un-controls">
-        {controls.describe && <Button size="sm" variant="secondary" busy={busy === 'describe'} data-testid={ID.describe} onClick={() => void run('describe')}>{F('understand.describe')}</Button>}
+        {controls.describe && <Button size="sm" variant="secondary" busy={busy === 'describe'} data-testid={ID.describe} onClick={() => void run('describe')}>{status?.describer.local === false && status.describer.model ? <>{F('understand.describeClips')} · <bdi dir="ltr">{status.describer.model}</bdi></> : F('understand.describe')}</Button>}
         {controls.stop && <Button size="sm" variant="secondary" busy={busy === 'stop'} data-testid={ID.stop} onClick={() => void run('stop')}>{F('understand.stop')}</Button>}
         {controls.redescribe && <Button size="sm" variant="secondary" busy={busy === 'redescribe'} data-testid={ID.redescribe} onClick={() => void run('redescribe')}>{F('understand.redescribe')}</Button>}
         {controls.undo && <Button size="sm" variant="ghost" busy={busy === 'undo'} data-testid={ID.undo} onClick={() => void run('undo')}>{F('understand.undo')}</Button>}
