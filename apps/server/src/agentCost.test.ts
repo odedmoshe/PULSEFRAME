@@ -13,7 +13,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { AGENT_RUN_FINAL, type AgentRunAnswer, type ProjectDocument } from '@pulseframe/core';
-import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AGENT_REQUEST_PARTS, anthropicPieces, createScriptedModel, lastToolResult, openAIChatPieces, simulateAnthropicCache, simulateImplicitCache, toAnthropicRequest, toOpenAIChatRequest, type AgentTurnRequest, type RequestMeasure, type ScriptedTurn } from '@pulseframe/providers';
+import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, AGENT_REQUEST_PARTS, anthropicPieces, defaultWireEffort, outputSplit, createScriptedModel, lastToolResult, openAIChatPieces, simulateAnthropicCache, simulateImplicitCache, toAnthropicRequest, toOpenAIChatRequest, type AgentTurnRequest, type RequestMeasure, type ScriptedTurn } from '@pulseframe/providers';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
@@ -138,5 +138,22 @@ describe('where a run\'s input tokens go (MOCK scripted model; estimates)', () =
     const preset = AGENT_PROVIDER_PRESETS.find((p) => p.id === 'openai')!;
     const implicit = simulateImplicitCache(requests.map((r) => openAIChatPieces(toOpenAIChatRequest(r, 'm', preset))));
     expect(implicit.reduce((n, m) => n + m.cacheRead, 0) / implicit.reduce((n, m) => n + m.total, 0)).toBeGreaterThan(0.7);
+  }, 60_000);
+});
+
+/** The model turns of a run as its steps recorded them (the ledger's own rows: text and every call's input). */
+const modelTurns = (a: AgentRunAnswer) => a.steps.filter((s) => s.kind === 'model' && s.model).map((s) => ({ toolCalls: s.model!.toolCalls.map((c) => ({ name: c.tool, input: c.input })) }));
+
+describe('where a run\'s OUTPUT tokens go (MOCK scripted model; tool arguments measured, thinking and text ASSUMED)', () => {
+  it('splits the typical run\'s output into thinking, visible text and tool-call arguments', async () => {
+    const { run } = await measureRun();
+    const turns = modelTurns(run);
+    expect(turns.length).toBe(16);
+    // BEFORE (2026-12-01, before this pass): no effort sent (Opus 5.5 runs its default, medium), no output rules in the prompt
+    const before = outputSplit(turns, defaultWireEffort('anthropic', row.id), 'before');
+    console.log(`OUTPUT split, ESTIMATE (tool arguments measured at chars/4 from the steps; thinking and text are OUTPUT_ASSUMPTIONS, not measured): before ${JSON.stringify(before)}`);
+    expect(before.toolArgs).toBeGreaterThan(0);
+    expect(before.toolArgs).toBeLessThan(1_000); // the typical run's calls are small: thinking and text are where output goes
+    expect(before.thinking).toBeGreaterThan(before.text + before.toolArgs);
   }, 60_000);
 });
