@@ -112,5 +112,13 @@ export const OWN_TRACK_KEYS: Record<string, KeyClass> = {
   caption: not('caption_style', 'the caption track\'s style is not carried'),
   audio: not('own_sound', 'the mix of a sound track'),
 };
+/**
+ * The caption track's style (Track.caption): never read by capture, so every key is not kept (caption_style), the placement fields of
+ * the captions track (offsetX, offsetY, align) included. Listed so a key added later is classified too.
+ */
+export const OWN_CAPTION_STYLE_KEYS: Record<string, KeyClass> = Object.fromEntries(
+  ['preset', 'fontFamily', 'fontWeight', 'sizeFrac', 'color', 'highlightColor', 'background', 'stroke', 'strokeFrac', 'position', 'marginFrac', 'maxLines', 'maxCharsPerLine', 'direction', 'wordEntrance', 'offsetX', 'offsetY', 'align']
+    .map((k) => [k, not('caption_style', 'the caption track\'s style is not carried')]),
+);
 /** Keys anticipated from other wave-8 tracks: listed above, and allowed to be absent from the schema until they land. */
 export const OWN_ANTICIPATED_KEYS = { media: ['depth', 'subject'], text: ['behind'], effect: ['curves'] } as const;

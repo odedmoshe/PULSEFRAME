@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  AdjustmentClipSchema, BUILTIN_TEMPLATES, ClipSchema, createProject, DEFAULT_TEXT_STYLE, EffectInstanceSchema, MediaClipSchema, OWN_ADJUSTMENT_CLIP_KEYS, OWN_ANTICIPATED_KEYS, OWN_CLIP_TYPES,
+  AdjustmentClipSchema, BUILTIN_TEMPLATES, CaptionStyleSchema, OWN_CAPTION_STYLE_KEYS, ClipSchema, createProject, DEFAULT_TEXT_STYLE, EffectInstanceSchema, MediaClipSchema, OWN_ADJUSTMENT_CLIP_KEYS, OWN_ANTICIPATED_KEYS, OWN_CLIP_TYPES,
   OWN_EFFECT_INSTANCE_KEYS, OWN_MEDIA_CLIP_KEYS, OWN_NOT_KEPT_CODES, OWN_TEMPLATE_BUILT, OWN_TEMPLATE_REFUSALS, OWN_TEXT_ANIMATION_KEYS, OWN_TEXT_CLIP_KEYS, OWN_TEXT_STYLE_KEY_CLASSES, OWN_TRACK_KEYS,
   OWN_TRANSITION_KEYS, OwnTemplatePreviewBodySchema, OwnTemplateRefusal, OwnTemplateSaveBodySchema, partitionProblems, planTemplate, steadyGrid, TEMPLATE_LIMITS, TEMPLATE_WARNING_CODES, TemplateDefSchema,
   TemplateInputSchema, TextAnimationSchema, TextClipSchema, TextStyleSchema, TICK_DENOMS, TICKS_PER_BEAT, TrackSchema, TransitionSchema, type KeyClass, type TemplateDef,
@@ -111,6 +111,7 @@ describe('whitelist: every key of the read schemas is kept or listed as not kept
     ['EffectInstanceSchema', EffectInstanceSchema, OWN_EFFECT_INSTANCE_KEYS, OWN_ANTICIPATED_KEYS.effect],
     ['TransitionSchema', TransitionSchema, OWN_TRANSITION_KEYS, []],
     ['TrackSchema', TrackSchema, OWN_TRACK_KEYS, []],
+    ['CaptionStyleSchema', CaptionStyleSchema, OWN_CAPTION_STYLE_KEYS, []],
   ];
   for (const [name, schema, table, anticipated] of rows) {
     it(`${name}: every key is classified, and every classified key exists (or is anticipated from this wave)`, () => {
