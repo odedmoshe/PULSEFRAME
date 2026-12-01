@@ -27,6 +27,7 @@ import { PulseStrip, TempoHead, type PulseModel } from './PulseStrip.tsx';
 import { RideBar } from './RideBar.tsx';
 import { SnapSwitch, ToolbarActions, ToolbarMoreMenu } from './TimelineToolbar.tsx';
 import { EFFECT_CLIP_STRINGS } from './effectClip.strings.ts';
+import { LaneLayerMenu, useLaneDrag } from './LaneLayers.tsx';
 import { barGrid, capPlacement, catalogDragFrom, COLLAPSED_LANE_PX, cutRoom, cutsOf, FIT_ON_OPEN_MAX_S, labelsUnder, laneCollapsed, laneOrder, lastAtOrBefore, pickSpoken, rulerLabel, rulerStep, signedTimecode, type SpokenChip, type BarGrid, type CatalogDragItem, type Lane, type LaneRole } from './interactions.math.ts';
 import { fitPps } from './zoom.math.ts';
 import { TL_STRINGS, type TlStrings } from './timeline.strings.ts';
@@ -314,8 +315,9 @@ const TrackHead = memo(function TrackHead({ lane, flavour, lang, target, tempo }
   const Icon = TRACK_ICON(lane, flavour);
   const auto = tr.kind === 'caption' && tr.caption?.mode === 'transcript';
   const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
+  const laneDrag = useLaneDrag(tr); // layer order: drag a drawn lane's head up or down (LaneLayers.tsx)
   return (
-    <div className="track-head" data-flavour={tr.kind === 'audio' ? flavour : undefined}>
+    <div className="track-head" data-flavour={tr.kind === 'audio' ? flavour : undefined} {...laneDrag.props}>
       <i className="track-bar" aria-hidden="true" />
       <Icon className="track-ico" size={15} strokeWidth={1.75} aria-hidden="true" />
       <bdi className="track-code num">{lane.code}</bdi>
@@ -329,6 +331,7 @@ const TrackHead = memo(function TrackHead({ lane, flavour, lang, target, tempo }
         {tr.kind === 'audio' ? tr.muted && <IconMute size={12} /> : tr.hidden && <IconHide size={12} />}
       </span>
       <span className="track-buttons" dir="ltr">
+        <LaneLayerMenu track={tr} code={lane.code} />
         {tr.kind !== 'caption' && <TrackRename value={tr.name} label={`${t('track.rename')}: ${tr.name}`} onCommit={(name) => void editor.commit([{ op: 'update_track', args: { trackId: tr.id, name } }], 'Rename track')} />}
         {(tr.kind === 'video' || tr.kind === 'audio') && (
           <button type="button" className="track-btn" aria-pressed={target} disabled={tr.locked} data-testid="track-target" aria-label={`${t('track.target')}: ${tr.name}`} title={t('track.target.help')}

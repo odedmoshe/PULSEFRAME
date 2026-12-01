@@ -30,6 +30,7 @@ import { TAB_ICON_COMPONENTS } from './icons.tsx';
 import { INSPECTOR_STRINGS } from './inspector.strings.ts';
 import { activeTab, effectsThatOpenTheTab, INSPECTOR_PAGES, objectKind, pagesFor, pinnedTab, REAL_PAGES, tabsFor, type InspectorPage, type ObjectTab } from './inspector.model.ts';
 import { ObjectFooter, ObjectHeader, ObjectPanels } from './InspectorObject.tsx';
+import { LayersBlock } from './LaneLayers.tsx';
 import { STAGE_STRINGS } from './stage.strings.ts';
 import { useWideStage } from './Transport.tsx';
 import { useChrome } from './chromeState.ts';
@@ -297,6 +298,7 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
         {(colour || motionOnly) && <p className="sr-only" data-testid="clip-focus-note">{t(motionOnly ? 'workspace.motion.note' : 'workspace.color.note')}</p>}
         {noColour && sel ? <p className="muted insp-note" data-testid="color-none">{t('workspace.color.none')}</p> : null}
         <ObjectPanels key={`${kind}:${sel?.clip.id ?? ''}`} kind={kind} tab={tab} onTab={setChosen} keymap={keymap} firstIsClipTab={!(pages.includes('clip') && pages.length > 1)} />
+        <LayersBlock />
         <ObjectFooter kind={kind} />
       </div>
       <div {...panelProps('speech')}>

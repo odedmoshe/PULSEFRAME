@@ -8,6 +8,8 @@ import { effectParamLabel, type Key } from '@pulseframe/i18n';
 import { adjustmentRefusal, opOnlyEffect, carriedChannels, drawnName, CURVES_BUILT, COLOR_LOOKS, copyKeys, curveOps, deleteKeysOps, findClip, findEffect, getOp, keyTimes, moveKeysOps, pasteKeysOps, channelKey, type ChannelRef, type Clip, type CurveHandles, type Easing, type OpCall, type ProjectDocument, type Track, clipEnd, deleteOps, editEnd, emptyTrackIds, rippleDeleteOn } from '@pulseframe/core';
 import type { Editor, Notice } from './store.ts';
 import { COMMAND_STRINGS } from './commands.strings.ts';
+import { EFFECT_CLIP_STRINGS } from './effectClip.strings.ts';
+import { layerMoveIndex, type LayerMove } from './interactions.math.ts';
 import { cutBefore } from './inspector.model.ts';
 import { cutToBeat, rollCut } from './cutActions.ts';
 import { arrangeByEvents, canArrange, freezeSelectedTitle, liveTitleId, openPeopleSheet, readCaptureDates } from './lifeline/lifeCommands.ts';
@@ -203,6 +205,14 @@ const trackMove = (e: Editor, by: number): { trackId: string; toIndex: number } 
   const tracks = d.sequences[d.mainSequenceId]!.tracks;
   const i = tracks.findIndex((t) => t.id === s.track.id), to = i + by;
   return i < 0 || to < 0 || to >= tracks.length ? null : { trackId: s.track.id, toIndex: to };
+};
+/** The move_track of «שכבה אחת למעלה / למטה, לראש / לתחתית» for the selected clip's track (interactions.math.ts layerMoveIndex); a sound track moves one place in the list. */
+const layerMove = (e: Editor, how: LayerMove): { trackId: string; toIndex: number } | null => {
+  const d = e.doc, s = e.selected;
+  if (!d || !s) return null;
+  if (s.track.kind === 'audio') return how === 'up' || how === 'down' ? trackMove(e, how === 'up' ? 1 : -1) : null;
+  const to = layerMoveIndex(d.sequences[d.mainSequenceId]!.tracks, s.track.id, how);
+  return to === null ? null : { trackId: s.track.id, toIndex: to };
 };
 /**
  * The two trims that move the cut at the START of the selected clip by `frames`: the clip before it (ending exactly where this
@@ -460,8 +470,15 @@ export const COMMANDS: Command[] = [
   { id: 'edit.slipLater10', label: 'cmd.slipLater10', group: 'edit', keys: ['Mod+Alt+Shift+ArrowRight'], enabled: canSlip, run: slip(10) },
   { id: 'edit.slipEarlier10', label: 'cmd.slipEarlier10', group: 'edit', keys: ['Mod+Alt+Shift+ArrowLeft'], enabled: canSlip, run: slip(-10) },
   // The timeline lists tracks top-down in reverse list order (the last track is drawn on top and shown first), so "up" on screen is a higher index.
-  { id: 'track.moveUp', label: 'cmd.trackUp', group: 'edit', keys: [], enabled: (e) => trackMove(e, 1) !== null, run: (e) => e.commit(() => { const m = trackMove(e, 1); return m ? [{ op: 'move_track', args: m }] : null; }, 'Move track') },
-  { id: 'track.moveDown', label: 'cmd.trackDown', group: 'edit', keys: [], enabled: (e) => trackMove(e, -1) !== null, run: (e) => e.commit(() => { const m = trackMove(e, -1); return m ? [{ op: 'move_track', args: m }] : null; }, 'Move track') },
+  // layer order (owner 2026-12-01): a drawn track moves among the drawn tracks (sound tracks skipped), a sound track one place in the list
+  ...(['up', 'down', 'top', 'bottom'] as const).map((how): Command => ({
+    id: how === 'up' ? 'track.moveUp' : how === 'down' ? 'track.moveDown' : how === 'top' ? 'track.moveTop' : 'track.moveBottom',
+    label: how === 'down' || how === 'bottom' ? 'cmd.trackDown' : 'cmd.trackUp', group: 'edit',
+    ...(how === 'top' || how === 'bottom' ? { text: { he: EFFECT_CLIP_STRINGS.he[how], en: EFFECT_CLIP_STRINGS.en[how] } } : {}), // up and down keep their palette names
+    keys: [how === 'up' ? 'Mod+Alt+ArrowUp' : how === 'down' ? 'Mod+Alt+ArrowDown' : how === 'top' ? 'Mod+Alt+Shift+ArrowUp' : 'Mod+Alt+Shift+ArrowDown'],
+    enabled: (e) => layerMove(e, how) !== null,
+    run: (e) => e.commit(() => { const m = layerMove(e, how); return m ? [{ op: 'move_track', args: m }] : null; }, 'Layer order'),
+  })),
   { id: 'edit.link', label: 'cmd.linkClips', group: 'edit', keys: [], enabled: (e) => e.getState().selection.length >= 2, run: (e) => e.commit([{ op: 'link_clips', args: { clipIds: e.getState().selection } }], 'Link clips') },
   { id: 'track.removeEmpty', label: 'cmd.removeEmptyTracks', group: 'edit', keys: [], enabled: (e) => emptyTracks(e).length > 0, run: (e) => e.commit(emptyTracks(e).map((id) => ({ op: 'remove_track', args: { trackId: id } })), 'Remove empty tracks') },
   { id: 'edit.closeGaps', label: 'cmd.closeGaps', group: 'edit', keys: [], enabled: (e) => !!e.doc, run: (e) => e.commit([{ op: 'close_gaps', args: {} }], 'Close gaps') },

@@ -52,7 +52,7 @@ const kinds = (g: RenderGraph) => g.layers.map((l) => l.kind);
 const adjustOf = (g: RenderGraph) => g.layers.find((l): l is AdjustLayer => l.kind === 'adjust');
 
 describe('adjustment layers in the evaluator (ADR-0016)', () => {
-  it('the adjust layer sits in track order: above the pictures, below the titles of a higher track, always before the captions', () => {
+  it('the adjust layer sits in track order: above the pictures, below the titles of a higher track; captions follow track order too (lane order is layer order, owner 2026-12-01)', () => {
     const b = base();
     const { doc, adjId, fxTrackId } = adjust(b.doc, { span: 'edit', effects: [{ type: 'color.grayscale' }] });
     // new FX tracks go above the picture tracks and below the title tracks
@@ -60,12 +60,20 @@ describe('adjustment layers in the evaluator (ADR-0016)', () => {
     const g = evaluate(doc, f(10));
     expect(kinds(g)).toEqual(['video', 'adjust', 'text', 'caption']);
     expect(adjustOf(g)).toMatchObject({ kind: 'adjust', clipId: adjId, trackId: fxTrackId, opacity: 1, effects: [{ type: 'color.grayscale' }] });
-    // moved above the title track, the look covers the title too; captions stay last whatever the order
+    // moved above the title track, the look covers the title too; the caption track above it stays out of it
     const moved = tx(doc, [{ op: 'move_track', args: { trackId: fxTrackId, toIndex: 2 } }]).doc;
     expect(kinds(evaluate(moved, f(10)))).toEqual(['video', 'text', 'adjust', 'caption']);
+    // moved above the caption track, it acts on the caption as well: the caption is drawn before it
     const top = tx(doc, [{ op: 'move_track', args: { trackId: fxTrackId, toIndex: 3 } }]).doc;
     expect(seqOf(top).tracks.map((t) => t.kind)).toEqual(['video', 'text', 'caption', 'adjustment', 'audio']);
-    expect(kinds(evaluate(top, f(10)))).toEqual(['video', 'text', 'adjust', 'caption']);
+    expect(kinds(evaluate(top, f(10)))).toEqual(['video', 'text', 'caption', 'adjust']);
+    // a caption track moved under the pictures is drawn under them
+    const capId = seqOf(doc).tracks.find((t) => t.kind === 'caption')!.id;
+    const under = tx(doc, [{ op: 'move_track', args: { trackId: capId, toIndex: 0 } }]).doc;
+    expect(kinds(evaluate(under, f(10)))).toEqual(['caption', 'video', 'adjust', 'text']);
+    // a new title track goes under the captions, so by default captions stay on top of everything
+    const more = tx(doc, [{ op: 'add_track', args: { kind: 'text' } }]).doc;
+    expect(seqOf(more).tracks.map((t) => t.kind)).toEqual(['video', 'adjustment', 'text', 'text', 'caption', 'audio']);
   });
   it('active on its span only (half-open), with span "edit" ending at the last picture or title', () => {
     const b = base();
@@ -249,6 +257,19 @@ describe('the adjustment pass in drawGraph (ADR-0016)', () => {
     expect(fades).toEqual([{ on: filtered!.on, op: 'fillRect', alpha: 0.5, gco: 'destination-in' }]);
     expect(events.indexOf(filtered!)).toBeLessThan(events.indexOf(fades[0]!));
     expect(events.indexOf(fades[0]!)).toBeLessThan(events.indexOf(main[back]!));
+  });
+  it('an effect lane above the caption lane runs its pass after the caption is drawn (so it acts on it); below it, before (so it does not)', async () => {
+    const b = base();
+    const { doc } = adjust(b.doc, { span: 'edit', effects: [{ type: 'color.grayscale' }] });
+    const fxTrackId = seqOf(doc).tracks.find((t) => t.kind === 'adjustment')!.id;
+    const order = async (d: ProjectDocument) => {
+      const main = (await draw(d, 10)).events.filter((e) => e.on === 'main');
+      const back = main.findIndex((e) => e.op === 'drawImage' && e.src !== 'other' && e.src!.startsWith('scratch#'));
+      const caption = main.findIndex((e) => e.op === 'fillText' && e.text !== 'Title');
+      return back < caption ? 'effect, then caption' : 'caption, then effect';
+    };
+    expect(await order(doc)).toBe('effect, then caption');
+    expect(await order(tx(doc, [{ op: 'move_track', args: { trackId: fxTrackId, toIndex: 3 } }]).doc)).toBe('caption, then effect');
   });
   it('the scratch slot of the pass is the one allocated to this track (wave 3: 14)', () => {
     expect(ADJUST_PASS_SLOT).toBe(14);

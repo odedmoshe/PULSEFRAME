@@ -257,6 +257,7 @@ export function newTrack(seq: Sequence, kind: Track['kind'], ctx: OpContext, nam
   const at = kind === 'audio' ? -1
     : kind === 'video' ? seq.tracks.findIndex((t) => t.kind !== 'video')
     : kind === 'adjustment' ? seq.tracks.findIndex((t) => t.kind === 'text' || t.kind === 'caption' || t.kind === 'audio')
+    : kind === 'text' ? seq.tracks.findIndex((t) => t.kind === 'caption' || t.kind === 'audio') // titles stay under the captions
     : seq.tracks.findIndex((t) => t.kind === 'audio');
   seq.tracks.splice(at < 0 ? seq.tracks.length : at, 0, track);
   return track;
@@ -536,7 +537,7 @@ defineOp({
 defineOp({
   name: 'move_track',
   version: 1,
-  description: 'Change where a track sits in the list. Picture and title tracks are drawn in list order, later ones on top, so this changes what covers what; for sound tracks it only changes the order shown. toIndex counts from 0 in the current list (see get_timeline).',
+  description: 'Change where a track sits in the list. Picture, title, caption and adjustment tracks are drawn in list order, later ones on top (an adjustment acts on the tracks before it), so this changes what covers what; for sound tracks it only changes the order shown. toIndex counts from 0 in the current list (see get_timeline).',
   args: z.object({ sequenceId: z.string().optional(), trackId: z.string(), toIndex: z.number().int().min(0).max(999) }).strict(),
   apply(d, a) {
     const seq = seqOf(d, a.sequenceId);
@@ -3447,7 +3448,7 @@ defineOp({
   name: 'add_adjustment',
   version: 1,
   checksOwnIds: ['lut'], // assertLutRef: Object.hasOwn, and the error lists the tables there are
-  description: 'Add an adjustment clip: it has no picture of its own; its effects, mask, opacity and blend apply to everything drawn below it (pictures and titles on lower tracks) for its time span. span "edit" covers 0 to the end of the last picture or title clip. It goes on an adjustment track (a new one above the picture tracks and below the title tracks when none is free). Time effects, chroma key and drop shadow are refused on adjustments. Captions are never affected.',
+  description: 'Add an adjustment clip: it has no picture of its own; its effects, mask, opacity and blend apply to everything drawn below it (pictures and titles on lower tracks) for its time span. span "edit" covers 0 to the end of the last picture or title clip. It goes on an adjustment track (a new one above the picture tracks and below the title tracks when none is free). Time effects, chroma key and drop shadow are refused on adjustments. Like pictures and titles, captions are affected only on tracks below it (a new caption track goes on top; move_track changes it).',
   args: AddAdjustmentArgsSchema,
   apply(d, a, ctx) {
     const seq = seqOf(d, a.sequenceId);

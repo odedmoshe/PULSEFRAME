@@ -58,7 +58,7 @@ describe('the local descriptor and its setup', () => {
     expect(ASSISTANT_LOCAL_PROMPT_DIGEST).toMatch(/^sha256:[0-9a-f]{64}$/);
   });
   it('leaves the cloud pin byte-for-byte as reviewed', () => {
-    expect(ASSISTANT_PROMPT_DIGEST).toBe('sha256:8c9b1b420d916cb36df72a26eb223c08c7f6981e599a0ca15afebd3a1ad93501');
+    expect(ASSISTANT_PROMPT_DIGEST).toBe('sha256:5a25d6ee4e148f64ebecdabef41056f77bce4be0531769828dc4d05929748529');
     expect(ASSISTANT_CAPABILITY.promptDigest).toBe(ASSISTANT_PROMPT_DIGEST);
     expect(ASSISTANT_LOCAL_PROMPT_DIGEST).not.toBe(ASSISTANT_PROMPT_DIGEST);
   });

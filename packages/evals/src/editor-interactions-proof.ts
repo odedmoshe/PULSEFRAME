@@ -166,8 +166,69 @@ async function main() {
       check('effect lane: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 3) });
     } finally { await ctx.close(); }
   };
+  /**
+   * Layer order (owner 2026-12-01): the timeline's lane order is the layer order, captions included. An effect lane under the
+   * caption lane leaves the caption alone; moved above it (the inspector's «לראש»), the effect acts on the caption too; moved
+   * back (the lane head's «…» → «שכבה אחת למטה») the caption is untouched again. Each move is ONE move_track.
+   */
+  const layerOrder = async () => {
+    console.log('\n# layer order: lanes, captions and effects (owner 2026-12-01)');
+    const lp = (await call('/projects', { name: 'layer-order', width: 640, height: 360 })).body.project.id as string;
+    const lvid = await upload(lp, picFile);
+    await txs(lp, [{ op: 'add_clip', args: { assetId: lvid.assetId, start: f(0), duration: f(120), withLinkedAudio: false } }]);
+    const capTrack = (await txs(lp, [{ op: 'add_caption_track', args: { mode: 'manual' } }])).results[0].output.trackId as string;
+    await txs(lp, [{ op: 'add_cue', args: { trackId: capTrack, start: f(0), duration: f(120), text: 'שכבות מעל שכבות' } }]);
+    const adjRes = (await txs(lp, [{ op: 'add_adjustment', args: { span: { start: f(0), duration: f(120) }, effects: [{ type: 'color.invert' }] } }])).results[0].output;
+    const fxTrack = adjRes.trackId as string, adjId = adjRes.clipId as string;
+    const ldoc = async () => (await call(`/projects/${lp}`)).body as { project: any; revision: number };
+    const order = async () => (await ldoc()).project.sequences.seq_main.tracks.map((t: any) => t.kind).filter((k: string) => k !== 'audio').join(',');
+    const opsSince = async (rev: number) => ((await call(`/projects/${lp}/history?since=${rev}`)).body.events as any[]).filter((e) => e.revision > rev).map((e) => e.ops);
+    const rgb = async (index: number) => execFileSync('ffmpeg', ['-v', 'error', '-f', 'png_pipe', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { input: Buffer.from(await (await fetch(`${s.url}/api/v1/projects/${lp}/frame?index=${index}`, { headers: h })).arrayBuffer()), maxBuffer: 1 << 26 });
+    // the caption sits in the lower part of the frame; the band above it has none
+    const bands = (b: Buffer) => { const row = 640 * 3, cut = Math.floor(360 * 0.62) * row; return { top: b.subarray(0, cut), low: b.subarray(cut) }; };
+    const startOrder = await order();
+    const under = bands(await rgb(30));
+    const ctx = await browser.newContext({ viewport: { width: 1500, height: 1100 }, reducedMotion: 'reduce', colorScheme: 'dark' });
+    await ctx.addInitScript('globalThis.__name = (f) => f');
+    await ctx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); } catch { /* storage unavailable */ } });
+    const pg = await ctx.newPage();
+    const errs: string[] = [];
+    pg.on('pageerror', (e) => errs.push(String(e)));
+    try {
+      await pg.goto(`${s.ownerUrl}&project=${lp}`);
+      await pg.locator(`.clip[data-clip-id="${adjId}"]`).waitFor();
+      const laneY = async (id: string) => (await pg.locator(`.track[data-track-id="${id}"]`).boundingBox())?.y ?? -1;
+      const shownBefore = { fx: await laneY(fxTrack), cap: await laneY(capTrack) };
+      await pg.locator(`.clip[data-clip-id="${adjId}"]`).click();
+      await pg.getByTestId('layers-block').waitFor({ timeout: 8000 });
+      const around0 = (await pg.getByTestId('layers-around').innerText()).trim();
+      const r0 = (await ldoc()).revision;
+      await pg.getByTestId('layer-top').click();
+      await until2(order, (o) => o !== startOrder);
+      const topOrder = await order();
+      const ops1 = await opsSince(r0);
+      await pg.waitForTimeout(300);
+      const shownTop = { fx: await laneY(fxTrack), cap: await laneY(capTrack) };
+      const above = bands(await rgb(30));
+      await pg.screenshot({ path: path.join(art, 'layer-order-top.png') });
+      check('layer order: by default the effect lane sits under the caption lane (shown under it in the timeline) and «לראש» in the inspector\'s «שכבות» moves it above (ONE move_track); the timeline shows it above the caption lane now',
+        startOrder === 'video,adjustment,caption' && topOrder === 'video,caption,adjustment' && JSON.stringify(ops1) === '[["move_track"]]' && shownBefore.fx > shownBefore.cap && shownTop.fx < shownTop.cap && /מתחתיו/.test(around0),
+        { startOrder, topOrder, ops1, shownBefore, shownTop, around0 });
+      check('layer order: with the effect lane above the captions, the caption\'s area of the still changes (the effect now acts on the caption) while the band above it is byte-identical',
+        !above.low.equals(under.low) && above.top.equals(under.top), { lowSame: above.low.equals(under.low), topSame: above.top.equals(under.top) });
+      // back down from the lane head's menu
+      const r1 = (await ldoc()).revision;
+      await pg.locator(`.track[data-track-id="${fxTrack}"] [data-testid=lane-layers]`).click({ force: true });
+      await pg.getByTestId('lane-layer-down').click();
+      await until2(order, (o) => o !== topOrder);
+      const back = bands(await rgb(30));
+      check('layer order: the lane head\'s «…» → «שכבה אחת למטה» puts it back under the captions (ONE move_track) and the still is byte-identical to the first one again',
+        (await order()) === startOrder && JSON.stringify(await opsSince(r1)) === '[["move_track"]]' && back.low.equals(under.low) && back.top.equals(under.top), { order: await order(), ops: await opsSince(r1) });
+      check('layer order: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 3) });
+    } finally { await ctx.close(); }
+  };
   try {
-    if (ONLY === 'fxlane') { await fxLane(); return; }
+    if (ONLY === 'fxlane') { await fxLane(); await layerOrder(); return; }
     const pid = (await call('/projects', { name: 'interactions', width: 640, height: 360 })).body.project.id;
     const music = await upload(pid, musicFile), pic = await upload(pid, picFile);
     const mres = (await txs(pid, [{ op: 'add_clip', args: { assetId: music.assetId, start: f(0) } }])).results[0].output;
@@ -988,6 +1049,7 @@ async function main() {
     }
 
     await fxLane();
+    await layerOrder();
 
     console.log('\n# adjustment layers and templates (ADR-0016)');
     {

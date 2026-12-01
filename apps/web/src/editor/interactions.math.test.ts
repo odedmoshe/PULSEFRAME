@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { boxToScreen, edgeProxies, handlePoints, layerBox, overlapsOnTrack, pxToFrameTime, rotationFromDrag, scaleFromDrag, screenDeltaToFrameFraction, snapTime, markerSnapCandidates, type LayerBox, type ViewRect } from './interactions.math.ts';
-import { barGrid, barLabelEvery, beatSnapTargets, CATALOG_DRAG_PREFIX, catalogDragFrom, catalogDragType, cutsOf, laneOrder, rulerLabel, rulerStep, signedTimecode, snapToTargets, splitterHeight } from './interactions.math.ts';
+import { barGrid, barLabelEvery, beatSnapTargets, CATALOG_DRAG_PREFIX, catalogDragFrom, catalogDragType, cutsOf, laneOrder, layerMoveIndex, layerNeighbours, rulerLabel, rulerStep, signedTimecode, snapToTargets, splitterHeight } from './interactions.math.ts';
 import { capPlacement, COLLAPSED_LANE_PX, cutRoom, labelsUnder, laneCollapsed, pickSpoken, splitterKey, SPOKEN_CHIP_PAD_PX, tlUsual, TL_USUAL, TL_USUAL_PORTRAIT, TL_USUAL_SOUND } from './interactions.math.ts';
 
 const s = (v: number) => T.rt(v, 1);
@@ -187,23 +187,52 @@ describe('canvas handles outside the viewer', () => {
 const rate = { num: 30, den: 1 };
 describe('laneOrder', () => {
   const tr = (id: string, kind: string) => ({ id, kind });
-  it('shows titles, captions, the picture stack front-most first (main track last), then sound in list order', () => {
-    // the project lists picture tracks bottom-most first: V1, V2, FX1, T1, C1, then sound
+  it('shows every drawn track in its layer order, the front-most first (captions on top by default), then sound in list order', () => {
+    // the project lists drawn tracks bottom-most first: V1, V2, FX1, T1, C1, then sound
     const lanes = laneOrder([tr('v1', 'video'), tr('v2', 'video'), tr('fx', 'adjustment'), tr('t1', 'text'), tr('c1', 'caption'), tr('a1', 'audio'), tr('a2', 'audio'), tr('a3', 'audio'), tr('a4', 'audio')]);
-    expect(lanes.map((l) => l.track.id)).toEqual(['t1', 'c1', 'fx', 'v2', 'v1', 'a1', 'a2', 'a3', 'a4']);
-    expect(lanes.map((l) => l.role)).toEqual(['t', 'c', 'fx', 'v2', 'v1', 'a1', 'a2', 'a3', 'a3']);
-    expect(lanes.map((l) => l.code)).toEqual(['T1', 'C1', 'FX1', 'V2', 'V1', 'A1', 'A2', 'A3', 'A4']);
+    expect(lanes.map((l) => l.track.id)).toEqual(['c1', 't1', 'fx', 'v2', 'v1', 'a1', 'a2', 'a3', 'a4']);
+    expect(lanes.map((l) => l.role)).toEqual(['c', 't', 'fx', 'v2', 'v1', 'a1', 'a2', 'a3', 'a3']);
+    expect(lanes.map((l) => l.code)).toEqual(['C1', 'T1', 'FX1', 'V2', 'V1', 'A1', 'A2', 'A3', 'A4']);
   });
   it('keeps an adjustment layer where it acts: one moved between two video tracks is shown between them', () => {
     const lanes = laneOrder([tr('v1', 'video'), tr('fx', 'adjustment'), tr('v2', 'video')]);
     expect(lanes.map((l) => l.track.id)).toEqual(['v2', 'fx', 'v1']);
     expect(lanes.find((l) => l.track.id === 'v1')!.role).toBe('v1');
   });
-  it('the main track is the bottom-most video track, wherever sound and titles are listed', () => {
+  it('the lane order is the layer order: a title or caption track listed under the pictures is shown under them, an effect lane above a caption lane is shown above it', () => {
     const lanes = laneOrder([tr('a1', 'audio'), tr('t1', 'text'), tr('v1', 'video'), tr('v2', 'video')]);
-    expect(lanes.map((l) => `${l.track.id}:${l.role}`)).toEqual(['t1:t', 'v2:v2', 'v1:v1', 'a1:a1']);
+    expect(lanes.map((l) => `${l.track.id}:${l.role}`)).toEqual(['v2:v2', 'v1:v1', 't1:t', 'a1:a1']);
+    expect(laneOrder([tr('v1', 'video'), tr('c1', 'caption'), tr('fx', 'adjustment')]).map((l) => l.track.id)).toEqual(['fx', 'c1', 'v1']);
   });
   it('an empty project has no lanes', () => { expect(laneOrder([])).toEqual([]); });
+});
+
+describe('layer moves (move_track toIndex)', () => {
+  const tr = (id: string, kind: string) => ({ id, kind });
+  const list = [tr('v1', 'video'), tr('fx', 'adjustment'), tr('a1', 'audio'), tr('t1', 'text'), tr('c1', 'caption'), tr('a2', 'audio')];
+  const moved = (id: string, how: 'up' | 'down' | 'top' | 'bottom') => {
+    const to = layerMoveIndex(list, id, how);
+    if (to === null) return null;
+    const l = [...list]; const [t] = l.splice(l.findIndex((x) => x.id === id), 1); l.splice(to, 0, t!);
+    return laneOrder(l).map((x) => x.track.id).filter((x) => !x.startsWith('a'));
+  };
+  it('one layer up or down swaps with the drawn neighbour, skipping sound tracks', () => {
+    expect(moved('fx', 'up')).toEqual(['c1', 'fx', 't1', 'v1']);
+    expect(moved('t1', 'down')).toEqual(['c1', 'fx', 't1', 'v1']);
+    expect(moved('c1', 'down')).toEqual(['t1', 'c1', 'fx', 'v1']);
+  });
+  it('to the top and to the bottom; nothing when already there or for a sound track', () => {
+    expect(moved('fx', 'top')).toEqual(['fx', 'c1', 't1', 'v1']);
+    expect(moved('c1', 'bottom')).toEqual(['t1', 'fx', 'v1', 'c1']);
+    expect(layerMoveIndex(list, 'c1', 'up')).toBeNull();
+    expect(layerMoveIndex(list, 'c1', 'top')).toBeNull();
+    expect(layerMoveIndex(list, 'v1', 'down')).toBeNull();
+    expect(layerMoveIndex(list, 'a1', 'up')).toBeNull();
+  });
+  it('names the drawn tracks directly above and below', () => {
+    expect(layerNeighbours(list, 'fx')).toEqual({ above: list[3], below: list[0] });
+    expect(layerNeighbours(list, 'c1')).toEqual({ above: null, below: list[3] });
+  });
 });
 
 describe('cutsOf', () => {

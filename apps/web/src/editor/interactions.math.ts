@@ -181,11 +181,11 @@ export interface Lane<TR> { track: TR; role: LaneRole; /** Short id by kind and 
 const KIND_PREFIX: Record<string, string> = { video: 'V', audio: 'A', text: 'T', caption: 'C', adjustment: 'FX' };
 
 /**
- * The order the lanes are shown in, top to bottom: titles, captions, then the picture stack as it is drawn (adjustment and
- * video tracks, the front-most first, so the main track V1 is the last picture lane), then sound in list order (A1, A2, A3).
- * The project lists picture tracks bottom-most first, so the picture groups are reversed and the sound group is not.
- * Adjustment and video tracks stay in their true order among themselves: an adjustment layer acts on the pictures below it,
- * and a layer moved between two video tracks must be seen there.
+ * The order the lanes are shown in, top to bottom: every drawn track (pictures, titles, captions, effect lanes) in its true layer
+ * order, the front-most first, then sound in list order (A1, A2, A3). The project lists drawn tracks bottom-most first (the engine
+ * draws them in that order, later on top, and an effect lane acts on the tracks before it), so they are reversed and the sound
+ * group is not (owner 2026-12-01: the timeline's lane order IS the layer order; before, titles and captions were always shown on
+ * top whatever their real place).
  */
 export function laneOrder<TR extends { id: string; kind: string }>(tracks: readonly TR[]): Lane<TR>[] {
   const ordinal = new Map<string, number>();
@@ -195,8 +195,28 @@ export function laneOrder<TR extends { id: string; kind: string }>(tracks: reado
   const audio = tracks.filter((t) => t.kind === 'audio');
   const roleOf = (t: TR): LaneRole => t.kind === 'text' ? 't' : t.kind === 'caption' ? 'c' : t.kind === 'adjustment' ? 'fx' : t.kind === 'video' ? (t.id === main ? 'v1' : 'v2')
     : (['a1', 'a2'] as const)[audio.indexOf(t)] ?? 'a3';
-  const back = (kinds: string[]) => tracks.filter((t) => kinds.includes(t.kind)).reverse();
-  return [...back(['text']), ...back(['caption']), ...back(['adjustment', 'video']), ...audio].map((track) => ({ track, role: roleOf(track), code: codeOf.get(track.id)! }));
+  const drawn = tracks.filter((t) => t.kind !== 'audio').reverse();
+  return [...drawn, ...audio].map((track) => ({ track, role: roleOf(track), code: codeOf.get(track.id)! }));
+}
+
+export type LayerMove = 'up' | 'down' | 'top' | 'bottom';
+/**
+ * The move_track toIndex that moves a drawn track one layer up or down, or to the top or the bottom of the drawn layers (sound
+ * tracks are skipped: they are not drawn); null when it is already there, is a sound track or is not in the list.
+ */
+export function layerMoveIndex(tracks: readonly { id: string; kind: string }[], trackId: string, how: LayerMove): number | null {
+  const i = tracks.findIndex((t) => t.id === trackId);
+  if (i < 0 || tracks[i]!.kind === 'audio') return null;
+  const drawn = tracks.flatMap((t, k) => (t.kind === 'audio' ? [] : [k]));
+  const at = drawn.indexOf(i);
+  const j = how === 'up' ? drawn[at + 1] : how === 'down' ? drawn[at - 1] : how === 'top' ? drawn[drawn.length - 1] : drawn[0];
+  return j === undefined || j === i ? null : j;
+}
+/** The drawn tracks directly above and below a track in layer order (null at the top or the bottom). */
+export function layerNeighbours<TR extends { id: string; kind: string }>(tracks: readonly TR[], trackId: string): { above: TR | null; below: TR | null } {
+  const drawn = tracks.filter((t) => t.kind !== 'audio');
+  const at = drawn.findIndex((t) => t.id === trackId);
+  return at < 0 ? { above: null, below: null } : { above: drawn[at + 1] ?? null, below: drawn[at - 1] ?? null };
 }
 
 /** A cut: two clips of one track that touch (the second starts exactly where the first ends). */
