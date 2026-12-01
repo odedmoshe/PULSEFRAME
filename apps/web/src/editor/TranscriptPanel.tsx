@@ -144,6 +144,15 @@ export function TranscriptPanel() {
   const flat = useMemo(() => (transcript ? transcript.segments.flatMap((s) => s.words.map((w) => ({ w, s }))) : []), [transcript]);
   const rate = editor.rate;
 
+  // a caption cue was clicked on the timeline (editor.openSpeechAt): its phrase opens for editing; the playhead is already there
+  const asked = state.speechRequest;
+  useEffect(() => {
+    if (!asked || !transcript || !assetId) return;
+    const rec = recordingAt(clips, asked.at);
+    const seg = rec ? transcript.segments.find((s) => T.lte(s.start, rec) && T.lt(rec, T.add(s.start, s.duration))) : undefined;
+    if (seg) setEditing(seg.id);
+  }, [asked?.n, transcript, assetId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!doc) return null;
   const viewed = state.viewVariantId ? doc.variants[state.viewVariantId] : undefined;
   if (!transcript) {

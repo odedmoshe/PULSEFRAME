@@ -90,6 +90,7 @@ const he = {
   beats: (n: string) => (n === '1' ? 'פעימה אחת' : `${n} פעימות`),
   nSelected: (n: number) => `${n} קליפים`,
   // drop
+  cueEdit: 'עריכת מילות הכתובית',
   dropFirst: 'גררו לכאן את הקליפ הראשון', dropFirstOr: 'או לחצו על + בקליפ שבספרייה', dropFirstKey: (k: string) => `או לחצו ${k}`,
   dropOnClip: (item: string, clip: string) => `שחררו כדי להחיל ״${item}״ על ״${clip}״`,
   dropOnCut: (item: string, tc: string, len: string) => `שחררו כדי להחיל ״${item}״ על החיתוך ${tc} · ${len}`,
@@ -178,6 +179,7 @@ const en: typeof he = {
   bars: (n: string) => (n === '1' ? '1 bar' : `${n} bars`),
   beats: (n: string) => (n === '1' ? '1 beat' : `${n} beats`),
   nSelected: (n: number) => `${n} clips`,
+  cueEdit: 'Edit the words of this caption',
   dropFirst: 'Drop your first clip here', dropFirstOr: 'or press + on a clip in the library', dropFirstKey: (k: string) => `or press ${k}`,
   dropOnClip: (item: string, clip: string) => `Release to apply "${item}" to "${clip}"`,
   dropOnCut: (item: string, tc: string, len: string) => `Release to apply "${item}" to the cut at ${tc} · ${len}`,
