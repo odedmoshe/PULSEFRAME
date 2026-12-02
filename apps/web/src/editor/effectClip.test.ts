@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { effectClipFrames, effectClipPlan } from './commands.ts';
-import { softFadeOps, softFades } from './effectClip.logic.ts';
+import { effectTargetOp, effectTargetView, softFadeOps, softFades } from './effectClip.logic.ts';
+import { EFFECT_CLIP_STRINGS } from './effectClip.strings.ts';
+import { translateRefusal } from '@pulseframe/i18n';
 import { findClip } from '@pulseframe/core';
 
 const R = { num: 30, den: 1 };
@@ -119,5 +121,75 @@ describe('soft start and end of an effect clip: its opacity keys, one op', () =>
       expect(softFadeOps(clip(), R, a, b)).toBeNull();
     }
     expect(clip().type === 'adjustment' && clip().transform.opacity).toBe(1);
+  });
+});
+
+describe('effect clip: what it acts on (set_adjustment_target)', () => {
+  /** Two picture lanes V1 (0–300) and V2 (60–120), a title T1 (0–300) above the effects lane, and an effect clip at 0–90. */
+  function stack() {
+    const { doc, clipId } = film();
+    let r = tx(doc, [{ op: 'add_track', args: { kind: 'video' } }]);
+    const v2 = r.results[0]!.output!.trackId as string;
+    const assetId = Object.keys(r.doc.assets)[0]!;
+    r = tx(r.doc, [{ op: 'add_clip', args: { assetId, trackId: v2, start: f(60), duration: f(60) } }, { op: 'add_clip', args: { assetId, trackId: v2, start: f(200), duration: f(30) } }, { op: 'add_text', args: { text: 'כותרת', start: f(0), duration: f(300) } }]);
+    const top = r.results[0]!.output!.clipId as string, late = r.results[1]!.output!.clipId as string;
+    const p = plan(r.doc, 'color.invert', { frame: 0 });
+    r = tx(r.doc, p.ops);
+    const fx = adjustments(r.doc)[0]!.c;
+    return { doc: r.doc, fx, clipId, top, late, v1: findClip(r.doc, clipId)!.track.id, v2 };
+  }
+  it('the picker lists the picture lanes under the effects lane (topmost first) and the clips there that play during it', () => {
+    const s = stack();
+    const v = effectTargetView(s.doc, s.fx)!;
+    expect(v.mode).toBe('all');
+    expect(v.lanes.map((l) => l.id)).toEqual([s.v2, s.v1]); // the title lane is above the effects lane: not offered
+    expect(v.clips.map((c) => c.id)).toEqual([s.top, s.clipId]); // the clip at 200 does not play during 0–90
+  });
+  it('each choice is ONE set_adjustment_target; the default pick is the first of the picker; nothing when it would not change', () => {
+    const s = stack();
+    expect(effectTargetOp(s.doc, s.fx, 'all')).toBeNull();
+    const lane = effectTargetOp(s.doc, s.fx, 'track') as OpCall;
+    expect(lane).toEqual({ op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { trackId: s.v2 } } });
+    const d1 = tx(s.doc, [lane]).doc;
+    const fx1 = adjustments(d1)[0]!.c;
+    expect(effectTargetView(d1, fx1)).toMatchObject({ mode: 'track', chosen: s.v2, missing: null });
+    expect(effectTargetOp(d1, fx1, 'track')).toBeNull();
+    const one = effectTargetOp(d1, fx1, 'clip', s.clipId) as OpCall;
+    const d2 = tx(d1, [one]).doc;
+    expect(validateProject(d2)).toEqual([]);
+    expect(effectTargetView(d2, adjustments(d2)[0]!.c)).toMatchObject({ mode: 'clip', chosen: s.clipId, missing: null });
+    expect(effectTargetOp(d2, adjustments(d2)[0]!.c, 'all')).toEqual({ op: 'set_adjustment_target', args: { clipId: s.fx.id, target: null } });
+  });
+  it('says why the effect draws nothing: the clip is gone, or does not play in the effect clip\'s time', () => {
+    const s = stack();
+    const d1 = tx(s.doc, [{ op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { clipId: s.top } } }]).doc;
+    const gone = tx(d1, [{ op: 'delete_clip', args: { clipId: s.top } }]).doc;
+    expect(effectTargetView(gone, adjustments(gone)[0]!.c)).toMatchObject({ mode: 'clip', missing: 'gone' });
+    const away = tx(d1, [{ op: 'move_clip', args: { clipId: s.top, start: f(120) } }]).doc;
+    const v = effectTargetView(away, adjustments(away)[0]!.c)!;
+    expect(v.missing).toBe('outside');
+    expect(v.clips.map((c) => c.id)).toContain(s.top); // still shown in the picker, so the choice stays visible
+  });
+  it('nothing to choose: an effects lane at the bottom has no lane under it', () => {
+    const s = stack();
+    const fxTrack = adjustments(s.doc)[0]!.t.id;
+    const low = tx(s.doc, [{ op: 'move_track', args: { trackId: fxTrack, toIndex: 0 } }]).doc;
+    expect(effectTargetOp(low, adjustments(low)[0]!.c, 'track')).toEqual({ why: 'nolane' });
+    expect(effectTargetOp(low, adjustments(low)[0]!.c, 'clip')).toEqual({ why: 'noclip' });
+  });
+  it('the strings exist in Hebrew and English for every key, and the refusals of set_adjustment_target have Hebrew wording', () => {
+    expect(Object.keys(EFFECT_CLIP_STRINGS.he).sort()).toEqual(Object.keys(EFFECT_CLIP_STRINGS.en).sort());
+    const s = stack();
+    const audio = tracks(s.doc).find((t) => t.kind === 'audio');
+    const msgs: string[] = [];
+    for (const call of [
+      { op: 'set_adjustment_target', args: { clipId: s.clipId, target: null } },
+      { op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { clipId: s.fx.id } } },
+      { op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { trackId: adjustments(s.doc)[0]!.t.id } } },
+      { op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { clipId: 'clp_none' } } },
+      ...(audio?.clips[0] ? [{ op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { clipId: audio.clips[0].id } } }] : []),
+    ] as OpCall[]) { try { tx(s.doc, [call]); } catch (e) { msgs.push((e as Error).message); } }
+    expect(msgs.length).toBeGreaterThanOrEqual(4);
+    for (const m of msgs) expect(translateRefusal('he', m), m).toBeTruthy();
   });
 });
