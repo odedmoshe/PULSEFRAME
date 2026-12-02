@@ -36,7 +36,9 @@ const INSTRUMENT = `(() => {
   const md = navigator.mediaDevices;
   for (const k of ['getUserMedia', 'getDisplayMedia']) { const o = md[k].bind(md); md[k] = async (c) => window.__pfTrack(await o(c), k); }
   const MR = window.MediaRecorder;
-  window.MediaRecorder = class extends MR { constructor(s, o) { super(s, o); this.__stream = s; window.__pfMimes.push(this.mimeType); } };
+  window.MediaRecorder = class extends MR { constructor(s, o) { super(s, o); this.__stream = s; window.__pfMimes.push(this.mimeType); this.addEventListener('start', (e) => { (window.__pfStarts ??= []).push({ kind: s.getVideoTracks().length ? 'video' : 'audio', event: e.timeStamp, now: performance.now() }); }); } };
+  const AC = window.AudioContext; window.__pfContexts = [];
+  window.AudioContext = class extends AC { constructor(o) { super(o); window.__pfContexts.push(this); } };
 })();`;
 /** STAND-IN (labelled in every row that uses it): a screen that flashes white, a microphone that clicks, a solid camera; the schedule is shared. */
 const STAND_IN = `(() => {
@@ -54,7 +56,7 @@ const STAND_IN = `(() => {
   };
   S.arm = (n, gap) => { for (let k = 0; k < n; k++) setTimeout(() => { white = true; if (ac && dest) click(); S.events.push(performance.now()); setTimeout(() => { white = false; }, 250); }, k * gap); };
   const start = MediaRecorder.prototype.start;
-  MediaRecorder.prototype.start = function (...a) { const v = this.__stream && this.__stream.getVideoTracks()[0]; if (S.delayMs && v && v.__standIn && !S.cameraSolid) setTimeout(() => start.apply(this, a), S.delayMs); else start.apply(this, a); };
+  MediaRecorder.prototype.start = function (...a) { const v = this.__stream && this.__stream.getVideoTracks()[0]; if (S.delayMs && v && v.__standIn && !S.cameraSolid) setTimeout(() => { S.realStart = performance.now(); start.apply(this, a); }, S.delayMs); else { S.callStart = performance.now(); start.apply(this, a); } };
 })();`;
 const DENY = `(() => { const md = navigator.mediaDevices; for (const k of ['getUserMedia', 'getDisplayMedia']) md[k] = async () => { throw new DOMException('denied by the proof', 'NotAllowedError'); }; })();`;
 
@@ -218,7 +220,9 @@ async function check5(w: World): Promise<CaptureRow> {
     // the control: the same files placed with every startOffsetUs zeroed (both at the same timeline start, sourceIn 0)
     const zeroed = Math.abs((secs(sc.start) + flash) - (secs(sc.start) + click));
     const off = (a: Asset) => a.provenance.upload!.recording!.startOffsetUs / 1e6;
-    const detail = `flash at ${flash.toFixed(3)} s of the screen file, click at ${click.toFixed(3)} s of the voice file; recorded offsets screen ${off(t.screen).toFixed(3)} s, voice ${off(t.voice).toFixed(3)} s (the screen recorder was started ${DELAY_MS} ms late)`;
+    // INSTRUMENT readings (not gated): when the delayed start() really ran, its start event, and each audio context's stated latencies
+    const inst = await t.page.evaluate(() => { const w = window as unknown as { __standIn: { realStart?: number; callStart?: number }; __pfStarts?: { kind: string; event: number }[]; __pfContexts?: AudioContext[] }; return { realStart: w.__standIn.realStart, starts: w.__pfStarts, ctx: (w.__pfContexts ?? []).map((c) => ({ sr: c.sampleRate, out: c.outputLatency, base: c.baseLatency, state: c.state })) }; }).catch(() => null);
+    const detail = `instrument: ${JSON.stringify(inst)}; flash at ${flash.toFixed(3)} s of the screen file, click at ${click.toFixed(3)} s of the voice file; recorded offsets screen ${off(t.screen).toFixed(3)} s, voice ${off(t.voice).toFixed(3)} s (the screen recorder was started ${DELAY_MS} ms late)`;
     if (zeroed < DELAY_MS / 1000 * 0.6) return { id: '5', status: 'fail', sample: `the control cannot fail: with offsets zeroed the error is only ${(zeroed * 1000).toFixed(0)} ms (the delay was ${DELAY_MS} ms); ${detail}` };
     return { id: '5', status: placed <= TOLERANCE_S ? 'pass' : 'fail', sample: `placed error ${(placed * 1000).toFixed(0)} ms (limit ±${TOLERANCE_S * 1000} ms); control with startOffsetUs zeroed: ${(zeroed * 1000).toFixed(0)} ms; ${detail}. STAND-IN screen and microphone; one sample` };
   } finally { await t.ctx.close(); }
@@ -245,6 +249,12 @@ async function check7(w: World): Promise<CaptureRow> {
     await w.server.close();
     await page.waitForTimeout(2000);
     w.server = await startServer({ port: w.port, host: '127.0.0.1', dataDir: w.dataDir, backupDir: null, libraryDir: null }, { recordingsTest: { idleMs: 3000 } });
+    // the owner's page session lives in the server's memory: after a restart the owner signs in again through the new launch link (a
+    // second tab of the same browser, as the owner would); the recording tab's queue has held its parts meanwhile
+    const again = await ctx.newPage();
+    await again.goto(w.server.ownerUrl.replace(/:\d+/, `:${w.port}`));
+    await again.getByTestId('timecode').waitFor({ timeout: 30000 });
+    await again.close();
     await page.waitForTimeout(5000); // the page keeps recording; its queue retries and the later parts are accepted
     if (!(await page.locator(sel(TID.stop)).count())) return { id: '7', status: 'fail', sample: `the bar is gone after the restart; the page says: ${pageSays ? await pageSays().catch(() => '') : ''}; recording jobs: ${JSON.stringify((w.server.store as unknown as { db: { prepare(s: string): { all(): unknown[] } } }).db.prepare("SELECT status, stage, json_extract(input, '$.parts') AS parts, json_extract(input, '$.finish') AS fin FROM jobs WHERE type = 'recording'").all().slice(-2))}` };
     await page.locator(sel(TID.stop)).click();
@@ -255,7 +265,7 @@ async function check7(w: World): Promise<CaptureRow> {
     if (rec.interrupted === true) why.push('the take is marked interrupted: the restart ended it');
     if (all.length !== 1) why.push(`${all.length} recording assets exist (imported ${all.length} times)`);
     if (dur < 4 + 2 + 5 - 3) why.push(`duration ${dur.toFixed(2)} s: parts after the restart are missing (the take ran about 11 s)`);
-    return { id: '7', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `complete: not interrupted, ${dur.toFixed(2)} s of about 11 s, one asset; the server was closed and started again in this process on the same data folder and port (not a separate OS process)` };
+    return { id: '7', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `complete: not interrupted, ${dur.toFixed(2)} s of about 11 s, one asset; the server was closed and started again in this process on the same data folder and port (not a separate OS process); the owner signed in again through the new launch link in a second tab while the take ran (sessions are in memory)` };
   } finally { await ctx.close(); }
 }
 

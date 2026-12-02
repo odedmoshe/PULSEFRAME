@@ -3,7 +3,7 @@
  * BUILDER W2. The take's bytes go to the recording routes while the take runs, so a crash keeps what arrived:
  *  - `captureApi.create` first (POST …/recordings), then the parts in order (PUT …/parts/:seq), ONE request in flight, each part formed
  *    once and resent byte-for-byte on a retry (the server compares the sha256 of a resend, C5c);
- *  - network errors, 5xx (not 501/507), 408/429 and 409 part_busy are retried with backoff (0.5 s doubling to 8 s); while the take
+ *  - network errors, 401 (the session ended: signing in again continues the take), 5xx (not 501/507), 408/429 and 409 part_busy are retried with backoff (0.5 s doubling to 8 s); while the take
  *    records there is no retry limit (the backlog bound is the guard); while finishing a part is tried at most `drainMaxAttempts` times;
  *  - a heartbeat every RECORDING_LIMITS.heartbeatMs (POST …/alive) from create until finish/discard, carrying the take's measured
  *    startOffsetUs once the engine knows it (setStartOffsetUs; sent at once when it changes, lead after W1: a take the server finishes
@@ -66,7 +66,9 @@ export function classifyUploadError(e: unknown): 'retry' | 'cap' | 'disk' | 'clo
   if (e.status === 507) return 'disk';
   if (e.code === 'recording_cap_reached') return 'cap';
   if (e.code === 'recording_closed') return 'closed';
-  if (e.code === 'part_busy' || e.status === 408 || e.status === 429) return 'retry';
+  // 401: the page's session ended (the owner's session lives in the server's memory: a server restart ends it). The take keeps
+  // recording and its bytes wait in the page (the backlog bounds guard memory) until the person signs in again; then it continues.
+  if (e.code === 'part_busy' || e.status === 401 || e.status === 408 || e.status === 429) return 'retry';
   if (e.status >= 500 && e.status !== 501) return 'retry';
   return 'final';
 }
@@ -224,11 +226,15 @@ export function createUploader(o: UploaderOptions): Uploader {
       if (discarded || id === null) return null;
       if (ended === 'closed') return null; // the server finished the take by itself (idle limit)
       const interrupted = ended === 'final' || ended === 'gave-up' || measured.interrupted ? { interrupted: true as const } : {};
-      try {
-        return await o.api.finish(id, { ...measured, ...interrupted, parts: seq, bytes: saved });
-      } catch (e) {
-        error = e;
-        return null;
+      // a finish that meets a retryable answer (the network, a restart, a session to sign in again) is tried again, at most drainMax times
+      for (let attempt = 1; ; attempt++) {
+        try {
+          return await o.api.finish(id, { ...measured, ...interrupted, parts: seq, bytes: saved });
+        } catch (e) {
+          error = e;
+          if (discarded || classifyUploadError(e) !== 'retry' || attempt >= drainMax) return null;
+          await sleep(Math.min(maxMs, firstMs * 2 ** Math.min(attempt - 1, 10)));
+        }
       }
     },
     async discard() {

@@ -105,9 +105,23 @@ describe('the upload queue of one take', () => {
     expect(r.parts.length).toBe(1);
     expect(r.finishes[0]).toEqual({ ...measured, interrupted: true, parts: 1, bytes: 10 });
   });
+  it('401 (the owner\'s page session ended, e.g. a server restart) is retried, not final: once the person signs in again the take continues, and finish is retried too (integrator, after check 7 ran)', async () => {
+    let parts401 = 2, finish401 = 1;
+    const r = rig({ script: () => (parts401-- > 0 ? new ApiFailure(401, 'unauthorized', 'sign in') : undefined) });
+    const fin = r.api.finish.bind(r.api);
+    r.api.finish = async (id, b) => { if (finish401-- > 0) throw new ApiFailure(401, 'unauthorized', 'sign in'); return fin(id, b); };
+    r.up.push(bytes(10));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(r.parts.length).toBe(1);
+    expect(r.events.some((e) => e.kind === 'failed')).toBe(false);
+    const done = r.up.finish(measured);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect((await done)?.importJob.jobId).toBe('imp_1');
+    expect(r.finishes).toEqual([{ ...measured, parts: 1, bytes: 10 }]);
+  });
   it('classifies the routes\' answers', () => {
-    expect([new TypeError('x'), new ApiFailure(507, 'disk_full', ''), new ApiFailure(413, 'recording_cap_reached', ''), new ApiFailure(409, 'recording_closed', ''), new ApiFailure(409, 'part_busy', ''), new ApiFailure(500, 'e', ''), new ApiFailure(501, 'recording_not_built', ''), new ApiFailure(409, 'part_out_of_order', ''), new ApiFailure(429, 'r', '')].map(classifyUploadError))
-      .toEqual(['retry', 'disk', 'cap', 'closed', 'retry', 'retry', 'final', 'final', 'retry']);
+    expect([new TypeError('x'), new ApiFailure(507, 'disk_full', ''), new ApiFailure(413, 'recording_cap_reached', ''), new ApiFailure(409, 'recording_closed', ''), new ApiFailure(409, 'part_busy', ''), new ApiFailure(500, 'e', ''), new ApiFailure(501, 'recording_not_built', ''), new ApiFailure(409, 'part_out_of_order', ''), new ApiFailure(429, 'r', ''), new ApiFailure(401, 'unauthorized', ''), new ApiFailure(403, 'not_your_recording', '')].map(classifyUploadError))
+      .toEqual(['retry', 'disk', 'cap', 'closed', 'retry', 'retry', 'final', 'final', 'retry', 'retry', 'final']);
   });
   it('the server\'s stopped answer (the upload cap) ends the take: a stop event, no more parts, finish still called', async () => {
     const r = rig({ script: ({ seq }) => (seq === 1 ? { stopped: true } : undefined) });
