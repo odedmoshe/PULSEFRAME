@@ -25,7 +25,9 @@ export const GEMINI_GENERATOR: GeneratorDescriptor = {
   id: 'gemini', version: 1,
   name: { he: 'Google Gemini', en: 'Google Gemini' }, home: 'https://ai.google.dev/',
   where: 'cloud',
-  // to verify (W2, C4/C13): Gemini's native API takes the key in `x-goog-api-key`
+  // keyHeader `x-goog-api-key` and apiHosts: from documentation, not verified — providers-research.md §4.2/§4.3
+  // (https://ai.google.dev/gemini-api/docs/function-calling.md.txt, read 2026-11-26; W2 re-read the record 2026-12-02, unchanged).
+  // sizes and candidates.native below: unchanged by W2 (the repository records no image-generation page; laptop row G1)
   auth: { kind: 'key', keyHeader: 'x-goog-api-key', signupUrl: 'https://aistudio.google.com/apikey', sharesAgentKey: 'gemini' },
   apiHosts: ['generativelanguage.googleapis.com'],
   models: [
