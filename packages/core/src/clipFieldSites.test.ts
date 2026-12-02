@@ -29,6 +29,7 @@ const BASE: Record<string, Row> = {
   effects: { split: 'shifted', duplicate: 'carried', held: 'baked', interchange: 'noted', why: 'effect keys rebased like transform keys; the held picture samples them (effectParamsAt) and gets fresh effect ids' },
   blend: { split: 'carried', duplicate: 'carried', held: 'carried', interchange: 'noted' },
   follow: { split: 'carried', duplicate: 'carried', held: 'carried', interchange: 'noted', why: 'a motion track is in source frames: the same picture follows the same point' },
+  clockOffset: { split: 'shifted', duplicate: 'carried', held: 'shifted', interchange: 'noted', why: 'D1 (clipClock.ts): the right part goes on where the whole was; the held picture\'s burst goes on from the held moment; written only on clips whose content reads the clock' },
 };
 export const CLIP_FIELD_SITES: Record<'media' | 'text' | 'caption' | 'adjustment' | 'drawn', Record<string, Row>> = {
   media: {
@@ -61,7 +62,7 @@ export const CLIP_FIELD_SITES: Record<'media' | 'text' | 'caption' | 'adjustment
     ...BASE,
     text: { split: 'carried', duplicate: 'carried', interchange: 'n/a' },
     style: { split: 'carried', duplicate: 'carried', interchange: 'n/a' },
-    animation: { split: 'edge', duplicate: 'carried', interchange: 'n/a', why: 'the entrance stays on the left half, the exit on the right, a loop on both (fitTextAnimation); a loop restarts its phase in the right half (audit finding, not fixed)' },
+    animation: { split: 'edge', duplicate: 'carried', interchange: 'n/a', why: 'the entrance stays on the left half, the exit on the right, a loop on both (fitTextAnimation), its phase going on through clockOffset (D1)' },
     fields: { split: 'carried', duplicate: 'carried', interchange: 'n/a' },
     role: { split: 'carried', duplicate: 'carried', interchange: 'n/a' },
     behind: { split: 'carried', duplicate: 'carried', interchange: 'n/a', why: 'BEHIND_COPY_SITES' },
@@ -69,9 +70,10 @@ export const CLIP_FIELD_SITES: Record<'media' | 'text' | 'caption' | 'adjustment
   caption: {
     ...BASE,
     id: { split: 'new', duplicate: 'new', interchange: 'n/a' },
-    text: { split: 'carried', duplicate: 'carried', interchange: 'n/a', why: 'both halves show the whole phrase; a phrase longer than one page restarts its pages in the right half (audit finding, not fixed)' },
+    text: { split: 'carried', duplicate: 'carried', interchange: 'n/a', why: 'both parts hold the whole phrase and show the pages the whole cue showed there (clockOffset, clockTotal: D1)' },
     words: { split: 'dropped', duplicate: 'carried', interchange: 'n/a', why: 'manual cues draw their text only; word times described the whole cue' },
     style: { split: 'carried', duplicate: 'carried', interchange: 'n/a' },
+    clockTotal: { split: 'carried', duplicate: 'carried', interchange: 'n/a', why: 'D1: both parts spread their pages over the whole cue' },
   },
   adjustment: {
     ...BASE,

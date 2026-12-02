@@ -457,6 +457,14 @@ const ClipBase = {
   blend: z.enum(BLEND_MODES).optional(),
   /** Follow a motion track (ADR-0015): a title, or a picture on a video track, moves with the tracked point; its own transform is then an offset from that point. */
   follow: FollowSchema.optional(),
+  /**
+   * The clip-local clock of what the clip draws, when it does not start at the clip's start (audit 2026-12-02, decision D1;
+   * clipClock.ts). Read only by content that reads a clip-local clock: a title's loop animation, a confetti burst, the pages of a
+   * manual caption cue. split_clip and every edit that moves a clip's start past content (trim start, cut_range, insert_gap, freeze,
+   * the parts of a speed curve) set it so that what plays at each timeline time is unchanged. Stored only when not zero and only on
+   * a clip whose content reads the clock; absent = 0. Not a control: no op sets it on its own.
+   */
+  clockOffset: RationalTimeSchema.optional(),
 };
 /**
  * Tag of a multicam program segment (ADR-0020): this clip shows angle `angleId` of group `groupId`. Inert for rendering
@@ -593,6 +601,8 @@ export const CaptionClipSchema = z
     words: z.array(z.object({ text: z.string().min(1).max(200), start: RationalTimeSchema, duration: RationalTimeSchema }).strict()).max(500).optional(),
     /** Style fields of this cue only (owner 2026-12-01, set_caption_cue_style): they win over its track's style. Absent = the track's style. */
     style: CaptionStyleSchema.partial().optional(),
+    /** The length the cue's pages are spread over, when the cue is a part of a longer one (clipClock.ts, D1): set with clockOffset by a split, a cut or a start trim, so each part shows the pages the whole cue showed there. Absent = the cue's own duration. */
+    clockTotal: RationalTimeSchema.optional(),
   })
   .strict();
 /** One recognised or typed word, timed in SOURCE time of its asset (so captions follow every cut exactly). */

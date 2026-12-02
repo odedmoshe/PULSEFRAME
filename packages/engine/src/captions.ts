@@ -5,7 +5,7 @@
  * source time -> phrase/word. Nothing is re-timed when the edit changes, so captions cannot drift from a cut.
  */
 import * as T from '@pulseframe/time';
-import { captionStyleFor, sourceAt, sourceEnd, timelineAt, transcriptFor, type CaptionStyle, type ProjectDocument, type Segment, type Sequence, type Track, type Transcript } from '@pulseframe/core';
+import { captionStyleFor, clockAt, sourceAt, sourceEnd, timelineAt, transcriptFor, type CaptionStyle, type ProjectDocument, type Segment, type Sequence, type Track, type Transcript } from '@pulseframe/core';
 
 export type WordState = 'past' | 'current' | 'future' | 'plain';
 export interface CaptionLayer {
@@ -169,8 +169,9 @@ export function captionAt(doc: ProjectDocument, seq: Sequence, track: Track, tim
     const style = captionStyleFor(track, c.id);
     const pages = captionPages(words, style.maxLines * style.maxCharsPerLine);
     // Long manual cues page evenly over the cue.
-    const frac = T.toSeconds(T.sub(time, c.start)) / T.toSeconds(c.duration);
-    const page = pages[Math.min(pages.length - 1, Math.floor(frac * pages.length))] ?? [];
+    // A part of a longer cue (a split, a cut, a start trim) pages as the whole cue did there (core clipClock.ts, D1)
+    const frac = T.toSeconds(clockAt(c, T.sub(time, c.start))) / T.toSeconds(c.clockTotal ?? c.duration);
+    const page = pages[Math.max(0, Math.min(pages.length - 1, Math.floor(frac * pages.length)))] ?? [];
     return { kind: 'caption', trackId: track.id, sourceId: c.id, style, words: page.map((i) => ({ text: words[i]!, state: 'plain' })) };
   }
   return null;

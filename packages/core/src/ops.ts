@@ -32,6 +32,7 @@ import { frameOf } from './sequences.ts';
 import { cloneDocument } from './clone.ts';
 import { analysisEntityId, fingerprint, restoreEntities, trackOrderEntityId, transcriptEntityId, type EntityState } from './entities.ts';
 import { effectParamRange, effectParamsAt, sampleKeyframes, shiftKeyframes, transformAt, TRANSFORM_RANGE } from './animation.ts';
+import { clockAt, keepPageSpan, readsClock, shiftClock } from './clipClock.ts';
 import { channelWords, CurveHandlesSchema, isV1Easing, KEYFRAME_REFUSALS, MAX_EFFECT_KEYS, MAX_TRANSFORM_KEYS, type CurveHandles, type Easing, type InsertSplit, type Keyframe, type KeyframeRefusalKey, type ValueRange } from './keyframe.ts';
 import { splitSegment, turnsBack } from './curves.ts';
 import { isLightChannel } from './keyframeChannels.ts';
@@ -960,6 +961,7 @@ defineOp({
         const p: MediaClip = structuredClone(clip);
         p.id = k === 0 ? clip.id : ctx.newId('clp'); // the first step keeps the clip's id, so references to it stay valid
         p.start = start; p.duration = duration; p.sourceIn = sourceIn;
+        if (k > 0) shiftClock(d, track, p, T.sub(start, clip.start), clip.duration); // D1: a burst goes on across the steps
         if (sp.num === sp.den) delete p.speed; else p.speed = sp;
         p.linkGroupId = links ? links[k]! : null;
         if (k > 0) delete p.fadeIn;
@@ -1087,6 +1089,7 @@ defineOp({
         const p: MediaClip = structuredClone(clip);
         p.id = k === 0 ? clip.id : ctx.newId('clp'); // the first part keeps the clip's id, so references to it stay valid
         p.start = start; p.duration = T.frameTime(pl.frames, rate); p.sourceIn = sourceIn;
+        if (k > 0) shiftClock(d, track, p, T.sub(start, clip.start), clip.duration); // D1: a burst goes on across the parts
         delete p.rampWindow;
         if (pl.speed.num === pl.speed.den) delete p.speed; else p.speed = pl.speed;
         if (pl.speedEnd) { p.speedEnd = pl.speedEnd; if (smooth) p.speedCurve = 'smooth'; else delete p.speedCurve; } else { delete p.speedEnd; delete p.speedCurve; }
@@ -1279,6 +1282,7 @@ defineOp({
         assertFree(track, a.to, end, new Set([clip.id]));
         shiftKeyframes(clip, delta, d.settings.frameRate); // the animation stays attached to the content, not to the moved edge
         shiftFormatKeys(d, clip.id, delta); // and so does every format's
+        shiftClock(d, track, clip, delta, clip.duration); // and the clip-local clock of a loop, a burst or a cue's pages (D1)
         clip.start = a.to;
         clip.duration = T.sub(end, a.to);
         clampFades(clip);
@@ -1439,6 +1443,8 @@ defineOp({
       right.duration = T.sub(clip.duration, left);
       shiftKeyframes(right, left, d.settings.frameRate);
       shiftFormatKeys(d, right.id, left);
+      shiftClock(d, track, right, left, clip.duration); // D1: the right part's loop, burst or pages go on where the whole was
+      keepPageSpan(d, track, clip, clip.duration);
       if (clip.type === 'caption') { delete clip.words; delete (right as typeof clip).words; }
       if (right.type === 'media') delete right.transition; // the transition belongs to the original cut point
       if (right.type === 'media' && clip.type === 'media') { delete right.fadeIn; delete clip.fadeOut; } // fades stay on the outer edges
@@ -1490,6 +1496,8 @@ defineOp({
       // «מאחורי הדמות» (BEHIND_COPY_SITES 'freeze': carried): the same file and picture, resolved at the held source frame
       ...(src.subject ? { subject: structuredClone(src.subject) } : {}),
     };
+    // D1: a burst on the held picture goes on from the moment it holds (clipClock.ts); the part after the hold resumes at that moment
+    if (readsClock(d, f.track, held)) { const c = clockAt(src, local); if (!T.isZero(c)) held.clockOffset = T.normalize(c); }
     const affected = new Set<string>([held.id]);
     const created: string[] = [held.id];
     const relink = new Map<string, string>();
@@ -1509,6 +1517,7 @@ defineOp({
         right.duration = T.sub(clip.duration, left);
         shiftKeyframes(right, left, d.settings.frameRate);
         shiftFormatKeys(d, right.id, left);
+        shiftClock(d, track, right, left, clip.duration);
         delete right.transition;
         delete right.fadeIn;
         delete clip.fadeOut;
@@ -4025,12 +4034,14 @@ function cutRange(d: ProjectDocument, seq: Sequence, start: T.RationalTime, end:
         if (right.type === 'caption') delete right.words;
         shiftKeyframes(right, delta, d.settings.frameRate);
         shiftFormatKeys(d, right.id, delta);
+        shiftClock(d, track, right, delta, clip.duration);
         right.start = ripple ? start : end;
         right.duration = T.sub(cEnd, end);
         clampFades(right);
         fitTextAnimation(right, d.settings.frameRate, { in: !hasLeft, out: true }); // a title cut in two: the entrance stays with the first part; with only its head cut off it keeps both
       }
       if (hasLeft) {
+        keepPageSpan(d, track, clip, T.sub(cEnd, clip.start));
         if (clip.type === 'media') delete clip.fadeOut;
         if (clip.type === 'media') setPart(clip, clip, T.ZERO, T.sub(start, clip.start));
         clip.duration = T.sub(start, clip.start);
@@ -4105,6 +4116,8 @@ function openGap(d: ProjectDocument, at: T.RationalTime, len: T.RationalTime, tr
       if (right.type === 'caption') delete right.words;
       shiftKeyframes(right, delta, d.settings.frameRate);
       shiftFormatKeys(d, right.id, delta);
+      shiftClock(d, track, right, delta, clip.duration);
+      keepPageSpan(d, track, clip, clip.duration);
       right.start = T.add(at, len);
       right.duration = T.sub(cEnd, at);
       clampFades(right);

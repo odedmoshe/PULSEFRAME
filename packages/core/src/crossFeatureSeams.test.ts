@@ -34,3 +34,35 @@ describe('replace_clip_asset and privacy regions (ADR-0015: a motion track belon
     expect(validateProject(r.doc)).toEqual([]);
   });
 });
+
+describe('the clip-local clock (D1, clipClock.ts)', () => {
+  it('split of a looping title stores the offset on the right part only; trim start moves it; a title without a loop stores nothing; zero is never stored', async () => {
+    const { kitchenSink, f: F, tx: X } = await import('./crossFeature.testFixture.ts');
+    const { findClip } = await import('./index.ts');
+    const w = kitchenSink();
+    const r = X(w.doc, [{ op: 'split_clip', args: { clipId: w.title, at: F(77) } }]);
+    const right = findClip(r.doc, r.results[0]!.output!.rightClipId as string)!.clip;
+    expect([findClip(r.doc, w.title)!.clip.clockOffset, right.clockOffset]).toEqual([undefined, F(67)]);
+    const t = X(r.doc, [{ op: 'trim_clip', args: { clipId: right.id, edge: 'start', to: F(80) } }]);
+    expect(findClip(t.doc, right.id)!.clip.clockOffset).toEqual(F(70));
+    const back = X(t.doc, [{ op: 'delete_clip', args: { clipId: w.title } }, { op: 'trim_clip', args: { clipId: right.id, edge: 'start', to: F(10) } }]);
+    expect(findClip(back.doc, right.id)!.clip.clockOffset).toBeUndefined(); // back at the whole title's start: 0, not stored
+    expect(validateProject(back.doc)).toEqual([]);
+    const plain = X(w.doc, [{ op: 'set_text_animation', args: { clipId: w.title, animation: null } }, { op: 'split_clip', args: { clipId: w.title, at: F(77) } }]);
+    expect(findClip(plain.doc, plain.results[1]!.output!.rightClipId as string)!.clip.clockOffset).toBeUndefined();
+  });
+  it('a split long cue: both parts spread their pages over the whole cue', async () => {
+    const { kitchenSink, f: F, tx: X } = await import('./crossFeature.testFixture.ts');
+    const { findClip } = await import('./index.ts');
+    const w = kitchenSink();
+    const r = X(w.doc, [{ op: 'split_clip', args: { clipId: w.longCue, at: F(170) } }]);
+    const left = findClip(r.doc, w.longCue)!.clip, right = findClip(r.doc, r.results[0]!.output!.rightClipId as string)!.clip;
+    expect([left.clockOffset, left.type === 'caption' && left.clockTotal, right.clockOffset, right.type === 'caption' && right.clockTotal]).toEqual([undefined, F(120), F(50), F(120)]);
+  });
+  it('validation: a zero offset is not canonical', () => {
+    const s = behindSetup();
+    const d = structuredClone(s.doc);
+    for (const t of Object.values(d.sequences)[0]!.tracks) for (const c of t.clips) if (c.id === s.title) c.clockOffset = T.ZERO;
+    expect(validateProject(d).map((i) => i.code)).toEqual(['clip_clock']);
+  });
+});

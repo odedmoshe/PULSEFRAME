@@ -13,6 +13,8 @@
 export type DrawnSiteClass = 'placement' | 'words' | 'wrong-placement' | 'carrier' | 'n/a' | 'proof';
 export interface DrawnSite { file: string; snippet: string; class: DrawnSiteClass; note: string }
 export const DRAWN_SITES: readonly DrawnSite[] = [
+  // audit 2026-12-02 D1: the clip-local clock (core clipClock.ts)
+  { file: "packages/core/src/clipClock.ts", snippet: "if (c.type === 'text' && c.animat", class: 'words', note: "readsClock: a title's letter animation loop reads the clock; a drawn clip's own clock is its payload offset (ink), its burst is the general branch" },
   // wave 8 behind (integration 2026-12-02): `behind` is on titles and drawings alike; every behind site includes both
   { file: "packages/engine/src/behind.ts", snippet: "st c of track.clips) if ((c.type === 'text' || c.type =", class: 'placement', note: "markBehind: titles and drawings with behind are flagged" },
   { file: "packages/engine/src/behind.ts", snippet: "if ((l.kind !== 'text' && l.kind !", class: 'placement', note: "markBehind: the overlay layer is a title or a drawing" },

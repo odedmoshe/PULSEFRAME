@@ -5,6 +5,7 @@ export * from './ops.ts';
 export * from './queries.ts';
 export * from './entities.ts';
 export * from './animation.ts';
+export * from './clipClock.ts';
 // keyframe curves and motion paths (ADR-0019)
 export * from './keyframe.ts';
 export * from './curves.ts';

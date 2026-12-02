@@ -71,7 +71,7 @@ export function toInterchange(doc: ProjectDocument, opts: ToInterchangeOptions =
     if (c.effects?.length) bag.add('ix_effects_dropped', at);
     if (c.keyframes && Object.values(c.keyframes).some((k) => k && k.length)) bag.add('ix_keyframes_dropped', at);
     if (!isDefaultTransform(c.transform)) bag.add('ix_transform_dropped', at);
-    const extra = (['follow', 'stabilise', 'impact', 'depth', 'mask', 'redact', 'blend', 'subject'] as const).filter((k) => c[k] !== undefined);
+    const extra = (['follow', 'stabilise', 'impact', 'depth', 'mask', 'redact', 'blend', 'subject', 'clockOffset'] as const).filter((k) => c[k] !== undefined);
     if (extra.length) bag.add('ix_clip_extra_dropped', at, { what: extra.join(', ') });
     if (c.volume || c.audioFx?.length) bag.add('ix_audio_dropped', at);
     if (c.reverse) bag.add('ix_reverse_convention', at);

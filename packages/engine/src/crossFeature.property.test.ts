@@ -46,11 +46,10 @@ function dangling(d: ProjectDocument): string[] {
 
 /** The graph at a frame with every id of `rename` mapped back to the original, and the effect clip's target mapped too. */
 /**
- * Known seams, reported (not fixed here: each needs a stored field, see the audit report): a title's loop (wave, bounce, pulse, jitter)
- * restarts its phase in the right half of a split, and an effect clip limited to one clip stops at a split of that clip (CAPABILITIES
- * «Not built: following a split of the target clip»). Set to false to see them fail.
+ * Known seam, reported: an effect clip limited to one clip stops at a split of that clip (CAPABILITIES «Not built: following a split
+ * of the target clip»). Set to false to see it fail. (A title's loop, a confetti burst and a long cue's pages go on across a cut since D1.)
  */
-const KNOWN = { loopPhase: true, targetSplit: true };
+const KNOWN = { targetSplit: true };
 function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, target?: string) {
   const g = evaluate(d, f(k));
   if (KNOWN.targetSplit && target) g.layers = g.layers.filter((l) => !(l.kind === 'adjust' && l.only && 'clipId' in l.only && l.only.clipId === target));
@@ -59,7 +58,7 @@ function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, tar
   for (const l of g.layers) {
     const any = l as unknown as Record<string, unknown>;
     if (!('effects' in l && l.effects?.some((e) => e.type === 'overlay.confetti'))) delete any.local;
-    if (l.kind === 'text' && l.animation) any.animation = [0, 1, 2].map((i) => unitPose({ ...l.animation!, loop: KNOWN.loopPhase ? null : l.animation!.loop }, i, 3, true));
+    if (l.kind === 'text' && l.animation) any.animation = [0, 1, 2].map((i) => unitPose(l.animation!, i, 3, true));
     if (l.kind === 'drawn') {
       const p = l.drawn as { offset?: T.RationalTime };
       any.clipTime = T.add(l.clipTime, p.offset ?? T.ZERO);
@@ -126,7 +125,7 @@ describe('cross-feature seams: every optional field at once', () => {
       expect(dangling(r.doc)).toEqual(before);
     });
   }
-  for (const [name, which, at] of [['picture', 'pic', 95], ['title', 'title', 77], ['ink', 'ink', 200], ['photo', 'photo', 64], ['effect clip', 'adj', 90]] as const) {
+  for (const [name, which, at] of [['picture', 'pic', 95], ['title', 'title', 77], ['ink', 'ink', 200], ['photo', 'photo', 64], ['effect clip', 'adj', 90], ['long cue', 'longCue', 170], ['photo with its burst still playing', 'photo', 12]] as const) {
     it(`split ${name}: the two halves render as the original at every frame`, () => {
       const w = kitchenSink();
       const r = tx(w.doc, [{ op: 'split_clip', args: { clipId: w[which], at: f(at) } }]);
@@ -232,7 +231,7 @@ describe('freeze_frame: what crosses the point and stays up through the hold (ti
     const w = kitchenSink();
     const r = tx(w.doc, [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }]);
     const crossing = new Set([w.title, w.adj]);
-    const pinned = (d: ProjectDocument) => { const c = structuredClone(d); for (const s of Object.values(c.sequences)) for (const t of s.tracks) for (const x of t.clips) if (crossing.has(x.id)) { delete x.keyframes; for (const e of x.effects ?? []) delete e.keyframes; } return c; };
+    const pinned = (d: ProjectDocument) => { const c = structuredClone(d); for (const s of Object.values(c.sequences)) for (const t of s.tracks) for (const x of t.clips) if (crossing.has(x.id)) { delete x.keyframes; for (const e of x.effects ?? []) delete e.keyframes; if (x.type === 'text' && x.animation) x.animation = { ...x.animation, loop: null }; } return c; };
     expect(renderDiffs(pinned(w.doc), pinned(r.doc), (k) => (k < 90 ? k : k + 15), 280, [w.pic])).toEqual([]);
     // the known seam itself, pinned so that a fix shows here: the title's scale key runs 15 frames ahead after the hold
     const scale = (d: ProjectDocument, k: number) => (evaluate(d, f(k)).layers.find((l) => l.kind === 'text') as { transform: { scale: number } }).transform.scale;
