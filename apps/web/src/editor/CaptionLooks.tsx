@@ -10,7 +10,8 @@ import { StyleTiles, type StyleItem } from './styleTiles.tsx';
 import { SPREAD_STRINGS } from './gallery.strings.ts';
 import { addPicture, step, f } from './EffectGallery.tsx';
 
-export function CaptionLooks({ trackId, currentLookId, sampleText }: { trackId: string; currentLookId: string | null; sampleText?: string }) {
+/** `cueId`: the look goes on that one caption only (set_caption_cue_style with the look's fields); otherwise on the whole track. */
+export function CaptionLooks({ trackId, cueId, currentLookId, sampleText }: { trackId: string; cueId?: string; currentLookId: string | null; sampleText?: string }) {
   const { editor, state } = useEditorState();
   const lang = state.lang;
   const SP = SPREAD_STRINGS[lang];
@@ -29,7 +30,11 @@ export function CaptionLooks({ trackId, currentLookId, sampleText }: { trackId: 
     <div data-testid="caption-look-tiles">
       <p className="muted" style={{ margin: '0 0 var(--pf-sp-4)', fontSize: 'var(--pf-fs-xs)' }}>{CAPTION_LOOKS.length} · {SP.captionLooksHint}</p>
       <StyleTiles items={items} value={currentLookId} label={SP.captionLooks} testId="caption-look" cacheTag={`cap:${words}`} appliedLabel={SP.chosen}
-        onPick={(id) => { void editor.commit([{ op: 'apply_caption_look', args: { trackId, lookId: id } }], 'Caption look'); }} />
+        onPick={(id) => {
+          const look = CAPTION_LOOKS.find((l) => l.id === id);
+          if (cueId && look) void editor.commit([{ op: 'set_caption_cue_style', args: { trackId, cueId, style: look.style } }], 'Caption look (this caption)');
+          else void editor.commit([{ op: 'apply_caption_look', args: { trackId, lookId: id } }], 'Caption look');
+        }} />
     </div>
   );
 }
