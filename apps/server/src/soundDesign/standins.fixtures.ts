@@ -33,11 +33,11 @@ export function standInPlanner(doc: ProjectDocument, input: SoundPlanInput): Sou
       const sfxId = CUE_ALTERNATIVES.title.find((id) => heard(id) !== 'bad');
       if (!sfxId) { droppedBad++; continue; }
       const unheard = heard(sfxId) !== 'ok';
-      if (unheard && !input.unheardAllowed && input.heard) continue;
+      if (unheard && !input.unheardAllowed) continue; // as W1's planner: guarded, nothing unheard is offered
       const peak = input.peaks?.[sfxId];
       suggestions.push({
         key, kind: 'title', anchorClipId: c.id, cueAt: { ...c.start }, sfxId, start: T.isNegative(T.sub(c.start, soundDesignSound(sfxId).peakAt)) ? T.ZERO : T.sub(c.start, soundDesignSound(sfxId).peakAt),
-        gainDb: peak === undefined ? null : soundLevel(sfxId, peak).gainDb, default: 'on', reasons: unheard && input.heard ? ['unheard'] : [],
+        gainDb: peak === undefined ? null : soundLevel(sfxId, peak).gainDb, default: 'on', reasons: unheard ? ['unheard'] : [],
         alternatives: CUE_ALTERNATIVES.title.filter((id) => id !== sfxId && (!input.ownerView || heard(id) !== 'bad')),
       });
     }

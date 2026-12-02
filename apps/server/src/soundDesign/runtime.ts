@@ -18,11 +18,10 @@
  */
 import {
   CUE_ALTERNATIVES, planSoundSuggestions, SOUND_DESIGN_METHOD, SOUND_DESIGN_OP, SOUND_DESIGN_RECIPE_ID, SOUND_DESIGN_TRACK_NAME,
-  SoundDesignNotBuilt, soundDesignRunOf, soundDesignSound, soundLevel,
+  SoundDesignNotBuilt, soundDesignRunOf, soundDesignSound, soundLevel, soundStart,
   type ApplySoundSuggestionsArgs, type ApplySoundSuggestionsOutput, type BoothItem, type ProjectDocument, type SoundDesignApplyAnswer, type SoundDesignApplyBody,
   type SoundDesignPlanView, type SoundDesignSfxId, type SoundDesignSoundRow, type SoundDesignSoundsView, type SoundPlan, type SoundPlanInput,
 } from '@pulseframe/core';
-import * as T from '@pulseframe/time';
 import { SOUND_DESIGN_EN } from '../../../../packages/i18n/src/soundDesign.ts';
 import { openWarning, type OpenWarning } from '../autonomy-mode.ts';
 import { BOOTH_BUILT } from '../booth/contract.ts';
@@ -51,6 +50,8 @@ export interface SoundDesignRuntimeTestSeams {
 
 const NOTE = `${SOUND_DESIGN_EN['sounddesign.method']} (${SOUND_DESIGN_METHOD}): a fixed table of editing rules, not listening to the film. Nothing was changed; apply chosen keys to place them as one undoable step.`;
 const NOTE_READER = `${NOTE} The owner's own choices of sounds apply when the suggestions are applied, so what is placed may differ from this list.`;
+/** a guarded-mode reader: the cue list as numbers and ids, nothing offered (W1: offering depends on the owner's own choices) */
+const NOTE_GUARDED_READER = `${NOTE} In guarded mode sound suggestions are offered and applied in the owner's own editor only, so this credential is offered none; the cues are listed as numbers and ids (note: guarded_reader).`;
 
 export function createSoundDesignRuntime(deps: SoundDesignDeps, seams: SoundDesignRuntimeTestSeams = {}): SoundDesignRuntime {
   if (!SOUND_DESIGN_RUNTIME_BUILT) return notBuiltSoundDesignRuntime;
@@ -114,7 +115,7 @@ export function createSoundDesignRuntime(deps: SoundDesignDeps, seams: SoundDesi
       const seq = sequenceOf(doc, sequenceId);
       const m = await measureAll(ctx.ownerView);
       const plan = runPlanner(doc, { sequenceId: seq, ...(ctx.ownerView ? { heard: m.heard } : {}), peaks: m.peaks, unheardAllowed: ctx.unheardAllowed, ownerView: ctx.ownerView });
-      return { revision, mode: ctx.mode, plan, note: ctx.ownerView ? NOTE : NOTE_READER };
+      return { revision, mode: ctx.mode, plan, note: ctx.ownerView ? NOTE : ctx.unheardAllowed ? NOTE_READER : NOTE_GUARDED_READER };
     },
 
     async apply(p: Principal, projectId: string, body: SoundDesignApplyBody, ctx: SoundDesignCallCtx): Promise<SoundDesignApplyAnswer> {
@@ -149,8 +150,8 @@ export function createSoundDesignRuntime(deps: SoundDesignDeps, seams: SoundDesi
         if (sfxId !== s.sfxId && !CUE_ALTERNATIVES[s.kind].includes(sfxId)) throw soundDesignError('notAlternative', { key, sfxId }, key, sfxId);
         if (m.heard[sfxId] === 'bad') throw soundDesignError('markedBad', { key, sfxId }, nameOf(sfxId, m.measured));
         if (m.heard[sfxId] !== 'ok' && !ctx.unheardAllowed) throw soundDesignError('notHeard', { key, sfxId }, nameOf(sfxId, m.measured));
-        // a replacement peaks at its own moment: start = floor((cueAt − peakAt) to the frame grid), clamped ≥ 0 (the planner's rule)
-        const start = sfxId === s.sfxId ? s.start : (() => { const t = T.sub(s.cueAt, soundDesignSound(sfxId).peakAt); return T.isNegative(t) ? T.ZERO : T.frameTime(T.frameIndexAt(t, rate), rate); })();
+        // a replacement peaks at its own moment: the planner's own soundStart (floor((cueAt − peakAt) to the frame grid), clamped ≥ 0)
+        const start = sfxId === s.sfxId ? s.start : soundStart(sfxId, s.cueAt, rate);
         const step = body.levelStep?.[key] ?? 0;
         const peak = m.measured[sfxId]?.peakDbfs ?? null;
         return { s, sfxId, start, gain: soundLevel(sfxId, peak, step).gain, heard: m.heard[sfxId] === 'ok' };

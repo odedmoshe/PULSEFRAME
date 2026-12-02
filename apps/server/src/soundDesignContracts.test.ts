@@ -235,7 +235,9 @@ describe('W2: sounds, plan, apply', () => {
     const text = JSON.stringify(a);
     for (const w of ['"heard"', 'recipe', 'droppedBad', 'unheard', 'booth', 'marked']) expect(text, w).not.toContain(w);
     expect(a.mode).toBe('guarded');
-    expect(a.plan.suggestions.length).toBeGreaterThan(0);
+    // guarded reader (lead note after W1): nothing offered, a note that says why without any answer
+    expect(a.plan.suggestions).toEqual([]);
+    expect(a.note).toContain('guarded_reader');
     // open mode: the stamped agent acts as the owner
     await inOpen(async () => {
       const s = await sounds(agent);
@@ -405,7 +407,14 @@ describe('W2: sounds, plan, apply', () => {
     expect(sent.at(-1)).toMatchObject({ track: { create: true }, duck: { sourceTrackIds: ['trk_speech'] } });
   });
 
+  // The server half of «הציעו שוב» is W2's; the op's half (skip `served` for args.again keys whose recorded clip is gone) is one line in
+  // W1's op body that is NOT merged yet: until it is, this test places through the LABELLED stand-in op (standins.fixtures.ts), which
+  // honours args.again exactly as the contract comment says. INTEGRATOR: once the op honours it, drop the stand-in here.
   it('«הציעו שוב» (again: true): a sound removed by hand is listed removedByHand, unknown without the flag, placed again with it, and recorded on the same run', async () => {
+    const restore = opStandInNeeded() ? null : installStandInOp();
+    try { await againCase(); } finally { restore?.(); }
+  });
+  async function againCase() {
     await allOk();
     const id = film('again');
     const p = await planOf(owner, id);
@@ -425,7 +434,7 @@ describe('W2: sounds, plan, apply', () => {
     expect(run.params.cues[s.key]!.clipId).toBe(again.body.placed[0].clipId);
     // a key whose clip is still live is not "again": it stays served
     expect((await apply(owner, id, { expectedRevision: again.body.revision, keys: [s.key], again: true })).body.error.code).toBe(SOUND_DESIGN_API.unknownSuggestion.code);
-  });
+  }
 
   it('D11 open: an edit-grant agent applies over MCP as one undoable step logged as itself', async () => {
     await allOk();
