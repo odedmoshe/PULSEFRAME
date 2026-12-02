@@ -1,9 +1,11 @@
 /**
  * «ייבוא ציר זמן» — the internal op apply_timeline_import (wave 8 interchange; verify C7, C10). The REGISTRATION (name, version,
- * internal, args, description) is lead-built and frozen; the body is BUILDER W1's. Until W1 builds it the body refuses with the typed
- * not-built refusal (TIMELINE_IMPORT_REFUSALS.notBuilt) and changes nothing.
+ * internal, args, description) is lead-built and frozen; the body is BUILDER W1's (built).
  *
- * What W1 builds (contract header; verify C10):
+ * What the body does (contract header; verify C10). Links are made BEFORE crossfades (a crossfade lengthens the earlier sound clip,
+ * after which link_clips would see different lengths); transitions, links and crossfades reuse checkTransition and the bodies of
+ * link_clips and set_audio_crossfade (getOp), so their rules are exactly the public ops' rules. A marker that is not on a whole frame
+ * is listed in output.skipped under the key `m<index>` (reason not_aligned).
  *  - one new sequence (no format: the project frame) through add_sequence's own body semantics with 'empty' tracks (MAX_SEQUENCES
  *    applies: its refusal passes through); then its tracks in args order (picture tracks first), `off` → hidden / muted;
  *  - each clip, one by one, through the EXPORTED guards: asset exists and is video/audio/image (asset_missing / asset_kind), source
