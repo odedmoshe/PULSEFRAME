@@ -55,5 +55,6 @@ describe('the format view (subject row shown)', () => {
     expect(end?.[1]).toMatch(/grid-column:\s*1 \/ -1/);
     expect(end?.[1]).toMatch(/grid-row:\s*2/);
     expect(rules.find(([sel]) => sel === '.transport.pf-ds:has(.subject-row)')?.[1]).toMatch(/grid-template-rows:\s*auto auto/);
+    expect(rules.find(([sel]) => sel === '.transport:has(.subject-row) .prism')?.[1]).toMatch(/flex:\s*none/);
   });
 });
