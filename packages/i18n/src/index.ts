@@ -48,6 +48,7 @@ import { SOUND_DESIGN_EN, SOUND_DESIGN_HE } from './soundDesign.ts';
 import { SKILLS_EN, SKILLS_HE } from './skills.ts';
 import { CAPTURE_EN, CAPTURE_HE } from './capture.ts';
 import { INTERCHANGE_EN, INTERCHANGE_HE } from './interchange.ts';
+import { GENERATE_EN, GENERATE_HE } from './generate.ts';
 export type Lang = 'he' | 'en';
 export const he = {
   'app.loading': 'טוען…', 'lang.toggle': 'EN', 'lang.label': 'שפת ממשק',
@@ -284,6 +285,7 @@ export const he = {
   ...SKILLS_HE,
   ...CAPTURE_HE,
   ...INTERCHANGE_HE,
+  ...GENERATE_HE,
 };
 export const en: Record<keyof typeof he, string> = {
   'app.loading': 'Loading…', 'lang.toggle': 'עברית', 'lang.label': 'Interface language',
@@ -520,6 +522,7 @@ export const en: Record<keyof typeof he, string> = {
   ...SKILLS_EN,
   ...CAPTURE_EN,
   ...INTERCHANGE_EN,
+  ...GENERATE_EN,
 };
 export type Key = keyof typeof he;
 export const dictionaries = { he, en };
@@ -571,3 +574,4 @@ export * from './grade.ts';
 export * from './pickup.ts';
 export * from './capture.ts';
 export * from './interchange.ts';
+export * from './generate.ts';
