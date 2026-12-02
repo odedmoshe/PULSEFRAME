@@ -52,6 +52,7 @@ const MODES: readonly EffectTargetMode[] = ['all', 'track', 'clip'];
 function EffectTarget({ clip }: { clip: Clip }) {
   const { editor, state } = useEditorState();
   const [why, setWhy] = useState<{ clipId: string; mode: EffectTargetMode; text: string } | null>(null);
+  const [pending, setPending] = useState<{ clipId: string; mode: EffectTargetMode } | null>(null);
   const doc = state.doc;
   const v = doc ? effectTargetView(doc, clip) : null;
   if (!doc || !v) return null;
@@ -62,10 +63,13 @@ function EffectTarget({ clip }: { clip: Clip }) {
     const op = effectTargetOp(doc, clip, mode, id);
     if (op && 'why' in op) { setWhy({ clipId: clip.id, mode, text: op.why === 'nolane' ? S.targetNolane : S.targetNoclip }); return; }
     setWhy(null);
-    if (op) void editor.commit([op], 'Effect clip: what it acts on');
+    if (!op) return;
+    // the choice shows at once; the document's own target takes over when the write has landed (or was refused)
+    setPending({ clipId: clip.id, mode });
+    void Promise.resolve(editor.commit([op], 'Effect clip: what it acts on')).finally(() => setPending(null));
   };
   const shownWhy = why && why.clipId === clip.id ? why : null;
-  const mode = shownWhy?.mode ?? v.mode;
+  const mode = shownWhy?.mode ?? (pending && pending.clipId === clip.id ? pending.mode : v.mode);
   const missing = v.missing === 'gone' ? S.gone : v.missing === 'outside' ? S.outside : v.missing === 'lane_gone' ? S.laneGone : null;
   const name = `fx-target-${clip.id}`;
   return (
@@ -92,8 +96,8 @@ function EffectTarget({ clip }: { clip: Clip }) {
           </select>
         </label>
       )}
-      {shownWhy && <p className="muted pf-help" role="note" data-testid="fx-target-why">{shownWhy.text}</p>}
-      {!shownWhy && missing && <p className="pf-help" role="alert" data-testid="fx-target-missing">{missing}</p>}
+      {shownWhy && <p className="muted" role="note" data-testid="fx-target-why">{shownWhy.text}</p>}
+      {!shownWhy && missing && <p className="danger" role="alert" data-testid="fx-target-missing">{missing}</p>}
       {!shownWhy && !missing && <p className="muted pf-help" role="note" data-testid="fx-target-note">{v.mode === 'all' ? S.noteAll : v.mode === 'track' ? S.noteTrack : S.noteClip}</p>}
     </fieldset>
   );

@@ -182,14 +182,19 @@ async function main() {
       const note = (await pg.getByTestId('fx-target-note').innerText().catch(() => '')).trim();
       await pg.screenshot({ path: path.join(art, 'effect-lane-target.png') });
       const r5 = (await edoc()).revision;
-      await txs(ep, [{ op: 'delete_clip', args: { clipId: vclip } }]);
+      // the owner deletes the picture clip (select it, Delete), then selects the effect clip again
+      await pg.locator(`.clip[data-clip-id="${vclip}"]`).click();
+      await pg.keyboard.press('Delete');
+      const deleted = await euntil((d) => !d.sequences.seq_main.tracks.some((t: any) => t.clips.some((c: any) => c.id === vclip)));
+      await pg.locator(`.clip[data-clip-id="${adj.id}"]`).click();
       const missing = await pg.getByTestId('fx-target-missing').waitFor({ timeout: 8000 }).then(() => pg.getByTestId('fx-target-missing').innerText()).catch(() => '');
+      await pg.screenshot({ path: path.join(art, 'effect-lane-target-gone.png') });
       const r6 = (await edoc()).revision;
       await pg.getByTestId('fx-target-all').check();
       const allSet = await euntil((d) => adjOf(d)[0] && !adjOf(d)[0].target);
-      check('effect lane: «על מה האפקט חל» in the effect clip\'s head: «שורה אחת» limits it to the picture lane under it (ONE set_adjustment_target, a picker of 1 lane), «קליפ אחד» to the picture clip under it (ONE op, the picker lists only the clip that plays then), the note says so; with that clip deleted the head says the effect draws nothing; «הכול מתחת» clears it (ONE op)',
+      check('effect lane: «על מה האפקט חל» in the effect clip\'s head: «שורה אחת» limits it to the picture lane under it (ONE set_adjustment_target, a picker of 1 lane), «קליפ אחד» to the picture clip under it (ONE op, the picker lists only the clip that plays then), the note says so; with that clip deleted (selected, Delete) the head says the effect draws nothing; «הכול מתחת» clears it (ONE op)',
         laneSet && clipSet && allSet && lanePick === 1 && clipOptions.length === 1 && /הקליפ שנבחר/.test(note) && /כבר לא קיים/.test(missing)
-          && JSON.stringify(await opsSince(r3)).startsWith('[["set_adjustment_target"],["set_adjustment_target"],["delete_clip"],["set_adjustment_target"]') && r4 === r3 + 1 && r5 === r4 + 1 && r6 === r5 + 1 && (await tgt()) === null,
+          && deleted && r4 === r3 + 1 && r5 === r4 + 1 && r6 === r5 + 1 && JSON.stringify(await opsSince(r3)) === `[["set_adjustment_target"],["set_adjustment_target"],${JSON.stringify((await opsSince(r5))[0])},["set_adjustment_target"]]` && (await tgt()) === null,
         { ops: await opsSince(r3), lanePick, clipOptions, note, missing });
       check('effect lane: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 3) });
     } finally { await ctx.close(); }
