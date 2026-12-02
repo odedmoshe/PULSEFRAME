@@ -55,7 +55,7 @@ export function runPrincipal(runId: string): Principal {
 }
 
 /** Tools whose resend with the same idempotency key cannot act twice (rule 2 above). */
-export const IDEMPOTENT_TOOLS: ReadonlySet<string> = new Set(['apply_transaction', 'export_project', 'export_batch', 'make_shorts', 'apply_template', 'apply_recipe']);
+export const IDEMPOTENT_TOOLS: ReadonlySet<string> = new Set(['apply_transaction', 'export_project', 'export_batch', 'make_shorts', 'apply_template', 'apply_recipe', 'run_skill']);
 
 /** Where a run's files live: keys and provider settings under <dataDir>/agent (backup.ts NEVER_BACKED_UP 'agent'). */
 export const AGENT_DIR = 'agent';

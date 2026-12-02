@@ -86,6 +86,7 @@ import { MADE_TEMPLATES } from './made/templates/index.ts';
 import { MADE_JOB_TYPE } from '@pulseframe/core';
 import { registerSourcesRoutes } from './sources/routes.ts';
 import { registerPublishRoutes } from './publish/routes.ts';
+import { registerSkillsRoutes } from './skills/routes.ts';
 import { notBuiltPublishRuntime, type PublishRuntime } from './publish/contract.ts';
 import { registerUnderstandRoutes } from './understand/routes.ts';
 import { notBuiltUnderstandRuntime, type UnderstandRuntime } from './understand/contract.ts';
@@ -1060,6 +1061,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   const engineService = registerEngineRoutes(app, { cfg, store, gov, need, imports: extras.imports ?? null, serverMode: () => auth.serverMode(), ...(extras.engines ? { runner: extras.engines } : {}) }); // «מנועים» (wave 8 engines; engines/contract.ts ENGINE_ROUTES): 501 engine_not_built until W1/W2
   (mcp as { bindEngines?: (s: typeof engineService) => void }).bindEngines?.(engineService); // MCP list_engines / run_engine / … / cancel_job share this service
   registerPublishRoutes(app, { store, gov, need, ...(extras.publish ? { runtime: extras.publish } : {}) }); // «פרסום» (wave 8 publish; publish/contract.ts PUBLISH_ROUTES): 501 publish_not_built until W1
+  registerSkillsRoutes(app, { store, gov, need }); // «מיומנויות» (wave 8 skills; skills/contract.ts SKILLS_ROUTES): 501 skills_not_built until W2
   registerBoothRoutes(app, { cfg, store, gov, need, exporter, renderHost: extras.renderHost ?? null, speech, assistant, search: searchRuntime, door: extras.door ?? null, ...(extras.musicKits ? { musicKits: extras.musicKits } : {}) });
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2; agent/routes.ts, core AGENT_ROUTES): runs, undo-all, providers; 501 agent_not_built until built
   registerAgentRoutes(app, { store, gov, need, service: () => (mcp as { agentService?: () => AgentRunService }).agentService?.() ?? notBuiltAgentService() });

@@ -313,6 +313,11 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'PUT /api/v1/publish/youtube/client': ['owner-only'], 'DELETE /api/v1/publish/youtube/client': ['owner-only'],
   'POST /api/v1/publish/youtube/sign-in': ['owner-only'], 'DELETE /api/v1/publish/youtube/sign-in': ['owner-only'],
   [`POST ${P}/publish/plan`]: ['no-document'], [`POST ${P}/publish`]: ['no-document'],
+  // «מיומנויות» (wave 8 skills; skills/contract.ts): skills hold no document and no person field (a lesson carries no words); save reads
+  // the clip's history, run writes through apply_lesson
+  'GET /api/v1/skills': ['no-document'], 'GET /api/v1/skills/:skillId': ['no-document'], 'POST /api/v1/skills': ['no-document'],
+  'DELETE /api/v1/skills/:skillId': ['no-document'], 'GET /api/v1/skills/:skillId/file': ['no-document'], 'POST /api/v1/skills/import': ['no-document'],
+  [`POST ${P}/skills/:skillId/run`]: ['write'],
   // «מה יש בקליפ» (wave 8 understand; understand/contract.ts): shots and notes are read from the credential's reader document and the
   // notes table (a model's descriptions of what is seen; the describer is never given a name, a date or the transcript); the job writes
   // through attach_analysis and attach_footage_notes; the settings are machine settings, no document. No owner-only route (decision 6).
@@ -386,6 +391,8 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
   list_sources: ['no-document'], search_sources: ['no-document'], import_source: ['write'], import_from_link: ['write'],
   // «פרסום» (wave 8 publish): states, a plan and a job id; no document is written
   list_destinations: ['no-document'], plan_publish: ['no-document'], publish_video: ['no-document'], set_publish_folder: ['no-document'],
+  // «מיומנויות» (wave 8 skills): no document is read or written but by run_skill (apply_lesson)
+  list_skills: ['no-document'], run_skill: ['write'], save_skill: ['no-document'], delete_skill: ['no-document'], export_skill: ['no-document'], import_skill: ['no-document'],
   // «מה יש בקליפ» (wave 8 understand): read from the reader document and the notes table; the job writes through internal ops
   get_shots: ['reader-document'], describe_clip: ['reader-document'], understand_footage: ['write'],
 };
