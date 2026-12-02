@@ -78,6 +78,27 @@ async function copyTree(src: string, dest: string, r: BackupResult, root = src) 
   }
 }
 
+/**
+ * Opens a database of the BACKUP (never the live one) read-only and closes it again without leaving a trace: a read-only open of a
+ * WAL-mode file makes SQLite create `-wal` and `-shm` beside it and leave them on close. Side files that were not there before are
+ * removed after the close when the `-wal` is empty (nothing in it to lose). Before this (sweep 2, 2026-12-02) every snapshot carried
+ * two side files, a dropped snapshot left its two behind for good, and "check a backup without changing it" added files to it.
+ */
+function openBackupDb(file: string): { db: Database.Database; done: () => void } {
+  const had = SIDE_FILES.filter((x) => fs.existsSync(file + x));
+  const done = () => dropSideFiles(file, had);
+  let db: Database.Database;
+  try { db = new Database(file, { readonly: true, fileMustExist: true }); } catch (e) { done(); throw e; }
+  return { db, done: () => { db.close(); done(); } };
+}
+const SIDE_FILES = ['-wal', '-shm'] as const;
+/** Removes SQLite's side files of a backup database not in use (except those listed in `keep`); a `-wal` with content is left, with its `-shm`. */
+function dropSideFiles(file: string, keep: readonly string[] = []): void {
+  const wal = `${file}-wal`;
+  if (!keep.includes('-wal') && fs.existsSync(wal) && fs.statSync(wal).size > 0) return;
+  for (const x of SIDE_FILES) if (!keep.includes(x)) fs.rmSync(file + x, { force: true });
+}
+
 export async function backupDataDir(src: string, dest: string): Promise<BackupResult> {
   const dbFile = path.join(src, 'pulseframe.sqlite');
   if (!fs.existsSync(dbFile)) throw new Error(`${src} is not a PULSEFRAME data directory (no pulseframe.sqlite)`);
@@ -91,12 +112,12 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
   try { await db.backup(out); } finally { db.close(); }
   r.databaseBytes = fs.statSync(out).size;
   // Read the copy back: a backup that cannot be opened or fails SQLite's own integrity check is reported as a failure, not kept as if good.
-  const copy = new Database(out, { readonly: true, fileMustExist: true });
+  const { db: copy, done: copyDone } = openBackupDb(out);
   try {
     const verdict = copy.pragma('integrity_check', { simple: true });
     if (verdict !== 'ok') throw new Error(`the database copy failed its integrity check: ${String(verdict).slice(0, 200)}`);
     r.projects = (copy.prepare('SELECT COUNT(*) AS n FROM projects').get() as { n: number }).n;
-  } finally { copy.close(); }
+  } finally { copyDone(); }
   // 2. media (and their derivatives) and finished exports
   for (const d of ['blobs', 'out']) await copyTree(path.join(src, d), path.join(dest, d), r);
   // 3. credentials
@@ -179,14 +200,14 @@ export async function verifyBackup(dir: string): Promise<VerifyResult> {
   for (const file of [main, ...listSnapshots(dir).map((n) => path.join(dir, 'snapshots', n))]) {
     const rel = path.relative(dir, file);
     try {
-      const db = new Database(file, { readonly: true, fileMustExist: true });
+      const { db, done } = openBackupDb(file);
       try {
         const verdict = db.pragma('integrity_check', { simple: true });
         if (verdict !== 'ok') throw new Error(`integrity check: ${String(verdict).slice(0, 160)}`);
         const projects = (db.prepare('SELECT COUNT(*) AS n FROM projects').get() as { n: number }).n;
         if (file === main) for (const row of db.prepare('SELECT hash FROM blobs').all() as { hash: string }[]) referenced.add(row.hash.replace(/^sha256:/, ''));
         r.databases.push({ file: rel, ok: true, projects });
-      } finally { db.close(); }
+      } finally { done(); }
     } catch (e) { r.databases.push({ file: rel, ok: false, projects: null, error: String(e instanceof Error ? e.message : e).slice(0, 200) }); }
   }
   const blobs = path.join(dir, 'blobs');
@@ -216,11 +237,11 @@ export function pruneBackup(dir: string, apply = false): PruneResult {
   if (!fs.existsSync(main)) throw new Error(`${dir} is not a PULSEFRAME backup (no pulseframe.sqlite)`);
   const needed = new Set<string>();
   for (const file of [main, ...listSnapshots(dir).map((n) => path.join(dir, 'snapshots', n))]) {
-    let db: Database.Database;
-    try { db = new Database(file, { readonly: true, fileMustExist: true }); } catch (e) { throw new Error(`${path.relative(dir, file)} cannot be opened, so nothing was removed: ${String(e instanceof Error ? e.message : e).slice(0, 160)}`); }
-    try { for (const row of db.prepare('SELECT hash FROM blobs').all() as { hash: string }[]) needed.add(row.hash.replace(/^sha256:/, '')); }
+    let opened: ReturnType<typeof openBackupDb>;
+    try { opened = openBackupDb(file); } catch (e) { throw new Error(`${path.relative(dir, file)} cannot be opened, so nothing was removed: ${String(e instanceof Error ? e.message : e).slice(0, 160)}`); }
+    try { for (const row of opened.db.prepare('SELECT hash FROM blobs').all() as { hash: string }[]) needed.add(row.hash.replace(/^sha256:/, '')); }
     catch (e) { throw new Error(`${path.relative(dir, file)} cannot be read, so nothing was removed: ${String(e instanceof Error ? e.message : e).slice(0, 160)}`); }
-    finally { db.close(); }
+    finally { opened.done(); }
   }
   const blobs = path.join(dir, 'blobs');
   const r: PruneResult = { dir: path.resolve(dir), kept: 0, unreferenced: { files: 0, bytes: 0 }, removed: false };
@@ -261,16 +282,16 @@ export async function backupWithHistory(src: string, dest: string, keep: number,
   // Copy, then verify: the snapshot must open and pass SQLite's integrity check BEFORE any older one is removed. A damaged new
   // snapshot is deleted and the run fails, so the older ones (the only good copies) stay.
   try {
-    const db = new Database(final, { readonly: true, fileMustExist: true });
+    const { db, done } = openBackupDb(final);
     try {
       const verdict = db.pragma('integrity_check', { simple: true });
       if (verdict !== 'ok') throw new Error(`the new snapshot failed its integrity check: ${String(verdict).slice(0, 200)}`);
       db.prepare('SELECT COUNT(*) AS n FROM projects').get();
-    } finally { db.close(); }
-  } catch (e) { fs.rmSync(final, { force: true }); throw e; }
+    } finally { done(); }
+  } catch (e) { fs.rmSync(final, { force: true }); for (const x of SIDE_FILES) fs.rmSync(final + x, { force: true }); throw e; }
   const all = listSnapshots(dest);
   const removed = all.slice(0, Math.max(0, all.length - Math.max(1, Math.floor(keep))));
-  for (const n of removed) fs.rmSync(path.join(dir, n), { force: true });
+  for (const n of removed) for (const f of [n, ...SIDE_FILES.map((x) => n + x)]) fs.rmSync(path.join(dir, f), { force: true });
   return { ...r, snapshot, snapshots: listSnapshots(dest), removed };
 }
 
