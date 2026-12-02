@@ -8,8 +8,10 @@
  * STAND-IN, labelled: the screen, camera and microphone are a canvas stream and a WebAudio destination installed in the page (the audit's
  * browser has no media device flags); «asking» holds the camera request open; «problem» throws NotAllowedError from it; «stopping» holds
  * the finish request until the state is measured; the after-stop line answers the finish with an import job id that never appears (the
- * real import still runs), so the line stays while it is measured. The countdown is held at 30 s through the labelled audit hook
- * (window.__pfCaptureTest.countdownSeconds). Each scenario has its own scratch project with a 6 s title (the voice-over plays the film).
+ * real import still runs), so the line stays while it is measured. The countdown is HELD from the page side (labelled): while it is
+ * measured, the page's one-second timers (the countdown's tick) are kept back and run when the state is left — the product reads no
+ * test global (lead clean-up 2026-12-02). The voice-over counts its own 3 s before the bar. Each scenario has its own scratch project
+ * with a 6 s title (the voice-over plays the film).
  */
 import type { Page } from 'playwright';
 import { CAPTURE_TESTIDS as TID } from '../../../apps/web/src/editor/capture/capture.testids.ts';
@@ -29,18 +31,18 @@ async function api(page: Page, method: 'GET' | 'POST', p: string, body?: unknown
   try { return JSON.parse(text); } catch { return text; }
 }
 /** A scratch project with a 6 s title, open in the editor in the run's language, stand-in devices installed. */
-async function freshEditor(ctx: CaptureA11yCtx, opts: { countdownSeconds?: number } = {}): Promise<string> {
+async function freshEditor(ctx: CaptureA11yCtx): Promise<string> {
   const { page, lang } = ctx;
   const pid = (await api(page, 'POST', '/projects', { name: 'a11y-capture', width: 640, height: 360, frameRate: { num: 30, den: 1 } })).project.id as string;
   await api(page, 'POST', `/projects/${pid}/transactions`, { ops: [{ op: 'add_text', args: { text: lang === 'he' ? 'קריינות' : 'Narration', start: { value: '0', timescale: 1 }, duration: { value: '6', timescale: 1 } } }] });
   await page.goto(`${new URL(page.url()).origin}/?project=${pid}`);
   await page.getByTestId('timecode').waitFor({ timeout: 20000 });
   if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
-  await page.evaluate((cd) => {
+  await page.evaluate(() => {
     // STAND-IN devices (labelled): a solid canvas for the screen and the camera, a WebAudio destination for the microphone
     const mk = (color: string) => { const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180; const g = cv.getContext('2d')!; const draw = () => { g.fillStyle = color; g.fillRect(0, 0, 320, 180); requestAnimationFrame(draw); }; draw(); return cv.captureStream(30); };
     const md = navigator.mediaDevices as MediaDevices & { __standIn?: boolean };
-    const w = window as unknown as { __a11yAc?: AudioContext; __a11yHold?: boolean; __a11yDeny?: boolean; __pfCaptureTest?: Record<string, number> };
+    const w = window as unknown as { __a11yAc?: AudioContext; __a11yHold?: boolean; __a11yDeny?: boolean };
     md.getDisplayMedia = async () => mk('#204060');
     md.getUserMedia = async (c?: MediaStreamConstraints) => {
       if (w.__a11yDeny) throw new DOMException('denied by the audit stand-in', 'NotAllowedError');
@@ -50,10 +52,31 @@ async function freshEditor(ctx: CaptureA11yCtx, opts: { countdownSeconds?: numbe
       const dest = ac.createMediaStreamDestination(); const o = ac.createOscillator(); o.frequency.value = 220; const gn = ac.createGain(); gn.gain.value = 0.05; o.connect(gn).connect(dest); o.start();
       return dest.stream;
     };
-    if (cd !== null) w.__pfCaptureTest = { countdownSeconds: cd };
-  }, opts.countdownSeconds ?? null);
+  });
   return pid;
 }
+/**
+ * STAND-IN (labelled): hold the page's one-second timers (the countdown ticks with setTimeout(step, 1000)) while the overlay is measured;
+ * `release` puts the originals back and runs what was held at once (a cancelled countdown's tick sees its cancel and does nothing).
+ */
+const holdSecondTimers = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __a11yHeldTimers?: { orig: typeof setTimeout; origClear: typeof clearTimeout; held: Map<number, () => void> } };
+  if (w.__a11yHeldTimers) return;
+  const orig = window.setTimeout, origClear = window.clearTimeout, held = new Map<number, () => void>();
+  let next = -1;
+  w.__a11yHeldTimers = { orig, origClear, held };
+  window.setTimeout = ((fn: TimerHandler, ms?: number, ...a: unknown[]) => {
+    if (ms !== 1000 || typeof fn !== 'function') return orig(fn, ms, ...a);
+    const id = next--; held.set(id, () => (fn as (...x: unknown[]) => void)(...a)); return id;
+  }) as typeof setTimeout;
+  window.clearTimeout = ((id?: number) => { if (typeof id === 'number' && held.delete(id)) return; origClear(id); }) as typeof clearTimeout;
+});
+const releaseSecondTimers = (page: Page) => page.evaluate(() => {
+  const w = window as unknown as { __a11yHeldTimers?: { orig: typeof setTimeout; origClear: typeof clearTimeout; held: Map<number, () => void> } };
+  const h = w.__a11yHeldTimers; if (!h) return;
+  window.setTimeout = h.orig; window.clearTimeout = h.origClear; delete w.__a11yHeldTimers;
+  for (const f of h.held.values()) h.orig(f, 0);
+}).catch(() => undefined);
 /** The open event, asked again until the dialog shows (the host ignores it until the document has loaded). */
 const openDialog = async (page: Page, kind: 'record' | 'voice-over' = 'record') => {
   for (let i = 0; i < 40 && !(await page.locator(sel(TID.dialog)).count()); i++) { await page.evaluate((k) => globalThis.dispatchEvent(new CustomEvent('pf-capture-open', { detail: k })), kind); await page.waitForTimeout(250); }
@@ -117,14 +140,15 @@ export const captureA11yScenarios: CaptureA11yScenario[] = [
   {
     id: 'capture-countdown',
     async prepare(ctx) {
-      await freshEditor(ctx, { countdownSeconds: 30 });
+      await freshEditor(ctx);
       await openDialog(ctx.page);
       await choose(ctx.page, { mode: 'camera', mic: false, countdown: true });
+      await holdSecondTimers(ctx.page);
       await ctx.page.locator(sel(TID.start)).click();
       const shown = await ctx.page.locator(sel(TID.countdown)).waitFor({ timeout: 15000 }).then(() => true, () => false);
-      return { shown, modal: false };
+      return { shown, modal: false, detail: { left: await ctx.page.locator(sel(TID.countdown)).getAttribute('data-left').catch(() => null) } };
     },
-    leave: async ({ page }) => { await escape(page); await page.locator(sel(TID.countdown)).waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined); },
+    leave: async ({ page }) => { await escape(page); await releaseSecondTimers(page); await page.locator(sel(TID.countdown)).waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined); },
   },
   {
     id: 'capture-bar',
@@ -166,7 +190,7 @@ export const captureA11yScenarios: CaptureA11yScenario[] = [
   {
     id: 'capture-bar-voiceover',
     async prepare(ctx) {
-      await freshEditor(ctx, { countdownSeconds: 0 });
+      await freshEditor(ctx); // the voice-over counts its own 3 s, then the bar
       await openDialog(ctx.page, 'voice-over');
       await ctx.page.locator(sel(TID.start)).click();
       const up = await Promise.race([
