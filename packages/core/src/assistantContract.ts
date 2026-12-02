@@ -49,6 +49,8 @@ export const ASSISTANT_EXCLUDED_OPS = [
   // transcripts, captions and caption wording (never sent, so never edited blind; lead decision after the contracts review)
   'set_transcript', 'import_transcript', 'correct_transcript', 'delete_transcript_range', 'import_captions',
   'add_cue', 'update_cue', 'merge_cues', 'set_caption_style', 'set_variant_phrase_text',
+  // per-caption style (owner 2026-12-01): like set_caption_style, its caption ids are never sent; on MCP and REST as ordinary reversible edits
+  'set_caption_cue_style', 'reset_caption_cue_style',
   // privacy regions and the motion tracks they follow (a proposal must never take a redaction away)
   'set_redact_region', 'create_motion_track', 'edit_motion_track', 'remove_motion_track',
   // the content library (wave 7): the credits card writes licence text the assistant never reads; offering it would also change

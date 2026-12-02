@@ -5,7 +5,7 @@
  * source time -> phrase/word. Nothing is re-timed when the edit changes, so captions cannot drift from a cut.
  */
 import * as T from '@pulseframe/time';
-import { sourceAt, sourceEnd, timelineAt, transcriptFor, type CaptionStyle, type ProjectDocument, type Segment, type Sequence, type Track, type Transcript } from '@pulseframe/core';
+import { captionStyleFor, sourceAt, sourceEnd, timelineAt, transcriptFor, type CaptionStyle, type ProjectDocument, type Segment, type Sequence, type Track, type Transcript } from '@pulseframe/core';
 
 export type WordState = 'past' | 'current' | 'future' | 'plain';
 export interface CaptionLayer {
@@ -122,7 +122,8 @@ function transcriptLayer(doc: ProjectDocument, seq: Sequence, track: Track, time
     const st = T.add(sourceAt(clip, time), spoken.offset); // on the transcript's clock
     const seg: Segment | undefined = transcript.segments.find((s) => !T.lt(st, s.start) && T.lt(st, T.add(s.start, s.duration)));
     if (!seg) return null;
-    const capacity = cfg.style.maxLines * cfg.style.maxCharsPerLine;
+    const style = captionStyleFor(track, seg.id); // its own fields over the track's (per-caption style, owner 2026-12-01)
+    const capacity = style.maxLines * style.maxCharsPerLine;
     if (seg.words.length === 0) {
       // Only the phrase is timed: pages advance in proportion to their length (a display estimate, never used for cuts).
       const words = tokens(seg.text);
@@ -131,7 +132,7 @@ function transcriptLayer(doc: ProjectDocument, seq: Sequence, track: Track, time
       const frac = T.toSeconds(T.sub(st, seg.start)) / T.toSeconds(seg.duration);
       let acc = 0, page = pages[pages.length - 1] ?? [];
       for (const p of pages) { acc += p.reduce((n, i) => n + words[i]!.length, 0); if (frac < acc / total) { page = p; break; } }
-      return { kind: 'caption', trackId: track.id, sourceId: seg.id, style: cfg.style, words: page.map((i) => ({ text: words[i]!, state: 'plain' })) };
+      return { kind: 'caption', trackId: track.id, sourceId: seg.id, style, words: page.map((i) => ({ text: words[i]!, state: 'plain' })) };
     }
     // Hide words whose audio is no longer on the linked track (cut out), so the caption shows what is heard.
     const used = spokenSpans(doc, cache, src, transcript);
@@ -146,11 +147,11 @@ function transcriptLayer(doc: ProjectDocument, seq: Sequence, track: Track, time
     const page = pages.find((p) => p.includes(lastStarted)) ?? pages[0]!;
     const timed = seg.timing === 'word';
     return {
-      kind: 'caption', trackId: track.id, sourceId: seg.id, style: cfg.style,
+      kind: 'caption', trackId: track.id, sourceId: seg.id, style,
       words: page.map((i) => {
         const w = heard[i]!;
         const state: WordState = !timed ? 'plain' : T.lt(st, w.start) ? 'future' : T.lt(st, T.add(w.start, w.duration)) ? 'current' : 'past';
-        const since = timed && state !== 'future' && cfg.style.wordEntrance && cfg.style.wordEntrance !== 'none' ? T.toSeconds(T.sub(st, w.start)) : 1;
+        const since = timed && state !== 'future' && style.wordEntrance && style.wordEntrance !== 'none' ? T.toSeconds(T.sub(st, w.start)) : 1;
         return { text: w.text, state, ...(since < 1 ? { since: Number(since.toFixed(4)) } : {}) };
       }),
     };
@@ -165,11 +166,12 @@ export function captionAt(doc: ProjectDocument, seq: Sequence, track: Track, tim
   for (const c of track.clips) {
     if (c.type !== 'caption' || T.lt(time, c.start) || !T.lt(time, T.add(c.start, c.duration))) continue;
     const words = tokens(c.text);
-    const pages = captionPages(words, track.caption.style.maxLines * track.caption.style.maxCharsPerLine);
+    const style = captionStyleFor(track, c.id);
+    const pages = captionPages(words, style.maxLines * style.maxCharsPerLine);
     // Long manual cues page evenly over the cue.
     const frac = T.toSeconds(T.sub(time, c.start)) / T.toSeconds(c.duration);
     const page = pages[Math.min(pages.length - 1, Math.floor(frac * pages.length))] ?? [];
-    return { kind: 'caption', trackId: track.id, sourceId: c.id, style: track.caption.style, words: page.map((i) => ({ text: words[i]!, state: 'plain' })) };
+    return { kind: 'caption', trackId: track.id, sourceId: c.id, style, words: page.map((i) => ({ text: words[i]!, state: 'plain' })) };
   }
   return null;
 }
@@ -215,7 +217,8 @@ export function captionCues(doc: ProjectDocument, seq: Sequence, track: Track): 
         // Same rule as the renderer: a phrase shows every word still heard somewhere on this track.
         const used = spokenSpans(doc, cache, src, transcript);
         const here = seg.words.filter((w) => used.some((u) => !T.lt(mid(w), u.from) && T.lt(mid(w), u.to)));
-        const pages = captionPages(here.map((w) => w.text), capacity);
+        const own = captionStyleFor(track, seg.id);
+        const pages = captionPages(here.map((w) => w.text), own === cfg.style ? capacity : own.maxLines * own.maxCharsPerLine);
         pages.forEach((p, pi) => {
           const first = here[p[0]!]!, nextPage = pages[pi + 1];
           const start = pi === 0 ? T.max(seg.start, srcIn) : first.start;

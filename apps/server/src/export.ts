@@ -472,7 +472,10 @@ export class Exporter {
         if (c.type === 'media' && c.transition) trUsed.set(c.transition.type, (trUsed.get(c.transition.type) ?? 0) + 1);
         else if (c.type === 'text') families.add(c.style.fontFamily);
         if (tr.caption) families.add(tr.caption.style.fontFamily);
+        if (c.type === 'caption' && c.style?.fontFamily) families.add(c.style.fontFamily); // a cue with a font of its own
       }
+    // a transcript caption with a font of its own (per-caption style: the track holds them by phrase)
+    for (const tr of seq.tracks) for (const own of Object.values(tr.caption?.cueStyles ?? {})) if (own.fontFamily) families.add(own.fontFamily);
     // A clip with sound effects sounds until the end of its tail (ADR-0010), and in a range that starts in its echo the mix still
     // runs its voice, which reads the clip's source from before the range. That source is pinned and checked like any clip's file.
     if (sound) for (const c of sound.plan.clips) if (c.voice && !drawn.has(c.clipId) && sounds(c, sound.a, sound.b)) used.set(c.assetId, (used.get(c.assetId) ?? 0) + 1);

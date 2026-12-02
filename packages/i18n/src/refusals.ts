@@ -314,6 +314,11 @@ const HE_MEDIA: [RegExp, (m: RegExpExecArray) => string][] = [
 const HE_CAPTION_TRACKS: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^there are no duplicate caption tracks in this sequence$/, () => 'אין כאן רצועות כתוביות כפולות: כל רצועת כתוביות מציגה כתוביות אחרות. אין מה לאחד'],
   [/^every duplicate caption track is locked$/, () => 'כל רצועות הכתוביות הכפולות נעולות. אפשר לבטל את הנעילה שלהן ולאחד שוב'],
+  // per-caption style (set_caption_cue_style, reset_caption_cue_style; provoked in captionCueStyle.test.ts)
+  [/^caption (\S+) is not on caption track (.+)$/, () => 'הכתובית הזו אינה ברצועת הכתוביות שנבחרה. אפשר לבחור שוב את הכתובית על התמונה או בציר הזמן ולנסות שוב'],
+  [/^no caption style field was given$/, () => 'לא נבחר שום שינוי בעיצוב. אפשר לבחור צבע, גופן, גודל או כל אפשרות אחרת ולנסות שוב'],
+  [/^caption \S+ has no style of its own( in those fields)?$/, () => 'לכתובית הזו אין עיצוב משלה, והיא כבר בסגנון הרצועה. אפשר לשנות את כל הכתוביות ברצועה, או רק אותה'],
+  [/^no caption of caption track (.+) has a style of its own( in those fields)?$/, () => 'לאף כתובית ברצועה הזו אין עיצוב משלה: כולן כבר בסגנון הרצועה. אין מה להחזיר'],
   [/^caption track (.+) already shows this transcript and is locked$/, () => 'הכתוביות של התמלול הזה כבר קיימות ברצועה נעולה. אפשר לבטל את הנעילה כדי לשנות אותה; היא כבר מציגה את הכתוביות האלה'],
 ];
 /** The refusal's detail in the interface language when it is one of the common ones, else undefined (show the server's own text). */
