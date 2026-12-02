@@ -131,6 +131,8 @@ export const AgentToolCallRecordSchema = z.object({
   jobIds: z.array(z.string()).max(64),
   /** the idempotency key the loop sent (`<runId>.<n>.<k>`): a resend after a restart returns the stored commit or job (C8) */
   idempotencyKey: z.string().max(128).nullable(),
+  /** money a tool's job reserved for its provider requests (wave 8 generate, verify C2: the generate job's reserved cents; null = not known); absent for tools that spend nothing */
+  spentCents: z.number().int().nonnegative().nullable().optional(),
 }).strict();
 export type AgentToolCallRecord = z.infer<typeof AgentToolCallRecordSchema>;
 
@@ -287,10 +289,12 @@ export const TOOL_EFFECTS: Readonly<Record<string, AgentEffectClass>> = Object.f
   delete_version: 'version_deleted', free_storage: 'storage_freed', set_library_folder: 'library_folder',
   // saved skills (wave 8 skills, verify C9): the skills file is not a project, so «ביטול הכול» does not reach it (a dry run is counted too)
   save_skill: 'skill_store', import_skill: 'skill_store', delete_skill: 'skill_store',
+  // «יצירה» (wave 8 generate, verify C2c): a request to a paid service; its candidate enters no document until apply_generation (an op)
+  generate: 'money_spent',
 });
 export interface NotUndoneItem { kind: AgentEffectClass; count: number; /** money_spent: cents (null = no prices entered); data_sent: the provider id */ cents?: number | null; providerId?: string }
 /** The step fields summarizeNotUndone reads. */
-export type NotUndoneStep = Pick<AgentStep, 'kind' | 'status'> & { tool: Pick<AgentToolCallRecord, 'tool' | 'isError' | 'jobIds'> | null; model: { cost: { cents: number | null; unknown: boolean }; providerId: string } | null };
+export type NotUndoneStep = Pick<AgentStep, 'kind' | 'status'> & { tool: (Pick<AgentToolCallRecord, 'tool' | 'isError' | 'jobIds'> & Partial<Pick<AgentToolCallRecord, 'spentCents'>>) | null; model: { cost: { cents: number | null; unknown: boolean }; providerId: string } | null };
 /**
  * C7, complete: counts by effect class, in AGENT_EFFECT_CLASSES order. A tool step that failed has no effect; an export batch counts
  * its jobs. Every model call sent something to the provider (data_sent, once per provider); money is summed over priced calls
@@ -303,7 +307,9 @@ export function summarizeNotUndone(steps: readonly NotUndoneStep[]): NotUndoneIt
   for (const s of steps) {
     if (s.kind === 'tool' && s.tool && !s.tool.isError && s.status === 'done') {
       const k = TOOL_EFFECTS[s.tool.tool];
-      if (k) counts.set(k, (counts.get(k) ?? 0) + (k === 'export_file' ? Math.max(1, s.tool.jobIds.length) : 1));
+      // a paid tool (generate, C2c) counts with the model calls: its reserved cents are summed (null/absent = not known)
+      if (k === 'money_spent') { calls++; if (typeof s.tool.spentCents === 'number') cents = (cents ?? 0) + s.tool.spentCents; }
+      else if (k) counts.set(k, (counts.get(k) ?? 0) + (k === 'export_file' ? Math.max(1, s.tool.jobIds.length) : 1));
     }
     if (s.kind === 'model' && s.model && s.status !== 'queued') {
       calls++;
