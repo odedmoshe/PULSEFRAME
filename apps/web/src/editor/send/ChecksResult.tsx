@@ -13,6 +13,9 @@ import { SEND_STRINGS } from './send.strings.ts';
 import { findingRows, lookedKinds } from './send.logic.ts';
 import { ExplainedFindings } from '../qc/ExplainedFindings.tsx';
 
+/** The measured numbers in words, by key; an unknown key keeps its name (never dropped). */
+const labelled = (m: Record<string, number>, L: Record<string, (v: string) => string>) => Object.entries(m).map(([k, v]) => { const t = Number.isInteger(v) ? String(v) : String(Number(v.toFixed(3))); return L[k] ? L[k]!(t) : `${k} ${t}`; }).join(' · ');
+
 export interface ChecksResultProps { lang: 'he' | 'en'; checks: ExportChecks | null; onJump(at: RationalTime): void; rate?: { num: number; den: number } }
 export function ChecksResult({ lang, checks, onJump, rate = { num: 30, den: 1 } }: ChecksResultProps) {
   if (!checks) return null;
@@ -32,7 +35,6 @@ export function ChecksResult({ lang, checks, onJump, rate = { num: 30, den: 1 } 
                 <b>{name(r.kind)}</b> · <bdi dir="ltr" className="num">{r.fromText}–{r.toText}</bdi>
                 {r.context === 'gap' && <> · {S.gap}</>}{r.context === 'picture' && <> · {S.blackPicture}</>}
                 {r.soundPlays !== null && <> · {r.soundPlays ? S.soundPlays : S.noSoundPlays}</>}
-                {r.measured && <small className="pf-send-measured"> · <bdi dir="ltr" className="num">{r.measured}</bdi></small>}
                 <Button size="sm" variant="secondary" data-testid={ID.checkJump} onClick={() => onJump(r.from)}>{D['send.jump']}</Button>
               </li>
             ))}
@@ -41,8 +43,14 @@ export function ChecksResult({ lang, checks, onJump, rate = { num: 30, den: 1 } 
           <span data-testid="export-checks-quiet">{allMeasured ? S.quiet : kinds.length ? `${S.notFound}: ${kinds.map(name).join(', ')}. ${S.notMeasured}: ${(['black', 'frozen', 'silence', 'clipped'] as const).filter((k) => !kinds.includes(k)).map(name).join(', ')}` : `${S.notMeasured}`}</span>
         )}
         <ExplainedFindings lang={lang} checks={checks} rate={rate} onJump={onJump} />
-        <span className="pf-xs-note"><bdi lang="en" dir="ltr">{checks.picture.method}</bdi> · <bdi lang="en" dir="ltr">{checks.sound.method}</bdi></span>
         <span className="pf-xs-note">{D['send.heuristic']} · {S.reportOnly}</span>
+        {/* the numbers and the method, closed (journey audit round 2): in the interface's words, the full English text marked as such */}
+        <details className="pf-send-how" data-testid="export-checks-how">
+          <summary>{S.howChecked}</summary>
+          {rows.length > 0 && <ul>{rows.map((r) => <li key={r.key}><b>{name(r.kind)}</b> <bdi dir="ltr" className="num">{r.fromText}–{r.toText}</bdi>: {labelled(r.raw, S.measuredLabels)}</li>)}</ul>}
+          <p>{S.methodSummary}</p>
+          <p>{S.methodEnglish}: <bdi lang="en" dir="ltr">{checks.picture.method}</bdi> · <bdi lang="en" dir="ltr">{checks.sound.method}</bdi></p>
+        </details>
       </div>
     </div>
   );
