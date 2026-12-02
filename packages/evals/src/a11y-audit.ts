@@ -100,7 +100,7 @@ import { auditInPage, focusAudit, toastAfterModal, toastInOpenModal } from './a1
 import { applyLintAllowList, lintInPage, unusedAllowEntries, type LintFinding } from './a11y-lint.ts';
 /** Allow-list entries of the visual lint used in this run (a11y-lint.ts). */
 const lintUsed = new Set<number>();
-const lintOf = async (page: import('playwright').Page, state: string, lang: string) => applyLintAllowList(state, (await page.evaluate(lintInPage, lang).catch((e) => [{ kind: 'internal', el: 'lint', text: `the lint did not run: ${String(e).slice(0, 120)}` }])) as LintFinding[], lintUsed);
+const lintOf = async (page: import('playwright').Page, state: string, lang: string) => { const left = applyLintAllowList(state, (await page.evaluate(lintInPage, lang).catch((e) => [{ kind: 'internal', el: 'lint', text: `the lint did not run: ${String(e).slice(0, 120)}` }])) as LintFinding[], lintUsed); for (const f of left) console.log(`[lint-live ${lang}] ${state}: ${f.kind} ${f.el} «${f.text}»${f.detail ? ` (${f.detail})` : ''}`); return left; };
 import { dictionaries } from '../../i18n/src/index.ts';
 import { TEMPLATE_STRINGS } from '../../../apps/web/src/editor/templates.strings.ts';
 import { pacingStrings } from '../../../apps/web/src/editor/pacing.strings.ts';

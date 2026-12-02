@@ -47,9 +47,14 @@ export function lintInPage(lang: string) {
       if (hit === el || el.contains(hit) || hit.contains(el)) return true;
       const lab = hit.closest('label'); if (lab && (lab.contains(el) || (lab as HTMLLabelElement).htmlFor === el.id)) return true;
       // a tooltip or toast lying over a control for a moment is not a layout defect; nor is an open menu or list over what is under it
-      return !!hit.closest('[role=tooltip], .pf-tip, [role=status], .pf-toast, [data-testid^=toast], [role=menu], [role=listbox]');
+      // a popover that is open on purpose lies over what is under it: a non-modal dialog (the find panel), a summary's popover
+      if (hit.closest('[role=tooltip], .pf-tip, [role=status], .pf-toast, [data-testid^=toast], [role=menu], [role=listbox], [role=dialog]:not([aria-modal=true]), [data-popover], .rc-popover')) return true;
+      // under a sticky header of the scrolling area it sits in (the timeline's ruler): scrolled out of view, reachable by scrolling
+      for (let q: Element | null = hit; q && q !== document.body; q = q.parentElement) if (getComputedStyle(q).position === 'sticky' && q.parentElement && (q.parentElement.contains(el))) return true;
+      return false;
     };
-    if ([[cx, cy], [r.left + r.width / 4, cy], [r.right - r.width / 4, cy]].some(([x, y]) => reaches(x!, y!))) continue;
+    // a lane clip carries its volume line across its middle: a quarter from its top or bottom is still the clip
+    if ([[cx, cy], [r.left + r.width / 4, cy], [r.right - r.width / 4, cy], [cx, r.top + r.height / 4], [cx, r.bottom - r.height / 4]].some(([x, y]) => reaches(x!, y!))) continue;
     let viaScroll = false, cutBy: Element | null = null;
     for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
       const q = p.getBoundingClientRect();
@@ -117,12 +122,13 @@ export interface LintAllow { state: RegExp; kind: LintFinding['kind']; text: Reg
  * finding of its own ("allow-list entry no longer needed"), so it is removed when its owner's work lands.
  */
 export const LINT_ALLOW: LintAllow[] = [
+  { state: /^capture-countdown$/, kind: 'covered', text: /./, detail: /capture-countdown/, owner: 'capture (wave 8): by design', since: '2026-12-02', why: 'the 3-2-1 countdown before a recording lies over the whole window on purpose for three seconds (Escape cancels it); nothing under it is meant to be used then' },
   { state: /./, kind: 'covered', text: /./, detail: /marker-(label|color|remove)|marker-bar/, owner: 'lead (timeline: marker card over the top lane, the proof-migration report)', since: '2026-12-02', why: 'the marker card floats over the start of the top lane while the playhead rests on a marker; open product item, a fix changes proof:phase3 and proof:editor-interactions marker steps' },
 ];
 
 /** A token that names a file, a path, a web address or an environment variable (setup instructions name them as they are). */
-const technical = (w: string) => /[/\\]/.test(w) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(w) || /^[\w-]+\.(?:[a-z0-9]{2,5})$/i.test(w) || /^(https?|www)\b/i.test(w) || /^[\w-]+(\.[\w-]+)+$/.test(w);
-const latinWordsLeft = (detail: string) => detail.split(' ').filter(Boolean).filter((w) => !technical(w)).flatMap((w) => w.split('+')).filter((w) => w.length >= 2).filter((w) => { const k = w.toLowerCase().replace(/[’']s$/, '').replace(/[.,:;)]+$/, ''); return !(LATIN_ALLOWED.has(k) || LATIN_ALLOWED.has(k.replace(/\d+$/, '')) || /^[a-z]{1,3}\d+[a-z0-9]*$/i.test(k) && /\d/.test(k)); });
+const technical = (raw: string) => { const w = raw.replace(/[.,:;)!?]+$/, ''); return /^#[0-9a-f]{3,8}$/i.test(w) || (/^[0-9a-f]{6}$/i.test(w) && /\d/.test(w)) || /[/\\]/.test(w) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(w) || /^[\w-]+\.(?:[a-z0-9]{2,5})$/i.test(w) || /^(https?|www)\b/i.test(w) || /^[\w-]+(\.[\w-]+)+$/.test(w); };
+const latinWordsLeft = (detail: string) => detail.split(' ').filter(Boolean).filter((w) => !technical(w)).flatMap((w) => w.split('+')).map((w) => w.replace(/^[(«"']+|[.,:;)!?»"']+$/g, '')).filter((w) => w.length >= 2).filter((w) => { const k = w.toLowerCase().replace(/[’']s$/, '').replace(/[.,:;)]+$/, ''); return !(LATIN_ALLOWED.has(k) || LATIN_ALLOWED.has(k.replace(/\d+$/, '')) || /^[a-z]{1,3}\d+[a-z0-9]*$/i.test(k) && /\d/.test(k)); });
 
 /** Drops the allowed Latin words and the allow-listed findings; returns what is left and marks the entries that were used. */
 export function applyLintAllowList(state: string, found: LintFinding[], used: Set<number>): LintFinding[] {

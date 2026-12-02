@@ -110,7 +110,7 @@ export function ImportTimelineDialog(): ReactElement | null {
           <label className="ghost file" htmlFor="pf-ix-file">{S.chooseFile}
             <input id="pf-ix-file" type="file" accept=".otio,application/json" data-testid={TID.file} onChange={(e) => { const f = e.target.files?.[0]; void take(f); e.target.value = ''; }} /></label>
           <span className="pf-ix-muted">{S.dropHere}</span>
-          {file && <span className="pf-ix-muted">{S.own('fileChosen')}: <bdi dir="ltr" className="pf-ix-name">{cleanIxName(file.name, IX_LIMITS.maxFileName)}</bdi></span>}
+          {file && <span className="pf-ix-muted">{S.own('fileChosen')}: <bdi dir="auto" className="pf-ix-name">{cleanIxName(file.name, IX_LIMITS.maxFileName)}</bdi></span>}
         </div>
         <p className="pf-ix-line" data-testid={TID.notTried}>{S.notTriedImport}</p>
         {phase === 'reading' && <p className="pf-ix-muted" role="status">{S.own('reading')}</p>}
@@ -138,7 +138,7 @@ export function ImportTimelineDialog(): ReactElement | null {
                       const how = b.how === 'hash' ? S.byHash : b.how === 'name' ? S.byName : b.how === 'owner' ? S.byOwner : S.missing;
                       return (
                         <li key={m.ref} className="pf-ix-mediaRow" data-testid={TID.mediaRow(m.ref)} data-how={b.how} data-ref={m.ref}>
-                          <bdi dir="ltr" className="pf-ix-name">{m.name}</bdi>
+                          <bdi dir="auto" className="pf-ix-name">{m.name}</bdi>
                           <span className="pf-ix-how">{how}</span>
                           {b.durationOffFrames > 1 && <span className="pf-ix-muted">{isolate(S.durationOff(b.durationOffFrames))}</span>}
                           <select data-testid={TID.mediaSelect(m.ref)} aria-label={`${S.own('pickFor', { name: m.name })}`} value={b.assetId ?? ''} onChange={(e) => choose(m.ref, e.target.value)}>
