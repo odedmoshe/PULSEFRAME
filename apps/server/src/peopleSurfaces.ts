@@ -325,6 +325,9 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'GET /api/v1/skills': ['no-document'], 'GET /api/v1/skills/:skillId': ['no-document'], 'POST /api/v1/skills': ['no-document'],
   'DELETE /api/v1/skills/:skillId': ['no-document'], 'GET /api/v1/skills/:skillId/file': ['no-document'], 'POST /api/v1/skills/import': ['no-document'],
   [`POST ${P}/skills/:skillId/run`]: ['write'],
+  // «ייצוא/ייבוא ציר זמן» (wave 8 interchange): export writes the reader document (forPrincipal) into a file; the plan reads the file and the
+  // reader document's asset names; import plans on the stored document and commits
+  [`GET ${P}/timeline-export`]: ['reader-document'], [`POST ${P}/timeline-import/plan`]: ['reader-document'], [`POST ${P}/timeline-import`]: ['reader-document', 'write'],
   // «מה יש בקליפ» (wave 8 understand; understand/contract.ts): shots and notes are read from the credential's reader document and the
   // notes table (a model's descriptions of what is seen; the describer is never given a name, a date or the transcript); the job writes
   // through attach_analysis and attach_footage_notes; the settings are machine settings, no document. No owner-only route (decision 6).
@@ -402,6 +405,8 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
   list_destinations: ['no-document'], plan_publish: ['no-document'], publish_video: ['no-document'], set_publish_folder: ['no-document'],
   // «מיומנויות» (wave 8 skills): no document is read or written but by run_skill (apply_lesson)
   list_skills: ['no-document'], run_skill: ['write'], save_skill: ['no-document'], delete_skill: ['no-document'], export_skill: ['no-document'], import_skill: ['no-document'],
+  // «ייצוא/ייבוא ציר זמן» (wave 8 interchange): as the REST routes
+  export_timeline: ['reader-document'], plan_timeline_import: ['reader-document'], import_timeline: ['reader-document', 'write'],
   // «מה יש בקליפ» (wave 8 understand): read from the reader document and the notes table; the job writes through internal ops
   get_shots: ['reader-document'], describe_clip: ['reader-document'], understand_footage: ['write'],
 };

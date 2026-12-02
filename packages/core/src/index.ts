@@ -275,3 +275,6 @@ export * from './pickupView.ts';
 export * from './captureContract.ts';
 export * from './capturePlace.ts';
 export * from './captureOps.ts';
+// «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange track): contract, notes, the internal op apply_timeline_import
+// (registration lead-built), and the pure readers / writers / planner (W1, W2)
+export * from './interchange/index.ts';
