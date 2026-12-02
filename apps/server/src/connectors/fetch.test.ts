@@ -81,6 +81,20 @@ describe('requests through the lookup hook', () => {
     const s = host.seen[n]!;
     expect([s.headers['user-agent'], s.headers.cookie, s.headers.referer]).toEqual(['PULSEFRAME-Studio', undefined, undefined]);
   });
+  it('a key header named in secretHeaders (and Authorization) never follows a redirect to another host; it stays on the same host (wave 8 generate, verify C4)', async () => {
+    const target = priv.put('/k.png', { bytes: Buffer.from('x') });
+    host.put('/k-off', { bytes: Buffer.alloc(0), redirectTo: target });
+    const n = priv.seen.length;
+    const r = await safeOpen(`${host.url}/k-off`, { userAgent: 'u', policy, headers: { Authorization: 'Bearer t', 'X-Goog-Api-Key': 'gk-secret', 'x-other': 'kept' }, secretHeaders: ['x-goog-api-key'] });
+    r.body.resume();
+    const s = priv.seen[n]!;
+    expect([s.headers.authorization, s.headers['x-goog-api-key'], s.headers['x-other']]).toEqual([undefined, undefined, 'kept']);
+    host.put('/k-same', { bytes: Buffer.alloc(0), redirectTo: host.put('/k2.png', { bytes: Buffer.from('x') }) });
+    const m = host.seen.length;
+    const r2 = await safeOpen(`${host.url}/k-same`, { userAgent: 'u', policy, headers: { 'x-goog-api-key': 'gk-secret' }, secretHeaders: ['X-Goog-Api-Key'] });
+    r2.body.resume();
+    expect(host.seen.slice(m).map((x) => x.headers['x-goog-api-key'])).toEqual(['gk-secret', 'gk-secret']);
+  });
   it('the idle timer ends a stalled body with stalled', async () => {
     const r = await safeOpen(host.put('/stall', { bytes: Buffer.alloc(1000, 1), stallAfterBytes: 10 }), { userAgent: 'u', policy, idleTimeoutMs: 300 });
     expect(await refusal(readCapped(r.body, 1 << 20))).toBe('stalled');
