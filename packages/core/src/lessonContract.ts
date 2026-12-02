@@ -177,7 +177,7 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   remove_effect: yes('effect', 'effect', { clipId: 'slot', effectId: 'ownRef' }, false),
   set_clip_blend: yes('effect', 'last', { clipId: 'slot', mode: v }),
   set_clip_mask: no('not_v1'), apply_layout: no('other_entities'),
-  set_transition: yes('transition', 'last', { clipId: 'slot', type: v, frames: 'frames' }),
+  set_transition: yes('transition', 'last', { clipId: 'slot', type: v, frames: 'frames', makeRoom: v }),
   set_transition_options: yes('transition', 'keys', { clipId: 'slot', sync: v, velocity: v, color: v, seed: v }),
   create_motion_track: no('analysis'), attach_motion_track: no('internal'), edit_motion_track: no('analysis'), remove_motion_track: no('analysis'),
   set_clip_follow: no('hand_drawn'), set_redact_region: no('privacy'),

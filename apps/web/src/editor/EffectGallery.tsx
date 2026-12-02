@@ -485,7 +485,9 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
         frames = transitionLength(room, wanted);
         // only the kept beat lock's minimum (3 frames) stands in the way: the op is asked, and its refusal says why
         if (frames < 1 && room.maxFrames >= 1) frames = room.maxFrames;
-        else if (frames < 1) { setStatus({ kind: 'error', text: G.refused(name), reason: room.limit === 'previous' ? G.noHandle : G.noRoom }); return; }
+        // no spare video at the cut (D7): the default length is asked for and the editor's set_transition makes room for it
+        else if (frames < 1 && (room.limit === 'previous' || room.limit === 'start')) frames = Math.min(wanted, live.type === 'media' ? Math.max(1, Math.floor(T.frameIndexAt(live.duration, editor.doc.settings.frameRate) / 2)) : wanted);
+        else if (frames < 1) { setStatus({ kind: 'error', text: G.refused(name), reason: G.noRoom }); return; }
         if (frames < wanted) short = { frames, limit: room.limit, ...(room.velocity ? { velocity: room.velocity } : {}) };
       }
     }

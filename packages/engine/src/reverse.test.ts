@@ -124,8 +124,8 @@ describe('reverse playback of a clip', () => {
     expect(layers(120).sort()).toEqual([['in', 100], ['out', 49]].sort());
     expect(layers(129).sort()).toEqual([['in', 109], ['out', 40]].sort());
     expect(layers(130)).toEqual([[null, 110]]);
-    // only 50 spare frames exist before the stretch: 51 is refused, 50 is accepted
-    expect(code(() => tx(d.doc, [{ op: 'trim_clip', args: { clipId: nextId, edge: 'end', to: f(190) } }, { op: 'set_transition', args: { clipId: nextId, type: 'dissolve', frames: 51 } }]))).toBe('out_of_bounds');
+    // only 50 spare frames exist before the stretch: 51 is set with a warning (audit 2026-12-02, lead decision D7: no longer a refusal), 50 without one
+    expect((tx(d.doc, [{ op: 'trim_clip', args: { clipId: nextId, edge: 'end', to: f(190) } }, { op: 'set_transition', args: { clipId: nextId, type: 'dissolve', frames: 51 } }]).results[1]!.output!.warnings as { haveFrames: number; needFrames: number }[]).map((w) => [w.haveFrames, w.needFrames])).toEqual([[50, 51]]);
     expect(code(() => tx(d.doc, [{ op: 'trim_clip', args: { clipId: nextId, edge: 'end', to: f(190) } }, { op: 'set_transition', args: { clipId: nextId, type: 'dissolve', frames: 50 } }]))).toBe('ok');
     // a transition AT the start of the reversed clip itself is fine too (it needs nothing from the reversed clip)
     d = tx(doc, [{ op: 'add_clip', args: { assetId, start: f(0), sourceIn: f(0), duration: f(20), withLinkedAudio: false } }, { op: 'set_transition', args: { clipId, type: 'dissolve', frames: 8 } }]);

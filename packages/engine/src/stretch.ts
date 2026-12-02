@@ -140,10 +140,10 @@ export const rampSpanOf = (c: { speed: number; speedEnd?: number; length: number
  * push made a source fed in small pieces (an AudioWorklet's 128 frames, or 2) cost the held length per piece, quadratic in all. The
  * view has exactly the samples a copy would have, so every output is bit-for-bit what it was.
  */
-function appendSamples(input: Float32Array, chunk: Float32Array): Float32Array {
+function appendSamples(input: Float32Array<ArrayBuffer>, chunk: Float32Array): Float32Array<ArrayBuffer> {
   const len = input.length + chunk.length;
   const room = input.buffer.byteLength / Float32Array.BYTES_PER_ELEMENT - input.byteOffset / Float32Array.BYTES_PER_ELEMENT;
-  if (input.buffer instanceof ArrayBuffer && room >= len) {
+  if (room >= len) {
     const out = new Float32Array(input.buffer, input.byteOffset, len);
     out.set(chunk, input.length);
     return out;

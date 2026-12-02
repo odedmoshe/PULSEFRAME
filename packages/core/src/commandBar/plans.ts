@@ -271,8 +271,12 @@ const transitions: Planner = (env) => {
         if (track.locked) { locked.push(who); continue; }
         if (clip.transition) { has.push(who); continue; }
         const call: OpCall = { op: 'set_transition', args: { clipId: clip.id, type, frames } };
-        try { applyTransaction(env.ctx.rawDoc, [env.ctx.inject(call)], { ...BAR_PREVIEW_OPTIONS }); }
+        let warned: { needFrames: number; haveFrames: number; side?: string } | undefined;
+        try { warned = ((applyTransaction(env.ctx.rawDoc, [env.ctx.inject(call)], { ...BAR_PREVIEW_OPTIONS }).results[0]?.output?.warnings ?? []) as { code: string; needFrames: number; haveFrames: number; side?: string }[]).find((w) => w.code === 'transition_short_handle'); }
         catch (e) { if (!(e instanceof OpError)) throw e; noHandle.push({ ...who, code: e.code, message: e.message }); continue; }
+        // set_transition no longer refuses a short handle (audit D7: it warns); the bar still leaves such a cut out and names it, in the
+        // words the refusal had, so the plan is what it was (a bar plan that makes room is a follow-up, reported)
+        if (warned) { noHandle.push({ ...who, code: 'out_of_bounds', message: warned.side === 'head' ? `the clip has only ${warned.haveFrames} source frames before its start; the transition needs ${warned.needFrames}` : `the previous clip has only ${warned.haveFrames} unused source frames after its end; the transition needs ${warned.needFrames}` }); continue; }
         calls.push(call); steps.push(step({ clip, track }));
       }
     }
