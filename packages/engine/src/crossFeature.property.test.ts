@@ -11,83 +11,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { applyTransaction, createProject, diffEntities, restoreEntities, validateProject, type Clip, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { diffEntities, migrateProject, restoreEntities, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { f, kitchenSink, R, tx, video } from '../../core/src/crossFeature.testFixture.ts';
 import { evaluate } from './evaluate.ts';
 import { unitPose } from './textAnimation.ts';
 
-const R = { num: 30000, den: 1001 };
-const f = (k: number) => T.frameTime(k, R);
-let n = 0;
-const tx = (doc: ProjectDocument, ops: OpCall[], allowInternal = false) => applyTransaction(doc, ops, { idSeed: `xf${n++}_`, actor: 'test', allowInternal });
-const prov = { origin: 'fixture' as const, importedAt: '2026-12-02T00:00:00Z', importedBy: 'test' };
-const video = (c: string) => ({ kind: 'video' as const, name: `${c}.mp4`, contentHash: `sha256:${c.repeat(64)}`, byteSize: 1, container: 'mp4', mimeType: 'video/mp4', duration: f(600), video: { width: 1280, height: 720, frameRate: R, codec: 'h264', rotation: 0, frameCount: 600 }, audio: { sampleRate: 48000, channels: 2, codec: 'aac' }, provenance: prov });
-const still = { kind: 'image' as const, name: 'p.png', contentHash: `sha256:${'3'.repeat(64)}`, byteSize: 1, container: 'png', mimeType: 'image/png', duration: T.ZERO, image: { width: 640, height: 360, codec: 'png', hasAlpha: false }, provenance: prov };
-const ELLIPSE = { source: 'shape' as const, shape: 'ellipse' as const, x: 0.1, y: -0.05, width: 0.3, height: 0.5 };
-const stroke = { brush: 'marker', color: '#ffcc00', width: 80, at: 0, x: [1000, 1100, 1200, 1300, 1400], y: [-500, -500, -400, -300, -300], t: [0, 400, 800, 1200, 1600] };
-const out = (r: ReturnType<typeof tx>, i: number, key: string) => r.results[i]!.output![key] as string;
-
-export function kitchenSink() {
-  let r = tx(createProject({ id: 'prj_xf', name: 'xf', width: 1920, height: 1080, frameRate: R }), [{ op: 'import_asset', args: { asset: video('1') } }, { op: 'import_asset', args: { asset: video('2') } }, { op: 'import_asset', args: { asset: still } }], true);
-  const A = out(r, 0, 'assetId'), B = out(r, 1, 'assetId'), S = out(r, 2, 'assetId');
-  r = tx(r.doc, [
-    { op: 'add_clip', args: { assetId: A, start: f(0), duration: f(30), sourceIn: f(0) } },
-    { op: 'add_clip', args: { assetId: A, start: f(30), duration: f(150), sourceIn: f(60) } },
-    { op: 'add_track', args: { kind: 'video' } },
-    { op: 'add_text', args: { text: 'כותרת {date}', start: f(10), duration: f(160) } },
-    { op: 'add_variant', args: { profileId: 'vertical-9x16' } },
-    { op: 'add_cue', args: { start: f(20), duration: f(60), text: 'שלום Hello' } },
-  ]);
-  const pre = out(r, 0, 'clipId'), pic = out(r, 1, 'clipId'), snd = out(r, 1, 'audioClipId'), V1 = out(r, 1, 'trackId'), V2 = out(r, 2, 'trackId'), title = out(r, 3, 'clipId'), fmt = out(r, 4, 'variantId'), cue = out(r, 5, 'clipId');
-  r = tx(r.doc, [
-    { op: 'add_clip', args: { assetId: S, start: f(0), duration: f(200), trackId: V2 } },
-    { op: 'create_motion_track', args: { assetId: A, kind: 'point', frame: 0, x: 5000, y: 5000 } },
-    { op: 'add_ink', args: { start: f(170), duration: f(90), strokes: [stroke] } },
-  ]);
-  const photo = out(r, 0, 'clipId'), mt = out(r, 1, 'motionTrackId'), ink = out(r, 2, 'clipId');
-  r = tx(r.doc, [
-    { op: 'set_keyframe', args: { clipId: pic, property: 'x', time: f(0), value: -0.2 } },
-    { op: 'set_keyframe', args: { clipId: pic, property: 'x', time: f(149), value: 0.3 } },
-    { op: 'set_keyframe', args: { clipId: pic, property: 'opacity', time: f(20), value: 0.4 } },
-    { op: 'set_keyframe', args: { clipId: pic, property: 'opacity', time: f(100), value: 1 } },
-    { op: 'add_effect', args: { clipId: pic, type: 'blur.gaussian' } },
-    { op: 'set_clip_blend', args: { clipId: pic, mode: 'screen' } },
-    { op: 'set_clip_mask', args: { clipId: pic, mask: { shape: 'ellipse' } } },
-    { op: 'set_redact_region', args: { clipId: pic, region: { x: 0.45, y: 0.4, width: 0.3, height: 0.3 } } },
-    { op: 'set_clip_subject', args: { clipId: pic, subject: ELLIPSE } },
-    { op: 'set_clip_impact', args: { clipId: pic, moment: f(120) } },
-    { op: 'set_transition', args: { clipId: pic, type: 'dissolve', frames: 10 } },
-    { op: 'set_clip_fades', args: { clipId: snd, fadeIn: f(15), fadeOut: f(20) } },
-    { op: 'set_volume_keyframe', args: { clipId: snd, time: f(30), value: 1 } },
-    { op: 'set_volume_keyframe', args: { clipId: snd, time: f(90), value: 0.25 } },
-    { op: 'add_audio_effect', args: { clipId: snd, type: 'space.echo', params: { delayMs: 250, repeats: 4 } } },
-    { op: 'set_clip_depth', args: { clipId: photo, depth: { v: 1, base: { kind: 'ramp', horizon: 400 }, strokes: [{ layer: 'near', size: 120, pts: [500, 600, 520, 640] }] } } },
-    { op: 'set_clip_subject', args: { clipId: photo, subject: ELLIPSE } },
-    { op: 'set_keyframe', args: { clipId: title, property: 'scale', time: f(0), value: 0.8 } },
-    { op: 'set_keyframe', args: { clipId: title, property: 'scale', time: f(150), value: 1.2 } },
-    { op: 'set_text_animation', args: { clipId: title, animation: { by: 'word', in: 'rise', out: 'fade', loop: 'wave', inFrames: 12, outFrames: 10 } } },
-    { op: 'set_text_fields', args: { clipId: title, enabled: true } },
-    { op: 'set_clip_behind', args: { clipIds: [title, ink], behind: true } },
-    { op: 'set_clip_follow', args: { clipId: title, follow: { motionTrackId: mt, targetTrackId: V1, scale: false, smooth: 0 } } },
-    { op: 'set_caption_cue_style', args: { trackId: '$captionTrack', cueId: cue, style: { color: '#FF0000' } } },
-    { op: 'set_variant_override', args: { variantId: fmt, clipId: pic, transform: { y: 0.1 } } },
-    { op: 'set_variant_keyframes', args: { variantId: fmt, clipId: pic, keys: { x: [{ time: f(0), value: 0.1, easing: 'linear' }, { time: f(140), value: -0.1, easing: 'linear' }] } } },
-    { op: 'set_variant_override', args: { variantId: fmt, clipId: title, textStyle: { sizeFrac: 0.09 } } },
-    { op: 'set_variant_override', args: { variantId: fmt, clipId: ink, hidden: true } },
-    { op: 'add_adjustment', args: { span: { start: f(40), duration: f(100) }, effects: [{ type: 'color.grayscale' }], target: { clipId: pic } } },
-  ].map((o) => (o.args.trackId === '$captionTrack' ? { ...o, args: { ...o.args, trackId: Object.values(r.doc.sequences)[0]!.tracks.find((t) => t.kind === 'caption')!.id } } : o)) as OpCall[]);
-  const adj = r.results[r.results.length - 1]!.output!.clipId as string;
-  const fx = (r.doc.sequences[r.doc.mainSequenceId]!.tracks.flatMap((t) => t.clips).find((c) => c.id === pic) as Clip & { effects: { id: string }[] }).effects[0]!.id;
-  const adjFx = (r.doc.sequences[r.doc.mainSequenceId]!.tracks.flatMap((t) => t.clips).find((c) => c.id === adj) as Clip & { effects: { id: string }[] }).effects[0]!.id;
-  r = tx(r.doc, [
-    { op: 'set_effect_keyframe', args: { clipId: pic, effectId: fx, param: 'radius', time: f(10), value: 0.01 } },
-    { op: 'set_effect_keyframe', args: { clipId: pic, effectId: fx, param: 'radius', time: f(110), value: 0.1 } },
-    { op: 'set_effect_keyframe', args: { clipId: adj, effectId: adjFx, param: 'amount', time: f(0), value: 0 } },
-    { op: 'set_effect_keyframe', args: { clipId: adj, effectId: adjFx, param: 'amount', time: f(99), value: 1 } },
-    { op: 'set_clip_mask', args: { clipId: adj, mask: { shape: 'ellipse', width: 0.5, height: 0.5, invert: true } } },
-  ]);
-  expect(validateProject(r.doc)).toEqual([]);
-  return { doc: r.doc, A, B, S, pre, pic, snd, V1, V2, title, fmt, cue, photo, mt, ink, adj };
-}
 
 const allClips = (d: ProjectDocument) => Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips));
 const undone = (before: ProjectDocument, after: ProjectDocument) => { const back = structuredClone(after); restoreEntities(back, diffEntities(before, after).map((c) => ({ id: c.id, state: c.before }))); return back; };
@@ -144,7 +72,7 @@ function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, tar
 }
 
 interface Site { name: string; ops: (w: ReturnType<typeof kitchenSink>) => OpCall[] }
-const SITES: Site[] = [
+export const SITES: Site[] = [
   { name: 'split picture', ops: (w) => [{ op: 'split_clip', args: { clipId: w.pic, at: f(95) } }] },
   { name: 'split title', ops: (w) => [{ op: 'split_clip', args: { clipId: w.title, at: f(77) } }] },
   { name: 'split ink', ops: (w) => [{ op: 'split_clip', args: { clipId: w.ink, at: f(200) } }] },
@@ -168,6 +96,20 @@ const SITES: Site[] = [
   { name: 'cut_range', ops: () => [{ op: 'cut_range', args: { start: f(60), end: f(90) } }] },
   { name: 'insert_gap', ops: () => [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }] },
   { name: 'effect in range', ops: (w) => [{ op: 'add_effect_in_range', args: { clipId: w.pic, start: f(60), duration: f(30), type: 'time.echo' } }] },
+  { name: 'close gaps', ops: () => [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }, { op: 'close_gaps', args: {} }] },
+  { name: 'ripple delete picture', ops: (w) => [{ op: 'ripple_delete_clips', args: { clipIds: [w.pic] } }] },
+  { name: 'unlink', ops: (w) => [{ op: 'unlink_clip', args: { clipId: w.snd } }] },
+  { name: 'remove motion track (unbind)', ops: (w) => [{ op: 'remove_motion_track', args: { motionTrackId: w.mt, unbind: true } }] },
+  { name: 'paste attributes picture → photo', ops: (w) => [{ op: 'paste_attributes', args: { fromClipId: w.pic, toClipIds: [w.photo], groups: ['colour', 'effects', 'animation', 'transform'] } }] },
+  { name: 'motion preset title', ops: (w) => [{ op: 'apply_motion_preset', args: { clipId: w.title, presetId: 'motion.loop.fade-pulse' } }] },
+  { name: 'project frame', ops: () => [{ op: 'set_project_format', args: { width: 1080, height: 1920 } }] },
+  { name: 'move track', ops: (w) => [{ op: 'move_track', args: { trackId: w.V2, toIndex: 0 } }] },
+  { name: 'retarget effect clip to a track', ops: (w) => [{ op: 'set_adjustment_target', args: { clipId: w.adj, target: { trackId: w.V2 } } }] },
+  { name: 'trim effect clip start', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.adj, edge: 'start', to: f(70) } }] },
+  { name: 'trim title start', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.title, edge: 'start', to: f(40) } }] },
+  { name: 'trim ink start', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.ink, edge: 'start', to: f(190) } }] },
+  { name: 'freeze photo track picture', ops: (w) => [{ op: 'freeze_frame', args: { clipId: w.pre, at: f(10), duration: f(8) } }] },
+  { name: 'remove format', ops: (w) => [{ op: 'remove_variant', args: { variantId: w.fmt } }] },
 ];
 
 describe('cross-feature seams: every optional field at once', () => {
@@ -198,6 +140,58 @@ describe('cross-feature seams: every optional field at once', () => {
   }
 });
 
+/** Frames where `after` (at map(k)) does not draw what `before` drew at k, ids of clips, cues, links and effects ignored. */
+function renderDiffs(before: ProjectDocument, after: ProjectDocument, map: (k: number) => number | null, frames: number, targets: readonly string[]): string[] {
+  const strip = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' && /^(clp|cue|lnk|fx|rgn)_/.test(x) ? '#' : x)));
+  const out: string[] = [];
+  for (let k = 0; k < frames && out.length < 8; k++) {
+    const m = map(k);
+    if (m === null) continue;
+    const a = strip(graphAt(before, k, new Map(), targets[0])), b = strip(graphAt(after, m, new Map(), targets[0]));
+    delete a.time; delete a.frameIndex; delete b.time; delete b.frameIndex;
+    if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`frame ${k}→${m}: ${firstDiff(a, b)}`);
+  }
+  return out;
+}
+describe('time edits across every track render as before, shifted', () => {
+  it('insert_gap then close_gaps: every frame draws what it drew', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }, { op: 'close_gaps', args: {} }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => k, 280, [w.pic])).toEqual([]);
+  });
+  it('insert_gap: frames before it unchanged, frames after it shifted', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => (k < 75 ? k : k + 12), 280, [w.pic])).toEqual([]);
+  });
+  it('cut_range: frames before the cut unchanged, frames after it shifted', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'cut_range', args: { start: f(60), end: f(90) } }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => (k < 60 ? k : k < 90 ? null : k - 30), 280, [w.pic])).toEqual([]);
+  });
+});
+
+describe('split of a picture that plays at another speed, backwards or with a gradual change renders as the original', () => {
+  const variants: [string, (w: ReturnType<typeof kitchenSink>) => OpCall[]][] = [
+    ['backwards', (w) => [{ op: 'set_clip_reverse', args: { clipId: w.pic, reverse: true } }]],
+    ['at 2×', (w) => [{ op: 'set_clip_speed', args: { clipId: w.pic, speed: 2 } }]],
+    ['at 0.37× (sound left at 1×)', (w) => [{ op: 'set_clip_speed', args: { clipId: w.pic, speed: 0.37, includeLinked: false } }]],
+    ['with a gradual change 1 → 0.25, smooth', (w) => [{ op: 'set_transition', args: { clipId: w.pic, type: null } }, { op: 'remove_audio_effect', args: { clipId: w.snd, effectId: '$snd_fx' } }, { op: 'set_clip_speed_ramp', args: { clipId: w.pic, from: 1, to: 0.25, curve: 'smooth' } }]],
+  ];
+  for (const [name, setup] of variants) {
+    it(name, () => {
+      const w = kitchenSink();
+      const sndFx = (allClips(w.doc).find((c) => c.id === w.snd) as { audioFx?: { id: string }[] }).audioFx![0]!.id;
+      const prep = tx(w.doc, setup(w).map((o) => { const args = o.args as Record<string, unknown>; return args.effectId === '$snd_fx' ? { ...o, args: { ...args, effectId: sndFx } } : o; })).doc;
+      const pic = allClips(prep).find((c) => c.id === w.pic)!;
+      const at = T.frameIndexAt(pic.start, R) + Math.floor(T.frameIndexAt(pic.duration, R) * 0.61);
+      const r = tx(prep, [{ op: 'split_clip', args: { clipId: w.pic, at: f(at), includeLinked: false } }]);
+      expect(validateProject(r.doc)).toEqual([]);
+      expect(renderDiffs(prep, r.doc, (k) => k, 420, [w.pic])).toEqual([]);
+    });
+  }
+});
+
 describe('freeze_frame keeps what the frozen picture does to the layers above it', () => {
   it('a title behind the subject stays behind it through the hold (the held clip carries the subject)', () => {
     const w = kitchenSink();
@@ -208,6 +202,33 @@ describe('freeze_frame keeps what the frozen picture does to the layers above it
     // the photo on the other picture track crosses the point too, so it is split and its right half waits until the hold ends: during
     // the hold only the held picture is under the title
     for (let k = 90; k < 105; k++) expect([k, under(r.doc, k)]).toEqual([k, [w.A]]);
+  });
+});
+
+describe('migrations: the oldest document shape opens, validates and renders', () => {
+  it('a schema-1 document exactly as the Phase 0 build wrote it (no transcripts, analyses, variants, markers, motion tracks or events; a picture, its sound and a title) migrates through every step, validates and evaluates a frame', () => {
+    const asset = { ...video('1'), id: 'ast_1', provenance: { origin: 'fixture', importedAt: '2026-11-14T00:00:00Z', importedBy: 'test' } };
+    const T0 = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+    const v1 = {
+      schemaVersion: 1, id: 'prj_v1', name: 'v1',
+      settings: { width: 1080, height: 1920, frameRate: { num: 30, den: 1 }, sampleRate: 48000, background: '#000000' },
+      assets: { ast_1: { id: 'ast_1', kind: 'video', name: asset.name, contentHash: asset.contentHash, byteSize: 1, container: 'mp4', mimeType: 'video/mp4', duration: { value: '20', timescale: 1 }, video: { width: 1280, height: 720, frameRate: { num: 30, den: 1 }, codec: 'h264', rotation: 0, frameCount: 600 }, audio: { sampleRate: 48000, channels: 2, codec: 'aac' }, provenance: asset.provenance } },
+      sequences: { seq_main: { id: 'seq_main', name: 'Main', tracks: [
+        { id: 'trk_video', kind: 'video', name: 'V1', locked: false, muted: false, hidden: false, clips: [{ id: 'clp_1', type: 'media', assetId: 'ast_1', start: { value: '0', timescale: 1 }, duration: { value: '5', timescale: 1 }, sourceIn: { value: '0', timescale: 1 }, gain: 1, linkGroupId: 'lnk_1', transform: T0 }] },
+        { id: 'trk_text', kind: 'text', name: 'T1', locked: false, muted: false, hidden: false, clips: [{ id: 'clp_3', type: 'text', text: 'שלום', start: { value: '0', timescale: 1 }, duration: { value: '2', timescale: 1 }, transform: T0, style: { fontFamily: 'Heebo', fontWeight: 700, sizeFrac: 0.06, color: '#FFFFFF', align: 'center', direction: 'auto', lineHeight: 1.2, background: null, stroke: '#000000', strokeFrac: 0.08 } }] },
+        { id: 'trk_audio', kind: 'audio', name: 'A1', locked: false, muted: false, hidden: false, clips: [{ id: 'clp_2', type: 'media', assetId: 'ast_1', start: { value: '0', timescale: 1 }, duration: { value: '5', timescale: 1 }, sourceIn: { value: '0', timescale: 1 }, gain: 1, linkGroupId: 'lnk_1', transform: T0 }] },
+      ] } },
+      mainSequenceId: 'seq_main',
+    };
+    const doc = migrateProject(JSON.parse(JSON.stringify(v1)));
+    expect(validateProject(doc)).toEqual([]);
+    const g = evaluate(doc, T.rt(1, 1));
+    expect(g.layers.map((l) => l.kind)).toEqual(['video', 'text']);
+    expect(g.audio.map((a) => a.clipId)).toEqual(['clp_2']);
+    // and an edit on it undoes to the migrated document
+    const r = tx(doc, [{ op: 'split_clip', args: { clipId: 'clp_1', at: T.rt(2, 1) } }]);
+    expect(validateProject(r.doc)).toEqual([]);
+    expect(undone(doc, r.doc)).toEqual(doc);
   });
 });
 
