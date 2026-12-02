@@ -19,6 +19,7 @@ import { startServer, type RunningServer } from '@pulseframe/server';
 import { GROWING_TESTIDS as ID } from '../../../apps/web/src/editor/growing/growing.testids.ts';
 import { growingStrings } from '../../../apps/web/src/editor/growing/growing.strings.ts';
 import type { GrowingProofPart } from './growing-proof.ts';
+import { armFileChooser } from './file-chooser.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/growing-proof-ui');
@@ -67,6 +68,7 @@ async function openEditor(b: Browser, e: Env, pid: string, lang: Lang): Promise<
   const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
   await ctx.addInitScript(INIT(lang));
   const page = await ctx.newPage();
+  await armFileChooser(page); // the hub card's file chooser: see file-chooser.ts (the harness could miss the first one)
   await page.goto(`${e.s.ownerUrl}&project=${pid}`);
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
   return { ctx, page };
