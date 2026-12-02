@@ -8,7 +8,7 @@
  * actors, undos and redos among them) always pass validation, and applying them is accepted or refused with an OpError, never more.
  */
 import { describe, expect, it } from 'vitest';
-import { applyTransaction, canonical, createProject, creativeProjection, deriveLesson, diffEntities, getOp, LESSON_OPS_BUILT, lessonArgsOf, OpError, planApplyLesson, restoreEntities, validateLessonArgs, validateProject, type LessonTxRow, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { applyTransaction, canonical, createProject, creativeProjection, deriveLesson, diffEntities, getOp, LEARN, LESSON_OPS_BUILT, lessonArgsOf, OpError, planApplyLesson, restoreEntities, validateLessonArgs, validateProject, type LessonTxRow, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { createFuzz } from './ops-fuzz.gen.ts';
 
 describe('teach fuzz row', () => {
@@ -69,8 +69,18 @@ describe('teach fuzz row', () => {
   });
   it.runIf(LESSON_OPS_BUILT)('lessons derived from fuzzed logs (every operation, other actors, undos and redos) pass validation; applying them is accepted or an OpError', () => {
     let parts = 0, applied = 0;
-    // eight seeds, floors doubled with them (the same per-seed floor as the four seeds had): four seeds made about 5 parts each, so a
-    // floor of 20 flipped whenever a new generator row shifted the draws (remove_duplicate_caption_tracks, 381ea99: 26 → 19)
+    // Every other edit is drawn among the learnable operations (LEARN rows 'yes', genFocused), the rest from the whole menu (every
+    // operation, other actors, undos and redos). Drawn from the whole menu alone, the share of learnable edits fell with every new
+    // generator row and the floors rotted: eight seeds made 46 parts at 740673e and 29 at 0908179…1b727cd (caption cue style, effect
+    // clip target, capture, sound suggestions; 18% of the edits learnable). With half the edits focused, about 58% are learnable
+    // whatever the menu holds: 80 parts / 25 applied at 740673e, 90 / 27 at 1b727cd. A window that keeps one row falls to 15 parts.
+    // A derivation that loses one fold leaves the total above the floor (losing the keys rows: 90 → 76), so the kinds are counted too:
+    // the nine kinds below each came up 6 to 24 times at 1b727cd and the keys mutation drops transform to 0. (title: the fuzz's
+    // update_text changes words only, which are never learned — reason 'words' — so no title part is expected; fades and stabilise
+    // are drawn too rarely to be counted on.)
+    const KINDS = ['effect', 'gain', 'look', 'motion', 'soundFx', 'speed', 'transform', 'transition', 'trim'];
+    const kinds = new Set<string>();
+    const LEARNED = Object.keys(LEARN).filter((op) => LEARN[op]!.learn === 'yes');
     for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
       const fz = createFuzz(seed);
       const rows: LessonTxRow[] = [];
@@ -91,7 +101,7 @@ describe('teach fuzz row', () => {
         try {
           if (r === 5 && rows[0]?.kind === 'edit') { const t = rows[0]; commit([{ op: 'restore_entities', args: { targets: t.changes.map((c) => ({ id: c.id, state: c.before })) } }], { kind: 'undo', undoes: t.id, internal: true }); }
           else if (r === 6 && rows[0]?.kind === 'undo') { const t = rows[0]; commit([{ op: 'restore_entities', args: { targets: t.changes.map((c) => ({ id: c.id, state: c.before })) } }], { kind: 'redo', undoes: t.id, internal: true }); }
-          else commit([fz.gen(doc)], r === 9 ? { actor: 'agent:fuzz' } : {});
+          else commit([i % 2 === 0 ? fz.genFocused(doc, LEARNED) : fz.gen(doc)], r === 9 ? { actor: 'agent:fuzz' } : {});
         } catch (e) { if (!(e instanceof OpError)) throw e; }
       }
       const clips = Object.values(doc.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips.map((c) => c.id)));
@@ -101,6 +111,7 @@ describe('teach fuzz row', () => {
         expect(lesson.parts.length, where).toBeLessThanOrEqual(16);
         if (!lesson.parts.length) continue;
         parts += lesson.parts.length;
+        for (const p of lesson.parts) kinds.add(p.kind);
         const targets = clips.filter((c) => c !== id).slice(0, 3);
         if (!targets.length) continue;
         const args = lessonArgsOf(lesson, lesson.parts.map((p) => p.key), targets);
@@ -110,7 +121,8 @@ describe('teach fuzz row', () => {
         expect(canonical(doc), where).toBe(before);
       }
     }
-    expect(parts).toBeGreaterThan(40);
-    expect(applied).toBeGreaterThan(10);
+    expect(parts).toBeGreaterThan(60);
+    expect(KINDS.filter((k) => !kinds.has(k))).toEqual([]);
+    expect(applied).toBeGreaterThan(15);
   });
 });
