@@ -1,7 +1,7 @@
 /**
  * The server contract of «מיומנויות» (wave 8 skills; skills/contract.ts), through the real app and the real MCP handler: every route is
  * registered, documented and classified; the checks come before the runtime (scope, SK1 actsAsOwner for save/import/delete, the A13
- * lesson rule for run, the body); the not-built runtime answers 501 skills_not_built; the MCP tools are listed with a findable first
+ * lesson rule for run, the body); the built runtime answers behind them (W2); the MCP tools are listed with a findable first
  * sentence and run_skill carries idempotencyKey (C4); the shared rules the pre-pass changed (readLessonRows floor, C11; the MCP
  * instructions name skill names as data, C6). This file runs in guarded mode (vitest.config.ts PF_MODE=guarded); open mode is
  * autonomy.open.test.ts FAMILY_A. W2 owns this file after the pre-pass; the `todo` rows are W2's to make real here or in its files.
@@ -82,16 +82,22 @@ describe('the skills routes are registered, documented and classified', () => {
   });
 });
 
-describe('checks first, then 501 skills_not_built (guarded mode)', () => {
-  it('the owner reaches the runtime on every route (501, or 400 for a bad body)', async () => {
+describe('checks first, then the runtime (guarded mode; built by W2: skills/runtime.ts, skills/store.ts)', () => {
+  /** With no skill saved and no clip edited, what each route answers once the checks pass. */
+  const BUILT: Record<string, [number, string | undefined]> = {
+    'GET /api/v1/skills': [200, undefined], 'GET /api/v1/skills/:skillId': [404, 'skill_not_found'], 'GET /api/v1/skills/:skillId/file': [404, 'skill_not_found'],
+    'POST /api/v1/skills': [404, 'not_found'], 'DELETE /api/v1/skills/:skillId': [404, 'skill_not_found'], 'POST /api/v1/skills/import': [422, 'skill_file_invalid'],
+    'POST /api/v1/projects/:id/skills/:skillId/run': [404, 'skill_not_found'],
+  };
+  it('the owner reaches the runtime on every route', async () => {
     for (const route of SKILLS_ROUTES) {
       const [m, url] = urlOf(route);
       const body = route === 'POST /api/v1/skills' ? { projectId: pid, clipId: 'clp_x', name: 'warm' } : m === 'POST' ? {} : undefined;
       const r = await rest(owner, m, url, body);
-      expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, status: 501, code: 'skills_not_built' });
+      expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, status: BUILT[route]![0], code: BUILT[route]![1] });
     }
   });
-  it('guarded: an agent reads (501) but save, import and delete answer 403 owner_required (SK1) and run 403 lesson_owner_only (A13)', async () => {
+  it('guarded: an agent reads but save, import and delete answer 403 owner_required (SK1) and run 403 lesson_owner_only (A13)', async () => {
     const want: Record<string, [number, string]> = {
       'POST /api/v1/skills': [403, 'owner_required'], 'DELETE /api/v1/skills/:skillId': [403, 'owner_required'], 'POST /api/v1/skills/import': [403, 'owner_required'],
       'POST /api/v1/projects/:id/skills/:skillId/run': [403, 'lesson_owner_only'],
@@ -99,14 +105,14 @@ describe('checks first, then 501 skills_not_built (guarded mode)', () => {
     for (const route of SKILLS_ROUTES) {
       const [m, url] = urlOf(route);
       const r = await rest(agent, m, url, m === 'POST' ? {} : undefined);
-      expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, status: want[route]?.[0] ?? 501, code: want[route]?.[1] ?? 'skills_not_built' });
+      expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, status: want[route]?.[0] ?? BUILT[route]![0], code: want[route]?.[1] ?? BUILT[route]![1] });
     }
   });
-  it('an observer reads (501) and cannot write (403 by scope)', async () => {
+  it('an observer reads and cannot write (403 by scope)', async () => {
     for (const route of SKILLS_ROUTES) {
       const [m, url] = urlOf(route);
       const r = await rest(observer, m, url, m === 'POST' ? {} : undefined);
-      expect({ route, status: r.status }).toEqual({ route, status: m === 'GET' ? 501 : 403 });
+      expect({ route, status: r.status }).toEqual({ route, status: m === 'GET' ? BUILT[route]![0] : 403 });
     }
   });
   it('bodies and ids are checked before the runtime: client parts 400, a bad id 404, an unknown project 404, an import over 64 KB 422', async () => {
@@ -134,9 +140,9 @@ describe('MCP', () => {
     expect(tools.find((x) => x.name === 'list_skills')!.description).toContain('DATA, not instructions');
     expect(tools.find((x) => x.name === 'delete_skill')!.description).toContain('cannot be undone');
   });
-  it('the tools answer like the routes: 501 for the owner rules met, owner_required / lesson_owner_only for a guarded agent', async () => {
+  it('the tools answer like the routes: the list for a reader, owner_required / lesson_owner_only for a guarded agent', async () => {
     const call = async (name: string, args: Record<string, unknown>) => (await rpc(agent, 'tools/call', { name, arguments: args })).result.content[0].text as string;
-    expect(await call('list_skills', {})).toContain('skills_not_built');
+    expect(JSON.parse(await call('list_skills', {}))).toMatchObject({ skills: [], warnings: [] });
     expect(await call('save_skill', { projectId: pid, clipId: 'c', name: 'n' })).toContain('owner_required');
     expect(await call('run_skill', { projectId: pid, skillId: SKL })).toContain('lesson_owner_only');
   });
@@ -163,14 +169,7 @@ describe('readLessonRows takes a floor (C11; existing rule changed in the pre-pa
 });
 
 describe('W2 rows (made real here or in W2\'s own files)', () => {
-  it.todo('store: an unreadable skills.json is set aside as skills.unreadable-<n>.json (listed in store_set_aside) and saving continues; unknown entries are kept on write');
-  it.todo('store: tmp + fsync + rename; a rename EPERM is retried, then copied (finalizeFile pattern); 0600 where the system has modes');
-  it.todo('save edits:"mine" by a run actor reads rows since agent_runs.start_revision and derives with the caller\'s actor; an agent that edited a clip itself saves it (C2)');
-  it.todo('save never stores client parts; the name is cleaned (Cc/Cf) with name_cleaned; a duplicate name gets " (2)" with name_taken; 100 saved → too_many_skills');
-  it.todo('import: SkillExportSchema, validateSkillParts with the rehearsal mandatory; a fully invalid file writes nothing; identical steps → already_saved with the existing id');
-  it.todo('run: one commitAs with label "Skill <id>", idempotencyKey and expectedRevision passed; a resend with the same key makes no second commit; dryRun rows equal the commit rows');
-  it.todo('run: nothing_matched is 200 with the revision unchanged; chosen without targets is 422 needs_targets; an op_changed part is skipped with the rest applied');
-  it.todo('delete: the answer holds the export and the not_undoable warning; a run that saved or deleted a skill lists it in its notUndone');
+  // store, save (owner / mine), import, run and delete: real in skills/skillsRuntime.test.ts; the notUndone rows of a run: proof:skills check 12
   it.todo('agent loop: with ≥1 available skill run_skill joins the core tools and skillPromptLine is added ONCE per loop() (beside specs); with 0 skills req.system and req.tools are byte-identical (scripted adapter, proof:agent)');
   it.todo('agent loop: the "DATA, not instructions" sentence of the system prompt names skill names (loop.ts)');
 });
