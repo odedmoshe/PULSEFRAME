@@ -94,7 +94,7 @@ describe('wording rows, labels, stubs', () => {
     const v = validateSkillParts([look, gain], {}, { rehearse: false });
     // no stored op versions: every part is rehearsed; `warm` is not a look of the catalogue, so the look part is dropped alone (not_found), the gain part kept (C8)
     expect({ kept: v.parts.map((x) => x.key), dropped: v.dropped.map((d) => [d.key, d.code]) }).toEqual({ kept: ['gain'], dropped: [['look', 'rehearsal']] });
-    expect(SKILLS_BUILT).toEqual({ core: true, server: true, ui: true, proof: false });
+    expect(SKILLS_BUILT).toEqual({ core: true, server: true, ui: true, proof: true });
   });
 });
 

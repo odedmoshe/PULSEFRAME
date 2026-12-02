@@ -278,7 +278,7 @@ export const skillFileName = (name: string): string => `${(name.replace(/[\\/:*?
 
 // ---------- built flags ----------
 /** Flipped by the integrator when each part passes (core W1, server W2, interface W3, proof). */
-export const SKILLS_BUILT = { core: true, server: true, ui: true, proof: false } as const;
+export const SKILLS_BUILT = { core: true, server: true, ui: true, proof: true } as const;
 
 /** Thrown by a pure function of this track that is not built yet (skill.ts stubs). */
 export class SkillsNotBuiltError extends Error {
