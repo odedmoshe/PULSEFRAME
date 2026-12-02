@@ -40,7 +40,9 @@ export function parityHashes(core: CoreForParity): Record<string, string> {
         const key = `${def.id}@${rate.num}/${rate.den}:${name}`;
         let plan: Record<string, unknown>;
         try { plan = core.planTemplate(doc, def, input); } catch (e) { out[key] = `refused: ${(e as Error).message}`; continue; }
-        const { notices, ...rest } = plan as { notices?: unknown[] };
+        // notices (ADR-0022) and the coded lines (round 2 V4 of the visual audit, 2026-12-02) came after these digests were recorded; the
+        // coded lines are another form of `steps` / `basis`, whose English text stays in the hash (templatePlanLines.test.ts holds the two together)
+        const { notices, stepLines: _sl, basisLines: _bl, ...rest } = plan as { notices?: unknown[]; stepLines?: unknown; basisLines?: unknown };
         if (notices && notices.length) throw new Error(`${key}: a plan of a built-in template has notices`);
         out[key] = createHash('sha256').update(core.canonical(rest)).digest('hex');
       }

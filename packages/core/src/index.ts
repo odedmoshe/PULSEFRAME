@@ -44,6 +44,7 @@ export * from './geometry.ts';
 export * from './templateContract.ts';
 export * from './templateCatalog.ts';
 export * from './templatePlan.ts';
+export * from './templatePlanLines.ts';
 // wave 8 owntemplate «שמירת הסרט כתבנית» (lead pre-pass: contract, whitelist, stubs)
 export * from './ownTemplateContract.ts';
 export * from './ownTemplateKeys.ts';

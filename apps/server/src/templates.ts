@@ -96,7 +96,7 @@ function templateOf(templateId: string, own?: OwnLookup): TemplateDef {
 
 const NOTE = 'Nothing was changed. Apply it to make these edits as one undoable step; everything it makes stays an ordinary editable clip.';
 const view = (revision: number, plan: TemplatePlan): TemplatePlanView => ({
-  revision, templateId: plan.templateId, version: plan.version, params: plan.params, steps: plan.steps, basis: plan.basis, warnings: plan.warnings, notices: plan.notices, blocking: plan.blocking,
+  revision, templateId: plan.templateId, version: plan.version, params: plan.params, steps: plan.steps, basis: plan.basis, stepLines: plan.stepLines, basisLines: plan.basisLines, warnings: plan.warnings, notices: plan.notices, blocking: plan.blocking,
   alternatives: plan.alternatives, operations: plan.ops.length, predicted: plan.predicted, method: TEMPLATE_METHOD, note: plan.blocking.length ? 'Nothing was changed. This plan cannot be applied as it is: see blocking.' : NOTE,
 });
 const refuseBlocked = (plan: TemplatePlan) => {
