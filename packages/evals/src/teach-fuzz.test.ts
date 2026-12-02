@@ -69,7 +69,9 @@ describe('teach fuzz row', () => {
   });
   it.runIf(LESSON_OPS_BUILT)('lessons derived from fuzzed logs (every operation, other actors, undos and redos) pass validation; applying them is accepted or an OpError', () => {
     let parts = 0, applied = 0;
-    for (const seed of [11, 12, 13, 14]) {
+    // eight seeds, floors doubled with them (the same per-seed floor as the four seeds had): four seeds made about 5 parts each, so a
+    // floor of 20 flipped whenever a new generator row shifted the draws (remove_duplicate_caption_tracks, 381ea99: 26 → 19)
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
       const fz = createFuzz(seed);
       const rows: LessonTxRow[] = [];
       let rev = 0;
@@ -108,7 +110,7 @@ describe('teach fuzz row', () => {
         expect(canonical(doc), where).toBe(before);
       }
     }
-    expect(parts).toBeGreaterThan(20);
-    expect(applied).toBeGreaterThan(5);
+    expect(parts).toBeGreaterThan(40);
+    expect(applied).toBeGreaterThan(10);
   });
 });
