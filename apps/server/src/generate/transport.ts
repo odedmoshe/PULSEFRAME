@@ -16,7 +16,8 @@
  * the connection (the request's 'finish', which comes only after the connection is made). A cancel, a header timeout or a network
  * failure BEFORE that is `sent: false` (released: nothing reached the service); after it, as above (unknown, the safe side).
  *
- * fetchOutput: an output given as a URL, through the address floor only (no key, no allowHosts), status 200 only, capped per task.
+ * fetchOutput: an output given as a URL, no key, allowHosts = the descriptor's outputHosts (every hop; a host outside them or an empty
+ *   list is refused before connecting), the address floor as well, status 200 only, capped per task.
  */
 import { GEN_LIMITS } from '@pulseframe/core';
 import type { GenBuiltRequest, GeneratorDescriptor } from '@pulseframe/providers';
@@ -32,7 +33,7 @@ const CONNECT_CODES = /\((ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNRE
 
 /** Why fetchOutput gave up (the job maps it: output_too_large, else the output is lost). */
 export class GenerateOutputError extends Error {
-  constructor(readonly code: 'output_too_large' | 'output_status' | 'output_network', message: string) { super(message); }
+  constructor(readonly code: 'output_too_large' | 'output_status' | 'output_network' | 'output_host', message: string) { super(message); }
 }
 
 export interface GenerateTransportOptions {
@@ -86,9 +87,15 @@ export function createGenerateTransport(o: GenerateTransportOptions = {}): Gener
     },
 
     async fetchOutput(url: string, maxBytes: number, opts) {
+      const host = hostOf(url);
+      if (!host || !opts.hosts.includes(host)) {
+        throw new GenerateOutputError('output_host', opts.hosts.length
+          ? `the service gave a file at ${host ?? 'an address that is not a web address'}, which is not one of its file hosts (${opts.hosts.join(', ')}); nothing was fetched`
+          : `the service gave a file at ${host ?? 'an address that is not a web address'}, but it returns its files inline; nothing was fetched`);
+      }
       let res;
       try {
-        res = await safeOpen(url, { userAgent: USER_AGENT, method: 'GET', signal: opts.signal, ...(opts.policy ? { policy: opts.policy } : {}), ...timers });
+        res = await safeOpen(url, { userAgent: USER_AGENT, method: 'GET', signal: opts.signal, allowHosts: [...opts.hosts], ...(opts.policy ? { policy: opts.policy } : {}), ...timers });
       } catch (e) {
         throw new GenerateOutputError('output_network', e instanceof Error ? e.message : 'the file could not be fetched');
       }

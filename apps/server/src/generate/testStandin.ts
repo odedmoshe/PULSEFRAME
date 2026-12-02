@@ -54,9 +54,9 @@ export type StandinStep =
 export interface SendRecord { url: string; body: string; key: string; attachments: GenBuiltRequest['attachments'] }
 
 /** The stand-in transport: one script step per send (the last repeats); records each send and each fetch. */
-export function standinTransport(script: StandinStep[] = [{ pictures: [] }], files: Record<string, { bytes: Uint8Array; contentType: string | null }> = {}): GenerateTransport & { sends: SendRecord[]; fetches: string[]; script: StandinStep[]; files: typeof files } {
+export function standinTransport(script: StandinStep[] = [{ pictures: [] }], files: Record<string, { bytes: Uint8Array; contentType: string | null }> = {}): GenerateTransport & { sends: SendRecord[]; fetches: string[]; fetchHosts: string[][]; script: StandinStep[]; files: typeof files } {
   const t = {
-    sends: [] as SendRecord[], fetches: [] as string[], script, files,
+    sends: [] as SendRecord[], fetches: [] as string[], fetchHosts: [] as string[][], script, files,
     async send(_d: GeneratorDescriptor, built: GenBuiltRequest, key: string, opts: { signal: AbortSignal }): Promise<GenerateSendResult> {
       const step = t.script.length > 1 ? t.script.shift()! : t.script[0]!;
       if ('notSent' in step) return { sent: false, reason: step.notSent };
@@ -75,8 +75,9 @@ export function standinTransport(script: StandinStep[] = [{ pictures: [] }], fil
       if ('refuse' in step) return json(200, { refuse: step.refuse });
       return json(200, { pictures: step.pictures, ...(step.units !== undefined ? { units: step.units } : {}), ...(step.id ? { id: step.id } : {}) });
     },
-    async fetchOutput(url: string, maxBytes: number) {
+    async fetchOutput(url: string, maxBytes: number, opts: { hosts: readonly string[] }) {
       t.fetches.push(url);
+      t.fetchHosts.push([...opts.hosts]);
       const f = t.files[url];
       if (!f) throw new Error(`the stand-in has no file at ${url}`);
       if (f.bytes.length > maxBytes) throw new Error(`the file is larger than ${maxBytes} bytes`);
