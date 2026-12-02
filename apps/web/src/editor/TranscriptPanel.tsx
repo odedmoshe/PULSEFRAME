@@ -10,6 +10,7 @@ import { api, ApiFailure, type SilenceResult, type SpeechStatus } from '../api.t
 import { IconRename } from './icons.tsx';
 import { CaptionLooks } from './CaptionLooks.tsx';
 import { EngineInstall } from './EngineInstall.tsx';
+import { asrBlock } from './asrBlock.ts';
 import { CAP_STRINGS } from './captions.strings.ts';
 import { captionSource, duplicateCaptions, showTranscriptOps, transcriptNotShown } from './captionSource.logic.ts';
 import './captionsPanel.css';
@@ -76,6 +77,7 @@ function AutoTranscribe({ assetId, language, overwrite, align }: { assetId: stri
   const model = status.models.find((m) => m.kind === 'asr');
   const C = CAP_STRINGS[state.lang];
   const pill = job ? 'running' : tr.ready ? 'ready' : tr.reason === 'model_missing' && model ? 'prep' : 'off';
+  const block = asrBlock({ job: !!job, ready: tr.ready, reason: tr.reason, hasModel: !!model, overwrite, align });
   return (
     <div className="asr pf-ds pf-asr" data-testid="asr" data-state={job ? job.kind : tr.ready ? 'ready' : tr.reason ?? 'unknown'}>
       <div className="pf-asr-head">
@@ -103,9 +105,9 @@ function AutoTranscribe({ assetId, language, overwrite, align }: { assetId: stri
           <details><summary>{C.brokenDetail}</summary><bdi>{tr.detail}</bdi></details>
           {status.engine.source === 'installed' && <EngineInstall broken onChanged={() => void refresh()} />}
         </div>
-      ) : !overwrite && !align ? (
+      ) : block === 'notConfigured' || block === 'alignNotConfigured' ? (
         <div className="muted" data-testid="asr-unavailable">
-          <p>{C.notConfigured}</p>
+          <p>{block === 'alignNotConfigured' ? C.alignNeedsEngine : C.notConfigured}</p>
           <EngineInstall onChanged={() => void refresh()} />
           <details><summary>{C.howTo}</summary><ol>{C.notConfiguredHow.map((x) => <li key={x}>{x}</li>)}</ol></details>
         </div>
