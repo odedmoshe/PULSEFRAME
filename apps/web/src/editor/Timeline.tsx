@@ -447,7 +447,7 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
           return (
             <span key={q.key} className={`cue-auto${on ? ' selected' : ''}`} data-testid="cue-auto" data-frame={q.frame} data-selected={on ? 'true' : undefined}
               style={{ left: q.start * pps, width: Math.max(4, (q.end - q.start) * pps - 1), top: CLIP_PAD, height: clipH }} title={C.cueTip(q.text)}
-              role="button" tabIndex={0} aria-pressed={on} aria-label={`${C.autoCaption}: ${q.text}`} aria-description={C.followsTranscript}
+              role="button" tabIndex={0} aria-pressed={on} aria-label={`${C.autoCaption}: ${q.text}`} aria-description={C.followsTranscript} aria-keyshortcuts={q.pick && !tr.locked ? 'Alt+Comma Alt+Period Control+Comma Control+Period' : undefined}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => { e.stopPropagation(); choose(); }}
               onDoubleClick={(e) => { e.stopPropagation(); editor.openSpeechAt(T.frameTime(q.frame, rate)); }}

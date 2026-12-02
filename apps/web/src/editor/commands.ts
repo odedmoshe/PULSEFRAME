@@ -3,6 +3,8 @@
  * buttons. Bindings use physical key codes (`KeyS`, `BracketLeft`) so they survive a Hebrew layout,
  * and are remappable; overrides are personal settings in localStorage, never in the project.
  */
+import { CUE_NUDGE_KEYS, CUE_NUDGE_STRINGS, cueNudgeOp } from './cueRetime.ts';
+import { pickedCaption } from './captionSource.logic.ts';
 import * as T from '@pulseframe/time';
 import { effectParamLabel, type Key } from '@pulseframe/i18n';
 import { adjustmentRefusal, opOnlyEffect, carriedChannels, drawnName, CURVES_BUILT, COLOR_LOOKS, copyKeys, curveOps, deleteKeysOps, findClip, findEffect, getOp, keyTimes, moveKeysOps, pasteKeysOps, channelKey, type ChannelRef, type Clip, type CurveHandles, type Easing, type OpCall, type ProjectDocument, type Track, clipEnd, deleteOps, editEnd, emptyTrackIds, rippleDeleteOn } from '@pulseframe/core';
@@ -54,6 +56,11 @@ export interface Command {
 }
 
 const sel = (e: Editor) => e.selected?.clip;
+/** The retime op of the chosen transcript cue's edge moved by `frames` (cueRetime.ts cueNudgeOp), or null (nothing chosen, a locked track, past the other edge). */
+const cueNudgeFor = (e: Editor, edge: 'start' | 'end', frames: number) => {
+  const doc = e.doc, picked = doc ? pickedCaption(doc, e.getState().captionPick) : null;
+  return doc && picked && !picked.track.locked ? cueNudgeOp(doc, picked.assetId, picked.segment.id, edge, frames) : null;
+};
 
 // ---------- adjustment layers over the whole edit (ADR-0016) ----------
 type AdjustmentClip = Extract<Clip, { type: 'adjustment' }>;
@@ -511,6 +518,10 @@ export const COMMANDS: Command[] = [
   { id: 'cut.rollEarlier5', label: 'cmd.rollEarlier', text: { he: COMMAND_STRINGS.he.cutRollEarlier5, en: COMMAND_STRINGS.en.cutRollEarlier5 }, context: 'cut', group: 'edit', keys: ['Shift+Comma'], enabled: cutChosen, run: rollChosen(-5) },
   { id: 'cut.rollLater5', label: 'cmd.rollLater', text: { he: COMMAND_STRINGS.he.cutRollLater5, en: COMMAND_STRINGS.en.cutRollLater5 }, context: 'cut', group: 'edit', keys: ['Shift+Period'], enabled: cutChosen, run: rollChosen(5) },
   { id: 'cut.toBeat', label: 'cmd.rollLater', text: { he: COMMAND_STRINGS.he.cutToBeat, en: COMMAND_STRINGS.en.cutToBeat }, context: 'cut', group: 'edit', keys: ['Shift+KeyB'], enabled: (e) => cutChosen(e) && !!cutToBeat(e, e.getState().cutClipId!), run: (e) => { const id = e.getState().cutClipId; const f = id ? cutToBeat(e, id) : null; return id && f ? rollCut(e, id, f) : undefined; } },
+  // a chosen caption cue that follows the transcript (follow-up round P3): Alt+, / Alt+. its start, Ctrl+, / Ctrl+. its end, one
+  // frame (Shift: five), through the drag's own retime_transcript_phrase (cueRetime.ts); not on a locked caption track
+  ...CUE_NUDGE_KEYS.map((k): Command => ({ id: k.id, label: k.frames < 0 ? 'cmd.nudgeLeft' : 'cmd.nudgeRight', text: { he: CUE_NUDGE_STRINGS.he[k.word], en: CUE_NUDGE_STRINGS.en[k.word] }, group: 'edit', keys: [k.key],
+    enabled: (e) => !!cueNudgeFor(e, k.edge, k.frames), run: (e) => e.commit(() => { const op = cueNudgeFor(e, k.edge, k.frames); return op ? [op] : null; }, 'Retime caption') })),
   { id: 'keyframe.prev', label: 'cmd.keyframePrev', group: 'keyframe', keys: ['Comma'], enabled: (e) => hasAnyKey(sel(e)), run: gotoKeyframe(-1) },
   { id: 'keyframe.next', label: 'cmd.keyframeNext', group: 'keyframe', keys: ['Period'], enabled: (e) => hasAnyKey(sel(e)), run: gotoKeyframe(1) },
   // keyframe curves and strip (ADR-0019). Only focus has a default chord; the rest are remappable and in the palette.

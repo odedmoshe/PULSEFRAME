@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
-import { cueRetimeOp } from './cueRetime.ts';
+import { cueNudgeOp, cueRetimeOp } from './cueRetime.ts';
 
 let n = 0;
 const tx = (doc: ProjectDocument, ops: OpCall[], allowInternal = false) => applyTransaction(doc, ops, { idSeed: `cr${n++}_`, actor: 'test', allowInternal });
@@ -46,5 +46,31 @@ describe('cueRetimeOp', () => {
     const { doc, assetId, seg } = setup();
     expect(cueRetimeOp(doc, assetId, seg.id, 'end', f(60))).toBeNull();
     expect(cueRetimeOp(doc, assetId, 'seg_gone', 'end', f(100))).toBeNull();
+  });
+});
+
+describe('cueNudgeOp: the keyboard pair beside the drag (follow-up round P3)', () => {
+  it('one frame earlier or later on the timeline, through the same op, at speed 1', () => {
+    const { doc, assetId, seg } = setup();
+    // the phrase starts at file 2 s = timeline frame 60
+    const later = cueNudgeOp(doc, assetId, seg.id, 'start', 1)!;
+    expect(later.op).toBe('retime_transcript_phrase');
+    expect(T.eq((later.args as { start: T.RationalTime }).start, f(61))).toBe(true);
+    expect(T.eq(T.add((later.args as { start: T.RationalTime }).start, (later.args as { duration: T.RationalTime }).duration), T.rt(4, 1))).toBe(true); // the other edge stays
+    const end = cueNudgeOp(doc, assetId, seg.id, 'end', -5)!;
+    expect(T.eq((end.args as { duration: T.RationalTime }).duration, T.sub(f(115), seg.start))).toBe(true);
+  });
+  it('through speed 2: one timeline frame is two file frames; through trim and placement', () => {
+    const s2 = setup(2);
+    const op = cueNudgeOp(s2.doc, s2.assetId, s2.seg.id, 'start', 1)!;
+    expect(T.eq((op.args as { start: T.RationalTime }).start, T.add(T.rt(2, 1), f(2)))).toBe(true);
+    const tr = setup(1, 30, 90);
+    const op2 = cueNudgeOp(tr.doc, tr.assetId, tr.seg.id, 'start', -1)!;
+    expect(T.eq((op2.args as { start: T.RationalTime }).start, T.sub(T.rt(2, 1), f(1)))).toBe(true);
+  });
+  it('nothing when the nudge would cross the other edge or the phrase is gone', () => {
+    const { doc, assetId, seg } = setup();
+    expect(cueNudgeOp(doc, assetId, seg.id, 'start', 60)).toBeNull();
+    expect(cueNudgeOp(doc, assetId, 'seg_gone', 'start', 1)).toBeNull();
   });
 });
