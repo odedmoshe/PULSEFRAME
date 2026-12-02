@@ -290,6 +290,9 @@ export const ApplySoundSuggestionsArgsSchema = z.object({
     sfxId: z.enum(SOUND_DESIGN_SFX_IDS), start: RationalTimeSchema, gain: z.number().min(0).max(1),
   }).strict()).min(1).max(SOUND_DESIGN_LIMITS.maxPlacements),
   steps: z.array(z.string().max(400)).max(50),
+  /** «הציעו שוב» (additive, decisions 2026-12-02): keys of this run whose recorded clip is gone (removed by hand) that the server
+   * places again on purpose; the op's `served` check skips exactly these (a key whose recorded clip is still live stays refused) */
+  again: z.array(z.string().min(1).max(160)).min(1).max(SOUND_DESIGN_LIMITS.maxPlacements).optional(),
 }).strict();
 export type ApplySoundSuggestionsArgs = z.infer<typeof ApplySoundSuggestionsArgsSchema>;
 /** apply_sound_suggestions OpResult.output. */
@@ -375,6 +378,9 @@ export const SoundDesignApplyBodySchema = z.object({
   replace: z.record(z.string().min(1).max(160), z.enum(SOUND_DESIGN_SFX_IDS)).optional(),
   /** key → 0 or −6 dB */
   levelStep: z.record(z.string().min(1).max(160), z.union([z.literal(0), z.literal(-6)])).optional(),
+  /** «הציעו שוב» (additive, decisions 2026-12-02): the keys may name suggestions the run served whose clip was removed by hand; the
+   * server plans them again as if never served (they still pass the density limits) and places them. Absent: such keys are unknown. */
+  again: z.literal(true).optional(),
 }).strict();
 export type SoundDesignApplyBody = z.infer<typeof SoundDesignApplyBodySchema>;
 export interface SoundDesignApplyAnswer {
