@@ -372,7 +372,7 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
                     <span className="muted" dir="ltr">{(a.action.models ?? []).map((m) => m.path).join(', ')}</span>
                   </>
                 ) : <strong><bdi dir="ltr">{a.kind}</bdi></strong>}
-                <span className="muted">{t('approval.expires')}: <bdi dir="ltr">{new Date(a.expiresAt).toLocaleTimeString()}</bdi></span>
+                <span className="muted">{t('approval.expires')}: <bdi dir="ltr">{new Date(a.expiresAt).toLocaleTimeString(state.lang === 'he' ? 'he-IL' : 'en-GB')}</bdi></span>
                 <span className="row">
                   <button className="primary" onClick={() => void editor.decideApproval(a.id, 'approve')} data-testid="approval-approve">{t('approval.approve')}</button>
                   <button className="ghost" onClick={() => void editor.decideApproval(a.id, 'reject')} data-testid="approval-reject">{t('proposal.reject')}</button>

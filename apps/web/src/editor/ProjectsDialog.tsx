@@ -62,7 +62,7 @@ function StoragePanel() {
 }
 
 function BackupPanel() {
-  const { t } = useEditorState();
+  const { t, state } = useEditorState();
   const [st, setSt] = useState<BackupStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -72,7 +72,7 @@ function BackupPanel() {
     setBusy(true); setErr(null);
     try { setSt(await api.backupNow()); } catch (e) { setErr(describeError(e)); await refresh(); } finally { setBusy(false); }
   };
-  const when = (ms: number) => <bdi dir="ltr">{new Date(ms).toLocaleString()}</bdi>;
+  const when = (ms: number) => <bdi dir="ltr">{new Date(ms).toLocaleString(state.lang === 'he' ? 'he-IL' : 'en-GB')}</bdi>;
   return (
     <section className="pf-dlg-section" data-testid="backup" aria-labelledby="pf-backup-h">
       <h3 id="pf-backup-h">{t('backup.title')}</h3>

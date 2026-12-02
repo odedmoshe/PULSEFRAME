@@ -70,7 +70,7 @@ export function ActivityDialog({ onClose }: { onClose: () => void }) {
             <li key={e.revision} data-actor={e.actor} data-revision={e.revision}>
               <span className={`actor ${actorKind(e.actor)}`} data-actor-kind={actorKind(e.actor)}>{actorWord(t, e.actor)}</span>{' '}
               <span dir="auto" title={e.summary}>{what(e)}</span>{' '}
-              <span className="muted"><bdi dir="ltr">#{e.revision} · {new Date(e.at).toLocaleString()}</bdi>{isAgent(e) ? <> · <bdi>{e.actor.replace(/^agent:/, '')}</bdi></> : null}</span>
+              <span className="muted"><bdi dir="ltr">#{e.revision} · {new Date(e.at).toLocaleString(state.lang === 'he' ? 'he-IL' : 'en-GB')}</bdi>{isAgent(e) ? <> · <bdi>{e.actor.replace(/^agent:/, '')}</bdi></> : null}</span>
             </li>
           ))}
         </ol>
