@@ -44,6 +44,8 @@ import { projectCameraSamples, STEADY_REFUSALS } from './steadyContract.ts';
 import { LIVING_EFFECT, LIVING_REFUSALS, opOnlyEffect, type LivingRefusalKey, type LivingRefusalRow } from './livingContract.ts';
 import { livingComfort } from './livingComfort.ts';
 import { detachRangesOfAsset } from './sourceRanges.ts';
+import { FORMAT_KEYS_KEPT_ON_MEDIA, hasFormatKeys, SUBJECT_REFUSALS } from './subjectContract.ts';
+import { bakeFormatKeys, shiftFormatKeys } from './subjectKeys.ts';
 import { DEFAULT_REDACT_REGION, isUsable, MAX_MOTION_TRACKS, MAX_PROJECT_TRACK_SAMPLES, MAX_REDACT_REGIONS, MAX_TRACK_SAMPLES, roundHalfUp, SIZE_UNIT, ST, TrackOpArgs, trackSampleAt, type MotionTrack, type RedactRegion } from './tracking.ts';
 
 export type OpErrorCode =
@@ -934,6 +936,7 @@ defineOp({
       if (clip.freeze || clip.reverse) throw new OpError('incompatible', 'a freeze frame or a reversed clip cannot be ramped', { clipId: clip.id });
       refuseRamped(clip, 'divided into steps');
       if (clip.keyframes || clip.volume || clip.transition || clip.effects?.some((e) => e.keyframes)) throw new OpError('incompatible', 'remove keyframes, volume keys and the transition first: they would not survive the division into steps', { clipId: clip.id });
+      if (hasFormatKeys(d, clip.id)) throw formatKeysSpeedRefusal(clip.id); // «עקבו אחרי הדמות»: every step would replay the format keys from its own start
     }
     // One plan for all targets (they share place and length): the timeline length of each step in whole frames.
     const lead = targets[0]!.clip;
@@ -1022,6 +1025,7 @@ defineOp({
       if (clip.freeze || clip.reverse) throw new OpError('incompatible', 'a freeze frame or a clip that plays backwards cannot take a speed curve', { clipId: clip.id });
       if (gradual && clip.keepPitch) throw new OpError('incompatible', 'this sound is set to keep its pitch, which works at one speed only', { clipId: clip.id }, 'Turn that off first (set_clip_pitch keepPitch=false).');
       if (clip.keyframes || clip.volume || clip.effects?.some((e) => e.keyframes)) throw new OpError('incompatible', 'remove keyframes and volume keys first: they would not survive the division into parts', { clipId: clip.id });
+      if (hasFormatKeys(d, clip.id)) throw formatKeysSpeedRefusal(clip.id); // «עקבו אחרי הדמות»: every part would replay the format keys from its own start
       const i = track.clips.indexOf(clip), next = track.clips[i + 1];
       if (clip.transition || (next && next.type === 'media' && next.transition && T.eq(next.start, clipEnd(clip)))) throw new OpError('incompatible', 'remove the transition at this clip first', { clipId: clip.id });
       // Sound may overlap sound on one track. Where one clip plays on over the start of the next (a crossfade made by
@@ -1274,6 +1278,7 @@ defineOp({
         }
         assertFree(track, a.to, end, new Set([clip.id]));
         shiftKeyframes(clip, delta, d.settings.frameRate); // the animation stays attached to the content, not to the moved edge
+        shiftFormatKeys(d, clip.id, delta); // and so does every format's
         clip.start = a.to;
         clip.duration = T.sub(end, a.to);
         clampFades(clip);
@@ -1433,6 +1438,7 @@ defineOp({
       right.start = a.at;
       right.duration = T.sub(clip.duration, left);
       shiftKeyframes(right, left, d.settings.frameRate);
+      shiftFormatKeys(d, right.id, left);
       if (clip.type === 'caption') { delete clip.words; delete (right as typeof clip).words; }
       if (right.type === 'media') delete right.transition; // the transition belongs to the original cut point
       if (right.type === 'media' && clip.type === 'media') { delete right.fadeIn; delete clip.fadeOut; } // fades stay on the outer edges
@@ -1500,6 +1506,7 @@ defineOp({
         right.start = T.add(a.at, a.duration);
         right.duration = T.sub(clip.duration, left);
         shiftKeyframes(right, left, d.settings.frameRate);
+        shiftFormatKeys(d, right.id, left);
         delete right.transition;
         delete right.fadeIn;
         delete clip.fadeOut;
@@ -1515,6 +1522,7 @@ defineOp({
       }
     }
     copyOverrides(d, src.id, held.id);
+    bakeFormatKeys(d, src.id, held.id, local); // the hold shows one picture: each format's keys become its fixed position there
     f.track.clips.push(held);
     for (const track of f.seq.tracks) sortClips(track);
     // Linked clips that do not both cross the point (one was trimmed on its own): the later part of the one that does is linked to nothing.
@@ -1928,6 +1936,11 @@ const mustVariant = (d: ProjectDocument, id: string) => {
   if (!v) throw new OpError('not_found', `variant ${id} not found`, { variantId: id }, 'get_summary lists the variants.');
   return v;
 };
+/** «עקבו אחרי הדמות» (subjectContract.ts SUBJECT_REFUSALS.speedRefused): a clip with format keys is not divided by speed. */
+function formatKeysSpeedRefusal(clipId: string): OpError {
+  const r = SUBJECT_REFUSALS.speedRefused;
+  return new OpError(r.code, r.message(), { clipId, why: r.why }, r.hint);
+}
 /** When a clip is duplicated by a split or cut, its per-variant overrides apply to the new piece too. */
 function copyOverrides(d: ProjectDocument, fromClipId: string, toClipId: string) {
   for (const v of Object.values(d.variants)) if (v.overrides[fromClipId]) v.overrides[toClipId] = structuredClone(v.overrides[fromClipId]!);
@@ -3596,12 +3609,14 @@ defineOp({
     const unchanged = targets.every((t) => t.clip.assetId === asset.id && T.eq(t.clip.sourceIn, sourceIn)) && (follow || !partners.length);
     if (unchanged) throw new OpError('invalid_args', 'the clip already plays this file from this point', { clipId: clip.id, assetId: asset.id, sourceIn });
     // the marked moment «הרגע» (wave 7 musicfit) is a time of the clip's file: another file leaves it without meaning
+    // «עקבו אחרי הדמות» (C4): format keys are kept, as master keys are; they were made for what the clip showed before, so say so
+    const keptKeys = targets.filter((t) => hasFormatKeys(d, t.clip.id)).map((t) => t.clip.id);
     for (const { clip: c } of targets) { if (c.assetId !== asset.id) delete c.impact; c.assetId = asset.id; c.sourceIn = sourceIn; }
     // detach: this clip leaves its link group; a partner left alone in it is unlinked too (refused while it is on a locked track)
     let unlinked: string[] = [];
     if (!follow && group && partners.length) { clip.linkGroupId = null; unlinked = [clip.id, ...dissolveLoneLinks(d, [group])]; }
     const ids = targets.map((t) => t.clip.id);
-    return { affectedIds: [...new Set([...ids, ...unlinked])], summary: `Clip now plays "${asset.name.slice(0, 60)}"${targets.length > 1 ? ` (with ${targets.length - 1} linked clip(s))` : ''}`, output: { clipIds: ids, assetId: asset.id, sourceIn, unlinkedClipIds: unlinked } };
+    return { affectedIds: [...new Set([...ids, ...unlinked])], summary: `Clip now plays "${asset.name.slice(0, 60)}"${targets.length > 1 ? ` (with ${targets.length - 1} linked clip(s))` : ''}`, output: { clipIds: ids, assetId: asset.id, sourceIn, unlinkedClipIds: unlinked, ...(keptKeys.length ? { warnings: [{ code: FORMAT_KEYS_KEPT_ON_MEDIA, clipIds: keptKeys }] } : {}) } };
   },
 });
 
@@ -3997,6 +4012,7 @@ function cutRange(d: ProjectDocument, seq: Sequence, start: T.RationalTime, end:
         if (right.type === 'media' && clip.type === 'media') setPart(right, clip, delta, T.sub(cEnd, end));
         if (right.type === 'caption') delete right.words;
         shiftKeyframes(right, delta, d.settings.frameRate);
+        shiftFormatKeys(d, right.id, delta);
         right.start = ripple ? start : end;
         right.duration = T.sub(cEnd, end);
         clampFades(right);
@@ -4076,6 +4092,7 @@ function openGap(d: ProjectDocument, at: T.RationalTime, len: T.RationalTime, tr
       if (right.type === 'media' && clip.type === 'media') { delete right.transition; delete right.fadeIn; setPart(right, clip, delta, T.sub(cEnd, at)); }
       if (right.type === 'caption') delete right.words;
       shiftKeyframes(right, delta, d.settings.frameRate);
+      shiftFormatKeys(d, right.id, delta);
       right.start = T.add(at, len);
       right.duration = T.sub(cEnd, at);
       clampFades(right);

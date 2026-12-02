@@ -10,10 +10,10 @@
  * static override and drop them (bakeFormatKeys); refuse = SUBJECT_REFUSALS.speedRefused when hasFormatKeys; verbatim = copied as is
  * (correct); drop = multicam applyLook drops them and reports FORMAT_KEYS_DROPPED; not-healable = healing two segments is refused when
  * either has format keys; no-carry = an angle's look does not carry them, `dropped` names them; kept = the op leaves keys alone (C4/C5);
- * projection = variants.ts (lead-built); contract = subjectContract.ts; words = about wording/hidden/keep only, keys untouched;
+ * projection = variants.ts (lead-built); contract = subjectContract.ts; owner = the format keys' own op, helpers and validation (W1); words = about wording/hidden/keep only, keys untouched;
  * n/a = not a format override.
  */
-export type OverrideSiteRule = 'shift' | 'copy-shift' | 'bake' | 'refuse' | 'verbatim' | 'drop' | 'not-healable' | 'no-carry' | 'kept' | 'projection' | 'contract' | 'words' | 'n/a';
+export type OverrideSiteRule = 'shift' | 'copy-shift' | 'bake' | 'refuse' | 'verbatim' | 'drop' | 'not-healable' | 'no-carry' | 'kept' | 'projection' | 'contract' | 'owner' | 'words' | 'n/a';
 export interface OverrideSite { file: string; snippet: string; rule: OverrideSiteRule; status: 'done' | 'todo'; note: string }
 
 export const OVERRIDE_SITES: readonly OverrideSite[] = [
@@ -47,6 +47,13 @@ export const OVERRIDE_SITES: readonly OverrideSite[] = [
   { file: 'packages/core/src/multicamOps.ts', snippet: 'v: Object.values(d.variants ?? {}).map((v) => own(v.overrides, c.id) ?? null) });', rule: 'not-healable', status: 'todo', note: 'healable: false when hasFormatKeys of either segment, as with master c.keyframes (canonical equality alone would merge two halves whose keys differ in time base)' },
   { file: 'packages/core/src/multicamOps.ts', snippet: 'if (Object.hasOwn(v.overrides, cur.id)) delete v.overrides[cur.id];', rule: 'not-healable', status: 'done', note: 'heal deletes the merged segment\'s override; only reached through healable (made false above)' },
   { file: 'packages/core/src/multicam.ts', snippet: 'const ov = Object.hasOwn(v.overrides, clip.id) ? v.overrides[clip.id] : undefined; if (ov?.transform', rule: 'no-carry', status: 'todo', note: 'lookOfClip: variantTransforms carry the static transform only; add dropped \'variant_keyframes\' when the clip has format keys' },
+  // ---- the format keys' own op, helpers and validation (W1)
+  { file: 'packages/core/src/subjectKeys.ts', snippet: 'const kf = own(v.overrides, clipId)?.keyframes;', rule: 'owner', status: 'done', note: 'shiftFormatKeys: the shiftKeyframes rule on every format (subjectCopies.property.test.ts)' },
+  { file: 'packages/core/src/subjectKeys.ts', snippet: 'const src = own(v.overrides, fromClipId);', rule: 'owner', status: 'done', note: 'bakeFormatKeys reads the source format keys' },
+  { file: 'packages/core/src/subjectKeys.ts', snippet: 'const to = own(v.overrides, toClipId) ?? (v.overrides[toClipId] = structuredClone(src));', rule: 'owner', status: 'done', note: 'bakeFormatKeys writes the held clip\'s static override, keys dropped' },
+  { file: 'packages/core/src/subjectOps.ts', snippet: 'const cur = own(v.overrides, a.clipId);', rule: 'owner', status: 'done', note: 'set_variant_keyframes: spreads cur, so transform, hidden, text and keep stay (subjectOps.test.ts)' },
+  { file: 'packages/core/src/subjectOps.ts', snippet: 'if (Object.keys(next).length === 0) delete v.overrides[a.clipId]; else v.overrides[a.clipId] = next;', rule: 'owner', status: 'done', note: 'set_variant_keyframes: an override left empty is deleted' },
+  { file: 'packages/core/src/validate.ts', snippet: 'for (const [clipId, ov] of Object.entries(va.overrides)) if (ov.keyframes) for (const i of formatKeyIssues(', rule: 'owner', status: 'done', note: 'the format-keys rule: pictures only, the master keys\' rules; an override whose clip is gone keeps its keys' },
   // ---- other copies and readers
   { file: 'packages/core/src/recipes.ts', snippet: 'v.overrides[copy.id] = structuredClone(v.overrides[clip.id]!);', rule: 'verbatim', status: 'done', note: 'portrait blur backdrop: same timing as the original, keys stay right; replace_clip_asset after it keeps them (C4)' },
   { file: 'packages/core/src/cameraPath.ts', snippet: 'const ov = Object.hasOwn(v.overrides, media.id) ? v.overrides[media.id] : undefined;', rule: 'kept', status: 'todo', note: 'perform camera linked_formats warning: a format whose x, y and scale are fixed by format keys (or static values) is shielded too — count keys as fixing' },

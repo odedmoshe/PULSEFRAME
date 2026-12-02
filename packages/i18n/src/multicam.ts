@@ -38,7 +38,7 @@ export const MULTICAM_HE = {
   'multicam.skip.same_frame': 'חתך נוסף באותו פריים', 'multicam.skip.already_on_angle': 'כבר בזווית הזו',
   // what a switch dropped (core DROPPED_KINDS) and its warnings (MULTICAM_WARNINGS)
   'multicam.dropped.keyframes': 'תנועה של הקטע', 'multicam.dropped.effect_keyframes': 'שינויי אפקט לאורך הקטע', 'multicam.dropped.follow': 'מעקב אחרי תנועה',
-  'multicam.dropped.variant_transform': 'מסגור לפורמט אחר', 'multicam.warn.redaction_missing': 'לזווית החדשה אין אזורי פרטיות — כדאי לבדוק',
+  'multicam.dropped.variant_transform': 'מסגור לפורמט אחר', 'multicam.dropped.variant_keyframes': 'מסגור עוקב בפורמט אחר', 'multicam.warn.redaction_missing': 'לזווית החדשה אין אזורי פרטיות — כדאי לבדוק',
   'multicam.warn.speed_not_following_sound': 'מהירות הקטע אינה 1, והקול הראשי ממשיך במהירות רגילה',
 } as const;
 export const MULTICAM_EN: Record<keyof typeof MULTICAM_HE, string> = {
@@ -66,7 +66,7 @@ export const MULTICAM_EN: Record<keyof typeof MULTICAM_HE, string> = {
   'multicam.skip.not_covered': 'The angle has no picture there', 'multicam.skip.group_time_not_on_track': 'That moment was already cut out of the program',
   'multicam.skip.same_frame': 'Another cut on the same frame', 'multicam.skip.already_on_angle': 'Already on that angle',
   'multicam.dropped.keyframes': 'The segment\'s own motion', 'multicam.dropped.effect_keyframes': 'Effect changes along the segment', 'multicam.dropped.follow': 'Motion follow',
-  'multicam.dropped.variant_transform': 'Framing for another format', 'multicam.warn.redaction_missing': 'The new angle has no privacy regions — check it',
+  'multicam.dropped.variant_transform': 'Framing for another format', 'multicam.dropped.variant_keyframes': 'Following framing in another format', 'multicam.warn.redaction_missing': 'The new angle has no privacy regions — check it',
   'multicam.warn.speed_not_following_sound': 'The segment\'s speed is not 1, and the main sound plays on at normal speed',
 };
 

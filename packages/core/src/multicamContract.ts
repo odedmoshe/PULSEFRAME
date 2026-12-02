@@ -115,7 +115,7 @@ export interface PlaceMulticamOutput {
 }
 export type SkipReason = 'not_tagged' | 'other_group' | 'gap' | 'reversed' | 'ramped' | 'linked' | 'not_covered' | 'group_time_not_on_track' | 'same_frame' | 'already_on_angle';
 export const SKIP_REASONS = ['not_tagged', 'other_group', 'gap', 'reversed', 'ramped', 'linked', 'not_covered', 'group_time_not_on_track', 'same_frame', 'already_on_angle'] as const satisfies readonly SkipReason[];
-export const DROPPED_KINDS = ['keyframes', 'effect_keyframes', 'follow', 'variant_transform'] as const;
+export const DROPPED_KINDS = ['keyframes', 'effect_keyframes', 'follow', 'variant_transform', 'variant_keyframes'] as const; // variant_keyframes = subjectContract FORMAT_KEYS_DROPPED (wave 8 subject)
 export const MULTICAM_WARNINGS = ['redaction_missing', 'speed_not_following_sound'] as const;
 export interface SwitchAnglesOutput {
   cuts: { at: Time; angleId: string }[];
