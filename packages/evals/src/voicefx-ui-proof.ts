@@ -35,6 +35,7 @@ import { AUDIO_EFFECTS, AUDIO_PRESETS } from '@pulseframe/core';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { expandAll, inReadingOrder } from './voicefx-ui-helpers.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/voicefx-ui');
@@ -195,7 +196,7 @@ async function main() {
   /** A picture with its linked sound (0–4 s) and a title after it (4–8 s), so the programme runs on past the clip and a tail is not cut. */
   const makeProject = async (name: string) => {
     const pid = (await call('/projects', { name, width: 640, height: 360 })).body.project.id as string;
-    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, pid);
     const r = (await call(`/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up.assetId, start: f(0) } }, { op: 'add_text', args: { text: 'סוף', start: f(120), duration: f(120) } }] })).body;
     return { pid, picture: r.results[0].output.clipId as string, sound: r.results[0].output.audioClipId as string };
   };
@@ -470,7 +471,7 @@ async function main() {
     const wavFile = path.join(art, 'voice.wav');
     fs.writeFileSync(wavFile, voiceRecording(9));
     const kPid = (await call('/projects', { name: 'ניקוי קול', width: 640, height: 360 })).body.project.id as string;
-    const kUp: any = await (await fetch(`${s.url}/api/v1/projects/${kPid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'voice.wav' }, body: fs.readFileSync(wavFile) })).json();
+    const kUp: any = await (await fetch(`${s.url}/api/v1/projects/${kPid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'voice.wav' }, body: fs.readFileSync(wavFile) })).json(); await settleImports({ origin: s.url, headers: h }, kPid);
     const kAdd = (await call(`/projects/${kPid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: kUp.assetId, start: f(0) } }, { op: 'add_text', args: { text: 'סוף', start: f(270), duration: f(60) } }] })).body;
     const kClip = kAdd.results[0].output.clipId as string;
     const pk = await (await browser.newContext({ viewport: { width: 1500, height: 950 }, reducedMotion: 'reduce' })).newPage();

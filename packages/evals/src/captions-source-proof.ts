@@ -22,6 +22,7 @@ import { evaluate, type CaptionLayer } from '@pulseframe/engine';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { setWorkspace } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/captions-source-proof');
@@ -58,7 +59,7 @@ async function main() {
   const layerAt = (d: any) => evaluate(d, f(FRAME)).layers.find((l) => l.kind === 'caption') as CaptionLayer | undefined;
   const newProject = async (name: string, withTranscript: boolean) => {
     const pid = (await call('/projects', { name, width: W, height: H, frameRate: R })).body.project.id as string;
-    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'clip.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'clip.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, pid);
     const placed = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up.assetId, start: f(0) } }] });
     if (withTranscript) await call(`/projects/${pid}/transactions`, { ops: [{ op: 'set_transcript', args: { assetId: up.assetId, language: 'he', segments: SEGMENTS } }] });
     return { pid, assetId: up.assetId as string, clipId: placed.body.results[0].output.clipId as string };

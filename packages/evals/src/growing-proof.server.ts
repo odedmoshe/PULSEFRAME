@@ -24,6 +24,7 @@ import { translateRefusal } from '../../i18n/src/index.ts';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { makeGrowingFixtures, magentaCentroids, type FaceFixture, type GrowingFixtures } from './growing-fixtures.ts';
 import type { GrowingProofPart } from './growing-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/growing-proof');
@@ -82,7 +83,7 @@ const getDoc = async (e: Env, pid: string): Promise<ProjectDocument> => must(awa
 const revision = async (e: Env, pid: string): Promise<number> => must(await e.owner(`/projects/${pid}`), 'project').revision;
 const docHash = async (e: Env, pid: string) => sha(JSON.stringify(await getDoc(e, pid)));
 async function upload(e: Env, pid: string, file: string): Promise<string> {
-  const r = await fetch(`${e.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${e.s.auth.tokens.agent}`, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) });
+  const r = await fetch(`${e.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${e.s.auth.tokens.agent}`, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: e.s.url, headers: { authorization: `Bearer ${e.s.auth.tokens.agent}` } }, pid);
   const b = (await r.json()) as any;
   if (!b.assetId) throw new Error(`upload of ${path.basename(file)}: ${r.status} ${j(b)}`);
   return b.assetId as string;

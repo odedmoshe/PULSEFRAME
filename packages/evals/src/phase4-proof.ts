@@ -12,6 +12,7 @@ import * as T from '@pulseframe/time';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { startExport } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/phase4');
@@ -39,7 +40,7 @@ async function main() {
   try {
     // 640x360 project, clip of the whole fixture (120 frames) + Hebrew text over frames 30..90.
     const pid = (await call('/projects', { name: 'phase4', width: 640, height: 360 })).body.project.id;
-    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, pid);
     const tx = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up.assetId, start: f(0) } }, { op: 'add_text', args: { text: 'ייצוא', start: f(30), duration: f(60), transform: { y: 0.3 } } }] });
     const textId = tx.body.results[1].output.clipId;
     const rect = { x: 0, y: 0, w: 640, h: 360 };
@@ -93,7 +94,7 @@ async function main() {
     console.log('\n# cancellation, retry, queue, snapshot immutability');
     // A long job: a 1920x1080 project, 20 s (the clip five times).
     const big = (await call('/projects', { name: 'long', width: 1920, height: 1080 })).body.project.id;
-    const up2: any = await (await fetch(`${s.url}/api/v1/projects/${big}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up2: any = await (await fetch(`${s.url}/api/v1/projects/${big}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, big);
     await call(`/projects/${big}/transactions`, { ops: Array.from({ length: 5 }, (_, i) => ({ op: 'add_clip', args: { assetId: up2.assetId, start: f(i * 120) } })) });
     const before = (await call(`/projects/${big}`)).body;
     const run = (await call(`/projects/${big}/exports`, {})).body;
@@ -149,7 +150,7 @@ async function main() {
       const fl = (await call('/projects', { name: 'flashing', width: 320, height: 180 })).body.project.id as string;
       flashProject = fl;
       const img = (name: string, colour: string) => { const file = path.join(art, `${name}.png`); ff(['-y', '-f', 'lavfi', '-i', `color=c=${colour}:s=320x180`, '-frames:v', '1', file]); return file; };
-      const upImg = async (file: string) => ((await (await fetch(`${s.url}/api/v1/projects/${fl}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any).assetId as string;
+      const upImg = async (file: string) => { const out = ((await (await fetch(`${s.url}/api/v1/projects/${fl}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any).assetId as string; await settleImports({ origin: s.url, headers: h }, fl); return out; };
       const black = await upImg(img('flash-black', 'black')), white = await upImg(img('flash-white', 'white'));
       // 1 s calm (black), then 30 clips of 3 frames alternating, then 1 s calm: frames 30..119 flash
       const ops: unknown[] = [{ op: 'add_clip', args: { assetId: black, start: f(0), duration: f(30) } }];

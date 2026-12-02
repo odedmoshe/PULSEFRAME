@@ -15,6 +15,7 @@ import type { ProjectDocument } from '@pulseframe/core';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { pauseAgent } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/phase5');
@@ -52,7 +53,7 @@ async function main() {
   try {
     const pid = (await rest('/projects', { name: 'phase5', width: 640, height: 360 })).body.project.id;
     const other = (await rest('/projects', { name: 'other', width: 640, height: 360 })).body.project.id;
-    const up: any = await (await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) })).json();
+    const up: any = await (await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: origin, headers: owner }, pid);
     const assetId = up.assetId;
     const grant = async (input: Record<string, unknown>) => (await rest('/grants', input)).body as { grant: any; token: string };
     const editor = await grant({ name: 'editor', mode: 'edit' });
@@ -159,7 +160,7 @@ async function main() {
       const noKey = await fetch(`${origin}/api/v1/session`, { headers: { origin, connection: 'close' } });
       const withAgent = await fetch(`${origin}/api/v1/session`, { headers: { origin, connection: 'close', ...bearer(editor.token) } });
       check('an agent (or any local program) cannot mint an owner session: without the launch secret the session route answers 401 and sets no cookie', noKey.status === 401 && withAgent.status === 401 && !noKey.headers.get('set-cookie') && !withAgent.headers.get('set-cookie'), { noKey: noKey.status, agent: withAgent.status });
-      const up2 = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...bearer(scoped.token), 'x-filename': 'x.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) });
+      const up2 = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...bearer(scoped.token), 'x-filename': 'x.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) }); await settleImports({ origin: origin, headers: bearer(scoped.token) }, pid);
       const an2 = await rest(`/projects/${pid}/assets/${assetId}/analyze`, { kind: 'scenes' }, bearer(scoped.token));
       const sfx2 = await rest(`/projects/${pid}/sfx`, { sfxId: 'sfx.click' }, bearer(scoped.token));
       check('a grant limited to certain tracks cannot change things outside clips through side doors: upload, analysis data and sound-effect import are refused as out of scope', up2.status === 403 && an2.status === 403 && sfx2.status === 403 && an2.body.error.code === 'out_of_scope', { upload: up2.status, analyze: an2.body.error?.code, sfx: sfx2.status });
@@ -187,7 +188,7 @@ async function main() {
       const repOwner = await rest('/storage');
       check('deleting a project and cleaning storage are owner-only: an editing agent gets 403 for delete, clean-up and the storage report; the owner needs the exact project name', delAgent.status === 403 && gcAgent.status === 403 && repAgent.status === 403 && delWrong.status === 409 && repOwner.status === 200 && repOwner.body.projects >= 2 && !('hashes' in repOwner.body.unreferenced), { agent: [delAgent.status, gcAgent.status, repAgent.status], wrongName: delWrong.body.error?.code });
       const playlist = Buffer.from('#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:4.0,\n/etc/hostname\n#EXT-X-ENDLIST\n');
-      const pl = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'list.m3u8', connection: 'close' }, body: playlist });
+      const pl = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'list.m3u8', connection: 'close' }, body: playlist }); await settleImports({ origin: origin, headers: owner }, pid);
       check('a playlist file (which could point at other files or URLs) is not accepted as media', pl.status === 415, { status: pl.status });
     }
 
@@ -238,7 +239,7 @@ async function main() {
     const noJob = (s.store.db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE project_id = ? AND type LIKE '%download%'").get(pid) as { n: number }).n;
     check('the editor lists an agent\'s model-download request with the capability, the download size and who asked; rejecting it there closes the request and starts no download', /423\.9 MB/.test(sizeText) && /comfy\.image\.remove-background/.test(itemText) && afterUi?.status === 'rejected' && noJob === 0, { sizeText, status: afterUi?.status, noJob });
     // Project-limited grants and jobs addressed by id.
-    const upOther: any = await (await fetch(`${origin}/api/v1/projects/${other}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) })).json();
+    const upOther: any = await (await fetch(`${origin}/api/v1/projects/${other}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: origin, headers: owner }, other);
     await rest(`/projects/${other}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: upOther.assetId, start: f(0) } }] });
     const otherJob = (await rest(`/projects/${other}/exports`, { format: 'wav' })).body;
     const sj = await rest(`/jobs/${ex.data.jobId}`, undefined, bearer(scoped.token));

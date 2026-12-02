@@ -16,6 +16,7 @@ import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { FLOOR_SITES, OPEN_GATES } from '@pulseframe/server/autonomy.ts';
 import * as T from '@pulseframe/time';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/autonomy');
@@ -67,7 +68,7 @@ async function main() {
     check('GET /autonomy tells the agent: open, in Hebrew and English', mode0.body?.mode === 'open' && mode0.body?.words?.he?.name === 'מצב פתוח', { mode: mode0.body?.mode, he: mode0.body?.words?.he?.line });
     const pr = await rest('/projects', { name: 'autonomy', width: 640, height: 360 }, agent);
     const pid = pr.body?.project?.id as string;
-    const up = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) });
+    const up = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) }); await settleImports({ origin: origin, headers: agent }, pid);
     const upBody: any = await up.json();
     let assetId: string | undefined = upBody.assetId;
     if (!assetId && upBody.jobId) { const j = await waitJob(upBody.jobId); assetId = j?.output?.assetId; }
@@ -134,7 +135,7 @@ async function main() {
     check('guarded: renaming a version is refused (owner_required), as today', ren2.isError && ren2.code === 'owner_required', { code: ren2.code });
     const dl2 = await call2('start_model_download', { projectId: pid, kind: 'capability', id: 'image.upscale', confirmBytes: 1 });
     check('guarded: starting a model download is refused (human_approval_required), as today', dl2.isError && dl2.code === 'human_approval_required', { code: dl2.code });
-    const up2 = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture2.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) });
+    const up2 = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture2.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) }); await settleImports({ origin: origin, headers: agent }, pid);
     check('guarded: the same upload above 4096 bytes is refused 413 upload_too_large, as today', up2.status === 413, { status: up2.status });
     const nar2 = await call2('narrate_script', { projectId: pid, text: Array.from({ length: 61 }, (_, i) => `Sentence number ${i + 1}.`).join(' '), start: T.frameTime(0, R) });
     check('guarded: the 61-sentence script is refused script_too_long, as today', nar2.isError && nar2.code === 'script_too_long', { code: nar2.code });

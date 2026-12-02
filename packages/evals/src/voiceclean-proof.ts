@@ -36,6 +36,7 @@ import { startServer, type RunningServer } from '@pulseframe/server';
 import { mixToRaw } from '@pulseframe/server/audiomix.ts';
 import { readStereo } from './voicefx-fixtures.ts';
 import { band, between, burstRecording, cleanupPhaseDelay, coverage, lagAndMatch, lineOver, rmsDbOver, voiceRecording, VC_SR, writeWavF32, type Span } from './voiceclean-fixtures.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/voiceclean');
@@ -92,7 +93,7 @@ async function main() {
   const tx = async (pid: string, ops: unknown[], extra: Record<string, unknown> = {}) => { const r = await call(`/projects/${pid}/transactions`, { ops, ...extra }); if (r.status !== 200) throw new Error(`transaction refused: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
   const newProject = async (name: string) => (await call('/projects', { name, width: 320, height: 180 })).body.project.id as string;
   const upload = async (pid: string, file: string) => {
-    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json();
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json(); await settleImports({ origin: s.url, headers: h }, pid);
     if (!up.assetId) throw new Error(`upload failed: ${JSON.stringify(up).slice(0, 300)}`);
     return up.assetId as string;
   };

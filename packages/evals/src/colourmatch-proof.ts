@@ -37,6 +37,7 @@ import { statsDistance, type GradeParams, type PictureStats } from '@pulseframe/
 import { verdictOf } from '@pulseframe/engine/colourMatch.ts';
 import { startServer } from '@pulseframe/server';
 import { openInspectorPage } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/colourmatch-proof');
@@ -119,7 +120,7 @@ async function main() {
       return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : null } as { status: number; body: any };
     };
     const tx = async (pid: string, ops: unknown[], extra: Record<string, unknown> = {}) => { const r = await call(`/projects/${pid}/transactions`, { ops, ...extra }); if (r.status !== 200) throw new Error(`transaction refused: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
-    const upload = async (pid: string, file: string) => { const r = await fetch(`${srv.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); return b.assetId as string; };
+    const upload = async (pid: string, file: string) => { const r = await fetch(`${srv.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); await settleImports({ origin: srv.url, headers: h }, pid); return b.assetId as string; };
     const waitJob = async (jobId: string, limitMs = 15 * 60_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${jobId}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > limitMs) throw new Error(`job ${jobId} still ${j.status}`); await sleep(500); } };
     /** match_colour as a durable job (as the panel runs it): the result, its wall time, or the refusal. */
     const match = async (pid: string, body: Record<string, unknown>): Promise<{ ok: true; result: Match; seconds: number } | { ok: false; status: number; error: any }> => {

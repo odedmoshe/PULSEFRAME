@@ -33,6 +33,7 @@ import { clipOf, curvedArgs, gradeOf, project, refusal, tx as ctx, undone } from
 import { podcast, tx as mtx } from '../../core/src/multicam.testFixture.ts';
 import { curveTolerance, localStep, maxStep, NEUTRAL_OPAQUE_CODES, straightFromPremultiplied, GENTLE_STEP_MAX, STEEP_STEP_MIN } from './grade-proof.tolerance.ts';
 import type { GradeProofPart } from './grade-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/grade-proof');
@@ -128,7 +129,7 @@ function context(): Promise<Ctx> {
     const still = async (pid: string, index = 0) => { const r = await call(`/projects/${pid}/frame?index=${index}`); if (r.status !== 200) throw new Error(`still refused (${r.status}): ${JSON.stringify(r.body?.error ?? r.body).slice(0, 400)}`); return pngToRgb(r.body); };
     const waitJob = async (id: string) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > 15 * 60_000) throw new Error(`job ${id} still ${j.status}`); await sleep(300); } };
     const pid = (await call('/projects', { name: 'grade-f1', width: W, height: H })).body.project.id as string;
-    const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'f1-ramp.png' }, body: fs.readFileSync(f1File) });
+    const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'f1-ramp.png' }, body: fs.readFileSync(f1File) }); await settleImports({ origin: s.url, headers: h }, pid);
     const assetId = ((await up.json()) as any).assetId as string;
     const clipId = (await tx(pid, [{ op: 'add_clip', args: { assetId, start: T.rt(0, 1), duration: T.rt(2, 1) } }])).results[0].output.clipId as string;
     const plain = await still(pid);

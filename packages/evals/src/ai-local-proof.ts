@@ -23,6 +23,7 @@ import { LOCAL_TOOLS, type LocalToolDescriptor } from '@pulseframe/providers';
 import { startServer } from '@pulseframe/server';
 import { estimateLag, LocalTools, readWavFrames, readWavInfo, SAMPLE_RATE } from '@pulseframe/server/localtools.ts';
 import * as T from '@pulseframe/time';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/ai-local-proof');
@@ -134,7 +135,7 @@ async function main() {
     return { status: r.status, body: json, text };
   };
   const tx = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`transaction refused: ${r.text.slice(0, 300)}`); return r.body; };
-  const upload = async (pid: string, file: string) => { const r = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload refused: ${JSON.stringify(b).slice(0, 300)}`); return b.assetId as string; };
+  const upload = async (pid: string, file: string) => { const r = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload refused: ${JSON.stringify(b).slice(0, 300)}`); await settleImports({ origin: origin, headers: agent }, pid); return b.assetId as string; };
   const waitJob = async (jobId: string, maxMs = 60 * 60_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${jobId}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > maxMs) throw new Error(`job ${jobId} still ${j.status} after ${maxMs} ms`); await sleep(500); } };
   const run = async (pid: string, d: LocalToolDescriptor, body: Record<string, unknown>) => {
     const r = await call(`/projects/${pid}/capabilities/${d.id}/runs`, { params: {}, ...body });

@@ -51,6 +51,7 @@ import { IMPORTED_REVIEW_CLEARED } from '../../../apps/server/src/archive.ts';
 import { startStandIn } from '../../../apps/server/src/assistant/local/standIn.ts';
 import { COMMAND_BAR_TESTIDS as BAR_TID } from '../../../apps/web/src/editor/commandBar/commandBar.testids.ts';
 import { seekTo } from './seek.ts';
+import { settleImports } from './settle-understand.ts';
 
 /** PF_PROOF_ONLY=fxlane runs only the effect-lane and layer-order steps (owner reports of 2026-12-01 evening); PF_PROOF_ONLY=interchange only the
  * interchange rows I13a–c (wave 8). With PF_PROOF_ONLY the report goes to .artifacts, not docs/evidence. */
@@ -99,7 +100,7 @@ async function main() {
     return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : null } as { status: number; body: any };
   };
   const txs = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body; };
-  const upload = async (pid: string, file: string) => (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
+  const upload = async (pid: string, file: string) => { const out = (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: s.url, headers: h }, pid); return out; };
   const browser = await chromium.launch();
   /**
    * The effect clip (owner report 2026-12-01 evening, the second time): «+» on an effect in the rail's «אפקטים» list puts it on its

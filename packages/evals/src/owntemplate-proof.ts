@@ -37,6 +37,7 @@ import { startServer, type RunningServer } from '@pulseframe/server';
 import { backupDataDir } from '../../../apps/server/src/backup.ts';
 import { BEAT_SR } from '../../../apps/server/src/beats.ts';
 import { drumLoop } from '../../../apps/server/src/beats.fixtures.ts';
+import { settleImports } from './settle-understand.ts';
 
 export const OWNTEMPLATE_PROOF_BUILT = true;
 export const OWNTEMPLATE_CHECKS: Readonly<Record<string, string>> = {
@@ -133,7 +134,7 @@ async function main() {
     const must = async (who: Who, method: string, p: string, body?: unknown) => { const r = await call(who, method, p, body); if (r.status >= 300) throw new Error(`${method} ${p}: ${r.status} ${JSON.stringify(r.body).slice(0, 600)}`); return r.body; };
     const tx = async (pid: string, ops: unknown[]) => (await must(OWNER, 'POST', `/projects/${pid}/transactions`, { ops })).results as { output?: Record<string, any> }[];
     const upload = async (pid: string, file: string, name = path.basename(file)) => {
-      const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...OWNER, 'x-filename': name }, body: fs.readFileSync(file) });
+      const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...OWNER, 'x-filename': name }, body: fs.readFileSync(file) }); await settleImports({ origin: s.url, headers: OWNER }, pid);
       const b = (await r.json()) as any;
       if (!b.assetId) throw new Error(`upload of ${name} failed: ${JSON.stringify(b).slice(0, 300)}`);
       return b.assetId as string;

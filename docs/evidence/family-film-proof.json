@@ -1,7 +1,7 @@
 {
   "proof": "family-film",
   "status": "passed",
-  "at": "2026-11-26T06:55:58.389Z",
+  "at": "2026-12-02T21:25:26.352Z",
   "summary": "45/45 checks passed, 0 section(s) blocked",
   "checks": [
     {
@@ -61,8 +61,8 @@
         "statusWhenCanceled": "running",
         "cancel": 200,
         "final": "canceled",
-        "revisionBefore": 24,
-        "revisionAfter": 24
+        "revisionBefore": 30,
+        "revisionAfter": 30
       },
       "budget": "canceled while running; revision unchanged",
       "pass": true
@@ -76,13 +76,13 @@
           "measured": 6,
           "cached": 0,
           "attached": 6,
-          "revision": 25,
+          "revision": 31,
           "skipped": [],
-          "wallSeconds": 5.786,
+          "wallSeconds": 3.515,
           "mediaSeconds": 82
         },
-        "revisionBefore": 24,
-        "revisionAfter": 25
+        "revisionBefore": 30,
+        "revisionAfter": 31
       },
       "budget": "succeeded, 6 attached, +1 revision",
       "pass": true
@@ -97,9 +97,9 @@
           "measured": 0,
           "cached": 6,
           "attached": 6,
-          "revision": 27,
+          "revision": 33,
           "skipped": [],
-          "wallSeconds": 0.012,
+          "wallSeconds": 0.039,
           "mediaSeconds": 82
         },
         "sameRecords": true,
@@ -120,7 +120,7 @@
           "attached": 0,
           "revision": null,
           "skipped": [],
-          "wallSeconds": 1.251,
+          "wallSeconds": 3.013,
           "mediaSeconds": 82
         },
         "digests": {
@@ -385,10 +385,10 @@
       "id": "F8",
       "name": "apply is one revision and one history transaction",
       "value": {
-        "revisionBefore": 42,
-        "revisionAfter": 43,
-        "historyBefore": 42,
-        "historyAfter": 43
+        "revisionBefore": 48,
+        "revisionAfter": 49,
+        "historyBefore": 48,
+        "historyAfter": 49
       },
       "budget": "+1 revision, +1 transaction",
       "pass": true
@@ -622,9 +622,9 @@
       "name": "R1: the moved clip and the trimmed clip are byte-identical and present after regenerating at 30 s",
       "value": {
         "protected": [
-          "clp_7c7879fe164",
-          "clp_7c7879fe166",
-          "clp_7c7879fe167"
+          "clp_9a65321b714",
+          "clp_9a65321b716",
+          "clp_9a65321b717"
         ],
         "replaced": 11
       },
@@ -732,11 +732,11 @@
         "movedEarlier": true,
         "protected": [],
         "movedBack": [
-          "mf0deceeb8484",
-          "mea2a8a4adbcf",
-          "m993eee254854",
-          "m0d2cc31099d5",
-          "m4e5da67a7813"
+          "mafc74d5ae83c",
+          "m8a964cb0f47e",
+          "m02f70e1e5c63",
+          "m33f6c6b98524",
+          "mf95b9c5da958"
         ],
         "holes": 0,
         "offGrid": [],
@@ -938,8 +938,8 @@
       "name": "the dialog driven by the keyboard alone (palette, three steps, apply) makes the film as one revision",
       "value": {
         "musicChosen": true,
-        "revisionBefore": 10,
-        "revisionAfter": 11,
+        "revisionBefore": 16,
+        "revisionAfter": 17,
         "runs": 1,
         "pageErrors": []
       },
@@ -950,8 +950,8 @@
       "id": "F19",
       "name": "after a reload, «אורך אחר» → 30 in the film bar regenerates the film from the document's run",
       "value": {
-        "revisionBefore": 11,
-        "revisionAfter": 12,
+        "revisionBefore": 17,
+        "revisionAfter": 18,
         "targetSeconds": 30
       },
       "budget": "+1 revision, target 30",
@@ -976,74 +976,74 @@
           "sameLayout": true,
           "layout": [
             [
-              "ast_1c44255b240",
+              "ast_bd85e4fc680",
               0,
               120
             ],
             [
-              "ast_bf1cbca6880",
+              "ast_d3d46995690",
               120,
               120
             ],
             [
-              "ast_1aeb35ec2a0",
+              "ast_d1ff3875850",
               240,
               120
             ],
             [
-              "ast_eabc042ea50",
+              "ast_0b6a11cab30",
               360,
               120
             ],
             [
-              "ast_505d1589e10",
+              "ast_494575fd920",
               480,
               120
             ],
             [
-              "ast_3b6c80d19d0",
+              "ast_c316e920540",
               600,
               120
             ],
             [
-              "ast_39c98c45310",
+              "ast_7a8a0dd4800",
               720,
               60
             ]
           ],
           "layoutBefore": [
             [
-              "ast_1c44255b240",
+              "ast_bd85e4fc680",
               0,
               120
             ],
             [
-              "ast_bf1cbca6880",
+              "ast_d3d46995690",
               120,
               120
             ],
             [
-              "ast_1aeb35ec2a0",
+              "ast_d1ff3875850",
               240,
               120
             ],
             [
-              "ast_eabc042ea50",
+              "ast_0b6a11cab30",
               360,
               120
             ],
             [
-              "ast_505d1589e10",
+              "ast_494575fd920",
               480,
               120
             ],
             [
-              "ast_3b6c80d19d0",
+              "ast_c316e920540",
               600,
               120
             ],
             [
-              "ast_39c98c45310",
+              "ast_7a8a0dd4800",
               720,
               60
             ]
@@ -1069,7 +1069,7 @@
           "removed": 1
         },
         "back": {
-          "revision": 18,
+          "revision": 24,
           "removed": 0,
           "pictureSlots": 7,
           "offered": 0,
@@ -1091,74 +1091,74 @@
             "sameLayout": true,
             "layout": [
               [
-                "ast_1c44255b240",
+                "ast_bd85e4fc680",
                 0,
                 120
               ],
               [
-                "ast_bf1cbca6880",
+                "ast_d3d46995690",
                 120,
                 120
               ],
               [
-                "ast_1aeb35ec2a0",
+                "ast_d1ff3875850",
                 240,
                 120
               ],
               [
-                "ast_eabc042ea50",
+                "ast_0b6a11cab30",
                 360,
                 120
               ],
               [
-                "ast_505d1589e10",
+                "ast_494575fd920",
                 480,
                 120
               ],
               [
-                "ast_3b6c80d19d0",
+                "ast_c316e920540",
                 600,
                 120
               ],
               [
-                "ast_39c98c45310",
+                "ast_7a8a0dd4800",
                 720,
                 60
               ]
             ],
             "layoutBefore": [
               [
-                "ast_1c44255b240",
+                "ast_bd85e4fc680",
                 0,
                 120
               ],
               [
-                "ast_bf1cbca6880",
+                "ast_d3d46995690",
                 120,
                 120
               ],
               [
-                "ast_1aeb35ec2a0",
+                "ast_d1ff3875850",
                 240,
                 120
               ],
               [
-                "ast_eabc042ea50",
+                "ast_0b6a11cab30",
                 360,
                 120
               ],
               [
-                "ast_505d1589e10",
+                "ast_494575fd920",
                 480,
                 120
               ],
               [
-                "ast_3b6c80d19d0",
+                "ast_c316e920540",
                 600,
                 120
               ],
               [
-                "ast_39c98c45310",
+                "ast_7a8a0dd4800",
                 720,
                 60
               ]
@@ -1225,7 +1225,7 @@
           "offset": 0
         }
       ],
-      "generateSeconds": 12.17
+      "generateSeconds": 18.79
     },
     "capturesReadOnUpload": {
       "film-a.mp4": {
@@ -1329,16 +1329,16 @@
       "downbeats": 47
     },
     "measureSpeed": {
-      "wallSeconds": 5.87,
+      "wallSeconds": 3.66,
       "mediaSeconds": 82,
-      "timesRealTime": 13.98,
+      "timesRealTime": 22.38,
       "output": {
         "measured": 6,
         "cached": 0,
         "attached": 6,
-        "revision": 25,
+        "revision": 31,
         "skipped": [],
-        "wallSeconds": 5.786,
+        "wallSeconds": 3.515,
         "mediaSeconds": 82
       }
     },
@@ -1346,8 +1346,8 @@
       "origin"
     ],
     "commitLatencyMs": {
-      "before": 5.53,
-      "afterMeasuring": 3.89
+      "before": 20.12,
+      "afterMeasuring": 12.02
     },
     "plan": {
       "picks": [
@@ -1562,9 +1562,9 @@
           "shorter_than_target"
         ],
         "protected": [
-          "clp_7c7879fe164",
-          "clp_7c7879fe166",
-          "clp_7c7879fe167"
+          "clp_9a65321b714",
+          "clp_9a65321b716",
+          "clp_9a65321b717"
         ],
         "replaced": 11
       },
@@ -1633,7 +1633,7 @@
           "longer_than_target"
         ],
         "protected": [
-          "clp_7c7879fe16f"
+          "clp_9a65321b71f"
         ],
         "replaced": 13
       },
@@ -1703,7 +1703,7 @@
           "pictures_missing"
         ],
         "protected": [
-          "clp_7c7879fe16f"
+          "clp_9a65321b71f"
         ],
         "replaced": 13
       },

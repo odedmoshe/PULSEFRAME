@@ -37,6 +37,7 @@ import jsQR from 'jsqr';
 import { IMPORT_TESTIDS, PHONE_DROP_TESTIDS } from '../../../apps/web/src/editor/imports.testids.ts';
 import { makeApi, ownerApi, sleep, type Api } from './incremental-fixtures.ts';
 import { makeBaselineFixtures } from './phone-drop-baseline.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/phone-drop');
@@ -423,7 +424,7 @@ async function main() {
     const redo = await owner.call(`/projects/${p17}/redo`, {});
     const markerUndone = Object.keys(d1.markers ?? {}).length === 0, bgKept = Object.values<any>(d1.assets).some((x) => x.name === 'bg.mp4');
     // control: the synchronous route commits as an edit, so the same actor's Ctrl+Z removes the import
-    const sync = await fetch(`${child!.url}/api/v1/projects/${p17}/assets`, { method: 'POST', headers: { ...own, 'x-filename': 'sync.mp4' }, body: new Uint8Array(fs.readFileSync(clips[2]!)) });
+    const sync = await fetch(`${child!.url}/api/v1/projects/${p17}/assets`, { method: 'POST', headers: { ...own, 'x-filename': 'sync.mp4' }, body: new Uint8Array(fs.readFileSync(clips[2]!)) }); await settleImports({ origin: child!.url, headers: own }, p17);
     const u2 = await owner.call(`/projects/${p17}/undo`, {});
     const d2 = await projectOf(p17);
     const syncRemoved = sync.status === 201 && !Object.values<any>(d2.assets).some((x) => x.name === 'sync.mp4');

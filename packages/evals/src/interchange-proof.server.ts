@@ -28,6 +28,7 @@ import {
 } from '@pulseframe/core';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const WEB = path.join(ROOT, 'apps/web/dist');
@@ -83,7 +84,7 @@ export async function closeInterchangeProof(): Promise<void> {
 }
 
 async function upload(s: RunningServer, who: Who, pid: string, file: string): Promise<string> {
-  const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...who, 'x-filename': path.basename(file), connection: 'close' }, body: new Uint8Array(fs.readFileSync(file)) });
+  const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...who, 'x-filename': path.basename(file), connection: 'close' }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: s.url, headers: who }, pid);
   const j = (await r.json()) as { assetId?: string };
   if (!j.assetId) throw new Error(`upload of ${path.basename(file)}: ${JSON.stringify(j).slice(0, 300)}`);
   return j.assetId;

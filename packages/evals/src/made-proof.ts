@@ -25,6 +25,7 @@ import path from 'node:path';
 import * as T from '@pulseframe/time';
 import { MADE_BUILT, MADE_LIBRARIES, MADE_LIMITS, type MadeJobReport } from '@pulseframe/core';
 import { seekTo } from './seek.ts';
+import { settleImports } from './settle-understand.ts';
 
 export const MADE_PROOF_CHECKS = [
   // G3 (W1): network channels, judged by loopback TCP and UDP listeners and by the page's own outcome squares; every name string-built so
@@ -392,7 +393,7 @@ PF.render = (frame) => { cube.rotation.set(frame * 0.05, frame * 0.07, 0); r.ren
     const bgPid = await newProject('made proof place');
     await guard(MADE_PROOF_CHECKS[20], async () => {
       const bgPng = path.join(work, 'bg.png'); ff(['-f', 'lavfi', '-i', `color=c=0x2040c0:s=${W}x${H}`, '-frames:v', '1', '-y', bgPng]);
-      const up = await (await fetch(`${s.url}/api/v1/projects/${bgPid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'bg.png' }, body: fs.readFileSync(bgPng) })).json() as { assetId: string };
+      const up = await (await fetch(`${s.url}/api/v1/projects/${bgPid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': 'bg.png' }, body: fs.readFileSync(bgPng) })).json() as { assetId: string }; await settleImports({ origin: s.url, headers: owner }, bgPid);
       await tx(owner, bgPid, [{ op: 'add_clip', args: { assetId: up.assetId, start: f(0), duration: f(120) } }]);
       const before = await doc(bgPid);
       const tracksBefore = before.sequences[before.mainSequenceId].tracks.map((t: { id: string }) => t.id);
@@ -496,7 +497,7 @@ PF.render = (frame) => { cube.rotation.set(frame * 0.05, frame * 0.07, 0); r.ren
       const file = path.join(work, 'other-tool.webm');
       ff(['-f', 'lavfi', '-i', 'color=c=0x2060e0:s=320x240:r=30:d=1', '-vf', "scale=out_color_matrix=bt709:out_range=tv,format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='if(lt(X,160),0,255)'", '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-auto-alt-ref', '0', '-b:v', '0', '-crf', '10', '-metadata:s:v:0', 'alpha_mode=1', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-y', file]);
       const red = path.join(work, 'red.png'); ff(['-f', 'lavfi', '-i', 'color=c=red:s=320x240', '-frames:v', '1', '-y', red]);
-      const up = async (p: string) => ((await (await fetch(`${s.url}/api/v1/projects/${gpid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': path.basename(p) }, body: fs.readFileSync(p) })).json()) as { assetId: string }).assetId;
+      const up = async (p: string) => { const out = ((await (await fetch(`${s.url}/api/v1/projects/${gpid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': path.basename(p) }, body: fs.readFileSync(p) })).json()) as { assetId: string }).assetId; await settleImports({ origin: s.url, headers: owner }, gpid); return out; };
       const redId = await up(red), alphaId = await up(file);
       await tx(owner, gpid, [{ op: 'add_clip', args: { assetId: redId, start: f(0), duration: f(30) } }]);
       const trackId = (await tx(owner, gpid, [{ op: 'add_track', args: { kind: 'video' } }])).results[0].output.trackId as string;

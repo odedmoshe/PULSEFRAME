@@ -20,6 +20,7 @@ import { chromium } from 'playwright';
 import * as T from '@pulseframe/time';
 import { startServer } from '@pulseframe/server';
 import { seekTo } from './seek.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const R = { num: 30, den: 1 };
@@ -42,7 +43,7 @@ export async function runCaptionSelectUi(check: (name: string, ok: boolean, deta
   try {
     // a portrait project with one talking clip and its typed transcript, captions from the transcript (the button's op)
     const base = (await call('/projects', { name: 'captions', width: 360, height: 640 })).body.project.id as string;
-    const up = (await (await fetch(`${s.url}/api/v1/projects/${base}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'talk.mp4' }, body: fs.readFileSync(talk) })).json()) as any;
+    const up = (await (await fetch(`${s.url}/api/v1/projects/${base}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'talk.mp4' }, body: fs.readFileSync(talk) })).json()) as any; await settleImports({ origin: s.url, headers: h }, base);
     await txs(base, [
       { op: 'add_clip', args: { assetId: up.assetId, start: f(0) } },
       { op: 'set_transcript', args: { assetId: up.assetId, language: 'he', segments: [{ start: T.rt(0, 1), duration: T.rt(2, 1), text: 'שלום לכולם' }, { start: T.rt(2, 1), duration: T.rt(2, 1), text: 'זה הטיול שלנו' }] } },

@@ -12,6 +12,7 @@ import * as T from '@pulseframe/time';
 import { validateProject } from '@pulseframe/core';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/soak');
@@ -41,7 +42,7 @@ async function main() {
   const measurements: Record<string, unknown> = {};
   try {
     const pid = (await call('/projects', { name: 'soak', width: 640, height: 360 })).body.project.id;
-    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...creds[0]!, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...creds[0]!, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: creds[0]! }, pid);
     const assetId = up.assetId;
     const lat: number[] = [];
     let ok = 0, refused = 0, serverErrors = 0, invalid = 0;

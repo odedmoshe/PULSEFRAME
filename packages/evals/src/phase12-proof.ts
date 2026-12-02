@@ -15,6 +15,7 @@ import * as T from '@pulseframe/time';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { chooseFormat, openCardMenu } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/phase12');
@@ -54,7 +55,7 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const pid = (await call('/projects', { name: 'phase12', width: 640, height: 360 })).body.project.id;
-    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, pid);
     const base = await txs(pid, [{ op: 'add_clip', args: { assetId: up.assetId, start: f(0) } }, { op: 'add_text', args: { text: 'כותרת', start: f(0), duration: f(240), transform: { y: 0.3 }, style: { color: '#00FF00', stroke: null, background: null } } }]);
     const clipId = base.results[0].output.clipId, titleId = base.results[1].output.clipId;
 
@@ -130,7 +131,7 @@ async function main() {
 
     console.log('\n# creative preflight');
     const pp = (await call('/projects', { name: 'phase12-preflight', width: 640, height: 360 })).body.project.id;
-    const pu: any = await (await fetch(`${s.url}/api/v1/projects/${pp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const pu: any = await (await fetch(`${s.url}/api/v1/projects/${pp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, pp);
     const pc = (await txs(pp, [{ op: 'add_clip', args: { assetId: pu.assetId, start: f(0) } }, { op: 'set_loudness_target', args: { target: -14 } }])).results[0].output.clipId;
     const clean = await pre(pp);
     check('a clean project passes with no issues', clean.ok === true && clean.issues.length === 0 && /Not checked/.test(clean.scope), clean.issues);
@@ -168,7 +169,7 @@ async function main() {
     await txs(pp, [{ op: 'set_caption_style', args: { trackId: capTrack, style: { fontFamily: 'Heebo' } } }]);
     // transition whose handle disappears after the fact
     const tp = (await call('/projects', { name: 'phase12-transition', width: 640, height: 360 })).body.project.id;
-    const tu: any = await (await fetch(`${s.url}/api/v1/projects/${tp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const tu: any = await (await fetch(`${s.url}/api/v1/projects/${tp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, tp);
     const a1 = (await txs(tp, [{ op: 'add_clip', args: { assetId: tu.assetId, start: f(0), duration: f(60) } }])).results[0].output.clipId;
     const b1 = (await txs(tp, [{ op: 'add_clip', args: { assetId: tu.assetId, start: f(235), sourceIn: f(100), duration: f(60) } }])).results[0].output.clipId;
     await txs(tp, [{ op: 'move_clip', args: { clipId: b1, start: f(60) } }, { op: 'set_transition', args: { clipId: b1, type: 'dissolve', frames: 20 } }]);
@@ -248,7 +249,7 @@ async function main() {
     await openCardMenu(page, usedAsset);
     const usedDisabled = await page.getByTestId(`remove-${usedAsset}`).isDisabled();
     await page.keyboard.press('Escape');
-    const extra: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'unused.png' }, body: fs.readFileSync(path.join(root, 'docs/evidence/baselines/phase3-palette-en.png')) })).json();
+    const extra: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'unused.png' }, body: fs.readFileSync(path.join(root, 'docs/evidence/baselines/phase3-palette-en.png')) })).json(); await settleImports({ origin: s.url, headers: { authorization: `Bearer ${s.auth.tokens.agent}` } }, pid);
     await page.getByTestId(`more-${extra.assetId}`).waitFor({ timeout: 10000 });
     await openCardMenu(page, extra.assetId);
     await page.getByTestId(`remove-${extra.assetId}`).click();
@@ -326,7 +327,7 @@ async function main() {
     // transcript phrases worded per format: from the editor, checked on rendered frames and on the subtitle file
     console.log('\n# transcript phrase wording per format');
     const wp = (await call('/projects', { name: 'phase12-phrases', width: 640, height: 360 })).body.project.id;
-    const wu: any = await (await fetch(`${s.url}/api/v1/projects/${wp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const wu: any = await (await fetch(`${s.url}/api/v1/projects/${wp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, wp);
     const longText = 'a long line for wide frames';
     const wr = await txs(wp, [
       { op: 'add_clip', args: { assetId: wu.assetId, start: f(0) } },

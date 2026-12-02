@@ -22,6 +22,7 @@ import { chromium, type Page } from 'playwright';
 import * as T from '@pulseframe/time';
 import { startServer } from '@pulseframe/server';
 import { RANGE_STRINGS } from '../../../apps/web/src/editor/range/range.strings.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/timeline-basics');
@@ -46,7 +47,7 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const pid = (await call('/projects', { name: 'timeline basics', width: 640, height: 360 })).body.project.id;
-    const up = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'pic.mp4' }, body: fs.readFileSync(pic) })).json() as any;
+    const up = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'pic.mp4' }, body: fs.readFileSync(pic) })).json() as any; await settleImports({ origin: s.url, headers: h }, pid);
     const add = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up.assetId, start: T.ZERO } }] });
     const { clipId: videoClip, audioClipId } = add.body.results[0].output;
     // a title over 0–100 gives the film a cut inside it, at frame 100 (the clips' end, 240, is past the last frame, 239)
@@ -379,7 +380,7 @@ async function main() {
       const big = path.join(art, 'big.mp4');
       ff(['-f', 'lavfi', '-t', '6', '-i', 'testsrc2=s=1920x1080:r=30', '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-g', '30', '-bf', '2', big]);
       const bid = (await call('/projects', { name: 'scrub 1080p', width: 1920, height: 1080 })).body.project.id;
-      const bu = await (await fetch(`${s.url}/api/v1/projects/${bid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'big.mp4' }, body: fs.readFileSync(big) })).json() as any;
+      const bu = await (await fetch(`${s.url}/api/v1/projects/${bid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'big.mp4' }, body: fs.readFileSync(big) })).json() as any; await settleImports({ origin: s.url, headers: h }, bid);
       await call(`/projects/${bid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: bu.assetId, start: T.ZERO } }] });
       const pg = await (await browser.newContext({ viewport: { width: 1908, height: 876 } })).newPage();
       await pg.addInitScript('globalThis.__name = (f) => f');
@@ -433,7 +434,7 @@ async function main() {
       const shots = process.env.PF_SHOTS ?? path.join(art, 'shots');
       fs.mkdirSync(shots, { recursive: true });
       const clipFile = (name: string, secs: number, hz: number, rate = 10) => { const f = path.join(art, name); ff(['-f', 'lavfi', '-t', String(secs), '-i', `testsrc2=s=160x90:r=${rate}`, '-f', 'lavfi', '-t', String(secs), '-i', `sine=f=${hz}:r=22050`, '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '10', '-c:a', 'aac', '-shortest', f]); return f; };
-      const upload = async (project: string, file: string, name: string) => (await (await fetch(`${s.url}/api/v1/projects/${project}/assets`, { method: 'POST', headers: { ...h, 'x-filename': name }, body: fs.readFileSync(file) })).json()) as any;
+      const upload = async (project: string, file: string, name: string) => { const out = (await (await fetch(`${s.url}/api/v1/projects/${project}/assets`, { method: 'POST', headers: { ...h, 'x-filename': name }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: s.url, headers: h }, project); return out; };
       const txs = (project: string, ops: unknown[]) => call(`/projects/${project}/transactions`, { ops });
       // a film of eight different files (the first runs 3 s and has a spoken transcript with two phrases) and a ten-minute one
       const shortId = (await call('/projects', { name: 'owner report', width: 640, height: 360 })).body.project.id;
@@ -583,7 +584,7 @@ async function main() {
       const shots = process.env.PF_SHOTS ?? path.join(art, 'shots');
       fs.mkdirSync(shots, { recursive: true });
       const gid = (await call('/projects', { name: 'captions and range', width: 640, height: 360 })).body.project.id;
-      const gup = (await (await fetch(`${s.url}/api/v1/projects/${gid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'pic.mp4' }, body: fs.readFileSync(pic) })).json()) as any;
+      const gup = (await (await fetch(`${s.url}/api/v1/projects/${gid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'pic.mp4' }, body: fs.readFileSync(pic) })).json()) as any; await settleImports({ origin: s.url, headers: h }, gid);
       const gtx = (ops: unknown[]) => call(`/projects/${gid}/transactions`, { ops });
       const gclip = (await gtx([{ op: 'add_clip', args: { assetId: gup.assetId, start: T.ZERO } }])).body.results[0].output.clipId as string;
       const gdoc = async () => { const b = (await call(`/projects/${gid}`)).body; return { ...b.project, revision: b.revision as number }; };

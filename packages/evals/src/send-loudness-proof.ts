@@ -27,6 +27,7 @@ import { limiterCeilingLinear, limiterFixture, limiterRun, limiterWindow } from 
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { measureLoudness, mixToRaw, normalisationGain } from '@pulseframe/server/audiomix.ts';
 import { evidenceRows } from './send-evidence.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/send-loudness');
@@ -92,7 +93,7 @@ async function main() {
   const docOf = async (pid: string) => (await call(`/projects/${pid}`)).body.project as ProjectDocument;
   const docHash = (d: ProjectDocument) => sha(Buffer.from(canonical({ settings: d.settings, sequences: d.sequences, assets: d.assets })));
   const newProject = async (name: string) => (await call('/projects', { name, width: 320, height: 180 })).body.project.id as string;
-  const upload = async (pid: string, file: string) => { const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json(); if (!up.assetId) throw new Error(`upload failed: ${JSON.stringify(up).slice(0, 300)}`); return up.assetId as string; };
+  const upload = async (pid: string, file: string) => { const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json(); if (!up.assetId) throw new Error(`upload failed: ${JSON.stringify(up).slice(0, 300)}`); await settleImports({ origin: s.url, headers: h }, pid); return up.assetId as string; };
   /** one audio track holding the given clips (frames at 30 fps) */
   const soundProject = async (name: string, clips: { file: string; at: number; frames: number; gain?: number }[]) => {
     const pid = await newProject(name);

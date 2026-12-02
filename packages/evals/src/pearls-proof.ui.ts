@@ -26,6 +26,7 @@ import { pearlsDigest } from '../../../apps/web/src/editor/pearls/pearls.selftes
 import { PEARLS_TESTIDS as ID } from '../../../apps/web/src/editor/pearls/pearls.testids.ts';
 import { shortBody } from '../../../apps/web/src/editor/pearls/pearls.logic.ts';
 import { openInspectorPage } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const R = { num: 30, den: 1 };
@@ -78,7 +79,7 @@ const revisionOf = async (pid: string) => (await must('GET', `/projects/${pid}`)
 const newProject = async (name: string) => (await must('POST', '/projects', { name, width: 640, height: 360, frameRate: R })).project.id as string;
 async function upload(pid: string, file: string): Promise<string> {
   const w = await world();
-  const r = await fetch(`${w.origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { origin: w.origin, cookie: w.cookie, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) });
+  const r = await fetch(`${w.origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { origin: w.origin, cookie: w.cookie, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: w.origin, headers: { origin: w.origin, cookie: w.cookie } }, pid);
   const b = (await r.json()) as any;
   if (!b.assetId) throw new Error(`upload of ${file} failed: ${JSON.stringify(b).slice(0, 300)}`);
   return b.assetId as string;

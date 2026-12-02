@@ -22,6 +22,7 @@ import {
 import { evaluate, frameKey, subjectCoverage, type CoverageInput } from '@pulseframe/engine';
 import { ctxFor } from '../../engine/src/frameKey.testDocs.ts';
 import type { BehindProofPart } from './behind-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const R = { num: 30, den: 1 };
@@ -71,7 +72,7 @@ const call = async (c: Ctx, method: 'GET' | 'POST', p: string, body?: unknown) =
 const must = async (c: Ctx, method: 'GET' | 'POST', p: string, body?: unknown) => { const r = await call(c, method, p, body); if (r.status >= 300) throw new Error(`${p} → ${r.status} ${JSON.stringify(r.body?.error ?? r.body).slice(0, 400)}`); return r.body; };
 const tx = (c: Ctx, pid: string, ops: unknown[]) => must(c, 'POST', `/projects/${pid}/transactions`, { ops });
 const getDoc = async (c: Ctx, pid: string) => (await must(c, 'GET', `/projects/${pid}`)).project as ProjectDocument;
-const upload = async (c: Ctx, pid: string, file: string) => ((await (await fetch(`${c.origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${c.token}`, 'x-filename': path.basename(file), connection: 'close' }, body: fs.readFileSync(file) })).json()) as any).assetId as string;
+const upload = async (c: Ctx, pid: string, file: string) => { const out = ((await (await fetch(`${c.origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${c.token}`, 'x-filename': path.basename(file), connection: 'close' }, body: fs.readFileSync(file) })).json()) as any).assetId as string; await settleImports({ origin: c.origin, headers: { authorization: `Bearer ${c.token}` } }, pid); return out; };
 const decodePng = (png: Buffer): Rgb => ({ w: png.readUInt32BE(16), h: png.readUInt32BE(20), rgb: ff(['-f', 'png_pipe', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], png) });
 const still = async (c: Ctx, pid: string, index: number): Promise<Rgb> => { const r = await call(c, 'GET', `/projects/${pid}/frame?index=${index}`); if (r.status !== 200) throw new Error(`still ${index} → ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`); return decodePng(r.body as Buffer); };
 const same = (a: Rgb, b: Rgb) => a.w === b.w && a.h === b.h && a.rgb.equals(b.rgb);
