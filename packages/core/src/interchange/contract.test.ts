@@ -1,4 +1,7 @@
 /** The interchange contract (wave 8 interchange, lead pre-pass): caps, the internal op, the untrusted-name cleaning (C12, complete). */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { listOps } from '../ops.ts';
@@ -40,5 +43,14 @@ describe('interchange contract', () => {
     expect(ixBasename('http://127.0.0.1:1/x?y=1#z')).toBe('x');
     expect(ixBasename('bad%E0%A4%A.mov')).toBe('bad%E0%A4%A.mov');
     expect(ixBasename('a%2F..%2Fb.mov')).toBe('b.mov');
+  });
+  it('the interchange folder is pure: no fs, net, http, child_process or fetch in any non-test file (the reader never opens or fetches, C14)', () => {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const bad: string[] = [];
+    for (const n of fs.readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))) {
+      const text = fs.readFileSync(path.join(dir, n), 'utf8');
+      if (/from ['"](node:)?(fs|net|http|https|dgram|child_process|fs\/promises)['"]|\bfetch\(|\bXMLHttpRequest\b|\brequire\(/.test(text)) bad.push(n);
+    }
+    expect(bad).toEqual([]);
   });
 });
