@@ -1,14 +1,15 @@
 /**
  * The capture track's contract in core (wave 8 `capture`; capture-verify.md C1, C8, C12): the record and its validation rule
  * (recording_provenance, complete), the disk estimate (C1, complete), place_recording's registration (public, refuses not built, left
- * out of the assistant's ops so the reviewed digest stays, LEARN row). W1's bodies are todo rows named after the plan's checks.
+ * out of the assistant's ops so the reviewed digest stays, LEARN row). W1's bodies: capturePlace.property.test.ts, captureOps.test.ts and the rows below.
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  applyTransaction, assistantOps, ASSISTANT_EXCLUDED_OPS, CAPTURE_LAYOUTS, CAPTURE_OP, CAPTURE_OPS_BUILT, CAPTURE_REFUSALS, createProject, getOp, LAYOUT_IDS, LEARN, OpError,
+  applyTransaction, assistantOps, CAPTURE_PLACE_BUILT, voiceOverPlacement, ASSISTANT_EXCLUDED_OPS, CAPTURE_LAYOUTS, CAPTURE_OP, CAPTURE_OPS_BUILT, CAPTURE_REFUSALS, createProject, getOp, LAYOUT_IDS, LEARN, OpError,
   PlaceRecordingArgsSchema, ProjectSchema, RECORDING_LIMITS, recordingConformNeedBytes, recordingMinutesThatFit, RecordingRecordSchema, validateProject, type ProjectDocument, type RecordingRecord,
 } from './index.ts';
+import { translateRefusal } from '../../i18n/src/index.ts';
 
 const rec = (over: Partial<RecordingRecord> = {}): RecordingRecord => ({ kind: 'screen', session: 'rec_abcdefgh12', mime: 'video/x-matroska;codecs=avc1,opus', rate: { num: 30, den: 1 }, startOffsetUs: 0, ...over });
 const video = { kind: 'video', name: 'screen.mkv', contentHash: `sha256:${'a'.repeat(64)}`, byteSize: 100, container: 'matroska', mimeType: 'video/x-matroska', duration: T.rt(4, 1), video: { width: 1280, height: 720, frameRate: { num: 30, den: 1 }, frameCount: 120, codec: 'h264', rotation: 0 } };
@@ -91,7 +92,30 @@ describe('place_recording (registration; C8)', () => {
     expect(assistantOps()).not.toContain(CAPTURE_OP);
     expect(LEARN[CAPTURE_OP]).toEqual({ learn: 'no', why: 'placement' });
   });
-  it.todo('W1 check 1: takesPlacement / voiceOverPlacement properties — start aligned, start − sourceIn === anchor exactly, sourceIn never negative (capturePlace.property.test.ts)');
-  it.todo('W1 check 1: place_recording screen+camera+voice — camera lane directly above the screen lane, layout cells (cell 1 screen, cell 2 camera), one undo restores the document exactly, assets stay');
-  it.todo('W1 check 1: every refusal (duplicateRole, roleMismatch, layoutNeedsPair, a step\'s own with details.step) and its Hebrew wording');
+  it('W1 check 1: the placement helpers and the body are built (properties in capturePlace.property.test.ts, the op in captureOps.test.ts)', () => {
+    expect(CAPTURE_OPS_BUILT).toBe(true);
+    expect(CAPTURE_PLACE_BUILT).toBe(true);
+    const v = voiceOverPlacement({ m0: 4800, K: 0, latencySamples: 2400, sampleRate: 48000 }, { num: 30, den: 1 });
+    expect(T.eq(T.sub(v.start, v.sourceIn), v.anchor)).toBe(true);
+  });
+  it('W1 check 1: every own refusal, provoked through place_recording, is worded in Hebrew with its next step', () => {
+    let doc = createProject({ id: 'prj_cap', name: 'C', width: 640, height: 360 });
+    doc = applyTransaction(doc, [{ op: 'import_asset', args: { asset: { ...video, provenance: { origin: 'fixture', importedAt: '2026-12-02T10:00:00Z', importedBy: 't' } } } }, { op: 'import_asset', args: { asset: { ...audio, provenance: { origin: 'fixture', importedAt: '2026-12-02T10:00:00Z', importedBy: 't' } } } }], { idSeed: 'w_', actor: 't', allowInternal: true }).doc;
+    const [v, a] = Object.keys(doc.assets) as [string, string];
+    const calls = [
+      { takes: [{ assetId: v, role: 'screen', start: T.ZERO }, { assetId: v, role: 'screen', start: T.ZERO }] },
+      { takes: [{ assetId: a, role: 'camera', start: T.ZERO }] },
+      { takes: [{ assetId: v, role: 'screen', start: T.ZERO }], layoutId: 'layout.pip-bottom-left' },
+    ];
+    const reasons: string[] = [];
+    for (const args of calls) {
+      try { applyTransaction(doc, [{ op: CAPTURE_OP, args }], { idSeed: 'x_', actor: 'user:local' }); expect.unreachable(); } catch (e) {
+        expect(e).toBeInstanceOf(OpError);
+        reasons.push(String((e as OpError).details.reason));
+        const he = translateRefusal('he', (e as OpError).message) ?? '';
+        expect(/[\u0590-\u05FF]/.test(he), `${(e as OpError).message} → ${he}`).toBe(true);
+      }
+    }
+    expect(reasons).toEqual([CAPTURE_REFUSALS.duplicateRole.reason, CAPTURE_REFUSALS.roleMismatch.reason, CAPTURE_REFUSALS.layoutNeedsPair.reason]);
+  });
 });

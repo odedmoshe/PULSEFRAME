@@ -52,6 +52,11 @@ export interface ImportJobView {
   error: { code: ImportErrorCode; message: string; retryable: boolean } | null;
   batchId: string | null; dropId: string | null; retryOf: string | null; attempt: number;
   createdAt: string; updatedAt: string;
+  /**
+   * While converting (wave 8 capture, C2; optional, additive): the remaining time MEASURED at ffmpeg's speed so far, whole seconds — a
+   * reading shown as «נותרו כ־N דקות (לפי הקצב עד עכשיו)», never a promise. Absent until ffmpeg reported a speed.
+   */
+  remainingSeconds?: number;
 }
 /** Room for the next file. null = no ceiling configured / free space not measurable on this machine. */
 export interface ImportRoom { ceilingRoomBytes: number | null; freeDiskBytes: number | null; reserveBytes: number; maxFileBytes: number }

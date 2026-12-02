@@ -17,6 +17,7 @@ export const CAPTURE_HE = {
   'error.code.part_resend_differs': 'חלק של ההקלטה נשלח שוב עם תוכן אחר', 'error.code.part_too_large': 'חלק של ההקלטה גדול מדי',
   'error.code.recording_cap_reached': 'ההקלטה הגיעה לגודל המרבי שהשרת מקבל; מה שהוקלט נשמר',
   'error.code.recording_parts_missing': 'חסרים חלקים של ההקלטה; מה שהגיע נשמר',
+  'error.code.recording_empty': 'בהקלטה אין קול ואין תמונה; שום דבר לא יובא',
   'capture.name': 'הקלטה', 'capture.screen': 'מסך', 'capture.camera': 'מצלמה', 'capture.screenAndCamera': 'מסך ומצלמה',
   'capture.computerSound': 'קול המחשב', 'capture.microphone': 'מיקרופון', 'capture.countdown': 'ספירה לאחור', 'capture.start': 'התחלה',
   'capture.stop': 'עצירה', 'capture.discard': 'מחיקת ההקלטה', 'capture.voiceOver': 'קריינות על הסרט',
@@ -50,6 +51,7 @@ export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
   'error.code.part_resend_differs': 'A part of the recording was sent again with other content', 'error.code.part_too_large': 'A part of the recording is too large',
   'error.code.recording_cap_reached': 'The recording reached the largest size this server accepts; what was recorded is kept',
   'error.code.recording_parts_missing': 'Parts of the recording are missing; what arrived is kept',
+  'error.code.recording_empty': 'The recording holds no sound or picture; nothing was imported',
   'capture.name': 'Record', 'capture.screen': 'Screen', 'capture.camera': 'Camera', 'capture.screenAndCamera': 'Screen and camera',
   'capture.computerSound': 'Computer sound', 'capture.microphone': 'Microphone', 'capture.countdown': 'Countdown', 'capture.start': 'Start',
   'capture.stop': 'Stop', 'capture.discard': 'Discard recording', 'capture.voiceOver': 'Voice-over',
@@ -94,5 +96,6 @@ export const HE_CAPTURE: Say = [
   [/^a part is at most (\d+) bytes$/, () => 'חלק של ההקלטה גדול מדי. שלחו קטעים קצרים יותר (הדף מקליט קטעים של שתי שניות)'],
   [/^the recording reached this server's upload limit of (\d+) bytes; what was recorded up to here is kept$/, () => 'ההקלטה הגיעה לגודל המרבי שהשרת מקבל; מה שהוקלט עד כאן נשמר ומיובא. הקליטו את ההמשך כהקלטה חדשה, או הגדילו את PF_MAX_UPLOAD_BYTES'],
   [/^the disk is full; what was recorded up to here is kept$/, () => 'הדיסק התמלא; מה שהוקלט עד כאן נשמר ומיובא. פנו מקום בדיסק לפני שמקליטים שוב'],
+  [/^the recording holds no sound or picture; nothing was imported$/, () => 'בהקלטה אין קול ואין תמונה, ולכן שום דבר לא יובא. בדקו שהמיקרופון, המסך או המצלמה נבחרו ומעבירים אות, והקליטו שוב'],
   [/^the page sent (\d+) parts but the server holds (\d+)$/, (m) => `הדף שלח ${m[1]} חלקים אבל בשרת יש ${m[2]}. ההקלטה נשמרה כקטועה עם החלקים שהגיעו`],
 ];

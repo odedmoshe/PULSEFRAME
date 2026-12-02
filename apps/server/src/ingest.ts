@@ -12,7 +12,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import * as T from '@pulseframe/time';
-import { cutUploadName, LUT_MAX_TEXT_LENGTH, LutError, MAX_RELATIVE_PATH_CHARS, MAX_UPLOAD_NAME_CHARS, parseCube, startOffsetFrames, type Asset, type Capture } from '@pulseframe/core';
+import { cutUploadName, LUT_MAX_TEXT_LENGTH, RECORDING_CONFORM_RECIPE, type RecordingConformReading, type RecordingRecord, LutError, MAX_RELATIVE_PATH_CHARS, MAX_UPLOAD_NAME_CHARS, parseCube, startOffsetFrames, type Asset, type Capture } from '@pulseframe/core';
 import { ApiError, type Store } from './store.ts';
 import { DEFAULT_HOME_ZONE } from './config.ts';
 import { readCapture, type CaptureContext } from './captureMeta.ts';
@@ -77,6 +77,8 @@ const HDR_TO_SDR = 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tone
 export class NeedsConform extends Error {
   /** `alpha`: the source carries transparency; the conformed copy is then VP9 with alpha in WebM (made clips, wave 8 G2), never H.264. */
   constructor(public reasons: ('variable-frame-rate' | 'rotation' | 'codec' | 'pixel-aspect' | 'still-format' | 'hdr')[], public original: NonNullable<Asset['conform']>['original'], public targetRate: { num: number; den: number }, public alpha = false) { super('needs conform'); }
+  /** RECORDING BRANCH (wave 8 capture, C2): RECORDING_CONFORM_RECIPE gives the same filter chain at `-preset veryfast`; absent = CONFORM_RECIPE. */
+  recipe?: typeof RECORDING_CONFORM_RECIPE;
 }
 /**
  * Whether a video stream carries transparency (made clips, wave 8 G2). VP8/VP9 in WebM keep alpha as side data and say so with the
@@ -313,7 +315,7 @@ export async function prepareWithoutConform(src: string, opts: { isCube: boolean
 /** The conform record of an asset whose edited copy was made from the original (Asset.conform). */
 export function conformRecord(needs: NeedsConform, originalHash: string, originalSize: number): NonNullable<Asset['conform']> {
   if (needs.reasons.includes('still-format')) return { originalContentHash: originalHash, originalByteSize: originalSize, reasons: needs.reasons, original: needs.original, frameMapping: 'identity', method: 'ffmpeg, first picture to PNG (lossless)' };
-  return { originalContentHash: originalHash, originalByteSize: originalSize, reasons: needs.reasons, original: needs.original, frameMapping: needs.reasons.includes('variable-frame-rate') ? 'cfr-nearest-timestamp' : 'identity', method: needs.alpha ? `ffmpeg libvpx-vp9 crf 15 with alpha (yuva420p, WebM), alpha kept, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied` : `ffmpeg libx264 crf 15, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied${needs.reasons.includes('hdr') ? '; high dynamic range tone-mapped to standard range (reference white 203 nits, mobius roll-off of highlights, BT.709)' : ''}` };
+  return { originalContentHash: originalHash, originalByteSize: originalSize, reasons: needs.reasons, original: needs.original, frameMapping: needs.reasons.includes('variable-frame-rate') ? 'cfr-nearest-timestamp' : 'identity', method: needs.alpha ? `ffmpeg libvpx-vp9 crf 15 with alpha (yuva420p, WebM), alpha kept, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied` : `ffmpeg libx264${needs.recipe === RECORDING_CONFORM_RECIPE ? ' veryfast' : ''} crf 15, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied${needs.reasons.includes('hdr') ? '; high dynamic range tone-mapped to standard range (reference white 203 nits, mobius roll-off of highlights, BT.709)' : ''}` };
 }
 /** The asset an import commits, in the field order of the synchronous ingest. */
 export function buildImportedAsset(p: { meta: MediaMeta; name: string; contentHash: string; byteSize: number; provenance: Asset['provenance']; capture: Capture | null; conform?: Asset['conform'] }): Omit<Asset, 'id'> {
@@ -343,7 +345,7 @@ export function conformArgs(src: string, out: string, needs: NeedsConform): stri
     // as players do. (The encoder-side `-fps_mode cfr -r` filled a gap with the frame that follows it, which showed a picture one frame early.)
     // High dynamic range first: to linear light with HDR reference white (203 nits, BT.2408) as standard-range white, into BT.709 primaries,
     // highlights above that rolled off (mobius), then the BT.709 transfer. Everything at or below reference white keeps its level.
-    '-vf', `${needs.reasons.includes('hdr') ? HDR_TO_SDR + ',' : ''}fps=${needs.targetRate.num}/${needs.targetRate.den},scale=trunc(iw*sar/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-bf', '2',
+    '-vf', `${needs.reasons.includes('hdr') ? HDR_TO_SDR + ',' : ''}fps=${needs.targetRate.num}/${needs.targetRate.den},scale=trunc(iw*sar/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', needs.recipe === RECORDING_CONFORM_RECIPE ? 'veryfast' : 'medium', '-crf', '15', '-bf', '2',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out];
 }
 /** conformArgs with ffmpeg's machine-readable progress on stdout (inserted with the global options, before the input). */
@@ -413,13 +415,17 @@ export const conformTimeoutMs = (durationSeconds: number): number => Math.max(30
  * finishes the job). Returns the conformed file's description and hash (the caller stores it). Throws ConformError:
  * 'not_editable' when the conformed result is still not editable, 'disk_full', 'timeout', 'canceled', 'failed'.
  */
-export async function conformVideo(src: string, needs: NeedsConform, out: string, opts: { spawn?: SpawnFfmpeg; signal?: AbortSignal; onProgress?: (percent: number) => void } = {}): Promise<{ meta: MediaMeta; contentHash: string; byteSize: number }> {
+export async function conformVideo(src: string, needs: NeedsConform, out: string, opts: { spawn?: SpawnFfmpeg; signal?: AbortSignal; onProgress?: (percent: number) => void; /** the measured remaining time (C2): seconds left at the rate so far, from ffmpeg's own `speed=` line; a reading, not a promise */ onRemaining?: (seconds: number) => void } = {}): Promise<{ meta: MediaMeta; contentHash: string; byteSize: number }> {
   const seconds = needs.original.durationSeconds;
+  let outSeconds = 0;
   await runFfmpeg(conformArgsWithProgress(src, out, needs), {
     spawn: opts.spawn, signal: opts.signal, timeoutMs: conformTimeoutMs(seconds),
     onLine: (line) => {
       const m = /^out_time_us=(\d+)$/.exec(line);
+      if (m) outSeconds = Number(m[1]) / 1e6;
       if (m && opts.onProgress && seconds > 0) opts.onProgress(Math.min(99, Math.max(0, Math.floor((100 * Number(m[1])) / (seconds * 1e6)))));
+      const sp = /^speed=\s*([0-9.]+)x$/.exec(line);
+      if (sp && opts.onRemaining && seconds > 0) { const left = remainingSeconds(seconds, outSeconds, Number(sp[1])); if (left !== null) opts.onRemaining(left); }
     },
   });
   let meta: MediaMeta;
@@ -486,4 +492,84 @@ export async function ingestUpload(store: Store, body: ReadableStream<Uint8Array
   } finally {
     fs.rmSync(tmp, { force: true });
   }
+}
+
+/**
+ * The measured remaining time of a conversion (wave 8 capture, C2): what is left of the source (seconds − done) at ffmpeg's own
+ * speed so far (speed=Nx, media seconds per wall second), rounded up to whole seconds; null when the speed is not a positive number.
+ * A reading «לפי הקצב עד עכשיו», never a promise.
+ */
+export function remainingSeconds(totalSeconds: number, doneSeconds: number, speed: number): number | null {
+  if (!(speed > 0) || !Number.isFinite(speed) || !Number.isFinite(totalSeconds) || !Number.isFinite(doneSeconds)) return null;
+  return Math.max(0, Math.ceil((totalSeconds - doneSeconds) / speed));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// RECORDING BRANCH (wave 8 capture; verify C1, C2; importContracts.ts RecordingImportPart). A screen or camera take recorded in the
+// editor's page is ALWAYS conformed to an exact constant rate with RECORDING_CONFORM_RECIPE: the screen at the panel's rate
+// (record.rate), the camera at the standard rate nearest to its MEASURED rate (C2c: a 25 fps camera forced to 30 would judder).
+// The voice WAV goes as it is.
+// ---------------------------------------------------------------------------------------------------------------------------
+/** The standard rate nearest `rate` (the existing rule for variable-rate files, describeMedia). */
+export function nearestStandardRate(rate: { num: number; den: number }): { num: number; den: number } {
+  const avg = rate.num / rate.den;
+  const [num, den] = [...STANDARD_RATES].sort((x, y) => Math.abs(x[0] / x[1] - avg) - Math.abs(y[0] / y[1] - avg))[0]!;
+  return { num, den };
+}
+/**
+ * What the conversion of a screen or camera take is (always one), from phase 2's answer; null for the voice (as it is). A take that
+ * is not the kind of file its kind says (a picture take with no picture, a voice with one) is refused 415 unsupported_media in words.
+ * `durationSeconds` = max(probe, activeMs/1000): the page's measured wall time, for the progress and the timeout only (C2; a WebM
+ * from MediaRecorder states no duration), never timeline time. The forced reason is recorded as `variable-frame-rate` (frame
+ * mapping cfr-nearest-timestamp: each frame to the nearest slot, as the fps filter does).
+ */
+export function recordingNeeds(prepared: Prepared, record: RecordingRecord, activeMs: number | null): NeedsConform | null {
+  const meta = prepared.route === 'as-is' || prepared.route === 'lut' || prepared.route === 'still' ? prepared.meta : null;
+  const picture = prepared.route === 'conform' ? true : !!meta?.video && meta.kind === 'video';
+  if (record.kind === 'voice') {
+    if (prepared.route !== 'as-is' || meta!.kind !== 'audio') throw new ApiError(415, 'unsupported_media', 'this voice recording is not a sound file', { kind: record.kind }, 'Record the voice again.');
+    return null;
+  }
+  if (!picture || prepared.route === 'lut' || prepared.route === 'still') throw new ApiError(415, 'unsupported_media', `this ${record.kind} recording holds no moving picture`, { kind: record.kind }, 'Record it again; the file is kept in the data folder until the clean-up.');
+  const active = activeMs !== null && Number.isFinite(activeMs) && activeMs > 0 ? activeMs / 1000 : 0;
+  let needs: NeedsConform;
+  let measured: { num: number; den: number };
+  if (prepared.route === 'conform') {
+    const n = prepared.needs;
+    measured = parseRate(n.original.avgFrameRate) ?? parseRate(n.original.rFrameRate) ?? n.targetRate;
+    needs = new NeedsConform(n.reasons.includes('variable-frame-rate') ? [...n.reasons] : ['variable-frame-rate', ...n.reasons], { ...n.original }, n.targetRate, n.alpha);
+  } else {
+    const v = meta!.video!;
+    measured = v.frameRate;
+    const r = `${v.frameRate.num}/${v.frameRate.den}`;
+    needs = new NeedsConform(['variable-frame-rate'], { codec: v.codec, width: v.width, height: v.height, avgFrameRate: r, rFrameRate: r, rotation: v.rotation, frameCount: v.frameCount ?? null, durationSeconds: T.toSeconds(meta!.duration) } as NonNullable<Asset['conform']>['original'], v.frameRate, !!v.hasAlpha);
+  }
+  needs.targetRate = record.kind === 'screen' && record.rate ? { ...record.rate } : nearestStandardRate(measured);
+  const probed = Number.isFinite(needs.original.durationSeconds) ? needs.original.durationSeconds : 0;
+  needs.original = { ...needs.original, durationSeconds: Math.max(probed, active) };
+  needs.recipe = RECORDING_CONFORM_RECIPE;
+  return needs;
+}
+/**
+ * The grid reading of a take (C2, lead decision; a HEURISTIC reading, not a verdict): packet times of the first video stream in
+ * presentation order; gridFit is true when, with packet i in slot i, every packet lies within half a frame of ONE constant grid at
+ * `rate` (max(t_i − i/rate) − min(t_i − i/rate) < one frame: then a grid phase exists that puts each within half a frame). null when
+ * the packets could not be read. Recorded per take so the laptop wave decides whether the exact remux path is worth building.
+ */
+export async function recordingGridReading(file: string, rate: { num: number; den: number }): Promise<RecordingConformReading> {
+  const base = { rate: { ...rate }, recipe: RECORDING_CONFORM_RECIPE } as const;
+  let times: number[];
+  try {
+    const { stdout } = await exec('ffprobe', ['-v', 'error', '-protocol_whitelist', 'file', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', file], { timeout: 120_000, maxBuffer: 64 << 20 });
+    times = stdout.split(/\s+/).map((x) => x.replace(/,$/, '')).filter((x) => x !== '' && x !== 'N/A').map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+  } catch { return { ...base, gridFit: null, packets: null }; }
+  if (!times.length) return { ...base, gridFit: null, packets: 0 };
+  return { ...base, gridFit: gridFits(times, rate), packets: times.length };
+}
+/** The grid rule of recordingGridReading on sorted packet times in seconds (exported for its unit test). */
+export function gridFits(sortedTimes: readonly number[], rate: { num: number; den: number }): boolean {
+  const frame = rate.den / rate.num;
+  let lo = Infinity, hi = -Infinity;
+  sortedTimes.forEach((t, i) => { const d = t - (i * rate.den) / rate.num; if (d < lo) lo = d; if (d > hi) hi = d; });
+  return hi - lo < frame;
 }
