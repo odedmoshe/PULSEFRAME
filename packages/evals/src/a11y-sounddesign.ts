@@ -56,6 +56,8 @@ async function openCard(ctx: SoundDesignA11yCtx, pid: string, ready: string): Pr
   await page.getByTestId('timecode').waitFor({ timeout: 20000 });
   if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
   const card = page.locator(sel(ID.card));
+  // with nothing selected the inspector of some workspaces shows the project's facts: select the first title, then the Sound tab
+  if (!(await card.isVisible().catch(() => false))) { await page.locator('.clip').first().click({ timeout: 5000 }).catch(() => undefined); await page.waitForTimeout(200); }
   if (!(await card.isVisible().catch(() => false))) await page.getByTestId('inspector-tab-sound').first().click({ timeout: 5000 }).catch(() => undefined);
   const ok = await page.locator(`${sel(ID.card)} ${ready}`).first().waitFor({ timeout: 20000 }).then(() => true, () => false);
   await card.scrollIntoViewIfNeeded().catch(() => undefined);
