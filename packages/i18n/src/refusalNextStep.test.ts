@@ -35,3 +35,26 @@ describe('a render page that died under an export (journey audit round 2)', () =
     expect(translateRefusal('he', `${raw} | page errors: TypeError: x`)).toBe(he);
   });
 });
+
+describe('English refusals a creator meets carry a next step (journey audit round 2)', () => {
+  const cases: [string, RegExp][] = [
+    ['range overlaps clip clp_1 on track trk_video', /free place|another track/],
+    ['track trk_video is locked', /Unlock/],
+    ['closing the gap would put clip clp_1 over clip clp_2 on track trk_audio', /Shift\+Delete/],
+    ['closing the gap would place clip clp_1 before 0', /Shift\+Delete/],
+    ['the previous clip has only 0 unused source frames after its end; the transition needs 15', /shorten the end of the previous clip by at least 15 frames/],
+    ['the previous clip has only 4 unused source frames after its end; the transition at velocity ×2 needs 30', /at least 26 frames.*lower speed/],
+    ['trim would leave an empty clip', /Trim less/],
+    ['not enough source material after the clip end', /source file/],
+    ['remove the transition at this clip first', /Remove the transition/],
+    ['there is already a marker on this frame', /another frame/],
+    ['fades must be non-negative and fit inside the clip', /shorter/],
+    ['the file could not be read as video, sound or a picture', /another file|export it again/],
+  ];
+  for (const [raw, next] of cases) it(raw, () => {
+    const en = translateRefusal('en', raw);
+    expect(en, raw).toBeDefined();
+    expect(en!).toMatch(next);
+    expect(en!).not.toMatch(/clp_|trk_|delete_clip|trackId/);
+  });
+});
