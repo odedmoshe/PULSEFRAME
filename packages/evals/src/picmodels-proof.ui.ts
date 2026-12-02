@@ -21,6 +21,7 @@ import { GROWING_TESTIDS as ID } from '../../../apps/web/src/editor/growing/grow
 import { growingStrings } from '../../../apps/web/src/editor/growing/growing.strings.ts';
 import { makePicmodelsFixtures, type DrawnFace, type PicmodelsFixtures } from './picmodels-fixtures.ts';
 import type { PicmodelsProofPart } from './picmodels-proof.ts';
+import { armFileChooser } from './file-chooser.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 type Lang = 'he' | 'en';
@@ -56,6 +57,7 @@ async function openEditor(b: Browser, s: RunningServer, pid: string, lang: Lang,
   const ctx = await b.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
   await ctx.addInitScript(INIT(lang));
   const page = await ctx.newPage();
+  await armFileChooser(page); // the hub card's file chooser: see file-chooser.ts (the harness could miss the first one)
   await page.goto(`${s.ownerUrl}&project=${pid}`);
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
   return { ctx, page };

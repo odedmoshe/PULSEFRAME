@@ -14,6 +14,7 @@ import { useEditorState } from '../store.ts';
 import { SEND_TESTIDS as ID } from './send.testids.ts';
 import { SEND_STRINGS } from './send.strings.ts';
 import { defaultMatchTarget, fmtDbSigned, matchOpArgs, parseTarget, planMatch, skippedRows, usable } from './send.logic.ts';
+import { planStale } from '../planFreshness.ts';
 
 export interface LoudnessMatchProps { lang: 'he' | 'en'; projectId: string; clipIds: string[]; /** the per-track button's name for the selection, when it asked */ scopeLabel?: string }
 type Done = { revision: number; transactionId: string | null; clips: MatchClipOutput[] };
@@ -44,7 +45,7 @@ export function LoudnessMatch({ lang, projectId, clipIds, scopeLabel }: Loudness
     } catch (e) { setRes(null); setProblem(say(e)); } finally { setBusy(null); }
   };
   const t = parseTarget(target);
-  const fresh = !!res && res.revision === state.revision;
+  const fresh = !!res && !planStale(state, res.revision); // planFreshness.ts: the apply is strict at res.revision, the server decides
   const plan = useMemo(() => (doc && res && t !== null ? planMatch(doc, res.clips, t) : []), [doc, res, t]);
   const apply = async () => {
     if (!res || t === null || !plan.length) return;

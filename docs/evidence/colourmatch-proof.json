@@ -1,11 +1,11 @@
 {
-  "ranAt": "2026-11-26T05:54:43.925Z",
+  "ranAt": "2026-12-02T22:16:26.858Z",
   "result": "PASSED",
   "passed": 17,
   "total": 17,
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "gpu": "none: the WebGPU adapter here is a software one"
   },
   "scope": "Colour match and automatic colour balance (ADR-0014) on synthetic pictures (ffmpeg's test pattern, blurred and brought into the mid-tones, with casts made by ffmpeg filters; M2b on the pattern as it is) at 640x360, through the real server, render worker (software WebGPU) and editor. It proves the measurement, the fit, the verification, the op, the refusals and the panel; it does not show that a match looks right on real footage: nobody has compared the results by eye yet.",
@@ -43,7 +43,7 @@
       },
       "verified": 0.05,
       "model": 0.06,
-      "seconds": 4.081
+      "seconds": 12.986
     },
     "m2b": {
       "known": {
@@ -120,35 +120,35 @@
     "m5": {
       "targets": [
         {
-          "clipId": "clp_9ee20e48d60",
+          "clipId": "clp_c674b780590",
           "verdict": "close",
           "verified": 0.43,
           "limitedBy": [],
           "warnings": []
         },
         {
-          "clipId": "clp_933325d6950",
+          "clipId": "clp_b05fbc1ea40",
           "verdict": "close",
           "verified": 0.38,
           "limitedBy": [],
           "warnings": []
         },
         {
-          "clipId": "clp_932133bf250",
+          "clipId": "clp_8c9dce9f0f0",
           "verdict": "close",
           "verified": 0.13,
           "limitedBy": [],
           "warnings": []
         },
         {
-          "clipId": "clp_5a9677b51f0",
+          "clipId": "clp_b47c0111670",
           "verdict": "close",
           "verified": 0.14,
           "limitedBy": [],
           "warnings": []
         },
         {
-          "clipId": "clp_c0c81fb1a00",
+          "clipId": "clp_977aa468550",
           "verdict": "close",
           "verified": 0.27,
           "limitedBy": [],
@@ -157,9 +157,9 @@
       ],
       "ops": 5,
       "revisions": {
-        "before": 12,
-        "afterApply": 13,
-        "afterUndo": 14
+        "before": 18,
+        "afterApply": 19,
+        "afterUndo": 20
       },
       "updateEffect": [
         200,
@@ -254,8 +254,8 @@
         "moving": 0
       },
       "revisions": {
-        "before": 4,
-        "after": 5
+        "before": 6,
+        "after": 7
       },
       "unnamed": [],
       "errors": []
@@ -269,45 +269,45 @@
         "not_verified"
       ],
       "ops": 1,
-      "note": "Candidates only. To apply, send `ops` as ONE transaction with expectedRevision set to this revision (or propose it). Each op replaces the clip's colour grade (a look included); every value stays editable with update_effect. Matched by picture statistics (lightness spread and the mean colour of the m",
+      "note": "Candidates only. To apply, send `ops` as ONE transaction with expectedRevision set to this revision (or propose it). Each op replaces the slider values of the clip's colour grade (a look included); the curves stay (they are not fitted: the verify render includes them, so residual.verified reports wh",
       "error": null
     },
     "timing": [
       {
         "check": "M2",
         "targets": 1,
-        "seconds": 4.08,
-        "secondsPerTarget": 4.08
+        "seconds": 12.99,
+        "secondsPerTarget": 12.99
       },
       {
         "check": "M2b",
         "targets": 1,
-        "seconds": 4.05,
-        "secondsPerTarget": 4.05
+        "seconds": 11.12,
+        "secondsPerTarget": 11.12
       },
       {
         "check": "M3",
         "targets": 1,
-        "seconds": 3.03,
-        "secondsPerTarget": 3.03
+        "seconds": 10.73,
+        "secondsPerTarget": 10.73
       },
       {
         "check": "M5",
         "targets": 5,
-        "seconds": 12.16,
-        "secondsPerTarget": 2.43
+        "seconds": 30.77,
+        "secondsPerTarget": 6.15
       },
       {
         "check": "M6",
         "targets": 2,
-        "seconds": 6.11,
-        "secondsPerTarget": 3.05
+        "seconds": 15.69,
+        "secondsPerTarget": 7.85
       },
       {
         "check": "M9",
         "targets": 1,
-        "seconds": 3.06,
-        "secondsPerTarget": 3.06
+        "seconds": 6.28,
+        "secondsPerTarget": 6.28
       }
     ]
   },
@@ -348,7 +348,7 @@
         },
         "verified": 0.05,
         "model": 0.06,
-        "seconds": 4.081
+        "seconds": 12.986
       }
     },
     {
@@ -441,35 +441,35 @@
       "detail": {
         "targets": [
           {
-            "clipId": "clp_9ee20e48d60",
+            "clipId": "clp_c674b780590",
             "verdict": "close",
             "verified": 0.43,
             "limitedBy": [],
             "warnings": []
           },
           {
-            "clipId": "clp_933325d6950",
+            "clipId": "clp_b05fbc1ea40",
             "verdict": "close",
             "verified": 0.38,
             "limitedBy": [],
             "warnings": []
           },
           {
-            "clipId": "clp_932133bf250",
+            "clipId": "clp_8c9dce9f0f0",
             "verdict": "close",
             "verified": 0.13,
             "limitedBy": [],
             "warnings": []
           },
           {
-            "clipId": "clp_5a9677b51f0",
+            "clipId": "clp_b47c0111670",
             "verdict": "close",
             "verified": 0.14,
             "limitedBy": [],
             "warnings": []
           },
           {
-            "clipId": "clp_c0c81fb1a00",
+            "clipId": "clp_977aa468550",
             "verdict": "close",
             "verified": 0.27,
             "limitedBy": [],
@@ -478,9 +478,9 @@
         ],
         "ops": 5,
         "revisions": {
-          "before": 12,
-          "afterApply": 13,
-          "afterUndo": 14
+          "before": 18,
+          "afterApply": 19,
+          "afterUndo": 20
         },
         "updateEffect": [
           200,
@@ -558,7 +558,7 @@
       }
     },
     {
-      "name": "M10 the panel in Hebrew, right to left; Space on «קבע כייחוס» sets the reference (and does not start playback), the method and «מדוד» are reached and pressed by keyboard and the measurement starts; the measuring status is a polite live region",
+      "name": "M10 the panel in Hebrew, right to left; Space on «קביעה כייחוס» sets the reference (and does not start playback), the method and «מדידה» are reached and pressed by keyboard and the measurement starts; the measuring status is a polite live region",
       "ok": true,
       "detail": {
         "dir": {
@@ -604,8 +604,8 @@
           "moving": 0
         },
         "revisions": {
-          "before": 4,
-          "after": 5
+          "before": 6,
+          "after": 7
         },
         "unnamed": [],
         "errors": []
@@ -649,8 +649,8 @@
       "ok": true,
       "detail": {
         "revisions": {
-          "before": 4,
-          "after": 5
+          "before": 6,
+          "after": 7
         },
         "grade": {
           "exposure": 0.012,
@@ -665,7 +665,7 @@
       }
     },
     {
-      "name": "M10 without a graphics adapter in the browser: the panel says why and «מדוד» is disabled",
+      "name": "M10 without a graphics adapter in the browser: the panel says why and «מדידה» is disabled",
       "ok": true,
       "detail": {
         "reason": "התאמת צבע דורשת כרטיס מסך, והוא אינו זמין בדפדפן הזה: the browser offers WebGPU but gave no graphics adapter",
@@ -684,7 +684,7 @@
           "not_verified"
         ],
         "ops": 1,
-        "note": "Candidates only. To apply, send `ops` as ONE transaction with expectedRevision set to this revision (or propose it). Each op replaces the clip's colour grade (a look included); every value stays editable with update_effect. Matched by picture statistics (lightness spread and the mean colour of the m",
+        "note": "Candidates only. To apply, send `ops` as ONE transaction with expectedRevision set to this revision (or propose it). Each op replaces the slider values of the clip's colour grade (a look included); the curves stay (they are not fitted: the verify render includes them, so residual.verified reports wh",
         "error": null
       }
     },
@@ -693,7 +693,7 @@
       "ok": true,
       "detail": {
         "status": 503,
-        "error": "the reference clip clp_ea2452c0cd0 uses an effect that needs a graphics adapter, and the render worker has none, so it cannot be measured: the render worker could not produce the frame: render page failed: page.evaluate: Error: gpu_effect_u"
+        "error": "the reference clip clp_1e52cb1ec50 uses an effect that needs a graphics adapter, and the render worker has none, so it cannot be measured: the render worker could not produce the frame: render page failed: page.evaluate: Error: gpu_effect_u"
       }
     },
     {
@@ -703,38 +703,38 @@
         {
           "check": "M2",
           "targets": 1,
-          "seconds": 4.08,
-          "secondsPerTarget": 4.08
+          "seconds": 12.99,
+          "secondsPerTarget": 12.99
         },
         {
           "check": "M2b",
           "targets": 1,
-          "seconds": 4.05,
-          "secondsPerTarget": 4.05
+          "seconds": 11.12,
+          "secondsPerTarget": 11.12
         },
         {
           "check": "M3",
           "targets": 1,
-          "seconds": 3.03,
-          "secondsPerTarget": 3.03
+          "seconds": 10.73,
+          "secondsPerTarget": 10.73
         },
         {
           "check": "M5",
           "targets": 5,
-          "seconds": 12.16,
-          "secondsPerTarget": 2.43
+          "seconds": 30.77,
+          "secondsPerTarget": 6.15
         },
         {
           "check": "M6",
           "targets": 2,
-          "seconds": 6.11,
-          "secondsPerTarget": 3.05
+          "seconds": 15.69,
+          "secondsPerTarget": 7.85
         },
         {
           "check": "M9",
           "targets": 1,
-          "seconds": 3.06,
-          "secondsPerTarget": 3.06
+          "seconds": 6.28,
+          "secondsPerTarget": 6.28
         }
       ]
     }

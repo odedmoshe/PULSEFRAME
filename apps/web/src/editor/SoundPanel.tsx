@@ -19,6 +19,7 @@ import { defaultCeiling, trackClipIds } from './send/send.logic.ts';
 import './send/send.css';
 import { MUSICFIT_UI_BUILT, MusicFitBlock } from './musicfit/MusicFitBlock.tsx';
 import { sayFailure } from './sayFailure.ts';
+import { planStale } from './planFreshness.ts';
 
 type Track = ProjectDocument['sequences'][string]['tracks'][number];
 
@@ -420,7 +421,7 @@ export function SoundPanel() {
             <li className="mix-duck-head" role="presentation"><IconOnBeat size={16} /> {S.secDuck}</li>
           </ul>
         )}
-        <Meter measured={res && resRev === state.revision && res.integratedLufs !== null && Number.isFinite(res.integratedLufs) ? res.integratedLufs : null} target={target} />
+        <Meter measured={res && !planStale(state, resRev) && res.integratedLufs !== null && Number.isFinite(res.integratedLufs) ? res.integratedLufs : null} target={target} />
         <ReductionMeter lang={state.lang} ceiling={doc.settings.limiter?.ceiling ?? null} loudnessTarget={target} />
       </div>
       {tracks.length > 0 && <p className="muted pf-help mix-duck-hint" data-ducked={ducked}>{t('sound.duck.hint')}</p>}
@@ -445,7 +446,7 @@ export function SoundPanel() {
         <button className="ghost" disabled={busy} aria-busy={busy} onClick={() => void measure()} data-testid="sound-measure">{busy ? t('sound.measuring') : t('sound.measure')}</button>
         {err && <p className="muted danger" role="alert" data-testid="sound-error">{err}</p>}
         {res && (
-          <div role="status" data-testid="sound-loudness-result" data-lufs={res.integratedLufs ?? ''} data-stale={resRev !== state.revision ? 'true' : 'false'}>
+          <div role="status" data-testid="sound-loudness-result" data-lufs={res.integratedLufs ?? ''} data-stale={planStale(state, resRev) ? 'true' : 'false'}>
             {res.integratedLufs === null && <p>{t('sound.result.silent')}</p>}
             <dl className="sound-result">
               <dt>{t('sound.result.lufs')}</dt><dd dir="ltr">{fmt(res.integratedLufs, 'LUFS')}</dd>
@@ -455,7 +456,7 @@ export function SoundPanel() {
               <dt>{t('sound.result.gain')}</dt><dd dir="ltr">{res.target === null ? t('sound.result.noTarget') : fmt(res.exportWouldApplyGainDb, 'dB')}</dd>
             </dl>
             {res.limitedByPeak && <p className="muted">{t('sound.result.limited')}</p>}
-            {resRev !== state.revision && <p className="muted">{t('sound.result.stale')}</p>}
+            {planStale(state, resRev) && <p className="muted">{t('sound.result.stale')}</p>}
             {res.note && <p className="muted" dir="auto">{res.note}</p>}
           </div>
         )}
