@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T15:11:44.605Z",
+  "ranAt": "2026-12-02T01:29:50.282Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -20,7 +20,7 @@
       "name": "import control is reachable with Tab and shows a visible focus ring",
       "ok": true,
       "detail": {
-        "tabs": 12
+        "tabs": 13
       }
     },
     {
@@ -161,9 +161,9 @@
       "name": "visual baselines: screenshots match the committed baselines (SSIM ≥ 0.98), or were written on first run",
       "ok": true,
       "detail": {
-        "editor-he": 1,
-        "editor-en": 1,
-        "palette-en": 1
+        "editor-he": "baseline written",
+        "editor-en": "baseline written",
+        "palette-en": "baseline written"
       }
     },
     {
@@ -181,8 +181,8 @@
         "svPlayed": true,
         "focusBack": true,
         "revisions": [
-          15,
-          16
+          16,
+          17
         ],
         "svAdded": 2,
         "clipsBefore": 7,
@@ -225,8 +225,8 @@
         "lenBefore": 203,
         "lenAfter": 223,
         "revisions": [
-          16,
-          17
+          17,
+          18
         ]
       }
     },
@@ -248,8 +248,8 @@
         ],
         "overlaps": false,
         "revisions": [
-          17,
-          18
+          18,
+          19
         ]
       }
     },
@@ -348,8 +348,8 @@
         ],
         "sourceIn": 73,
         "revisions": [
-          37,
-          41
+          39,
+          43
         ]
       }
     },
@@ -375,8 +375,8 @@
           223
         ],
         "revisions": [
-          41,
-          45
+          43,
+          47
         ]
       }
     },
@@ -431,8 +431,8 @@
           223
         ],
         "revisions": [
-          47,
-          53
+          49,
+          55
         ]
       }
     },
@@ -540,8 +540,8 @@
         "assetName": "ראיון.mp4",
         "focusOnRename": true,
         "revisions": [
-          62,
-          65
+          64,
+          67
         ]
       }
     },
@@ -556,13 +556,13 @@
         "emptyBefore": 1,
         "emptyCmd": "track.removeEmpty",
         "revisions": [
-          65,
-          68
+          67,
+          70
         ]
       }
     },
     {
-      "name": "\"move track up\" from the palette (its exact name, so Enter runs that command, not the command bar's unknown answer) swaps the selected clip's track with the one above it in the list, the timeline rows before and after are exactly the lane order of that list (titles, captions, picture stack front-most first, sound in list order), and Ctrl+Z restores the order",
+      "name": "\"move track up\" from the palette (its exact name, so Enter runs that command, not the command bar's unknown answer) swaps the selected clip's track with the one above it in the list, the timeline rows before and after are exactly the lane order of that list (drawn tracks front-most first, i.e. the list reversed; sound in list order), and Ctrl+Z restores the order",
       "ok": true,
       "detail": {
         "upCmd": "track.moveUp",
@@ -582,8 +582,8 @@
           "trk_audio"
         ],
         "shownAfter": [
-          "trk_text",
           "trk_video",
+          "trk_text",
           "trk_audio"
         ],
         "rowsBefore": [
@@ -597,9 +597,9 @@
       "name": "\"full history\" lists every transaction of the project newest first, in the interface language (no raw operation names), filters to agent edits, and Escape closes it and returns focus",
       "ok": true,
       "detail": {
-        "revision": 71,
-        "allRows": 71,
-        "firstRev": "71",
+        "revision": 73,
+        "allRows": 73,
+        "firstRev": "73",
         "rawNames": 0,
         "agentRows": 7,
         "agentOnly": true,
@@ -618,8 +618,8 @@
         "endAfter": 212,
         "coveredAfter": 212,
         "revisions": [
-          71,
-          73
+          73,
+          75
         ]
       }
     },
@@ -628,38 +628,38 @@
       "ok": true,
       "detail": {
         "sampled": 40,
-        "movingFramesCompared": 35,
-        "differentSourceFrames": 24,
+        "movingFramesCompared": 38,
+        "differentSourceFrames": 30,
         "firstFrames": [
           {
-            "frame": 6,
+            "frame": 3,
             "quality": "draft",
-            "code": 6
+            "code": 3
           },
           {
-            "frame": 13,
+            "frame": 7,
             "quality": "draft",
-            "code": 13
+            "code": 7
           },
           {
-            "frame": 18,
+            "frame": 8,
             "quality": "draft",
-            "code": 18
+            "code": 8
           },
           {
-            "frame": 25,
+            "frame": 15,
             "quality": "draft",
-            "code": 25
+            "code": 15
           },
           {
-            "frame": 33,
+            "frame": 19,
             "quality": "draft",
-            "code": 0
+            "code": 19
           },
           {
-            "frame": 38,
+            "frame": 22,
             "quality": "draft",
-            "code": 0
+            "code": 22
           }
         ],
         "mismatches": []
@@ -678,7 +678,7 @@
         "stillMax": 255,
         "histInk": 306,
         "waveInk": 1940,
-        "vecInk": 57,
+        "vecInk": 425,
         "saturation": 10.6
       }
     },

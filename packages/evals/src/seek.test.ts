@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clickX, frameBox, needsStepping, seekPlan, type SeekGeometry } from './seek.ts';
+import { clickX, frameBox, needsStepping, pressRow, rowsOf, seekPlan, type SeekGeometry } from './seek.ts';
 
 // the geometry measured in the editor at 1440x900 for a 3 s film: fitted to 294 px/s, ruler from x 168, heads 156 px wide
 const g: SeekGeometry = { pps: 294, rulerLeft: 168, viewLeft: 12, viewWidth: 1344, scrollLeft: 0, maxScroll: 1244, head: 156 };
@@ -49,4 +49,14 @@ describe('seekPlan', () => {
     expect(needsStepping(128, 128, 101.84469919352347, r)).toBe(false);
     expect(needsStepping(128, 200, 101.84469919352347, r)).toBe(false); // 306 px away: a click
   });
+});
+
+describe('pressRow (a marker on the ruler is not the ruler)', () => {
+  const rb = { y: 100, height: 24 };
+  it('takes the middle of the ruler when the ruler itself is under it', () => expect(pressRow(rb, [true, true, true])).toBe(112));
+  it('takes the free top row when a marker label covers the middle (render-fuzz seed 7: a marker at 128 over frame 131)', () => {
+    expect(rowsOf(rb)).toEqual([112, 101.5, 122.5]);
+    expect(pressRow(rb, [false, true, true])).toBe(101.5);
+  });
+  it('gives null when every row is covered (a sheet over the timeline: the pointer-event route)', () => expect(pressRow(rb, [false, false, false])).toBeNull());
 });

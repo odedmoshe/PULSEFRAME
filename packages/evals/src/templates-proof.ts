@@ -102,6 +102,15 @@ async function main() {
       await txs(pid, [{ op: 'edit_analysis', args: { assetId: music, kind: 'beats', downbeats: beats.beats.filter((_, i) => i % 4 === 0), meter: 4 } }]);
       barsBy = 'marked by hand (every 4th beat)';
     }
+    // the import starts the automatic footage analysis (understand, ADR-0043): its "Find scene cuts" result is a background commit
+    // that lands on its own schedule; it is let finish here, so step 7's undo compares against a document that already holds it
+    const t0 = Date.now();
+    for (;;) {
+      const u = (await call(`/projects/${pid}/understand`)).body;
+      if (u?.job == null && (u?.last != null || Date.now() - t0 > 3000)) break;
+      if (Date.now() - t0 > 60_000) throw new Error(`the automatic footage analysis of ${name} did not end within 60 s: ${JSON.stringify(u?.job)}`);
+      await new Promise((r) => setTimeout(r, 200));
+    }
     return { pid, media, music, barsBy, bpm: beats.bpm, beatCount: beats.beats.length };
   };
   const paramsFor = (def: TemplateDef, m: { media: Record<string, string>; music: string }, extra: Record<string, unknown> = {}) => ({
@@ -202,7 +211,8 @@ async function main() {
       check(`${def.id}: replay of the history equals the live document`, JSON.stringify(replayed.project) === JSON.stringify(live.project));
       const undo = await call(`/projects/${m.pid}/undo`, {});
       const undone = await get(m.pid);
-      check(`${def.id}: one undo gives an equal creativeProjection`, undo.status === 200 && creativeProjection(undone.project) === creativeProjection(before.project));
+      const since = ((await call(`/projects/${m.pid}/history?since=${before.revision}`)).body.events ?? []) as any[];
+      check(`${def.id}: one undo gives an equal creativeProjection`, undo.status === 200 && creativeProjection(undone.project) === creativeProjection(before.project), { undo: undo.status === 200 ? 200 : undo.body?.error?.code ?? undo.status, commitsSince: since.map((e) => `${e.revision} ${e.kind} ${e.actor} ${e.label}`) });
       await call(`/projects/${m.pid}/redo`, {});
 
       // 8. shuffle keeps a hand-edited slot (with whatever is linked to it, such as its own sound) and replaces the rest,

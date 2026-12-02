@@ -9,7 +9,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as T from '@pulseframe/time';
-import { applyTransaction, createProject, type Clip, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { applyTransaction, createProject, migrateProject, type Clip, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { ADJUST_PASS_SLOT, describeMoment, evaluate, type AdjustLayer, type Layer, type RenderGraph } from './evaluate.ts';
 import { drawGraph, frameDecoders, type Ctx2D, type FrameProvider } from './compositor2d.ts';
 import { FlashGuard, flashGapFrames, flashSchedule } from './strobeSchedule.ts';
@@ -74,6 +74,22 @@ describe('adjustment layers in the evaluator (ADR-0016)', () => {
     // a new title track goes under the captions, so by default captions stay on top of everything
     const more = tx(doc, [{ op: 'add_track', args: { kind: 'text' } }]).doc;
     expect(seqOf(more).tracks.map((t) => t.kind)).toEqual(['video', 'adjustment', 'text', 'text', 'caption', 'audio']);
+  });
+  it('a document saved before the layer-order change (a title track listed above the caption track) still loads and evaluates; its title now covers the caption', () => {
+    const b = base();
+    // before 2026-12-01 add_track put a new title track just before the sound tracks, i.e. after (above) the caption track
+    const old = structuredClone(b.doc);
+    const tracks = seqOf(old).tracks, ti = tracks.findIndex((t) => t.kind === 'text');
+    tracks.push(...tracks.splice(ti, 1));
+    tracks.push(...tracks.splice(tracks.findIndex((t) => t.kind === 'audio'), 1));
+    expect(tracks.map((t) => t.kind)).toEqual(['video', 'caption', 'text', 'audio']);
+    const loaded = migrateProject(JSON.parse(JSON.stringify(old))); // the store's load path (apps/server store.ts)
+    expect(seqOf(loaded).tracks.map((t) => t.kind)).toEqual(['video', 'caption', 'text', 'audio']);
+    // it was drawn video, title, caption (captions always last); it is now drawn in its saved track order: the title over the caption
+    expect(kinds(evaluate(loaded, f(10)))).toEqual(['video', 'caption', 'text']);
+    // and it still takes edits: moving the caption track back on top restores the old picture
+    const capId = seqOf(loaded).tracks.find((t) => t.kind === 'caption')!.id;
+    expect(kinds(evaluate(tx(loaded, [{ op: 'move_track', args: { trackId: capId, toIndex: 2 } }]).doc, f(10)))).toEqual(['video', 'text', 'caption']);
   });
   it('active on its span only (half-open), with span "edit" ending at the last picture or title', () => {
     const b = base();

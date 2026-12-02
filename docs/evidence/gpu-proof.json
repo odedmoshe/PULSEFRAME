@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T23:10:44.563Z",
+  "ranAt": "2026-12-02T00:32:07.615Z",
   "result": "PASSED",
   "passed": 92,
   "total": 92,
@@ -66,7 +66,7 @@
       "meanChange": 77.563
     },
     "lutPreviewRecovery": {
-      "seconds": 1.1,
+      "seconds": 1,
       "meanDifferenceFromStill": 0
     },
     "lutPreviewVsStill": {
@@ -937,41 +937,41 @@
             "shown": true,
             "playing": "true",
             "label": "▶▶ ×8",
-            "frame": 3
+            "frame": 0
           }
         ],
-        "seconds": 17,
-        "samples": 1033,
-        "windowSeconds": 17.35,
-        "paints": 192,
-        "paintsPerSecond": 11.1,
-        "flashesOnScreen": 36,
-        "flashesPerSecond": 2.07,
+        "seconds": 8.9,
+        "samples": 543,
+        "windowSeconds": 9.21,
+        "paints": 97,
+        "paintsPerSecond": 10.5,
+        "flashesOnScreen": 18,
+        "flashesPerSecond": 1.96,
         "mostInOneSecond": 3,
-        "closestOnScreen": 0.348,
+        "closestOnScreen": 0.35,
         "pictureBrightness": 127.4,
         "unexplained": 0,
-        "heldOnScreen": 27,
-        "flashesWithoutGuard": 56,
+        "heldOnScreen": 9,
+        "flashesWithoutGuard": 25,
         "mostInOneSecondWithoutGuard": 6,
         "guardNeeded": true,
-        "flashesWithRightGuard": 35,
+        "flashesWithRightGuard": 17,
         "wrongGuards": [
           {
             "gap": 0.2,
-            "flashes": 36,
+            "flashes": 19,
             "mostInOneSecond": 4,
             "unsafe": true
           },
           {
             "gap": 0.25,
-            "flashes": 38,
+            "flashes": 18,
             "mostInOneSecond": 4,
             "unsafe": true
           },
           {
             "gap": 0.3,
-            "flashes": 36,
+            "flashes": 17,
             "mostInOneSecond": 3,
             "unsafe": false
           }
@@ -981,13 +981,13 @@
           0.25
         ],
         "margin": true,
-        "flashFloor": 12,
-        "framesHeldBack": 34,
-        "load1Before": 2.97,
-        "load1After": 3.57,
+        "flashFloor": 7,
+        "framesHeldBack": 14,
+        "load1Before": 3.87,
+        "load1After": 4.2,
         "cpus": 4,
-        "childCpuPerSecond": 2.63,
-        "childCpuSecondsPerPaint": 0.238
+        "childCpuPerSecond": 2.61,
+        "childCpuSecondsPerPaint": 0.247
       }
     },
     {
@@ -1255,7 +1255,7 @@
       "ok": true,
       "detail": {
         "unreadable": 503,
-        "reason": "{\"code\":\"renderer_unavailable\",\"message\":\"the render worker could not produce the frame: render page failed: page.evaluate: Error: effect_unavailable: frame 0 cannot be drawn faithfully: color.lut: colour table ast_ab2af1fee40 could not be loaded: Missing LUT_",
+        "reason": "{\"code\":\"renderer_unavailable\",\"message\":\"the render worker could not produce the frame: render page failed: page.evaluate: Error: effect_unavailable: frame 0 cannot be drawn faithfully: color.lut: colour table ast_8e4f6c2f260 could not be loaded: Missing LUT_",
         "gone": 422,
         "blocker": "missing_media"
       }
@@ -1264,7 +1264,7 @@
       "name": "Editor while the table cannot be read: the preview shows the plain picture and a notice over it names the effect and the colour table, not a missing graphics adapter",
       "ok": true,
       "detail": {
-        "notice": "התמונה מוצגת כרגע בלי האפקט הזה, כי החומר שלו לא נטען. המערכת מנסה שוב מעצמה; ייצוא ותמונות בודדות יסורבו עד שייטען.טבלת צבע (LUT) — colour table ast_ab2af1fee40 could not be loaded: Missing LUT_3D_SIZE",
+        "notice": "התמונה מוצגת כרגע בלי האפקט הזה, כי החומר שלו לא נטען. המערכת מנסה שוב מעצמה; ייצוא ותמונות בודדות יסורבו עד שייטען.טבלת צבע (LUT) — colour table ast_8e4f6c2f260 could not be loaded: Missing LUT_3D_SIZE",
         "previewVsPlain": 0
       }
     },
@@ -1272,7 +1272,7 @@
       "name": "Editor after the table's bytes are back: without any action the paused preview becomes the graded picture and the notice goes away",
       "ok": true,
       "detail": {
-        "seconds": 1.1,
+        "seconds": 1,
         "meanDifferenceFromStill": 0,
         "errors": []
       }
@@ -1289,10 +1289,10 @@
       "name": "Editor: the effect shows a chooser with \"none\" and the project's table, selected; intensity keeps its slider; the library card of the table shows its size, is marked as in use, cannot be removed, and has no add-to-timeline or view button",
       "ok": true,
       "detail": {
-        "value": "ast_ab2af1fee40",
+        "value": "ast_8e4f6c2f260",
         "options": [
           "",
-          "ast_ab2af1fee40"
+          "ast_8e4f6c2f260"
         ],
         "badge": "17³",
         "addButtons": 0,
@@ -1305,7 +1305,7 @@
       "name": "Editor: \"import .cube\" on the effect uploads the file into the library and selects it for that effect; an identity table changes nothing beyond 2 of 255",
       "ok": true,
       "detail": {
-        "selected": "ast_de2fd76b6a0",
+        "selected": "ast_ca817d07760",
         "kind": "lut",
         "maxDifferenceFromPlain": 0,
         "worstFromModel": 0.47

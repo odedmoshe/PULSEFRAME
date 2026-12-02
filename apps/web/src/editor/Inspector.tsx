@@ -297,12 +297,13 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
             <button type="button" className="ghost" data-testid="sections-close-all" onClick={() => setAllSections(false)}>{SECTION_STRINGS[state.lang].closeAll}</button>
           </div>
         )}
+        {/* «שכבות» (LayersBlock) is drawn inside the shown tab panel, so it scrolls with it instead of squeezing it (inspector.layers.layout.test.ts) */}
         {/* Look mode: the scopes of the frame on screen stand above the colour tab (at wide windows they dock beside the viewer instead: Transport.tsx) */}
         {colour && !flat && !wide && <div className="insp-scopes" data-testid="insp-scopes"><Section id="scopes" title={S.secScopes} help><Scopes /></Section></div>}
         {(colour || motionOnly) && <p className="sr-only" data-testid="clip-focus-note">{t(motionOnly ? 'workspace.motion.note' : 'workspace.color.note')}</p>}
         {noColour && sel ? <p className="muted insp-note" data-testid="color-none">{t('workspace.color.none')}</p> : null}
-        <ObjectPanels key={`${kind}:${sel?.clip.id ?? (kind === 'caption-auto' ? selKey : '')}`} kind={kind} tab={tab} onTab={setChosen} keymap={keymap} firstIsClipTab={!(pages.includes('clip') && pages.length > 1)} />
-        <LayersBlock />
+        <ObjectPanels key={`${kind}:${sel?.clip.id ?? (kind === 'caption-auto' ? selKey : '')}`} kind={kind} tab={tab} onTab={setChosen} keymap={keymap} firstIsClipTab={!(pages.includes('clip') && pages.length > 1)}
+          tail={<LayersBlock />} />
         <ObjectFooter kind={kind} />
       </div>
       <div {...panelProps('speech')}>

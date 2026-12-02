@@ -69,6 +69,11 @@ const geometry = (page: Page): Promise<SeekGeometry> => page.evaluate(() => {
 export const GRAB_REACH_PX = 24;
 export const needsStepping = (current: number, frame: number, pps: number, rate: Rate): boolean => current !== frame && Math.abs(frame - current) * frameBox(0, pps, rate).width <= GRAB_REACH_PX;
 
+/** The rows (client y) tried for a press on the ruler, in order: its middle, then just inside its top and bottom edges. Pure. */
+export const rowsOf = (rb: { y: number; height: number }): number[] => [rb.y + rb.height / 2, rb.y + 1.5, rb.y + rb.height - 1.5];
+/** The first row where the ruler itself is under the pointer (`free[i]` for `rowsOf(rb)[i]`), or null when something covers every row. Pure. */
+export const pressRow = (rb: { y: number; height: number }, free: readonly boolean[]): number | null => { const rows = rowsOf(rb); const i = free.findIndex(Boolean); return i >= 0 ? rows[i]! : null; };
+
 export interface SeekResult { frame: number; shown: number; pps: number; x: number; via: 'mouse' | 'pointer-event' | 'keys' }
 
 /**
@@ -95,21 +100,25 @@ export async function seekTo(page: Page, frame: number, opts: { rate?: Rate; tim
     plan = seekPlan(g, frame, rate);
   }
   const rb = (await page.getByTestId('ruler').boundingBox())!;
-  const y = rb.y + rb.height / 2;
+  // the press must land on the ruler itself: a marker on the ruler is a button that goes to ITS frame (seed 7 of render-fuzz: a
+  // marker's label at frame 128 covered the x of frame 131), and it leaves the ruler's top and bottom rows free (timeline.css
+  // .user-marker inset-block 3px), so the first row where nothing covers the ruler is taken
+  const y = pressRow(rb, await page.evaluate(([x, ys]) => (ys as number[]).map((yy) => { const r = document.querySelector('[data-testid=ruler]'); const e = document.elementFromPoint(x as number, yy); return !!r && e === r; }), [plan.x, rowsOf(rb)] as const));
   // a real click when the ruler is what is under that point; otherwise (a sheet or popover over the timeline) the same press is
   // sent to the ruler as a pointer event, which the editor takes as a press on the ruler (scrub.logic.ts pressStartsScrub)
-  const onRuler = await page.evaluate(([x, yy]) => !!document.elementFromPoint(x!, yy!)?.closest('[data-testid=ruler]'), [plan.x, y]);
+  const onRuler = y !== null;
+  const under = await page.evaluate(([x, yy]) => { const e = document.elementFromPoint(x!, yy!) as HTMLElement | null; return e ? `${e.tagName.toLowerCase()}${e.className ? '.' + String(e.className).replace(/ /g, '.') : ''}${e.dataset.testid ? `[${e.dataset.testid}]` : ''}` : 'nothing'; }, [plan.x, y ?? rb.y + rb.height / 2]);
   let via: SeekResult['via'] = 'mouse';
   if (onRuler) {
     await page.keyboard.down('Alt');
-    try { await page.mouse.click(plan.x, y); } finally { await page.keyboard.up('Alt'); }
+    try { await page.mouse.click(plan.x, y!); } finally { await page.keyboard.up('Alt'); }
   } else {
     via = 'pointer-event';
     await page.evaluate(([x, yy]) => {
       const el = document.querySelector('[data-testid=ruler]')!;
       const init = { clientX: x, clientY: yy, bubbles: true, altKey: true, button: 0, isPrimary: true, pointerType: 'mouse' };
       el.dispatchEvent(new PointerEvent('pointerdown', init)); el.dispatchEvent(new PointerEvent('pointerup', init));
-    }, [plan.x, y]);
+    }, [plan.x, rb.y + rb.height / 2]);
   }
   const reached = await page.waitForFunction((f) => document.querySelector('[data-testid=playhead]')?.getAttribute('data-frame') === String(f), frame, { timeout: opts.timeout ?? 5000 }).then(() => true, () => false);
   let shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
@@ -120,6 +129,6 @@ export async function seekTo(page: Page, frame: number, opts: { rate?: Rate; tim
     shown = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
     if (shown === frame) return { frame, shown, pps: g.pps, x: plan.x, via };
   }
-  if (!reached) throw new Error(`seekTo: asked frame ${frame}, the playhead shows ${shown} (ruler at ${g.pps} px/s, clicked x ${Math.round(plan.x - g.rulerLeft)} px from its origin, via ${via})`);
+  if (!reached) throw new Error(`seekTo: asked frame ${frame}, the playhead shows ${shown} (ruler at ${g.pps} px/s, clicked x ${Math.round(plan.x - g.rulerLeft)} px from its origin, via ${via}, from frame ${now}, under the pointer: ${under})`);
   return { frame, shown, pps: g.pps, x: plan.x, via };
 }

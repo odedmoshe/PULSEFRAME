@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T06:06:15.212Z",
+  "ranAt": "2026-12-02T01:27:38.285Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none (Canvas2D software rendering)"
   },
@@ -13,19 +13,19 @@
   "measurements": {
     "mcp": {
       "template": "tpl.travel-montage",
-      "planRevision": 6,
+      "planRevision": 8,
       "revisions": [
-        6,
-        6,
-        7
+        8,
+        8,
+        9
       ],
-      "runId": "run_bc04059688m"
+      "runId": "run_00031edb69m"
     },
     "planMs": {
       "runs": 260,
-      "median": 2.74,
-      "p95": 4.28,
-      "max": 15.86
+      "median": 3.06,
+      "p95": 5.26,
+      "max": 24.13
     },
     "perTemplate": {
       "tpl.travel-montage": {
@@ -36,11 +36,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.78,
-          "p95": 4.02,
-          "max": 15.86
+          "median": 5.08,
+          "p95": 9.02,
+          "max": 24.13
         },
-        "exportSeconds": 6.41,
+        "exportSeconds": 7.067,
         "shuffle": {
           "replaced": 13,
           "protected": 1,
@@ -59,7 +59,7 @@
           "kept": [
             {
               "key": "shot2",
-              "clipId": "clp_edd09733ed3",
+              "clipId": "clp_5e95341c7c3",
               "startFrame": 30,
               "frames": 30,
               "plannedStartFrame": 60,
@@ -67,7 +67,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 4.153
+        "barcodeExportSeconds": 4.985
       },
       "tpl.photo-dump": {
         "music": {
@@ -77,11 +77,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 3.11,
-          "p95": 4.78,
-          "max": 5.23
+          "median": 3.09,
+          "p95": 5.34,
+          "max": 12.07
         },
-        "exportSeconds": 4.234,
+        "exportSeconds": 4.704,
         "shuffle": {
           "replaced": 11,
           "protected": 1,
@@ -98,7 +98,7 @@
           "kept": [
             {
               "key": "photo2",
-              "clipId": "clp_91faa100e42",
+              "clipId": "clp_83926dcd732",
               "startFrame": 15,
               "frames": 15,
               "plannedStartFrame": 30,
@@ -106,7 +106,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 2.461
+        "barcodeExportSeconds": 2.687
       },
       "tpl.birthday": {
         "music": {
@@ -116,11 +116,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 3.46,
-          "p95": 5.61,
-          "max": 6.36
+          "median": 3.51,
+          "p95": 5.26,
+          "max": 6.19
         },
-        "exportSeconds": 12.298,
+        "exportSeconds": 13.702,
         "shuffle": {
           "replaced": 14,
           "protected": 1,
@@ -139,7 +139,7 @@
           "kept": [
             {
               "key": "moment2",
-              "clipId": "clp_c9b7e4bd945",
+              "clipId": "clp_1853fc27735",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 7.989
+        "barcodeExportSeconds": 8.461
       },
       "tpl.quote-card": {
         "music": {
@@ -157,11 +157,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.06,
-          "p95": 2.55,
-          "max": 3.58
+          "median": 2.89,
+          "p95": 4.49,
+          "max": 7.93
         },
-        "exportSeconds": 7.153,
+        "exportSeconds": 7.929,
         "shuffle": {
           "replaced": 5,
           "protected": 1,
@@ -180,7 +180,7 @@
           "kept": [
             {
               "key": "backdrop",
-              "clipId": "clp_e562c373ed1",
+              "clipId": "clp_36dc458f7d1",
               "startFrame": 0,
               "frames": 180,
               "plannedStartFrame": 0,
@@ -188,7 +188,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 3.9
+        "barcodeExportSeconds": 4.325
       },
       "tpl.countdown-list": {
         "music": {
@@ -198,11 +198,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 3.41,
-          "p95": 5.13,
-          "max": 5.19
+          "median": 3.1,
+          "p95": 4.38,
+          "max": 4.66
         },
-        "exportSeconds": 10.074,
+        "exportSeconds": 10.672,
         "shuffle": {
           "replaced": 22,
           "protected": 1,
@@ -221,7 +221,7 @@
           "kept": [
             {
               "key": "item2",
-              "clipId": "clp_024b7f4d614",
+              "clipId": "clp_13bbbff4ea4",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -229,7 +229,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 5.966
+        "barcodeExportSeconds": 7.134
       },
       "tpl.home-video": {
         "music": {
@@ -239,11 +239,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 1.94,
-          "p95": 2.28,
-          "max": 2.62
+          "median": 2.55,
+          "p95": 3.65,
+          "max": 4.27
         },
-        "exportSeconds": 19.848,
+        "exportSeconds": 21.767,
         "shuffle": {
           "replaced": 9,
           "protected": 1,
@@ -260,7 +260,7 @@
           "kept": [
             {
               "key": "clip2",
-              "clipId": "clp_d168b5fb8b2",
+              "clipId": "clp_dbb7fde24a2",
               "startFrame": 90,
               "frames": 90,
               "plannedStartFrame": 180,
@@ -268,7 +268,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 11.223
+        "barcodeExportSeconds": 12.641
       },
       "tpl.hanukkah-candles": {
         "music": {
@@ -278,11 +278,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.07,
-          "p95": 2.59,
-          "max": 3.45
+          "median": 2.94,
+          "p95": 4.95,
+          "max": 5.11
         },
-        "exportSeconds": 15.942,
+        "exportSeconds": 18.417,
         "shuffle": {
           "replaced": 9,
           "protected": 1,
@@ -299,7 +299,7 @@
           "kept": [
             {
               "key": "family",
-              "clipId": "clp_ea7d9784ab3",
+              "clipId": "clp_8142b019873",
               "startFrame": 120,
               "frames": 120,
               "plannedStartFrame": 240,
@@ -307,7 +307,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 6.922
+        "barcodeExportSeconds": 7.945
       },
       "tpl.hanukkah-eight-nights": {
         "music": {
@@ -317,11 +317,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.52,
-          "p95": 4.48,
-          "max": 5.01
+          "median": 3.17,
+          "p95": 4.6,
+          "max": 5.05
         },
-        "exportSeconds": 24.292,
+        "exportSeconds": 26.797,
         "shuffle": {
           "replaced": 34,
           "protected": 1,
@@ -340,7 +340,7 @@
           "kept": [
             {
               "key": "night2",
-              "clipId": "clp_6d427b7032b",
+              "clipId": "clp_34c6d33525b",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -348,7 +348,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 9.924
+        "barcodeExportSeconds": 11.621
       },
       "tpl.hanukkah-party": {
         "music": {
@@ -358,11 +358,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 3.05,
-          "p95": 4.28,
-          "max": 4.81
+          "median": 3.09,
+          "p95": 4.65,
+          "max": 4.87
         },
-        "exportSeconds": 11.536,
+        "exportSeconds": 12.893,
         "shuffle": {
           "replaced": 18,
           "protected": 1,
@@ -381,7 +381,7 @@
           "kept": [
             {
               "key": "beat2",
-              "clipId": "clp_b7f4360a437",
+              "clipId": "clp_0af34b498b7",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -389,7 +389,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 7.069
+        "barcodeExportSeconds": 8.62
       },
       "tpl.hanukkah-greeting": {
         "music": {
@@ -399,11 +399,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.76,
-          "p95": 2.88,
-          "max": 4.28
+          "median": 2.84,
+          "p95": 3.16,
+          "max": 3.98
         },
-        "exportSeconds": 13.104,
+        "exportSeconds": 14.379,
         "shuffle": {
           "replaced": 7,
           "protected": 1,
@@ -422,7 +422,7 @@
           "kept": [
             {
               "key": "card",
-              "clipId": "clp_6cb26e255c2",
+              "clipId": "clp_a58359ad642",
               "startFrame": 0,
               "frames": 180,
               "plannedStartFrame": 0,
@@ -430,7 +430,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 4.076
+        "barcodeExportSeconds": 4.262
       },
       "tpl.birthday-age": {
         "music": {
@@ -440,11 +440,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 3.04,
-          "p95": 4.19,
-          "max": 4.73
+          "median": 2.68,
+          "p95": 3.75,
+          "max": 4.45
         },
-        "exportSeconds": 13.257,
+        "exportSeconds": 15.152,
         "shuffle": {
           "replaced": 14,
           "protected": 1,
@@ -463,7 +463,7 @@
           "kept": [
             {
               "key": "moment2",
-              "clipId": "clp_f37b1fd2fd5",
+              "clipId": "clp_ec51a68dd85",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -471,7 +471,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 7.447
+        "barcodeExportSeconds": 8.548
       },
       "tpl.birthday-cake": {
         "music": {
@@ -481,11 +481,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.1,
-          "p95": 3.47,
-          "max": 3.65
+          "median": 3,
+          "p95": 4.7,
+          "max": 4.77
         },
-        "exportSeconds": 10.761,
+        "exportSeconds": 11.4,
         "shuffle": {
           "replaced": 14,
           "protected": 1,
@@ -502,7 +502,7 @@
           "kept": [
             {
               "key": "cake",
-              "clipId": "clp_e8fc9d9f9e6",
+              "clipId": "clp_7c38fe4dcf6",
               "startFrame": 60,
               "frames": 120,
               "plannedStartFrame": 120,
@@ -510,7 +510,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 6.524
+        "barcodeExportSeconds": 6.937
       },
       "tpl.birthday-invite": {
         "music": {
@@ -520,11 +520,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.16,
-          "p95": 3.3,
-          "max": 4.08
+          "median": 2.8,
+          "p95": 3.31,
+          "max": 4.97
         },
-        "exportSeconds": 12.736,
+        "exportSeconds": 13.14,
         "shuffle": {
           "replaced": 8,
           "protected": 1,
@@ -543,7 +543,7 @@
           "kept": [
             {
               "key": "card",
-              "clipId": "clp_66b2210b7d2",
+              "clipId": "clp_e7a720c1902",
               "startFrame": 0,
               "frames": 210,
               "plannedStartFrame": 0,
@@ -551,7 +551,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 4.493
+        "barcodeExportSeconds": 4.83
       }
     }
   },
@@ -611,7 +611,7 @@
       "name": "tpl.travel-montage: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_edd09733edm",
+        "runId": "run_5e95341c7cm",
         "created": 21
       }
     },
@@ -664,7 +664,14 @@
     },
     {
       "name": "tpl.travel-montage: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "8 edit agent:local Template: Travel montage",
+          "9 undo agent:local Undo: Template: Travel montage"
+        ]
+      }
     },
     {
       "name": "tpl.travel-montage: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -691,7 +698,7 @@
         "kept": [
           {
             "key": "shot2",
-            "clipId": "clp_edd09733ed3",
+            "clipId": "clp_5e95341c7c3",
             "startFrame": 30,
             "frames": 30,
             "plannedStartFrame": 60,
@@ -730,7 +737,7 @@
       "name": "tpl.photo-dump: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_91faa100e4h",
+        "runId": "run_83926dcd73h",
         "created": 17
       }
     },
@@ -783,7 +790,14 @@
     },
     {
       "name": "tpl.photo-dump: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Photo dump",
+          "10 undo agent:local Undo: Template: Photo dump"
+        ]
+      }
     },
     {
       "name": "tpl.photo-dump: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -808,7 +822,7 @@
         "kept": [
           {
             "key": "photo2",
-            "clipId": "clp_91faa100e42",
+            "clipId": "clp_83926dcd732",
             "startFrame": 15,
             "frames": 15,
             "plannedStartFrame": 30,
@@ -845,7 +859,7 @@
       "name": "tpl.birthday: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_c9b7e4bd94q",
+        "runId": "run_1853fc2773q",
         "created": 22
       }
     },
@@ -898,7 +912,14 @@
     },
     {
       "name": "tpl.birthday: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Birthday",
+          "10 undo agent:local Undo: Template: Birthday"
+        ]
+      }
     },
     {
       "name": "tpl.birthday: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -925,7 +946,7 @@
         "kept": [
           {
             "key": "moment2",
-            "clipId": "clp_c9b7e4bd945",
+            "clipId": "clp_1853fc27735",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -965,7 +986,7 @@
       "name": "tpl.quote-card: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_e562c373edd",
+        "runId": "run_36dc458f7dd",
         "created": 12
       }
     },
@@ -1013,7 +1034,14 @@
     },
     {
       "name": "tpl.quote-card: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Quote card",
+          "10 undo agent:local Undo: Template: Quote card"
+        ]
+      }
     },
     {
       "name": "tpl.quote-card: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1040,7 +1068,7 @@
         "kept": [
           {
             "key": "backdrop",
-            "clipId": "clp_e562c373ed1",
+            "clipId": "clp_36dc458f7d1",
             "startFrame": 0,
             "frames": 180,
             "plannedStartFrame": 0,
@@ -1080,7 +1108,7 @@
       "name": "tpl.countdown-list: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_024b7f4d61w",
+        "runId": "run_13bbbff4eaw",
         "created": 31
       }
     },
@@ -1132,7 +1160,14 @@
     },
     {
       "name": "tpl.countdown-list: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Countdown list",
+          "10 undo agent:local Undo: Template: Countdown list"
+        ]
+      }
     },
     {
       "name": "tpl.countdown-list: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1159,7 +1194,7 @@
         "kept": [
           {
             "key": "item2",
-            "clipId": "clp_024b7f4d614",
+            "clipId": "clp_13bbbff4ea4",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1199,7 +1234,7 @@
       "name": "tpl.home-video: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_d168b5fb8bi",
+        "runId": "run_dbb7fde24ai",
         "created": 15
       }
     },
@@ -1252,7 +1287,14 @@
     },
     {
       "name": "tpl.home-video: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Home video",
+          "10 undo agent:local Undo: Template: Home video"
+        ]
+      }
     },
     {
       "name": "tpl.home-video: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1277,7 +1319,7 @@
         "kept": [
           {
             "key": "clip2",
-            "clipId": "clp_d168b5fb8b2",
+            "clipId": "clp_dbb7fde24a2",
             "startFrame": 90,
             "frames": 90,
             "plannedStartFrame": 180,
@@ -1314,7 +1356,7 @@
       "name": "tpl.hanukkah-candles: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_ea7d9784abk",
+        "runId": "run_8142b01987k",
         "created": 16
       }
     },
@@ -1364,7 +1406,14 @@
     },
     {
       "name": "tpl.hanukkah-candles: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Candle lighting",
+          "10 undo agent:local Undo: Template: Candle lighting"
+        ]
+      }
     },
     {
       "name": "tpl.hanukkah-candles: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1389,7 +1438,7 @@
         "kept": [
           {
             "key": "family",
-            "clipId": "clp_ea7d9784ab3",
+            "clipId": "clp_8142b019873",
             "startFrame": 120,
             "frames": 120,
             "plannedStartFrame": 240,
@@ -1427,7 +1476,7 @@
       "name": "tpl.hanukkah-eight-nights: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_6d427b70321q",
+        "runId": "run_34c6d335251q",
         "created": 43
       }
     },
@@ -1482,7 +1531,14 @@
     },
     {
       "name": "tpl.hanukkah-eight-nights: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Eight nights",
+          "10 undo agent:local Undo: Template: Eight nights"
+        ]
+      }
     },
     {
       "name": "tpl.hanukkah-eight-nights: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1509,7 +1565,7 @@
         "kept": [
           {
             "key": "night2",
-            "clipId": "clp_6d427b7032b",
+            "clipId": "clp_34c6d33525b",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1548,7 +1604,7 @@
       "name": "tpl.hanukkah-party: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_b7f4360a43v",
+        "runId": "run_0af34b498bv",
         "created": 26
       }
     },
@@ -1601,7 +1657,14 @@
     },
     {
       "name": "tpl.hanukkah-party: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Hanukkah party",
+          "10 undo agent:local Undo: Template: Hanukkah party"
+        ]
+      }
     },
     {
       "name": "tpl.hanukkah-party: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1628,7 +1691,7 @@
         "kept": [
           {
             "key": "beat2",
-            "clipId": "clp_b7f4360a437",
+            "clipId": "clp_0af34b498b7",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1668,7 +1731,7 @@
       "name": "tpl.hanukkah-greeting: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_6cb26e255cl",
+        "runId": "run_a58359ad64l",
         "created": 16
       }
     },
@@ -1716,7 +1779,14 @@
     },
     {
       "name": "tpl.hanukkah-greeting: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Hanukkah greeting",
+          "10 undo agent:local Undo: Template: Hanukkah greeting"
+        ]
+      }
     },
     {
       "name": "tpl.hanukkah-greeting: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1743,7 +1813,7 @@
         "kept": [
           {
             "key": "card",
-            "clipId": "clp_6cb26e255c2",
+            "clipId": "clp_a58359ad642",
             "startFrame": 0,
             "frames": 180,
             "plannedStartFrame": 0,
@@ -1783,7 +1853,7 @@
       "name": "tpl.birthday-age: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_f37b1fd2fdq",
+        "runId": "run_ec51a68dd8q",
         "created": 22
       }
     },
@@ -1836,7 +1906,14 @@
     },
     {
       "name": "tpl.birthday-age: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: The big age",
+          "10 undo agent:local Undo: Template: The big age"
+        ]
+      }
     },
     {
       "name": "tpl.birthday-age: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1863,7 +1940,7 @@
         "kept": [
           {
             "key": "moment2",
-            "clipId": "clp_f37b1fd2fd5",
+            "clipId": "clp_ec51a68dd85",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1903,7 +1980,7 @@
       "name": "tpl.birthday-cake: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_e8fc9d9f9er",
+        "runId": "run_7c38fe4dcfr",
         "created": 22
       }
     },
@@ -1954,7 +2031,14 @@
     },
     {
       "name": "tpl.birthday-cake: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: The cake moment",
+          "10 undo agent:local Undo: Template: The cake moment"
+        ]
+      }
     },
     {
       "name": "tpl.birthday-cake: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -1979,7 +2063,7 @@
         "kept": [
           {
             "key": "cake",
-            "clipId": "clp_e8fc9d9f9e6",
+            "clipId": "clp_7c38fe4dcf6",
             "startFrame": 60,
             "frames": 120,
             "plannedStartFrame": 120,
@@ -2019,7 +2103,7 @@
       "name": "tpl.birthday-invite: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_66b2210b7dm",
+        "runId": "run_e7a720c190m",
         "created": 18
       }
     },
@@ -2067,7 +2151,14 @@
     },
     {
       "name": "tpl.birthday-invite: one undo gives an equal creativeProjection",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "undo": 200,
+        "commitsSince": [
+          "9 edit agent:local Template: Birthday invitation",
+          "10 undo agent:local Undo: Template: Birthday invitation"
+        ]
+      }
     },
     {
       "name": "tpl.birthday-invite: shuffle keeps the hand-edited slot exactly (with what is linked to it) and replaces every untouched item, as one revision, with no frame left without a slot picture, no picture over the kept one, and the template's graphic elements over it where they were",
@@ -2094,7 +2185,7 @@
         "kept": [
           {
             "key": "card",
-            "clipId": "clp_66b2210b7d2",
+            "clipId": "clp_e7a720c1902",
             "startFrame": 0,
             "frames": 210,
             "plannedStartFrame": 0,
@@ -2125,13 +2216,13 @@
       "ok": true,
       "detail": {
         "template": "tpl.travel-montage",
-        "planRevision": 6,
+        "planRevision": 8,
         "revisions": [
-          6,
-          6,
-          7
+          8,
+          8,
+          9
         ],
-        "runId": "run_bc04059688m"
+        "runId": "run_00031edb69m"
       }
     }
   ]
