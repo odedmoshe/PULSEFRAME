@@ -68,7 +68,7 @@ export const skillLabel = (skillId: string): string => `${SKILL_LABEL_PREFIX}${s
 export const SkillIdSchema = z.string().regex(/^skl_[A-Za-z0-9]{8,24}$/);
 /**
  * Clip kinds of the `kind` selector (C3): `video` / `picture` by the clip's ASSET kind (video / image; a lut asset is never a target),
- * `title` = `clip.type === 'text'` (never a drawn clip on a text track), `sound` = an audio-track media clip with NO picture partner.
+ * `title` = a clip whose type is text (never a drawn clip on a text track), `sound` = an audio-track media clip with NO picture partner.
  * One clip per link group: a linked picture/sound pair is ONE target (the picture clip; the sound partner is reached through the
  * part's `sound` slot), so relative steps (trims, fades) never run twice.
  */

@@ -196,6 +196,8 @@ const PARAMS: Record<string, () => string> = {
   sequenceId: () => 'seq_main',
   // multicam (ADR-0020): a group the walked project does not have (the routes answer 404 before reading anything)
   groupId: () => 'mcg_none',
+  // saved skills (wave 8 skills): a skill id nobody saved (the routes answer before reading the store)
+  skillId: () => 'skl_none0000',
   // the content library (wave 7): a catalogue key the library does not hold (the routes answer before reading anything)
   key: () => encodeURIComponent('none/none'),
   // editing craft (wave 7): a saved version the walked project does not have (the routes answer before reading a copy)
