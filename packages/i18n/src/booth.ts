@@ -27,7 +27,7 @@ const BOOTH_HE_BASE = {
   'booth.estimate': 'הערכה',
   // groups
   'booth.group.first.gpu-new': 'שבעה מעברים חדשים של כרטיס המסך', 'booth.group.first.music': 'שישה סגנונות מוזיקה מובנית', 'booth.group.first.mic': 'מיקרופון',
-  'booth.group.more.auto-sounds': 'צלילים שחבילות ותבניות מוסיפות לבד', 'booth.group.more.gpu-transitions': 'שאר המעברים של כרטיס המסך',
+  'booth.group.more.auto-sounds': 'צלילים שחבילות, תבניות והצעות הסאונד מוסיפות', 'booth.group.more.gpu-transitions': 'שאר המעברים של כרטיס המסך',
   'booth.group.more.gpu-effects': 'אפקטים של כרטיס המסך', 'booth.group.more.sounds': 'שאר הצלילים',
   // a card
   'booth.answer.ok': 'בסדר', 'booth.answer.bad': 'לא טוב', 'booth.answer.skip': 'דלגו', 'booth.again': 'שוב',
@@ -47,7 +47,7 @@ const BOOTH_HE_BASE = {
   'booth.what.transition': 'מה רואים: המעבר בין שתי תמונות הבדיקה, כפי שהדפדפן הזה מצייר אותו',
   'booth.what.effect': 'מה רואים: האפקט על תמונת הבדיקה, כפי שהדפדפן הזה מצייר אותו',
   'booth.testPicture': 'תמונת בדיקה: חץ ופינה חתוכה, כדי שהיפוך או כיוון הפוך ייראו',
-  'booth.usedBy.pack': 'נוסף לבד בחבילות', 'booth.usedBy.template': 'נוסף לבד בתבניות', 'booth.usedBy.perform': 'בלוח ההופעה',
+  'booth.usedBy.pack': 'נוסף לבד בחבילות', 'booth.usedBy.template': 'נוסף לבד בתבניות', 'booth.usedBy.perform': 'בלוח ההופעה', 'booth.usedBy.sounddesign': 'בהצעות הסאונד',
   // the export strip
   'booth.exportStrip': 'כך זה ייצא', 'booth.exportStripHelp': 'שבע תמונות מאמצע המעברים, כפי שמנוע הייצוא מצייר אותן, ליד הציור של הדפדפן. מושווה בעין בלבד; שום מספר כאן לא אומר שהן זהות.',
   'booth.exportStripNeedsRow': 'קודם צריך את השורה «כרטיס המסך בייצוא» בבדיקת המחשב',
@@ -121,7 +121,7 @@ const BOOTH_EN_BASE: Record<keyof typeof BOOTH_HE_BASE, string> = {
   'booth.progress': '{done} of {total} looked at', 'booth.skipPart': 'Skip to the next part',
   'booth.estimate': 'estimate',
   'booth.group.first.gpu-new': 'Seven new graphics-card transitions', 'booth.group.first.music': 'Six built-in music styles', 'booth.group.first.mic': 'Microphone',
-  'booth.group.more.auto-sounds': 'Sounds that packs and templates add by themselves', 'booth.group.more.gpu-transitions': 'The other graphics-card transitions',
+  'booth.group.more.auto-sounds': 'Sounds that packs, templates and sound suggestions add', 'booth.group.more.gpu-transitions': 'The other graphics-card transitions',
   'booth.group.more.gpu-effects': 'Graphics-card effects', 'booth.group.more.sounds': 'The other sounds',
   'booth.answer.ok': 'OK', 'booth.answer.bad': 'Not OK', 'booth.answer.skip': 'Skip', 'booth.again': 'Again',
   'booth.keys': 'Keys: 1 «OK» · 2 «Not OK» · 3 «Skip» · R «Again»',
@@ -140,7 +140,7 @@ const BOOTH_EN_BASE: Record<keyof typeof BOOTH_HE_BASE, string> = {
   'booth.what.transition': 'What you see: the transition between the two test pictures, as this browser draws it',
   'booth.what.effect': 'What you see: the effect on the test picture, as this browser draws it',
   'booth.testPicture': 'Test picture: an arrow and a cut corner, so a flip or a reversed direction shows',
-  'booth.usedBy.pack': 'Added by packs on their own', 'booth.usedBy.template': 'Added by templates on their own', 'booth.usedBy.perform': 'On the perform pads',
+  'booth.usedBy.pack': 'Added by packs on their own', 'booth.usedBy.template': 'Added by templates on their own', 'booth.usedBy.perform': 'On the perform pads', 'booth.usedBy.sounddesign': 'In sound suggestions',
   'booth.exportStrip': 'How it will export', 'booth.exportStripHelp': 'Seven pictures from the middle of the transitions as the export engine draws them, beside the browser\'s drawing. Compared by eye only; no number here says they are the same.',
   'booth.exportStripNeedsRow': 'First the row «Graphics card in the export» of the computer check is needed',
   'booth.mic.title': 'Microphone check', 'booth.mic.what': 'A 5-second recording, played back from memory and never stored',

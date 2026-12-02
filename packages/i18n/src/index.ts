@@ -44,6 +44,7 @@ import { BOOTH_EN, BOOTH_HE } from './booth.ts';
 import { QC_EN, QC_HE } from './qc.ts';
 import { PICKUP_EN, PICKUP_HE } from './pickup.ts';
 import { PUBLISH_EN, PUBLISH_HE } from './publish.ts';
+import { SOUND_DESIGN_EN, SOUND_DESIGN_HE } from './soundDesign.ts';
 export type Lang = 'he' | 'en';
 export const he = {
   'app.loading': 'טוען…', 'lang.toggle': 'EN', 'lang.label': 'שפת ממשק',
@@ -276,6 +277,7 @@ export const he = {
   ...AGENT_HE,
   ...PICKUP_HE,
   ...PUBLISH_HE,
+  ...SOUND_DESIGN_HE,
 };
 export const en: Record<keyof typeof he, string> = {
   'app.loading': 'Loading…', 'lang.toggle': 'עברית', 'lang.label': 'Interface language',
@@ -508,6 +510,7 @@ export const en: Record<keyof typeof he, string> = {
   ...AGENT_EN,
   ...PICKUP_EN,
   ...PUBLISH_EN,
+  ...SOUND_DESIGN_EN,
 };
 export type Key = keyof typeof he;
 export const dictionaries = { he, en };
@@ -535,6 +538,7 @@ export * from './stabilise.ts';
 export * from './pearls.ts';
 export * from './story.ts';
 export * from './growing.ts';
+export * from './soundDesign.ts';
 export * from './teach.ts';
 export * from './agent.ts';
 export * from './musicFit.ts';

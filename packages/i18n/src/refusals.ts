@@ -33,6 +33,7 @@ import { HE_MADE } from './made.ts';
 import { HE_ENGINES } from './engines.ts';
 import { HE_SOURCES } from './sources.ts';
 import { HE_PUBLISH } from './publish.ts';
+import { HE_SOUND_DESIGN } from './soundDesign.ts';
 import { HE_UNDERSTAND } from './understand.ts';
 import { HE_GRADE } from './grade.ts';
 import { HE_FOOTAGE } from './footageSearch.ts';
@@ -317,7 +318,7 @@ const HE_CAPTION_TRACKS: [RegExp, (m: RegExpExecArray) => string][] = [
 /** The refusal's detail in the interface language when it is one of the common ones, else undefined (show the server's own text). */
 export function translateRefusal(lang: 'he' | 'en', message: string): string | undefined {
   if (lang !== 'he') return undefined;
-  for (const [re, say] of [...HE, ...HE_AUDIO_FX, ...HE_AI, ...HE_TREND, ...HE_PORTRAIT, ...HE_MONTAGE, ...HE_TRACKING, ...HE_TEMPLATES, ...HE_LIFE, ...HE_PACKS, ...HE_PEOPLE, ...HE_TIMELINE, ...HE_RENDER_CACHE, ...HE_RENDER_CACHE_PURGE, ...HE_IMPORT_QUEUE, ...HE_FAMILY_FILM, ...HE_SHORTS, ...HE_KEYFRAMES, ...HE_MULTICAM, ...HE_MULTICAM_W1, ...HE_PERFORM, ...HE_ASSISTANT, ...HE_MEDIA, ...HE_LIBRARY, ...HE_SEND, ...HE_CRAFT, ...HE_STABILISE, ...HE_DRAWN, ...HE_INK, ...HE_TRIPMAP, ...HE_PEARLS, ...HE_STORY, ...HE_MUSICFIT, ...HE_AUDIENCES, ...HE_FOOTAGE, ...HE_INSTRUMENTS, ...HE_BOOTH, ...HE_COVER, ...HE_GROWING, ...HE_GRADE, ...HE_LIVING, ...HE_MADE, ...HE_ENGINES, ...HE_SOURCES, ...HE_PUBLISH, ...HE_UNDERSTAND, ...HE_TEACH, ...HE_OWNTEMPLATE, ...HE_PICMODELS, ...HE_PICKUP, ...HE_CAPTION_TRACKS]) { const m = re.exec(message); if (m) return say(m); }
+  for (const [re, say] of [...HE, ...HE_AUDIO_FX, ...HE_AI, ...HE_TREND, ...HE_PORTRAIT, ...HE_MONTAGE, ...HE_TRACKING, ...HE_TEMPLATES, ...HE_LIFE, ...HE_PACKS, ...HE_PEOPLE, ...HE_TIMELINE, ...HE_RENDER_CACHE, ...HE_RENDER_CACHE_PURGE, ...HE_IMPORT_QUEUE, ...HE_FAMILY_FILM, ...HE_SHORTS, ...HE_KEYFRAMES, ...HE_MULTICAM, ...HE_MULTICAM_W1, ...HE_PERFORM, ...HE_ASSISTANT, ...HE_MEDIA, ...HE_LIBRARY, ...HE_SEND, ...HE_CRAFT, ...HE_STABILISE, ...HE_DRAWN, ...HE_INK, ...HE_TRIPMAP, ...HE_PEARLS, ...HE_STORY, ...HE_MUSICFIT, ...HE_AUDIENCES, ...HE_FOOTAGE, ...HE_INSTRUMENTS, ...HE_BOOTH, ...HE_COVER, ...HE_GROWING, ...HE_GRADE, ...HE_LIVING, ...HE_MADE, ...HE_ENGINES, ...HE_SOURCES, ...HE_PUBLISH, ...HE_SOUND_DESIGN, ...HE_UNDERSTAND, ...HE_TEACH, ...HE_OWNTEMPLATE, ...HE_PICMODELS, ...HE_PICKUP, ...HE_CAPTION_TRACKS]) { const m = re.exec(message); if (m) return say(m); }
   for (const [re, say] of HE_PEOPLE_SERVER) { const m = re.exec(message); if (m) return say(m, (inner) => translateRefusal('he', inner)); }
   // The export routes wrap the first blocker (Exporter.start, the browser export): worded only when the blocker itself is.
   const start = /^export cannot start: ([\s\S]+)$/.exec(message);
@@ -417,6 +418,8 @@ export const ENGINES_REFUSAL_PATTERNS: readonly RegExp[] = HE_ENGINES.map(([re])
 export const SOURCES_REFUSAL_PATTERNS: readonly RegExp[] = HE_SOURCES.map(([re]) => re);
 /** The patterns of «פרסום» (publish.ts HE_PUBLISH, wave 8 publish), for packages/evals/src/publish-wording.test.ts. */
 export const PUBLISH_REFUSAL_PATTERNS: readonly RegExp[] = HE_PUBLISH.map(([re]) => re);
+/** The patterns of «הצעות סאונד» (soundDesign.ts HE_SOUND_DESIGN, wave 8 sounddesign), for packages/evals/src/sounddesign-wording.test.ts. */
+export const SOUND_DESIGN_REFUSAL_PATTERNS: readonly RegExp[] = HE_SOUND_DESIGN.map(([re]) => re);
 /** The patterns of «מה יש בקליפ» (understand.ts HE_UNDERSTAND, wave 8 understand), for packages/evals/src/understand-wording.test.ts. */
 export const UNDERSTAND_REFUSAL_PATTERNS: readonly RegExp[] = HE_UNDERSTAND.map(([re]) => re);
 /** The patterns of «ציור חי» (ink.ts HE_INK, wave 8), for packages/evals/src/ink-wording.test.ts. */

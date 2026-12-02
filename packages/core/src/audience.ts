@@ -16,6 +16,9 @@
  *      captionStyle sets is left as set (C3).
  *   3. sound (both): soundRoles(out, v.audience) → a music track's audio gain × DB_GAIN[audienceMusicDb], clamped to 0..4 (music_level);
  *      grandparents: a track that is already ducked gets reductionDb + 6, capped at 40 (ducking). Speech and other are unchanged.
+ *   4. transition sounds (calm only; wave 8 sounddesign, verify C7): a sound clip of a sounddesign run whose recorded cue kind is
+ *      transition-* and whose anchor clip's transition step 1 softened to a dissolve gets gain 0 (transition_sound), unless the SOUND
+ *      clip keeps transition_sound. A kept anchor transition is not softened, so its sound is left alone. Titles, chimes, pops unchanged.
  *   Every application pushes one AudienceChange to `report` when given (kept ones with kept:true and nothing applied).
  * applyAudience NEVER throws (verifier C7: ten components read the projected document); unknown ids are skipped.
  * Every rule is a pure function of (master, variant): projecting the master once is the only path (the export retry plans its
@@ -31,6 +34,7 @@ import { EFFECTS, TRANSITIONS, type EffectDef, type TransitionDef } from './effe
 import { isBuiltinMusic } from './musicStyles.ts';
 import { pacingReport } from './pacing.ts';
 import { projectVariant } from './variants.ts';
+import { soundDesignRuns } from './soundDesignContract.ts';
 
 /** True once W1 has built this file and the call in projectVariant; turns the three operations' bodies and their fuzz rows on. */
 export const AUDIENCE_PROJECTION_BUILT = true;
@@ -80,6 +84,8 @@ export function applyAudience(out: ProjectDocument, v: Variant, report?: Audienc
     report.push({ key: n ? `${base}#${n}` : base, ...row });
   };
   const sequences = Object.values(out.sequences ?? {});
+  /** anchor clips whose transition step 1 replaced with a dissolve (C7 reads them in step 4) */
+  const softened = new Set<string>();
 
   // 1. picture rules, both profiles, per clip (skipped where the clip keeps the rule)
   for (const seq of sequences)
@@ -107,7 +113,7 @@ export function applyAudience(out: ProjectDocument, v: Variant, report?: Audienc
         if (clip.type === 'media' && clip.transition && stirsTransition(clip.transition.type)) {
           const kept = keep.has('transition');
           const before = clip.transition.type;
-          if (!kept) clip.transition = { type: 'dissolve', frames: clip.transition.frames, ...(clip.transition.sync ? { sync: clip.transition.sync } : {}) };
+          if (!kept) { clip.transition = { type: 'dissolve', frames: clip.transition.frames, ...(clip.transition.sync ? { sync: clip.transition.sync } : {}) }; softened.add(clip.id); }
           row('transition', 'type', before, 'dissolve', kept);
         }
         if (clip.type !== 'text') continue;
@@ -182,6 +188,24 @@ export function applyAudience(out: ProjectDocument, v: Variant, report?: Audienc
         }
       }
     }
+
+  // 4. calm: transition sounds of sound suggestions whose transition step 1 softened (C7); keepable on the sound clip
+  if (profile === 'calm' && softened.size) {
+    for (const { params } of soundDesignRuns(out)) {
+      const seq = Object.hasOwn(out.sequences, params.sequenceId) ? out.sequences[params.sequenceId] : undefined;
+      if (!seq) continue;
+      for (const cue of Object.values(params.cues)) {
+        if (!cue.kind.startsWith('transition-') || !softened.has(cue.anchorClipId)) continue;
+        const track = seq.tracks.find((t) => t.kind === 'audio' && t.clips.some((c) => c.id === cue.clipId));
+        const clip = track?.clips.find((c) => c.id === cue.clipId);
+        if (!track || !clip || clip.type !== 'media' || clip.gain === 0) continue;
+        const kept = new Set<KeepRule>(own(overrides, clip.id)?.keep ?? []).has('transition_sound');
+        const before = clip.gain;
+        if (!kept) clip.gain = 0;
+        push({ rule: 'transition_sound', detail: 'gain', clipId: clip.id, trackId: track.id, sequenceId: seq.id, ...clipFrames(clip, rate), before, after: 0, keepable: true, kept });
+      }
+    }
+  }
 }
 
 /** inherited × 4/3 within the cap, never smaller than inherited (a master size already above the cap is left as it is). */

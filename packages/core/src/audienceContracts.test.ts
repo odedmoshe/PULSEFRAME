@@ -133,8 +133,8 @@ describe('schema fields and their validation', () => {
     expect(codes(withVariant(doc, { audience: { profile: 'calm', rules: 1 }, overrides: { [title]: { keep: ['effect', 'effect'] } } }))).toEqual(['audience_keep_duplicate']);
   });
   it('KEEPABLE: calm keeps the picture rules, grandparents also the title size; hasFormatOverride ignores keep (C14)', () => {
-    expect(KEEPABLE.calm).toEqual(['effect', 'modulator', 'transition', 'text_loop']);
-    expect(KEEPABLE.grandparents).toEqual([...KEEPABLE.calm, 'title_size']);
+    expect(KEEPABLE.calm).toEqual(['effect', 'modulator', 'transition', 'text_loop', 'transition_sound']); // transition_sound: wave 8 sounddesign C7 (calm only)
+    expect(KEEPABLE.grandparents).toEqual([...KEEPABLE.calm.filter((r) => r !== 'transition_sound'), 'title_size']);
     for (const r of [...KEEPABLE.calm, ...KEEPABLE.grandparents]) expect(KEEP_RULES).toContain(r);
     expect(hasFormatOverride({ keep: ['effect'] })).toBe(false);
     expect(hasFormatOverride({ keep: ['effect'], hidden: true })).toBe(true);

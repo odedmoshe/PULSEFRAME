@@ -32,10 +32,10 @@ import type { VariantOverride } from './schema.ts';
 import { AUDIENCE_MUSIC_DB_MAX, AUDIENCE_MUSIC_DB_MIN, AUDIENCE_PROFILES, AUDIENCE_RULES_VERSION, KEEP_RULES, SOUND_ROLES, type AudienceProfile, type KeepRule, type SoundRole } from './audienceLimits.ts';
 export { AUDIENCE_MUSIC_DB_MAX, AUDIENCE_MUSIC_DB_MIN, AUDIENCE_PROFILES, AUDIENCE_RULES_VERSION, KEEP_RULES, SOUND_ROLES, type AudienceProfile, type KeepRule, type SoundRole };
 /** What a change row is about (AudienceChange.rule). */
-export const AUDIENCE_RULES = ['effect', 'modulator', 'transition', 'text_loop', 'title_size', 'caption_look', 'music_level', 'ducking'] as const;
+export const AUDIENCE_RULES = ['effect', 'modulator', 'transition', 'text_loop', 'title_size', 'caption_look', 'music_level', 'ducking', 'transition_sound'] as const;
 export type AudienceRule = (typeof AUDIENCE_RULES)[number];
 export const KEEPABLE: Readonly<Record<AudienceProfile, readonly KeepRule[]>> = {
-  calm: ['effect', 'modulator', 'transition', 'text_loop'],
+  calm: ['effect', 'modulator', 'transition', 'text_loop', 'transition_sound'],
   grandparents: ['effect', 'modulator', 'transition', 'text_loop', 'title_size'],
 };
 /**

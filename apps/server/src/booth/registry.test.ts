@@ -67,9 +67,9 @@ describe('the first sitting', () => {
 });
 
 describe('auto-used sounds (verify C10a) and the other flags', () => {
-  it('are derived from packs, templates and perform pads: 11 ids, including shutter, vinyl crackle and the short whoosh', () => {
+  it('are derived from packs, templates, perform pads and sound suggestions: 17 ids (the 11 of packs/templates/pads plus 6 more of the ten sound-suggestion sounds, wave 8 sounddesign C13)', () => {
     const auto = autoUsedSfx();
-    expect([...auto.keys()].sort()).toEqual(['sfx.boing', 'sfx.bubble', 'sfx.chime', 'sfx.coin', 'sfx.ding', 'sfx.impact', 'sfx.pop', 'sfx.shutter', 'sfx.success', 'sfx.vinyl-crackle', 'sfx.whoosh-short']);
+    expect([...auto.keys()].sort()).toEqual(['sfx.boing', 'sfx.bubble', 'sfx.chime', 'sfx.coin', 'sfx.ding', 'sfx.impact', 'sfx.pop', 'sfx.riser', 'sfx.riser-short', 'sfx.shutter', 'sfx.success', 'sfx.thud', 'sfx.vinyl-crackle', 'sfx.whoosh', 'sfx.whoosh-low', 'sfx.whoosh-reverse', 'sfx.whoosh-short']);
     expect(items.filter((i) => i.group === 'more.auto-sounds').map((i) => i.id).sort()).toEqual([...auto.keys()].map((k) => `sfx:${k}`).sort());
     expect(byId.get('sfx:sfx.impact')!.usedBy).toEqual(['perform']);
     expect(byId.get('sfx:sfx.success')!.usedBy).toEqual(['pack', 'template']);

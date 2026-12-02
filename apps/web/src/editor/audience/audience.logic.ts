@@ -34,6 +34,7 @@ export function changeText(c: AudienceChange, lang: Lang): string {
     }
     case 'music_level': return t('rule.music_level', { db: absDb(c) });
     case 'ducking': return t('rule.ducking', { db: absDb(c) });
+    case 'transition_sound': return t('rule.transition_sound');
   }
 }
 /** The rule a «להשאיר כמו במקור» button commits, or null when this row cannot be kept (no clip, not keepable). */

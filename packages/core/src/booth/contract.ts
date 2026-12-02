@@ -121,7 +121,8 @@ export const BoothItemSchema = z.object({
   changesLight: z.boolean(),
   /** One of the 7 first-sitting transitions: part of the export strip «כך זה ייצא». */
   exportStrip: z.boolean(),
-  usedBy: z.array(z.enum(['perform', 'pack', 'template'])).max(3),
+  /** 'sounddesign' (wave 8 sounddesign, verify C13): the ten sounds sound suggestions place. Recipes do not include usedBy, so answers survive. */
+  usedBy: z.array(z.enum(['perform', 'pack', 'template', 'sounddesign'])).max(4),
   /** An estimate, labelled as one. */
   minutes: z.number().positive().max(10),
   problems: z.array(BoothProblemSchema).min(1).max(BOOTH_PROBLEM_IDS.length),
