@@ -13,7 +13,7 @@ import { dictionaries, translateRefusal } from '@pulseframe/i18n';
 import { api, ApiFailure, type JobEvent } from '../api.ts';
 import { useEditorState, type Editor } from './store.ts';
 import { AI_STRINGS } from './aiTools.strings.ts';
-import { AI_TABS, cancelMeaning, cardJob, clipFor, compareTimes, failureOf, placeAnywayOps, progressOf, providerAfter, recheckProvider, runsOnCpu, samplesToSeconds, setupOf, tabOf, type AiTab } from './aiTools.recheck.ts';
+import { AI_TABS, PROCESSING_TABS, defaultTab, cancelMeaning, cardJob, clipFor, compareTimes, failureOf, placeAnywayOps, progressOf, providerAfter, recheckProvider, runsOnCpu, samplesToSeconds, setupOf, tabOf, type AiTab } from './aiTools.recheck.ts';
 import { aiApi, type Attachment, type CapInfo, type SetupState } from './api.ts';
 import { AiRunSheet } from './AiRunSheet.tsx';
 import { AiCompare } from './AiCompare.tsx';
@@ -25,6 +25,10 @@ import { requestApprovalsFocus } from './focusRequests.ts';
 import './aiTools.css';
 import './aiHub.css';
 import { sayFailure as sayAny } from './sayFailure.ts';
+import { CreatePanel } from './generate/CreatePanel.tsx';
+import { useGenerators } from './generate/useGenerators.ts';
+import { peekCreateRequest, onCreateRequest } from './generate/generate.requests.ts';
+import { readyCount } from './generate/generate.logic.ts';
 
 type S = (typeof AI_STRINGS)['he' | 'en'];
 /** Blockers a run does not wait for (they are earned by running); they become badges, not reasons. */
@@ -87,7 +91,10 @@ export function AiTools() {
   const [mine, setMine] = useState<Record<string, string>>({});
   /** Job id -> what it read (for the compare view). */
   const [runs, setRuns] = useState<Record<string, { sourceAssetId: string | null; clipId: string | null }>>({});
-  const [tab, setTab] = useState<AiTab | null>(readTab);
+  const [tab, setTab] = useState<AiTab | null>(() => (peekCreateRequest() ? 'create' : readTab()));
+  const generators = useGenerators();
+  // a request for «יצירה» from the Inspector or the palette while this panel is already drawn: show that tab
+  useEffect(() => onCreateRequest(() => setTab('create')), []);
   const uid = useId();
   const why = (f: { code: string | null; message: string }) => (f.code ? (dictionaries[lang] as Record<string, string>)[`error.code.${f.code}`] ?? f.message : f.message);
 
@@ -143,8 +150,8 @@ export function AiTools() {
       : <p className="muted" data-testid="provider-status" data-state="ready">{E.ready}</p>;
 
   const caps = provider.capabilities as unknown as CapInfo[];
-  const byTab = Object.fromEntries(AI_TABS.map((x) => [x, caps.filter((c) => tabOf(c) === x)])) as Record<AiTab, CapInfo[]>;
-  const current: AiTab = tab ?? AI_TABS.find((x) => byTab[x].length > 0) ?? 'image';
+  const byTab = { ...Object.fromEntries(PROCESSING_TABS.map((x) => [x, caps.filter((c) => tabOf(c) === x)])), create: [] } as unknown as Record<AiTab, CapInfo[]>;
+  const current: AiTab = tab ?? defaultTab({ image: byTab.image.length > 0, video: byTab.video.length > 0, sound: byTab.sound.length > 0, captions: byTab.captions.length > 0 });
   const choose = (x: AiTab, focus = false) => { if (focus) focusNow(document.getElementById(`${uid}-tab-${x}`)); setTab(x); writeTab(x); }; // the tab is in the page already (roving tabindex): focus it first, in this task
   const onTabKey = (e: React.KeyboardEvent) => {
     const i = AI_TABS.indexOf(current);
@@ -191,13 +198,14 @@ export function AiTools() {
         {AI_TABS.map((x) => (
           <button key={x} type="button" role="tab" id={`${uid}-tab-${x}`} aria-selected={x === current} aria-controls={`${uid}-panel-${x}`} tabIndex={x === current ? 0 : -1}
             onClick={() => choose(x)} data-testid="ai-tab" data-tab={x}>
-            {S.tabs[x]} <bdi className="muted">({byTab[x].filter((c) => !isConnectionCheck(c)).length + (x === 'image' ? 1 : 0)})</bdi>
+            {x === 'create' ? t('generate.tab') : S.tabs[x]} <bdi className="muted">({x === 'create' ? readyCount(generators.list) : byTab[x].filter((c) => !isConnectionCheck(c)).length + (x === 'image' ? 1 : 0)})</bdi>
           </button>
         ))}
       </div>
       {AI_TABS.map((x) => (
         <div key={x} role="tabpanel" id={`${uid}-panel-${x}`} aria-labelledby={`${uid}-tab-${x}`} hidden={x !== current} className="pf-ai-panel" data-testid="ai-tabpanel" data-tab={x}>
-          {x === current && (
+          {x === 'create' && <CreatePanel generators={generators} />}
+          {x !== 'create' && x === current && (
             <>
               {byTab[x].filter((c) => !isConnectionCheck(c)).length === 0 && x !== 'image' && <p className="muted">{S.emptyTab}</p>}
               {byTab[x].filter((c) => !isConnectionCheck(c)).map((c) => (

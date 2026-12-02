@@ -61,6 +61,7 @@ import { cutBefore, keyframeSummary, matchingPreset, objectActions, secondsText,
 import { TextStyles } from './TextStyles.tsx';
 import { CutPanel, TransitionPanel } from './InspectorCut.tsx';
 import { MadeInspectorLine } from './made/MadeInspectorLine.tsx'; // «קליפ מקוד» (wave 8 motioncode)
+import { EditByWordsEntry } from './generate/EditByWordsEntry.tsx';
 import { EngineRecipeSection } from './engines/EnginesPanel.tsx'; // «מנועים» (wave 8 engines): renders nothing for other clips, and nothing until built
 import { ProjectPanel } from './InspectorProject.tsx';
 import { FontPicker } from './FontPicker.tsx';
@@ -1115,6 +1116,7 @@ export function ObjectPanels({ kind, tab, onTab, keymap, firstIsClipTab, tail }:
       {!flat && tabs.length > 1 && <Tabs tabs={specs} value={tab} onChange={(id) => onTab(id as ObjectTab)} label={S.objectTabs} panelPrefix="insp-panel" collapsed={narrow && tabs.length > 5} className="insp-tabs" />}
       {clip && <MadeInspectorLine clip={clip} />}
       {clip && <EngineRecipeSection clip={clip} />}
+      {clip && <EditByWordsEntry clip={clip} />}
       {clip && sel ? <WithLook key={clip.id} clip={clip} trackKind={sel.track.kind}>{(look) => panels(look)}</WithLook> : panels(null)}
       {/* all tools on one screen: the transition at the start of a picture clip stands with the clip (in tabs it belongs to the cut) */}
       {flat && (kind === 'video' || kind === 'image') && clip?.type === 'media' && (

@@ -19,6 +19,10 @@ import './command-palette.css';
 import { AssistantRow } from './commandBar/AssistantRow.tsx';
 import { BarPanel, BarSection } from './commandBar/BarSection.tsx';
 import { useBarSlot } from './commandBar/useBarResult.ts';
+import { GENERATE_UI_BUILT } from './generate/GenerateConnectionCard.tsx';
+import { requestCreate } from './generate/generate.requests.ts';
+import { gs } from './generate/generate.strings.ts';
+import { setRail } from './chromeState.ts';
 
 const MODIFIER_CODES = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'OS', 'AltGraph']);
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -103,6 +107,9 @@ function PaletteDialog({ keymap }: { keymap: Keymap }) {
   const showMedia = searching && (scope === 'all' || scope === 'media');
   const cmdShown = !showCmd ? [] : scope === 'all' && searching ? ranked.slice(0, 8) : ranked;
   const catShown = !showCat ? [] : scope === 'all' ? catRows.slice(0, 6) : catRows.slice(0, 40);
+  // «יצירת תמונה…» (wave 8 generate): one row, offered with the commands, found by its words in either language
+  const genRows = useMemo(() => (GENERATE_UI_BUILT && (scope === 'all' || scope === 'commands') ? rankCommands(needle, [{ id: 'generate:image', he: gs('he', 'paletteCreate'), en: gs('en', 'paletteCreate') }]) : []), [needle, scope]);
+  const genShown = searching ? genRows : GENERATE_UI_BUILT && (scope === 'all' || scope === 'commands') ? ['generate:image'] : [];
   const mediaShown = !showMedia ? [] : scope === 'all' ? mediaRows.slice(0, 4) : mediaRows;
   const groups = useMemo(
     () => (searching ? [{ group: null as Command['group'] | null, items: cmdShown }] : GROUP_ORDER.map((g) => ({ group: g as Command['group'] | null, items: cmdShown.filter((c) => c.group === g) }))).filter((g) => g.items.length),
@@ -112,7 +119,7 @@ function PaletteDialog({ keymap }: { keymap: Keymap }) {
   const clip = editor.selected?.clip;
   // One cursor over every selectable row: commands, catalogue entries, media. The assistant row is shown but cannot be chosen.
   const barKeys = scope === 'assistant' ? [] : bar.keys;
-  const keys = useMemo(() => [...barKeys, ...flat.map((c) => c.id), ...catShown.map((c) => c.key), ...mediaShown.map((a) => `media:${a.id}`)], [barKeys, flat, catShown, mediaShown]);
+  const keys = useMemo(() => [...barKeys, ...flat.map((c) => c.id), ...genShown, ...catShown.map((c) => c.key), ...mediaShown.map((a) => `media:${a.id}`)], [barKeys, flat, genShown, catShown, mediaShown]);
   const active = flat.find((c) => c.id === activeId) ?? (activeId ? undefined : flat[0]);
   // Enter's default: the bar's answer (plan §6), unless the text is exactly a command's name and the bar has nothing to run for it (palette.enter.ts).
   const exactId = useMemo(() => exactCommandId(query, SEARCH_ITEMS) ?? exactCommandId(rescued, SEARCH_ITEMS), [query, rescued]);
@@ -134,6 +141,7 @@ function PaletteDialog({ keymap }: { keymap: Keymap }) {
   const runKey = (key: string | null) => {
     if (!key) return;
     if (barKeys.includes(key)) { bar.activate(key); return; }
+    if (key === 'generate:image') { close(); setTimeout(() => { setRail('ai'); requestCreate({ task: 'image' }); }, 0); return; }
     if (key.startsWith('media:')) { close(); const id = key.slice(6); setTimeout(() => void editor.addAsset(id), 0); return; }
     const cat = catById.get(key);
     if (cat) {
@@ -255,6 +263,15 @@ function PaletteDialog({ keymap }: { keymap: Keymap }) {
                   })}
                 </div>
               ))}
+              {scope !== 'assistant' && genShown.length > 0 && (
+                <div role="group" aria-label={gs(lang, 'paletteCreate')}>
+                  <div id={optionDomId('generate:image')} role="option" data-testid="palette-generate" aria-selected={'generate:image' === activeKey} className="pf-pal-option" data-active={'generate:image' === activeKey || undefined}
+                    onMouseMove={() => 'generate:image' !== activeKey && setActiveId('generate:image')} onClick={() => runKey('generate:image')}>
+                    <span className="pf-pal-names"><Sparkles size={14} strokeWidth={1.75} aria-hidden="true" className="pf-pal-ic" /><span className="pf-pal-label" lang={lang}>{gs(lang, 'paletteCreate')}</span>
+                      {lang !== 'he' && <span className="pf-pal-alt" lang="he">{gs('he', 'paletteCreate')}</span>}</span>
+                  </div>
+                </div>
+              )}
               {scope !== 'assistant' && catShown.length > 0 && (
                 <div role="group" aria-label={C.palCatalogue}>
                   <div className="pf-pal-heading" aria-hidden="true">{C.palCatalogue}{!clip && <span className="pf-pal-unavail"> · {C.palSelectClip}</span>}</div>

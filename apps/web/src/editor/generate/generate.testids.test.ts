@@ -23,6 +23,18 @@ describe('generate test ids (wave 8 generate)', () => {
     const text = fs.readdirSync(dir).filter((n) => n.endsWith('.tsx') && !n.includes('.test.')).map((n) => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n');
     expect(Object.keys(GENERATE_TESTIDS).filter((k) => !new RegExp(`\\bTID\\.${k}\\b`).test(text))).toEqual([]);
   });
-  it.todo('W3 check 17: the «יצירה» tab by keyboard — type, Ctrl+Enter, arrow to candidate 2, Enter places it; RTL; Esc focuses «ביטול»');
-  it.todo('W3: the card shows «משתמש במפתח של הסוכן» for keySource agent, the terms verbatim or «לבדיקה», and the key field only in the owner\'s session (no dead button)');
+  it('W3 check 17 and the four a11y states are written (generate-proof.ui.ts), against the same ids, and the tab is the fifth, first one', () => {
+    const proof = fs.readFileSync(path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../../../packages/evals/src/generate-proof.ui.ts'), 'utf8');
+    for (const id of ['generate-empty', 'generate-running', 'generate-candidates', 'generate-refused']) expect(proof).toContain(`'${id}'`);
+    expect(proof).toContain('G17');
+    expect(proof).toMatch(/TID\.(candidates|cancel|prompt|run)/);
+    const tabs = fs.readFileSync(path.resolve(path.dirname(new URL(import.meta.url).pathname), '../aiTools.recheck.ts'), 'utf8');
+    expect(tabs).toContain("AI_TABS = ['create', ...PROCESSING_TABS]");
+  });
+  it('the card shows «משתמש במפתח של הסוכן», the terms verbatim or «לבדיקה», and the key field only for the owner: proved in generate.render.test.ts (rendered from props)', () => {
+    const t = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'generate.render.test.ts'), 'utf8');
+    expect(t).toContain('משתמש במפתח של הסוכן');
+    expect(t).toContain('לבדיקה: Free tier data may train models');
+    expect(t).toContain('another session sees the state and the owner-only sentence, and no key field');
+  });
 });
