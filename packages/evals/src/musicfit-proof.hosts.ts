@@ -25,6 +25,7 @@ import {
   type LibraryRecord, type MediaClip, type MusicFitPlan, type ProjectDocument,
 } from '@pulseframe/core';
 import { startServer, type RunningServer } from '@pulseframe/server';
+import { settleAutoAnalysis } from './settle-understand.ts';
 import { libraryExportWarnings } from '../../../apps/server/src/export.ts';
 import { prepareMusicFit } from '../../../apps/server/src/musicfit/plan.ts';
 import { abaSong, throughSong, type FixtureSong } from '../../../apps/server/src/musicfit/songs.testFixture.ts';
@@ -148,7 +149,9 @@ async function librarySong(pid: string, file: string, licence: string, flags: Li
   await exactBeats(pid, assetId, 60);
   return { assetId, record };
 }
-async function videosIn(pid: string, n = 8): Promise<string[]> { const w = await world(); const out: string[] = []; for (const v of w.videos.slice(0, n)) out.push(await upload(pid, v)); return out; }
+/** The proof's videos uploaded; returns once the automatic scene-cut run those imports start (a background commit, ADR-0043) has
+ * landed, so a check's "before" document and its exact-undo comparison are not raced by it (settle-understand.ts). */
+async function videosIn(pid: string, n = 8): Promise<string[]> { const w = await world(); const out: string[] = []; for (const v of w.videos.slice(0, n)) out.push(await upload(pid, v)); await settleAutoAnalysis(w.s.store, pid); return out; }
 const plan = async (pid: string, body: Record<string, unknown>, who?: Who) => as(who ?? (await world()).owner, 'POST', `/projects/${pid}/music-fit/plan`, body);
 const apply = async (pid: string, body: Record<string, unknown>, who?: Who) => as(who ?? (await world()).owner, 'POST', `/projects/${pid}/music-fit/apply`, { ...body, expectedRevision: await rev(pid) });
 /** 501 from the plan route = not wired yet (BLOCKED); anything else is an answer to check. */
