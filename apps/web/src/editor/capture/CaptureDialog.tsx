@@ -303,7 +303,8 @@ function CaptureDialogBody({ lang, say, kind, choices, setChoices, busy, problem
               ))}
             </div>
             <div className="pf-cap-opts">
-              <Switch label={say('capture.computerSound')} checked={!camera && choices.computerSound} disabled={camera} onChange={(v) => setChoices({ ...choices, computerSound: v })} testId={TID.computerSound} />
+              {/* computer sound belongs to the screen: in camera mode the switch is not shown (a disabled switch's dim label failed the contrast audit) */}
+              {!camera && <Switch label={say('capture.computerSound')} checked={choices.computerSound} onChange={(v) => setChoices({ ...choices, computerSound: v })} testId={TID.computerSound} />}
               <Switch label={say('capture.microphone')} checked={choices.microphone} onChange={(v) => setChoices({ ...choices, microphone: v })} testId={TID.microphone} />
               <Switch label={say('capture.countdown')} checked={choices.countdown} onChange={(v) => setChoices({ ...choices, countdown: v })} testId={TID.countdownSwitch} />
               <div className="pf-cap-rate" data-testid={TID.rate}>

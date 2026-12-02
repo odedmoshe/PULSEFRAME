@@ -80,7 +80,7 @@ let heldFinish: (() => Promise<void>) | null = null;
 export const captureA11yScenarios: CaptureA11yScenario[] = [
   {
     id: 'capture-dialog',
-    async prepare(ctx) { await freshEditor(ctx); await openDialog(ctx.page); const cards = await ctx.page.locator(`${sel(TID.dialog)} [role=radio]`).count(); return { shown: cards === 3 && (await visible(ctx.page, sel(TID.start))), modal: true, detail: { cards } }; },
+    async prepare(ctx) { await freshEditor(ctx); await openDialog(ctx.page); const cards = await ctx.page.locator(`${sel(TID.dialog)} [data-testid^="capture-mode-"]`).count(); return { shown: cards === 3 && (await visible(ctx.page, sel(TID.start))), modal: true, detail: { cards } }; },
     leave: async ({ page }) => escape(page),
   },
   {
@@ -111,7 +111,7 @@ export const captureA11yScenarios: CaptureA11yScenario[] = [
   },
   {
     id: 'capture-dialog-voiceover',
-    async prepare(ctx) { await freshEditor(ctx); await openDialog(ctx.page, 'voice-over'); const radios = await ctx.page.locator(`${sel(TID.dialog)} [role=radio]`).count(); return { shown: radios === 0 && (await visible(ctx.page, `${sel(TID.dialog)} [role=switch]`)), modal: true }; },
+    async prepare(ctx) { await freshEditor(ctx); await openDialog(ctx.page, 'voice-over'); const radios = await ctx.page.locator(`${sel(TID.dialog)} [data-testid^="capture-mode-"]`).count(); return { shown: radios === 0 && (await visible(ctx.page, `${sel(TID.dialog)} [role=switch]`)), modal: true }; },
     leave: async ({ page }) => escape(page),
   },
   {
