@@ -1,7 +1,7 @@
 {
   "proof": "owntemplate",
   "ok": true,
-  "seconds": 52,
+  "seconds": 75,
   "note": "one run, one sample; synthetic fixtures made and deleted by the proof; nobody has looked at a film made from a saved template",
   "checks": {
     "K1": "capture of the fixture film gives lead 384 (two beats after the bar start) and slot starts [0, 384, 672, 768, 1280, 1536, 2112] ticks relative to the lead (whole, half and third beats with the smallest denominator; the gap before the seventh picture is added to the sixth shot, gap_closed)",
@@ -214,7 +214,7 @@
         "problems": [],
         "builtin": "music.calm",
         "builtinVerdict": {
-          "clipId": "clp_9bbcc691e31",
+          "clipId": "clp_bb62e28a5c1",
           "kept": false,
           "code": "music_file"
         },
@@ -656,7 +656,7 @@
       "ok": true,
       "detail": {
         "applyRevisions": 1,
-        "undoRevision": 10,
+        "undoRevision": 11,
         "equal": true,
         "replayEqual": true
       }
