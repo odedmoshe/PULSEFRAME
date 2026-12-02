@@ -148,6 +148,7 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "packages/engine/src/frameKey.ts", snippet: "case 'video': case 'image': case 'text': case 'draw", class: 'carrier', note: "drawn layer keyed like a picture/title: its look, time effect, transition" },
   { file: "packages/engine/src/strobeSchedule.ts", snippet: "('clipId' in layer && layer.kind !== 'text' && gone.has", class: 'placement', note: "a drawn layer is never missing (no picture); the flash guard counts its strobes" },
   { file: "packages/evals/src/adjust-proof.ts", snippet: "ack = tracks0.find((t) => t.kind === 'text')!.id, pictu", class: 'proof', note: "proof reads the titles/tool text it made" },
+  { file: "packages/evals/src/render-fuzz.ts", snippet: "=> t.clips.filter((c) => c.type === 'text').map((c) =>", class: 'proof', note: "render fuzz: update_text goes to title clips only (a blocker's ids may name the picture under a title)" },
   { file: "packages/evals/src/colourmatch-proof.ts", snippet: "ent as any[]).find((c) => c.type === 'text')?.text as s", class: 'proof', note: "proof reads the titles/tool text it made" },
   { file: "packages/evals/src/command-bar-proof.ts", snippet: ") => t.clips).find((c) => c.type === 'text' && c.text =", class: 'proof', note: "proof reads the titles/tool text it made" },
   { file: "packages/evals/src/editor-interactions-proof.ts", snippet: "t.clips).some((c: any) => c.type === 'text' && c.text.i", class: 'proof', note: "proof reads the titles/tool text it made" },
