@@ -31,6 +31,7 @@
     "proof:skills": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/skills-proof.ts",
     "proof:understand": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/understand-proof.ts",
     "proof:sounddesign": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/sounddesign-proof.ts",
+    "proof:interchange": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/interchange-proof.ts",
     "conformance:seek": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/seek-conformance.ts",
     "check:notices": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/notices-check.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build && pnpm check:notices && pnpm proof",

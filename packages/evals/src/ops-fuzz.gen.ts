@@ -1226,5 +1226,42 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     for (let i = 0; i < 400 && !ops.includes(call.op); i++) call = gen(doc);
     return call;
   };
-  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign };
+  /**
+   * «ייבוא ציר זמן» (wave 8 interchange; internal: the import route commits it with allowInternal). `genTimelineImport(doc)` returns a
+   * random apply_timeline_import call as the planner would make it, with the cases the op must SKIP rather than refuse (C10): one to
+   * three picture and sound tracks (sometimes off), one to six clips per track on the frame grid, mostly back to back, sometimes
+   * overlapping, a source past the end of the file, an unknown or a lut asset, a start off the grid, a freeze on a sound file, a speed
+   * ratio, a reverse; dissolves (sometimes without handle), audio crossfades, link keys shared by a picture and a sound (sometimes with
+   * different lengths), and markers (sometimes off the grid). Sometimes nothing at all (ix_empty). Not drawn by `gen` (the v1 corpus and
+   * the goldens keyframe-replay and ripple-delete-golden do not move).
+   */
+  const genTimelineImport = (doc: ProjectDocument): OpCall => {
+    const assets = Object.values(doc.assets);
+    const kinded = (k: string) => assets.filter((a) => a.kind === k).map((a) => a.id);
+    const pics = [...kinded('video'), ...kinded('image')], sounds = [...kinded('audio'), ...kinded('video')];
+    const anyAsset = () => (rnd() < 0.05 ? 'ast_none' : rnd() < 0.03 && kinded('lut').length ? pick(kinded('lut')) : pick(assetIds));
+    const tracks = rnd() < 0.04 ? [] : Array.from({ length: 1 + int(3) }, (_, ti) => {
+      const kind = ti === 0 || rnd() < 0.5 ? 'video' as const : 'audio' as const;
+      let at = int(60);
+      const clips = Array.from({ length: 1 + int(6) }, (_, ci) => {
+        const len = 1 + int(90);
+        const start = rnd() < 0.95 ? f(at) : T.add(f(at), T.rt(1, 1000));
+        at += rnd() < 0.85 ? len : rnd() < 0.5 ? Math.max(0, len - 5) : len + int(30);
+        const pool = kind === 'video' ? pics : sounds;
+        const speed = rnd() < 0.15 ? pick([{ num: 1, den: 2 }, { num: 2, den: 1 }, { num: 3, den: 2 }]) : undefined;
+        return {
+          key: `t${ti}c${ci}`, assetId: pool.length && rnd() < 0.9 ? pick(pool) : anyAsset(), start, duration: f(len),
+          sourceIn: f(rnd() < 0.9 ? int(120) : 100_000), ...(speed ? { speed } : {}), ...(rnd() < 0.05 ? { reverse: true as const } : {}),
+          ...(rnd() < 0.05 ? { freeze: true as const } : {}), gain: rnd() < 0.9 ? 1 : 0.5,
+          ...(ci > 0 && kind === 'video' && rnd() < 0.2 ? { transitionIn: { type: pick(['dissolve', 'dip-black'] as const), frames: 1 + int(rnd() < 0.8 ? 12 : 150) } } : {}),
+          ...(ci > 0 && kind === 'audio' && rnd() < 0.2 ? { crossfadeIn: f(1 + int(rnd() < 0.8 ? 6 : 200)) } : {}),
+          ...(rnd() < 0.25 ? { linkKey: `l${ci}` } : {}),
+        };
+      });
+      return { kind, name: kind === 'video' ? `V${ti + 1}` : `A${ti + 1}`, ...(rnd() < 0.1 ? { off: true as const } : {}), clips };
+    });
+    const markers = Array.from({ length: int(4) }, () => ({ time: rnd() < 0.95 ? f(int(300)) : T.rt(1, 1000), label: pick(['חסר: IMG_2041.MOV', 'marker', 'סימן']), color: pick(['blue', 'green', 'yellow', 'red', 'purple'] as const) }));
+    return { op: 'apply_timeline_import', args: { name: pick(['ייבוא', 'Imported cut']), fileName: 'fuzz.otio', tracks, markers, steps: ['fuzz timeline import'] } };
+  };
+  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign, genTimelineImport };
 }
