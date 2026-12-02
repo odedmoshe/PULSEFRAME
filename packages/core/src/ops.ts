@@ -4277,6 +4277,38 @@ defineOp({
   },
 });
 
+/** retime_transcript_phrase is built (journey audit round 3): the fuzz draws it, outside the v1 corpus. */
+export const RETIME_PHRASE_BUILT = true;
+defineOp({
+  name: 'retime_transcript_phrase',
+  version: 1,
+  description: 'Change when one transcript phrase starts and how long it lasts, in the SOURCE media\'s own time (exact). The audio is not changed. Every clip of this file that shows the phrase follows, because the transcript is what changed: its captions move wherever the file is used. Word times inside the phrase are scaled to the new times and marked approximate. Refused when the phrase would overlap the phrase before or after it, or reach outside the file.',
+  args: z.object({ assetId: z.string(), segmentId: z.string(), start: RT, duration: RT }).strict(),
+  apply(d, a) {
+    const segs = d.transcripts[a.assetId]?.segments;
+    const i = segs ? segs.findIndex((x) => x.id === a.segmentId) : -1;
+    if (!segs || i < 0) throw new OpError('not_found', `phrase ${a.segmentId} not found in the transcript of ${a.assetId}`, { segmentId: a.segmentId });
+    if (!T.lt(T.ZERO, a.duration)) throw new OpError('invalid_args', 'the phrase duration must be positive', { duration: a.duration });
+    const end = T.add(a.start, a.duration);
+    const asset = d.assets[a.assetId];
+    if (T.isNegative(a.start) || (asset && asset.kind !== 'image' && T.lt(asset.duration, end))) throw new OpError('out_of_bounds', 'the phrase would reach outside the file', { assetDuration: asset?.duration ?? null }, 'Keep the phrase between the start and the end of the file.');
+    const prev = segs[i - 1], next = segs[i + 1];
+    if (prev && T.lt(a.start, T.add(prev.start, prev.duration))) throw new OpError('overlap', 'the phrase would overlap the phrase before it', { segmentId: prev.id, end: T.add(prev.start, prev.duration) }, 'Start the phrase at or after the end of the phrase before it, or shorten that phrase first.');
+    if (next && T.lt(next.start, end)) throw new OpError('overlap', 'the phrase would overlap the phrase after it', { segmentId: next.id, start: next.start }, 'End the phrase at or before the start of the phrase after it, or move that phrase first.');
+    const seg = segs[i]!;
+    if (seg.words.length > 0) {
+      // the words keep their places inside the phrase, scaled to the new length on a microsecond grid (estimates from now on)
+      const oldStart = T.toMicros(seg.start), oldDur = T.toMicros(seg.duration) || 1n, newStart = T.toMicros(a.start), newDur = T.toMicros(a.duration), newEnd = newStart + newDur;
+      const at = (us: bigint) => { const v = newStart + ((us - oldStart) * newDur) / oldDur; return v < newStart ? newStart : v > newEnd ? newEnd : v; };
+      seg.words = seg.words.map((w) => { const ws = T.toMicros(w.start), from = at(ws), to = at(ws + T.toMicros(w.duration)); return { ...w, start: T.fromMicros(from), duration: T.fromMicros(to - from) }; });
+      seg.timing = 'approximate';
+    }
+    seg.start = a.start;
+    seg.duration = a.duration;
+    return { affectedIds: [transcriptEntityId(a.assetId)], summary: `Retimed transcript phrase "${seg.text.slice(0, 40)}"`, output: { timing: seg.timing } };
+  },
+});
+
 defineOp({
   name: 'delete_transcript_range',
   version: 1,

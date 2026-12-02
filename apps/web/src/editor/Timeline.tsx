@@ -16,6 +16,7 @@ import { focusNow } from '../ds/focus.ts';
 import { VolumeLine } from './VolumeLine.tsx';
 import { ProjectedKeyStrip } from './subject/ProjectedKeyStrip.tsx';
 import { ghostName } from './ghostLabel.ts';
+import { cueRetimeOp } from './cueRetime.ts';
 import { ASSET_DRAG_TYPE, useEditor, useEditorState, type Editor, type EditorState } from './store.ts';
 import { useTimelineDrag, type TimelineGhost } from './TimelineDrag.tsx';
 import { COMMANDS, chordLabel } from './commands.ts';
@@ -36,7 +37,7 @@ import { assetHasBeats, timelineTempo } from './pulse.logic.ts';
 import { assetDisplayName } from './assetLabel.ts';
 import { RenderCacheLane } from './RenderCacheLane.tsx';
 import { SoundSuggestionLane } from './sounddesign/SoundSuggestionLane.tsx';
-import { captionPickAt, duplicateCaptions, laneCues } from './captionSource.logic.ts';
+import { captionPickAt, duplicateCaptions, laneCues, pickedCaption } from './captionSource.logic.ts';
 import { CAP_STRINGS } from './captions.strings.ts';
 import { FilmBar } from './FilmBar.tsx';
 import { StoryBar } from './story/StoryBar.tsx';
@@ -449,6 +450,26 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
               onDoubleClick={(e) => { e.stopPropagation(); editor.openSpeechAt(T.frameTime(q.frame, rate)); }}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); choose(); } }}>
               <Captions size={12} strokeWidth={1.75} aria-hidden="true" /><span dir="auto">{q.text}</span>
+              {/* its edges retime the transcript phrase (journey audit round 3): one retime_transcript_phrase, mapped through the clip */}
+              {q.pick && !tr.locked && (['start', 'end'] as const).map((edge) => (
+                <span key={edge} className={`cue-edge at-${edge}`} data-testid="cue-edge" data-edge={edge} aria-hidden="true"
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => {
+                    e.stopPropagation(); e.preventDefault();
+                    const host = e.currentTarget.parentElement!; const x0 = e.clientX; const left0 = q.start * pps, width0 = Math.max(4, (q.end - q.start) * pps - 1);
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    const move = (m: PointerEvent) => { const dx = m.clientX - x0; if (edge === 'start') { host.style.left = `${left0 + dx}px`; host.style.width = `${Math.max(4, width0 - dx)}px`; } else host.style.width = `${Math.max(4, width0 + dx)}px`; };
+                    const up = (u: PointerEvent) => {
+                      host.removeEventListener('pointermove', move); host.removeEventListener('pointerup', up);
+                      const sec = (edge === 'start' ? q.start : q.end) + (u.clientX - x0) / pps;
+                      const picked = pickedCaption(doc, q.pick);
+                      const op = picked ? cueRetimeOp(doc, picked.assetId, picked.segment.id, edge, T.snapToFrame(T.fromSeconds(Math.max(0, sec).toFixed(6)), rate)) : null;
+                      host.style.left = ''; host.style.width = '';
+                      if (op && Math.abs(u.clientX - x0) > 2) void editor.commit([op], 'Retime caption');
+                    };
+                    host.addEventListener('pointermove', move); host.addEventListener('pointerup', up);
+                  }} />
+              ))}
             </span>
           );
         })}

@@ -66,3 +66,13 @@ describe('the Hebrew overlap refusal carries its next step (journey audit round 
     expect(he).toMatch(/מקום פנוי|רצועה אחרת/);
   });
 });
+
+describe('retime_transcript_phrase refusals are worded in both languages with the next step', () => {
+  it('Hebrew and English', () => {
+    for (const side of ['before', 'after']) {
+      expect(translateRefusal('he', `the phrase would overlap the phrase ${side} it`)).toMatch(/אפשר/);
+      expect(translateRefusal('en', `the phrase would overlap the phrase ${side} it`)).toMatch(/first\.$/);
+    }
+    expect(translateRefusal('he', 'the phrase would reach outside the file')).toMatch(/אפשר/);
+  });
+});
