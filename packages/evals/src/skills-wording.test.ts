@@ -35,7 +35,12 @@ describe('skills wording', () => {
   });
   it('plural, not gendered; nothing called right, matched or approved; a deletion says it cannot be undone', () => {
     const he = Object.values(SKILLS_HE).join('\n');
-    expect(he).not.toMatch(/את\/ה|בחר |שמור |לחץ |מאושר|נכון|תואם/);
+    // a singular or gendered imperative is a whole word: «שמור » inside the infinitive «לשמור » (skills.unavailableNext: «אפשר למחוק
+    // אותה כאן ולשמור אותה שוב», where «אותה» is the skill, a feminine noun) or «נבחר» (chosen) addresses nobody
+    const GENDERED = /את\/ה|(?<![א-ת])(בחר|שמור|לחץ|בחרי|שמרי|לחצי)(?![א-ת])|מאושר|נכון|תואם/;
+    for (const bad of ['בחר קליפ', 'שמור את המיומנות', 'לחצי כאן', 'את/ה יכול']) expect(bad).toMatch(GENDERED);
+    for (const fine of ['ולשמור אותה שוב', 'הקליפ נבחר', 'לבחור קליפים']) expect(fine).not.toMatch(GENDERED);
+    expect(he).not.toMatch(GENDERED);
     expect(Object.values(SKILLS_EN).join('\n')).not.toMatch(/\bcorrect\b|\bmatched look\b|\bapproved\b/i);
     expect(SKILLS_HE['skills.deleted']).toContain('אי אפשר לבטל');
     expect(SKILLS_HE['skills.notChecked']).toContain('לא נבדק');
