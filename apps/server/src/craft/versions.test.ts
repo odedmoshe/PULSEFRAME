@@ -151,6 +151,19 @@ describe('restore', () => {
     expect(refusal(() => restoreVersion(store, gov, OWNER, pid, v.id, {})).code).toBe('nothing_to_restore');
     void again;
   });
+  it('behind ONLY by a background commit (an import or automatic analysis that finished on its own) the restore goes ahead as Store.commit accepts it (ADR-0043 amendment); behind by an edit it stays stale', () => {
+    const v = saveVersion(store, gov, OWNER, pid, 'לפני');
+    commit([{ op: 'trim_clip', args: { clipId: a, edge: 'end', to: f(18) } }]);
+    const seen = whole().revision;
+    store.commit({ projectId: pid, actor: 'user:local', allowInternal: true, kind: 'background', ops: [{ op: 'import_asset', args: { asset: VIDEO('הגיע.mp4', 'ef'.repeat(32)) } }] });
+    const r = restoreVersion(store, gov, OWNER, pid, v.id, { expectRevision: seen });
+    expect(r.revision).toBe(seen + 2);
+    expect(Object.keys(whole().doc.assets).length).toBe(2); // the file that arrived stays
+    commit([{ op: 'trim_clip', args: { clipId: a, edge: 'end', to: f(12) } }]);
+    const seen2 = whole().revision;
+    commit([{ op: 'trim_clip', args: { clipId: b, edge: 'end', to: f(50) } }]);
+    expect(refusal(() => restoreVersion(store, gov, OWNER, pid, v.id, { expectRevision: seen2 })).code).toBe('stale_revision');
+  });
   it('refusals: stale_revision, restore_needs_confirmation, restore_too_large, version_conflict, version_not_found', () => {
     const v = saveVersion(store, gov, OWNER, pid, 'בלי אזור');
     commit([{ op: 'set_redact_region', args: { clipId: a, region } }]);
