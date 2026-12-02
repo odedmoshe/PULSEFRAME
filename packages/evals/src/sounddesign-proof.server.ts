@@ -221,7 +221,8 @@ async function d4(): Promise<true | string> {
   const w = await world(); if (typeof w === 'string') return w;
   const f = await film(w, 'heard');
   const rows: Record<string, unknown> = {};
-  // guarded (the proof default)
+  // guarded, forced (the proof default is guarded, but PF_MODE=open must not turn this half into an open-mode run)
+  await withMode(w, 'guarded', async () => {
   await answer(w, { ...ALL_OK, 'sfx.whoosh-short': 'bad' });
   const g1 = (await planOf(w, w.owner, f.pid)).plan;
   rows.whooshShortBad = { used: g1.suggestions.filter((s) => s.sfxId === 'sfx.whoosh-short').length, inAlternatives: g1.suggestions.filter((s) => s.alternatives.includes('sfx.whoosh-short')).length, kinds: g1.suggestions.map((s) => `${s.kind}:${s.sfxId}`) };
@@ -235,6 +236,7 @@ async function d4(): Promise<true | string> {
   rows.unanswered = { offered: g3.plan.suggestions.length, apply: [nh.status, nh.body?.error?.code] };
   await answer(w, ALL_OK, 'other');
   rows.otherBytes = (await sounds(w, w.owner)).sounds.map((s) => s.heard);
+  });
   // open
   const open = await withMode(w, 'open', async () => {
     await answer(w, {});
@@ -456,6 +458,8 @@ async function d11(): Promise<true | string> {
   await answer(w, ALL_OK);
   const f = await film(w, 'agents');
   const rows: Record<string, unknown> = {};
+  // guarded, forced (see D4); the propose rows hold in both modes
+  const key = await withMode(w, 'guarded', async () => {
   const got = await mcp(w, w.s.auth.tokens.agent, 'get_sound_suggestions', { projectId: f.pid });
   rows.guardedRead = { leaks: ['"heard"', '"recipe"', 'droppedBad', 'unheard', 'marked'].filter((x) => got.text.includes(x)), contractKeys: 'boothItemId/boothBuilt are contract fields of every reader', guardedNote: got.text.includes('guarded_reader') };
   const p = await planOf(w, w.owner, f.pid);
@@ -468,6 +472,8 @@ async function d11(): Promise<true | string> {
   const pr = await apply(w, prop, f.pid, { expectedRevision: p.revision, keys: [key] });
   const generic = await call(w, prop, 'POST', `/projects/${f.pid}/transactions`, { ops: [{ op: 'apply_sound_suggestions', args: { assets: [], track: { create: true, name: 'x' }, duck: null, placements: [], steps: [] } }] });
   rows.propose = { apply: [pr.status, pr.body?.error?.code], generic: [generic.status, generic.body?.error?.code] };
+  return key;
+  });
   const open = await withMode(w, 'open', async () => {
     const before = canonical(doc(w, f.pid)), r0 = rev(w, f.pid);
     const m = await mcp(w, w.s.auth.tokens.agent, 'apply_sound_suggestions', { projectId: f.pid, expectedRevision: r0, keys: [key] });
