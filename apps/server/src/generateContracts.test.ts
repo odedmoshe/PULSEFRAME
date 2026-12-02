@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { GENERATE_API, GENERATE_OP, generationLedgerId } from '@pulseframe/core';
-import { GEMINI_GENERATOR } from '@pulseframe/providers';
+import { GEN_TASKS, GENERATE_API, GENERATE_OP, generationLedgerId } from '@pulseframe/core';
+import { GEMINI_GENERATOR, GEN_TASK_IDS } from '@pulseframe/providers';
 import { AgentKeyStore } from './agent/keys.ts';
 import { Auth } from './auth.ts';
 import { OPEN_AGENTS_LEDGER } from './autonomy.ts';
@@ -83,6 +83,7 @@ describe('the generate routes are registered, documented and classified', () => 
     }
     for (const t of GENERATE_MCP_TOOLS) expect(PEOPLE_MCP_TOOLS[t], t).toBeTruthy();
   });
+  it('the providers\' task ids equal core GEN_TASKS (providers does not import core)', () => expect([...GEN_TASK_IDS]).toEqual([...GEN_TASKS]));
 });
 
 describe('checks first, then the runtime (501 generate_not_built until W1)', () => {

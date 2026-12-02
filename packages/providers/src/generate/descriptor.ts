@@ -7,7 +7,11 @@
  * server's CONNECTOR_KEY_IDS (a path segment is never built from free text); `service` in the record is a plain string (core
  * GenerationRecordSchema), so the document schema does not change.
  */
-import type { GenTask } from '@pulseframe/core';
+/** Task kinds; equal to core GEN_TASKS (this package does not import core; apps/server/src/generateContracts.test.ts checks it). */
+export const GEN_TASK_IDS = ['image', 'image-edit', 'video', 'speech', 'sound'] as const;
+export type GenTask = (typeof GEN_TASK_IDS)[number];
+/** One byte array of the owner's media a request carries (C5); the same shape as core GenAttachment. */
+export interface GenAttachment { assetId: string; at?: { value: string; timescale: number }; what: 'picture' | 'frame' | 'sound'; sha256: string; bytes: number; w?: number; h?: number; mimeType: string }
 
 export interface GenPrice {
   unit: 'image' | 'second' | 'kchar' | 'request';

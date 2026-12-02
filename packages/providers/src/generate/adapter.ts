@@ -14,8 +14,7 @@
  * - The send/answer split (C6) is the server's: link_address_refused / host_not_allowed / link_not_http → nothing sent (released);
  *   header_timeout / stalled / canceled after writing / network → answer_unknown (the amount stays 'unknown'). No automatic retry.
  */
-import type { GenAttachment, GenTask } from '@pulseframe/core';
-import type { GeneratorDescriptor } from './descriptor.ts';
+import type { GenAttachment, GeneratorDescriptor, GenTask } from './descriptor.ts';
 
 /** What the job hands the adapter: the owner's words and, for image-edit, the picture's bytes (read by the server from the blob). */
 export interface GenRequest {

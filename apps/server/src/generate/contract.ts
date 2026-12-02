@@ -22,7 +22,7 @@
  */
 import type { Context, Hono } from 'hono';
 import { GENERATE_API, type GenerateApiKey, type GenerateApplyAnswer, type GenerateApplyBody, type GenerateEstimateAnswer, type GenerateRequestBody, type GenerationJobView, type GeneratorStateView } from '@pulseframe/core';
-import type { GeneratorAdapter } from '@pulseframe/providers';
+import type { GenBuiltRequest, GeneratorAdapter, GeneratorDescriptor } from '@pulseframe/providers';
 import type { Scope } from '../auth.ts';
 import type { AutonomySettings } from '../autonomy.ts';
 import type { Config } from '../config.ts';
@@ -73,6 +73,24 @@ export interface GenerateDeps {
   adapters?: Readonly<Record<string, GeneratorAdapter>>;
   /** TEST and PROOF only (labelled): the safe downloader's address policy that calls the double's address public */
   addressPolicy?: import('../sources/contract.ts').AddressPolicy;
+  /** the network edge (W2 transport.ts); tests may inject a recording one */ transport?: GenerateTransport;
+}
+
+/**
+ * The network edge (W2: apps/server/src/generate/transport.ts), the seam W1's job calls. ONE provider request through safeOpen with
+ * allowHosts = descriptor.apiHosts, secretHeaders = [auth.keyHeader], the key added in that header, the answer read capped at
+ * GEN_LIMITS.maxAnswerBytes. Never retries. The C6 split is its result: `sent: false` = no byte reached the service (link_address_refused,
+ * host_not_allowed, link_not_http, a connect failure) → the job releases the row; `sent: true` with `lost` = written but the answer is
+ * gone (header_timeout, stalled, canceled after writing, network) → the row stays 'unknown'.
+ */
+export type GenerateSendResult =
+  | { sent: true; lost: false; status: number; headers: Record<string, string | string[] | undefined>; body: Uint8Array }
+  | { sent: true; lost: true; reason: string }
+  | { sent: false; reason: string };
+export interface GenerateTransport {
+  send(d: GeneratorDescriptor, built: GenBuiltRequest, key: string, opts: { signal: AbortSignal; policy?: import('../sources/contract.ts').AddressPolicy }): Promise<GenerateSendResult>;
+  /** an output given as a URL: fetched through the address floor only (no key, no allowHosts), capped per task */
+  fetchOutput(url: string, maxBytes: number, opts: { signal: AbortSignal; policy?: import('../sources/contract.ts').AddressPolicy }): Promise<{ bytes: Uint8Array; contentType: string | null }>;
 }
 
 export type GenerateEnv = { Variables: { principal: Principal } };
