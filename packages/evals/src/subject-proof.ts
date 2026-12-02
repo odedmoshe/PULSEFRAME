@@ -389,3 +389,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   await main();
   setTimeout(() => process.exit(process.exitCode), 1000).unref(); // the render host and the MCP server may keep handles open
 }
+
+/** Checks 13 and 15 (headless Chromium; W3): the runner that W2 writes calls SUBJECT_PROOF_UI.checks[13|15]() and SUBJECT_PROOF_UI.teardown(). */
+export { SUBJECT_PROOF_UI } from './subject-proof.ui.ts';
