@@ -1,0 +1,50 @@
+/**
+ * «עבודה שנקטעה» — the small list under «פעילות» in the project inspector (whole-system audit 2026-12-02, follow-up round, P1):
+ * jobs the server ended `interrupted` after a restart, or that failed and say they can be started again, in words, with «שוב» /
+ * "Again" where POST /jobs/:id/retry starts that type again (the row's `again`, decided per type on the server, jobsRecent.ts AGAIN).
+ * Imports are left out: their own cards under the media library already show them with «שוב». Words kept here so the shared
+ * dictionaries stay untouched. Hebrew in the plural, no gendered forms.
+ */
+import type { RecentJob } from '../api.ts';
+import { jobErrorText } from './jobError.ts';
+
+const he = {
+  title: 'עבודה שנקטעה',
+  again: 'שוב',
+  dismiss: 'הסתרה',
+  starting: 'מתחילים שוב…',
+  started: 'התחילה שוב. אפשר לעקוב אחריה במקום שבו היא הופעלה.',
+  notAgain: 'את זה אי אפשר להפעיל שוב מכאן. הפעילו אותה מחדש מהמקום שבו היא הופעלה.',
+  type: {
+    export: 'ייצוא', 'model-download': 'הורדת קובצי מודל', 'speech-model-download': 'הורדת מודל דיבור', 'generate.run': 'יצירה',
+    'assistant.propose': 'בקשה מהעוזר', capability: 'כלי בינה מלאכותית', transcribe: 'תמלול', narration: 'קריינות', tracking: 'מעקב',
+    'speech-engine-install': 'התקנת מנוע דיבור', 'search-index': 'אינדקס חיפוש', publish: 'פרסום', source_fetch: 'הורדה מקישור',
+  } as Record<string, string>,
+  other: 'עבודה',
+} as const;
+const en: { [K in keyof typeof he]: (typeof he)[K] extends string ? string : Record<string, string> } = {
+  title: 'Interrupted work',
+  again: 'Again',
+  dismiss: 'Hide',
+  starting: 'Starting again…',
+  started: 'Started again. You can follow it where it was first started.',
+  notAgain: 'This cannot be started again from here. Start it again where it was first started.',
+  type: {
+    export: 'Export', 'model-download': 'Model file download', 'speech-model-download': 'Speech model download', 'generate.run': 'Generation',
+    'assistant.propose': 'Assistant request', capability: 'AI tool', transcribe: 'Transcription', narration: 'Narration', tracking: 'Tracking',
+    'speech-engine-install': 'Speech engine install', 'search-index': 'Search index', publish: 'Publishing', source_fetch: 'Download from a link',
+  },
+  other: 'Job',
+};
+export const INTERRUPTED_STRINGS = { he, en } as const;
+
+/** The rows the list shows: ended failed, interrupted or saying they can be retried, not yet retried, not hidden, not an import. */
+export function interruptedWork(jobs: readonly RecentJob[], hidden: ReadonlySet<string> = new Set()): RecentJob[] {
+  return jobs.filter((j) => j.status === 'failed' && j.type !== 'import' && !j.retriedBy && !hidden.has(j.id) && !j.error?.dismissed
+    && (j.error?.code === 'interrupted' || j.error?.retryable === true));
+}
+/** One row in words: what it was, why it stopped. */
+export function interruptedText(lang: 'he' | 'en', j: RecentJob): { what: string; why: string } {
+  const s = INTERRUPTED_STRINGS[lang];
+  return { what: s.type[j.type] ?? s.other, why: j.error ? jobErrorText(lang, j.error) : '' };
+}

@@ -50,6 +50,9 @@ export interface RevisionEvent { projectId: string; revision: number; transactio
   /** The transaction this one reverses (an undo or redo), else null. */ undoes?: string | null;
   /** The undo or redo that reversed this one, else null (ADR-0027: the bar names its exact undo target). */ undoneBy?: string | null }
 export interface Proposal { id: string; actor: string; label: string | null; summary: string; status: string; baseRevision: number; createdAt: string; previewFrame: number }
+/** A row of GET /jobs (server jobsRecent.ts RecentJob): nothing of the job's input or output. */
+export interface RecentJob { id: string; projectId: string; projectName: string | null; type: string; status: string; stage: string | null; attempt: number; createdAt: string; updatedAt: string;
+  error: { code: string; message: string; he?: string; en?: string; hint?: string; retryable?: boolean; dismissed?: boolean } | null; again: boolean; retriedBy: string | null }
 export interface JobEvent { id: string; type: string; status: string; stage: string | null; output: any; error: any }
 /** `range` in the chosen output's own frames; `measured`: the numbers behind the issue (wave 8 qc rules carry them, older codes may not). */
 export interface PreflightIssue { code: string; severity: 'blocker' | 'warning' | 'note'; message: string; ids: string[]; range?: { startFrame: number; endFrame: number }; measured?: Record<string, number>; fix?: { label: string; ops: OpCall[] } }
@@ -204,7 +207,9 @@ export const api = {
   narrate: (id: string, body: { text: string; language: string; start?: unknown; referenceAssetId?: string; consent?: { speaker: string; confirmed: true } }) => call<{ jobId: string }>(`/projects/${id}/narration`, json(body)),
   narrateScript: (id: string, body: { text: string; language: string; start: unknown; referenceAssetId?: string; consent?: { speaker: string; confirmed: true } }) => call<{ sentences: string[]; jobs: { jobId: string }[] }>(`/projects/${id}/narration/script`, json(body)),
   cancelJob: (jobId: string) => call<{ status: string; outcome: string }>(`/jobs/${jobId}/cancel`, json({})),
-  retryJob: (jobId: string) => call<{ jobId: string }>(`/jobs/${jobId}/retry`, json({})),
+  retryJob: (jobId: string) => call<{ jobId: string; already?: true }>(`/jobs/${jobId}/retry`, json({})),
+  /** recent jobs, newest activity first (owner's window; server jobsRecent.ts) */
+  recentJobs: (projectId?: string, limit = 50) => call<{ jobs: RecentJob[] }>(`/jobs?limit=${limit}${projectId ? `&projectId=${encodeURIComponent(projectId)}` : ''}`),
   controls: (id: string) => call<{ agentsPaused: boolean }>(`/projects/${id}/controls`),
   setPaused: (id: string, paused: boolean) => call<{ agentsPaused: boolean }>(`/projects/${id}/agents/${paused ? 'pause' : 'resume'}`, json({})),
   approvals: (id: string) => call<{ approvals: Approval[] }>(`/projects/${id}/approvals`),

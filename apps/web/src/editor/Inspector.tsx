@@ -36,6 +36,7 @@ import { useWideStage } from './Transport.tsx';
 import { useChrome } from './chromeState.ts';
 import { Copilot } from './Copilot.tsx';
 import { VersionsButton } from './craft/VersionsButton.tsx';
+import { InterruptedWork } from './InterruptedWork.tsx';
 import './inspector.css';
 import { PEARLS_UI_BUILT } from './pearls/PearlsList.tsx';
 import { ScreenTimePanel } from './pearls/ScreenTimePanel.tsx';
@@ -385,6 +386,7 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
       <h2>{t('activity')}</h2>
       <button type="button" className="ghost" data-testid="activity-open" onClick={() => setActivityOpen(true)}>{t('activity.all')}</button>
       <VersionsButton />
+      <InterruptedWork />
       {activityOpen && <ActivityDialog onClose={() => { focusNow(document.querySelector<HTMLElement>('[data-testid=activity-open]')); setActivityOpen(false); }} />}
       <label className="check"><input type="checkbox" checked={state.followAgent} onChange={(e) => editor.set({ followAgent: e.target.checked })} data-testid="follow-agent" /> {t('follow.agent')}</label>
       <ol className="activity" data-testid="activity" aria-live="polite">
