@@ -154,7 +154,12 @@ export const SkillSaveBodySchema = z.object({
 }).strict();
 export type SkillSaveBody = z.infer<typeof SkillSaveBodySchema>;
 export interface SkillSaveAnswer { outcome: 'saved' | 'draft'; skillId: string | null; skill: SkillFull; notLearned: NotLearnedRow[]; warnings: SkillWarningRow[] }
-export interface SkillDeleteAnswer { skillId: string; deleted: true; /** an agent's delete is outside «ביטול הכול»: the file to import it back */ undoable: false; export: SkillExport; /** `not_undoable`, always */ warnings: SkillWarningRow[] }
+export interface SkillDeleteAnswer {
+  skillId: string; deleted: true; /** an agent's delete is outside «ביטול הכול»: the file to import it back */ undoable: false;
+  /** null for an entry this build could not read (a future format, a broken entry): then `stored` holds the entry as it was */
+  export: SkillExport | null; stored?: unknown;
+  /** `not_undoable`, always */ warnings: SkillWarningRow[];
+}
 export const SkillImportQuerySchema = z.object({ dryRun: z.enum(['1', 'true']).optional() }).strict();
 export interface SkillImportAnswer { outcome: 'imported' | 'already_saved' | 'planned'; skillId: string | null; kept: string[]; dropped: SkillDroppedPart[]; warnings: SkillWarningRow[] }
 /** POST /api/v1/projects/:id/skills/:skillId/run (MCP run_skill adds projectId and skillId; C4: the key is in the MCP schema). */

@@ -260,11 +260,44 @@ describe('delete (C9)', () => {
     const s = scene('delete');
     teach(s.pid, s.ids[0]!);
     const a = svc.save(OWNER, { projectId: s.pid, clipId: s.ids[0]!.clip, name: 'gone' });
-    const d = svc.remove(OPEN_AGENT, a.skillId!) as ReturnType<SkillsService['remove']> & { warnings: { code: string }[] };
-    expect({ deleted: d.deleted, undoable: d.undoable, codes: d.warnings.map((w) => w.code), kind: d.export.kind }).toEqual({ deleted: true, undoable: false, codes: ['not_undoable'], kind: 'pulseframe.skill' });
+    const d = svc.remove(OPEN_AGENT, a.skillId!);
+    expect({ deleted: d.deleted, undoable: d.undoable, codes: d.warnings.map((w) => w.code), kind: d.export?.kind }).toEqual({ deleted: true, undoable: false, codes: ['not_undoable'], kind: 'pulseframe.skill' });
     expect(svc.list(OWNER).skills).toEqual([]);
     expect(svc.import(OWNER, JSON.stringify(d.export)).skillId).toBe(a.skillId);
     expect(codeOf(() => svc.remove(GUARDED_AGENT, a.skillId!))).toBe('owner_required');
+  });
+});
+
+describe('integration review (defects found when the three workers were merged)', () => {
+  it('(guard, passed before) a name of 60 characters outside the BMP (emoji: two UTF-16 units each) is saved, stays available on the next read, exports and imports back', () => {
+    const s = scene('emoji-name');
+    teach(s.pid, s.ids[0]!);
+    const a = svc.save(OWNER, { projectId: s.pid, clipId: s.ids[0]!.clip, name: '🎬'.repeat(70) });
+    expect(svc.get(OWNER, a.skillId!).available).toBe(true);
+    expect([...a.skill.name].length).toBe(SKILL_LIMITS.nameChars); // characters (code points), as zod counts them
+    const b = svc.save(OWNER, { projectId: s.pid, clipId: s.ids[0]!.clip, name: '🎬'.repeat(70), partKeys: [a.skill.parts[0]!.key] });
+    expect(svc.get(OWNER, b.skillId!).available).toBe(true); // the « (2)» name fits as well
+    const exp = svc.file(OWNER, a.skillId!).body as SkillExport;
+    svc.remove(OWNER, a.skillId!);
+    expect(svc.import(OWNER, JSON.stringify(exp)).outcome).toBe('imported');
+  });
+  it('an entry this build cannot read can be deleted (the refusal of a run says «delete it and save it again»); the answer holds the stored entry as it was', () => {
+    const future = { format: 2, id: 'skl_future000002', name: 'from a later build' };
+    const broken = { id: 'skl_broken000002', name: 7 };
+    writeSkills(dir, [future, broken]);
+    const d1 = svc.remove(OWNER, 'skl_future000002');
+    expect({ deleted: d1.deleted, export: d1.export, stored: d1.stored, codes: d1.warnings.map((w) => w.code) }).toEqual({ deleted: true, export: null, stored: future, codes: ['not_undoable'] });
+    svc.remove(OWNER, 'skl_broken000002');
+    expect(JSON.parse(fs.readFileSync(skillsFile(), 'utf8')).skills).toEqual([]);
+  });
+  it('a key the caller already used for another kind of edit is refused 409 idempotency_key_reused, never answered as a skill run', () => {
+    const s = scene('key-reused');
+    teach(s.pid, s.ids[0]!);
+    const a = svc.save(OWNER, { projectId: s.pid, clipId: s.ids[0]!.clip, name: 'k' });
+    commit(s.pid, [{ op: 'set_clip_gain', args: { clipId: s.ids[2]!.sound, gain: 0.5 } }], 'user:local', { idempotencyKey: 'used-for-gain' });
+    const rev = store.getProject(s.pid).revision;
+    expect(codeOf(() => svc.run(OWNER, s.pid, a.skillId!, { targets: [s.ids[1]!.clip], idempotencyKey: 'used-for-gain' }))).toBe('idempotency_key_reused');
+    expect(store.getProject(s.pid).revision).toBe(rev);
   });
 });
 

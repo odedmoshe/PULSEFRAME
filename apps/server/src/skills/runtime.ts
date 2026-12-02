@@ -179,9 +179,9 @@ export function createSkillsRuntime(deps: SkillsDeps): SkillsRuntime {
       const r = readSkills(dataDir);
       const e = find(r, skillId);
       const def = storedDef(e);
-      if (!def) throw skillsError('unavailable', { skillId, unavailable: e.read.ok ? null : e.read.reason });
+      // an entry this build cannot read is deleted too (skill_unavailable tells the caller to delete it): the answer holds it as stored
       writeSkills(dataDir, r.entries.filter((x) => x !== e).map((x) => x.raw));
-      return { skillId, deleted: true, undoable: false, export: skillExportOf(def), warnings: [skillWarning('not_undoable')] };
+      return { skillId, deleted: true, undoable: false, export: def ? skillExportOf(def) : null, ...(def ? {} : { stored: e.raw }), warnings: [skillWarning('not_undoable')] };
     },
 
     run(p, projectId, skillId, body: SkillRunBody): SkillRunAnswer {
@@ -199,6 +199,8 @@ export function createSkillsRuntime(deps: SkillsDeps): SkillsRuntime {
       if (body.idempotencyKey && !body.dryRun) {
         const prior = store.findTransactionByKey(projectId, p.actor, body.idempotencyKey);
         if (prior) {
+          // the key names another kind of edit by this caller: refused as the store refuses a reused key, never answered as this run
+          if (prior.results?.length !== 1 || prior.results[0]?.op !== LESSON_OP) throw new ApiError(409, 'idempotency_key_reused', 'idempotencyKey was already used with different operations', { transactionId: prior.transactionId }, 'Send a new idempotencyKey for a new run.');
           const out = (prior.results?.[0]?.output ?? { applied: [], skipped: [], rounded: [] }) as unknown as ApplyLessonOutput;
           return answerOf(prior.revision, prior.transactionId, out, new Set([...out.applied, ...out.skipped].map((x) => x.clipId)).size, 'applied');
         }
