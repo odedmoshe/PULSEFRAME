@@ -10,7 +10,7 @@ import { api, ApiFailure, type SilenceResult, type SpeechStatus } from '../api.t
 import { IconRename } from './icons.tsx';
 import { CaptionLooks } from './CaptionLooks.tsx';
 import { EngineInstall } from './EngineInstall.tsx';
-import { asrBlock } from './asrBlock.ts';
+import { asrBlock, transcriptHint } from './asrBlock.ts';
 import { CAP_STRINGS } from './captions.strings.ts';
 import { captionSource, duplicateCaptions, showTranscriptOps, transcriptNotShown } from './captionSource.logic.ts';
 import './captionsPanel.css';
@@ -208,7 +208,7 @@ export function TranscriptPanel() {
   return (
     <div className="transcript pf-ds pf-cap" data-testid="transcript-panel" data-state="ready" data-asset-id={assetId ?? undefined}>
       {/* one heading on this page: the inspector's «תמלול»; here the count and the one-line hint (design review D6) */}
-      <header className="pf-cap-head"><span className="pf-cap-count" data-testid="transcript-count">{CAP_STRINGS[state.lang].phrasesCount(transcript.segments.length)}</span><span className="pf-cap-hint"><span>{CAP_STRINGS[state.lang].wordsHintGo}</span> <span><kbd>Shift</kbd> {CAP_STRINGS[state.lang].wordsHintPick}</span></span></header>
+      <header className="pf-cap-head"><span className="pf-cap-count" data-testid="transcript-count">{CAP_STRINGS[state.lang].phrasesCount(transcript.segments.length)}</span><span className="pf-cap-hint" data-testid="transcript-hint" data-kind={transcriptHint(transcript.segments)}>{transcriptHint(transcript.segments) === 'words' ? <><span>{CAP_STRINGS[state.lang].wordsHintGo}</span> <span><kbd>Shift</kbd> {CAP_STRINGS[state.lang].wordsHintPick}</span></> : <span>{CAP_STRINGS[state.lang].sentencesHint}</span>}</span></header>
       <ShowAsCaptions where="speech" />
       <TranslationReview />
       <div className="row">
