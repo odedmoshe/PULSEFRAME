@@ -11,11 +11,11 @@
  *   first block, C10c; K: the player session's integer origin, valid after its `ready`, C10a; R: latencySamples). anchor = a / sr exact.
  *   start = the first frame boundary at or after max(0, anchor); sourceIn = start − anchor (≥ 0). anchor < 0 → start 0, sourceIn −anchor.
  */
-import type * as T from '@pulseframe/time';
-import { CaptureNotBuilt, type CaptureRole, type PlaceRecordingTake } from './captureContract.ts';
+import * as T from '@pulseframe/time';
+import type { CaptureRole, PlaceRecordingTake } from './captureContract.ts';
 
 /** True once W1 has built these bodies (the proof and the web read it). */
-export const CAPTURE_PLACE_BUILT: boolean = false;
+export const CAPTURE_PLACE_BUILT: boolean = true;
 
 export interface TakeTiming {
   assetId: string;
@@ -26,9 +26,36 @@ export interface TakeTiming {
   duration: T.RationalTime;
 }
 export interface TakesPlacement { takes: PlaceRecordingTake[]; skipped: { assetId: string; why: 'shorter_than_a_frame' }[] }
+const MICROS = 1_000_000;
+const wholeAtLeast = (x: number, min: number, what: string): void => {
+  if (!Number.isSafeInteger(x) || x < min) throw new RangeError(`${what}: ${x} is not a whole number of at least ${min}`);
+};
+const checkRate = (rate: T.Rate, what: string): void => {
+  if (!Number.isSafeInteger(rate.num) || !Number.isSafeInteger(rate.den) || rate.num <= 0 || rate.den <= 0) throw new RangeError(`${what}: ${rate.num}/${rate.den} is not a frame rate`);
+};
+/** The first frame boundary at or after t (t ≥ 0). */
+const ceilFrame = (t: T.RationalTime, rate: T.Rate): T.RationalTime => {
+  const i = T.frameIndexAt(t, rate);
+  const at = T.frameTime(i, rate);
+  return T.lt(at, t) ? T.frameTime(i + 1, rate) : at;
+};
+
 export function takesPlacement(takes: readonly TakeTiming[], at: number, rate: T.Rate): TakesPlacement {
-  void takes; void at; void rate;
-  throw new CaptureNotBuilt('takesPlacement');
+  checkRate(rate, 'takesPlacement');
+  wholeAtLeast(at, 0, 'takesPlacement: the start frame');
+  for (const t of takes) wholeAtLeast(t.startOffsetUs, 0, `takesPlacement: startOffsetUs of ${t.assetId}`);
+  const latest = takes.reduce((m, t) => Math.max(m, t.startOffsetUs), 0);
+  const start = T.frameTime(at, rate);
+  const out: TakesPlacement = { takes: [], skipped: [] };
+  for (const t of takes) {
+    // integers in (µs), one exact rational out: no float enters a stored time
+    const sourceIn = T.rt(latest - t.startOffsetUs, MICROS);
+    const available = T.sub(t.duration, sourceIn);
+    const frames = T.isNegative(available) ? 0 : T.frameCount(available, rate);
+    if (frames < 1) { out.skipped.push({ assetId: t.assetId, why: 'shorter_than_a_frame' }); continue; }
+    out.takes.push({ assetId: t.assetId, role: t.role, start, sourceIn, duration: T.frameTime(frames, rate) });
+  }
+  return out;
 }
 
 export interface VoiceOverClock {
@@ -42,11 +69,23 @@ export interface VoiceOverClock {
 }
 export interface VoiceOverPlacement { anchor: T.RationalTime; start: T.RationalTime; sourceIn: T.RationalTime }
 export function voiceOverPlacement(clock: VoiceOverClock, rate: T.Rate): VoiceOverPlacement {
-  void clock; void rate;
-  throw new CaptureNotBuilt('voiceOverPlacement');
+  checkRate(rate, 'voiceOverPlacement');
+  wholeAtLeast(clock.m0, 0, 'voiceOverPlacement: m0');
+  if (!Number.isSafeInteger(clock.K)) throw new RangeError(`voiceOverPlacement: K ${clock.K} is not a whole number`);
+  wholeAtLeast(clock.latencySamples, 0, 'voiceOverPlacement: latencySamples');
+  wholeAtLeast(clock.sampleRate, 1, 'voiceOverPlacement: sampleRate');
+  // a = m0 − R − K in integers (BigInt: no rounding however large the frame counters grow)
+  const a = BigInt(clock.m0) - BigInt(clock.latencySamples) - BigInt(clock.K);
+  const anchor = T.rt(a, clock.sampleRate);
+  const start = T.isNegative(anchor) ? T.ZERO : ceilFrame(anchor, rate);
+  return { anchor, start, sourceIn: T.sub(start, anchor) };
 }
 /** The one rounding (C10): the browser's stated latencies in seconds → whole samples (Math.round once), clamped to the record's 0..96000. */
 export function statedLatencySamples(outputLatency: number, baseLatency: number, trackLatency: number | undefined, sampleRate: number): number {
-  void outputLatency; void baseLatency; void trackLatency; void sampleRate;
-  throw new CaptureNotBuilt('statedLatencySamples');
+  wholeAtLeast(sampleRate, 1, 'statedLatencySamples: sampleRate');
+  for (const [v, what] of [[outputLatency, 'outputLatency'], [baseLatency, 'baseLatency'], [trackLatency ?? 0, 'track latency']] as const) {
+    if (!Number.isFinite(v) || v < 0) throw new RangeError(`statedLatencySamples: ${what} ${v} is not a delay in seconds`);
+  }
+  const samples = Math.round((outputLatency + baseLatency + (trackLatency ?? 0)) * sampleRate);
+  return Math.min(96_000, Math.max(0, samples));
 }
