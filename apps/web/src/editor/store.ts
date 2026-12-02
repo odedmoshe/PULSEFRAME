@@ -1042,7 +1042,13 @@ export class Editor {
       if (place && r.asset.kind !== 'lut') await this.dropAsset(r.assetId, place.frame, place.trackId);
       return r.assetId;
     } catch (e) {
-      this.fail(e instanceof ApiFailure && e.code === 'unsupported_media' ? new Error(`${this.t('media.unsupported')}: ${e.message}`) : e);
+      if (e instanceof ApiFailure && e.code === 'unsupported_media') {
+        // the headline «הקובץ אינו נתמך», then the detail in the interface language where it is worded (a .cube that is not a colour table),
+        // else the server's words; errorHeadline lets the error bar isolate the detail (visual audit 2026-12-02: English mixed into the
+        // Hebrew line with its quotation marks on the wrong side)
+        const headline = this.t('media.unsupported');
+        this.set({ error: `${headline}: ${translateRefusal(this.state.lang, e.message) ?? e.message}`, errorHeadline: headline });
+      } else this.fail(e);
       return null;
     } finally {
       this.set({ uploading: false });
