@@ -31,7 +31,7 @@ export function FormatKeysList(props: { clip: Clip; variantId: string }): ReactE
         {rows.map((r, i) => (
           <li key={`${r.prop}-${r.index}`} data-testid={TID.keyRow(i)}>
             <span className="num">{r.prop} · {T.toTimecode(T.add(clip.start, r.key.time), rate)} · {Math.round(r.key.value * 1e4) / 1e4}</span>
-            <button type="button" className="ghost" data-testid={TID.keyDelete(i)} onClick={() => void editor.commit(deleteKeyOps(variantId, clip.id, keys, r.prop, r.index), 'Delete a format key')}>{s('subject.keys.delete')}</button>
+            <button type="button" className="ghost" data-testid={TID.keyDelete(i)} aria-label={`${s('subject.keys.delete')}: ${r.prop} ${T.toTimecode(T.add(clip.start, r.key.time), rate)}`} onClick={() => void editor.commit(deleteKeyOps(variantId, clip.id, keys, r.prop, r.index), 'Delete a format key')}>{s('subject.keys.delete')}</button>
           </li>
         ))}
       </ul>
