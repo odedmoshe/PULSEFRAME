@@ -89,6 +89,10 @@ async function main() {
       { op: 'add_text', args: { text: 'שָׁלוֹם עולם · ייצוא בדפדפן', start: f(30), duration: f(60), transform: { y: 0.3 } } },
     ] })).body;
     if (!edit.committed) throw new Error(`edit failed ${JSON.stringify(edit)}`);
+    // The import starts a background scene-cut analysis that commits to the project when it ends; under load it landed between
+    // the browser export and the server export (sweep1, 2026-12-02), so the two routes rendered different revisions. Let it
+    // finish first, so both routes export the same snapshot.
+    for (let i = 0; i < 600 && server.store.openJobs('understand').length > 0; i++) await new Promise((r) => setTimeout(r, 100));
     const TOTAL = 105;
     const W = 640, H = 360;
 
