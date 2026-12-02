@@ -1092,7 +1092,8 @@ function SharedTab() {
  */
 /** The id of the object's first tab is the old "clip" tab's (test-id policy: the id stays on the control that opens the clip's properties), unless the mode's own tab row carries it. */
 const CLIP_PAGE: InspectorPage = 'clip';
-export function ObjectPanels({ kind, tab, onTab, keymap, firstIsClipTab }: { kind: ObjectKind; tab: ObjectTab; onTab: (t: ObjectTab) => void; keymap: Keymap; firstIsClipTab: boolean }) {
+/** `tail`: drawn at the end of the shown tab panel (the last panel in the all-tools view), so it scrolls with the tab (the layers block). */
+export function ObjectPanels({ kind, tab, onTab, keymap, firstIsClipTab, tail }: { kind: ObjectKind; tab: ObjectTab; onTab: (t: ObjectTab) => void; keymap: Keymap; firstIsClipTab: boolean; tail?: ReactNode }) {
   const { editor, state } = useEditorState();
   const { flat } = useContext(SectionsContext);
   const S = INSPECTOR_STRINGS[state.lang];
@@ -1130,6 +1131,7 @@ export function ObjectPanels({ kind, tab, onTab, keymap, firstIsClipTab }: { kin
             ? (id === 'cut' ? <CutPanel clip={clip} /> : <TransitionPanel clip={clip} />)
             : kind === 'caption-auto' ? (id === 'style' && state.captionPick ? <CaptionStyleTab trackId={state.captionPick.trackId} /> : <CaptionPhraseTab />)
             : clip && viewClip && sel && shown ? <ObjectTabBody id={id} kind={kind} clip={clip} viewClip={viewClip} shown={shown} keymap={keymap} trackKind={sel.track.kind} look={look} /> : null}
+          {(flat ? id === tabs.at(-1) : id === tab) && tail}
         </div>
       ));
   }
