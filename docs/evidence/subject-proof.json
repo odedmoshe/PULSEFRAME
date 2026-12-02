@@ -1,0 +1,174 @@
+{
+  "proof": "proof:subject",
+  "date": "2026-12-02",
+  "seconds": 96,
+  "summary": "13 pass, 0 fail, 0 blocked, 0 pending, 1 reported (of 14); one sample each",
+  "machine": "the build container: 4 shared CPUs, no hardware GPU, headless Chromium; nobody here has looked at the framing",
+  "checks": [
+    "1 set_variant_keyframes sets, clears (per property and keys null) and one undo restores exactly; the master document and the other formats are byte-unchanged",
+    "2 a format without the field projects byte-identically to before (projectVariant over the phase12 fixtures, hashes recorded before the change)",
+    "3 format x/y keys replace the master x/y keys in that format only; the master's scale keys still apply when the format does not key scale",
+    "4 a split at a frame inside a keyed clip leaves the format's render_frame stills at 3 frames before and after the split byte-identical; the same for a start trim, insert_gap and cut_range",
+    "5 (A) in a 9:16 format, the plan from the exact track: in 10 rendered stills after the first 0.5 s the disc centre found by threshold lies within (dead zone + 2 %) of the frame centre",
+    "6 no rendered still of check 5 shows the project fill colour in its outer 2 px columns (the clamp holds)",
+    "7 |Δx| between successive frames of the projected keys ≤ maxSpeed/fps + ε (the shorts planner's numbers)",
+    "8 (C) in a 16:9 cover format follows on y (check 5 on the vertical axis)",
+    "12 the plan route answers with hand tracks and with the centre (no motion track: clip_centred, centred stills); a rotated clip and a clip with follow are skipped with their warnings, the rest planned",
+    "13 the paused editor preview of a keyed 9:16 frame equals render_frame byte for byte (the existing parity read)",
+    "14 an exported 9:16 MP4: three frames within the existing export tolerance of their stills",
+    "15 UI: «עקבו אחרי הדמות» commits ONE transaction and one Ctrl+Z restores; the key strip in the format view shows the format's keys (read-only); TWO successive drags of the picture at two playhead frames each add one key (C6: the planned keys survive both); «ביטול העקיבה» clears them; keyboard path Tab to the row, Enter; RTL row start on the right",
+    "16 MCP: plan_format_reframe + apply_transaction give the same document as the UI path for the same body",
+    "T the real tracking job on (A) from a click at frame 0, then the plan, on the flat disc and on the same disc with a pattern painted on it: reported (frames, usable samples, error px), not gated on the tracker"
+  ],
+  "rows": [
+    {
+      "id": "1",
+      "status": "pass",
+      "sample": "{\"setStored\":true,\"xCleared\":true,\"allCleared\":true,\"undone1\":true,\"undone2\":true,\"undone3\":true,\"masterUnchanged\":true,\"squareUnchanged\":true}"
+    },
+    {
+      "id": "2",
+      "status": "pass",
+      "sample": "{\"squareProjectionSame\":true,\"squareStillSame\":true,\"note\":\"goldens of formats without the field over the phase12 fixtures: W1 core test\"}"
+    },
+    {
+      "id": "3",
+      "status": "pass",
+      "sample": "{\"formatX\":true,\"formatY\":true,\"masterScaleApplies\":true,\"squareKeepsMasterX\":true,\"masterStillSame\":true}"
+    },
+    {
+      "id": "5",
+      "status": "pass",
+      "sample": "{\"tolerance\":0.1,\"worst\":0.077,\"per\":[[16,0.0733],[24,0.0755],[32,0.0612],[40,0.0634],[48,0.0691],[56,0.0746],[64,0.077],[72,0.0626],[80,0.0681],[88,0.0705]]}"
+    },
+    {
+      "id": "6",
+      "status": "pass",
+      "sample": "{\"fill\":\"#000000\",\"fillPixelsPerStill\":[0,0,0,0,0,0,0,0,0,0]}"
+    },
+    {
+      "id": "7",
+      "status": "pass",
+      "sample": "{\"worstDx\":0.02,\"worstDy\":0,\"limit\":0.02,\"xKeys\":79}"
+    },
+    {
+      "id": "4",
+      "status": "pass",
+      "sample": "{\"framesThatDiffer\":{\"split\":[],\"trimStart\":[],\"insertGap\":[],\"cutRange\":[]}}"
+    },
+    {
+      "id": "14",
+      "status": "pass",
+      "sample": "{\"tolerance\":\"PSNR > 30 dB (phase12-proof.ts:123)\",\"frames\":[{\"frame\":20,\"psnrDb\":47.91},{\"frame\":45,\"psnrDb\":47.89},{\"frame\":80,\"psnrDb\":47.6}]}"
+    },
+    {
+      "id": "8",
+      "status": "pass",
+      "sample": "{\"tolerance\":0.1,\"yKeys\":79,\"per\":[[16,0.0734,0],[24,0.0755,0],[32,0.0612,0],[40,0.0634,0],[48,0.069,0],[56,0.0747,0],[64,0.077,0],[72,0.0626,0],[80,0.0682,0],[88,0.0704,0]]}"
+    },
+    {
+      "id": "12",
+      "status": "pass",
+      "sample": "{\"got\":{\"planned\":[[\"set_variant_keyframes\",\"clp_22eb8ee0560\"],[\"set_variant_override\",\"clp_c97bf68da91\"],[\"set_variant_override\",\"clp_c97bf68da92\"]],\"shots\":[[\"clp_22eb8ee0560\",\"track\",\"mtk_ae4a4326c70\"],[\"clp_c97bf68da91\",\"centre\",null],[\"clp_c97bf68da92\",\"centre\",null]],\"warnings\":[[\"rotated_skipped\",\"clp_c97bf68da90\"],[\"clip_centred\",\"clp_c97bf68da91\"],[\"still_centred\",\"clp_c97bf68da92\"],[\"follow_skipped\",\"clp_c97bf68da93\"]],\"revision\":11},\"nothingCommitted\":true}"
+    },
+    {
+      "id": "16",
+      "status": "pass",
+      "sample": "{\"equal\":true,\"bytes\":12918,\"keyed\":true}"
+    },
+    {
+      "id": "T",
+      "status": "reported",
+      "sample": "{\"flat\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":6,\"firstUnusableFrame\":6,\"worstErrorPx\":539.8,\"worstUsableErrorPx\":3.1,\"plan\":{\"shots\":[{\"clipId\":\"clp_fb0e5777520\",\"source\":\"track\",\"motionTrackId\":\"mtk_f0078831fe0\",\"xKeys\":0,\"yKeys\":0,\"heldFrames\":90}],\"warnings\":[\"track_mostly_lost\"]}},\"textured\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":90,\"firstUnusableFrame\":null,\"worstErrorPx\":2.2,\"worstUsableErrorPx\":2.2,\"plan\":{\"shots\":[{\"clipId\":\"clp_4bddd1e87b0\",\"source\":\"track\",\"motionTrackId\":\"mtk_e4a95a2ad10\",\"xKeys\":80,\"yKeys\":0,\"heldFrames\":0}],\"warnings\":[]}}}"
+    },
+    {
+      "id": "13",
+      "status": "pass",
+      "sample": "stage pixels equal the server still (0 differing bytes)"
+    },
+    {
+      "id": "15",
+      "status": "pass",
+      "sample": "he and en: one transaction, exact undo/redo, strip = format keys (read-only), two drags each added one x key and kept every planned key, clear in one revision, Tab+Enter, RTL"
+    }
+  ],
+  "measurements": {
+    "fixtures": {
+      "bytes": 433702,
+      "frames": 90,
+      "rate": "30/1",
+      "disc": "radius 60, centre 0.35 → 0.65 of the moving axis over 3 s"
+    },
+    "check1Differs": {
+      "undo1": [],
+      "undo1Variant": "same",
+      "masterD1": [],
+      "masterD3": []
+    },
+    "plan5": {
+      "operations": [
+        "set_variant_keyframes"
+      ],
+      "shots": [
+        {
+          "clipId": "clp_e56949faf30",
+          "source": "track",
+          "motionTrackId": "mtk_2bf34f1a6e0",
+          "xKeys": 79,
+          "yKeys": 0,
+          "heldFrames": 0
+        }
+      ],
+      "warnings": [],
+      "proxy": "ready"
+    },
+    "checkT": {
+      "flat": {
+        "job": "succeeded",
+        "error": null,
+        "frames": 90,
+        "usable": 6,
+        "firstUnusableFrame": 6,
+        "worstErrorPx": 539.8,
+        "worstUsableErrorPx": 3.1,
+        "plan": {
+          "shots": [
+            {
+              "clipId": "clp_fb0e5777520",
+              "source": "track",
+              "motionTrackId": "mtk_f0078831fe0",
+              "xKeys": 0,
+              "yKeys": 0,
+              "heldFrames": 90
+            }
+          ],
+          "warnings": [
+            "track_mostly_lost"
+          ]
+        }
+      },
+      "textured": {
+        "job": "succeeded",
+        "error": null,
+        "frames": 90,
+        "usable": 90,
+        "firstUnusableFrame": null,
+        "worstErrorPx": 2.2,
+        "worstUsableErrorPx": 2.2,
+        "plan": {
+          "shots": [
+            {
+              "clipId": "clp_4bddd1e87b0",
+              "source": "track",
+              "motionTrackId": "mtk_e4a95a2ad10",
+              "xKeys": 80,
+              "yKeys": 0,
+              "heldFrames": 0
+            }
+          ],
+          "warnings": []
+        }
+      }
+    }
+  }
+}

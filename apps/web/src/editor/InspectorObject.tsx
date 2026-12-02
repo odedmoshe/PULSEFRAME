@@ -39,6 +39,8 @@ import { stabiliseT } from './stabilise/stabilise.strings.ts';
 import { COVER_UI_BUILT, SharpBlock } from './cover/SharpBlock.tsx';
 import { coverT } from './cover/cover.strings.ts';
 import { SUBJECT_UI_BUILT } from './subject/subject.contract.ts';
+import { keptKeysNotice } from './subject/formatKeys.ts';
+import { subjectT } from './subject/subject.strings.ts';
 import { FormatKeysList } from './subject/FormatKeysList.tsx';
 import { BlendField, EffectsBlock, LOOK_CATALOG_COUNTS, LooksField, LookTarget, LookTargetLine, MaskControls, musicUnder, useLook, type LookState } from './LookPanel.tsx';
 import { ColourMatchPanel } from './ColourMatchPanel.tsx';
@@ -591,7 +593,7 @@ function ReplaceMedia({ clip }: { clip: Media }) {
                 return (
                   <li key={a.id}>
                     <button type="button" className="ghost" data-testid={TID.replaceMediaOption} data-asset-id={a.id}
-                      onClick={() => { setOpen(false); void editor.commit([{ op: 'replace_clip_media', args: { clipId: clip.id, assetId: a.id, ...(detach ? { linked: 'detach' } : {}) } }], 'Replace media'); }}>
+                      onClick={() => { setOpen(false); void editor.commit([{ op: 'replace_clip_media', args: { clipId: clip.id, assetId: a.id, ...(detach ? { linked: 'detach' } : {}) } }], 'Replace media').then((r) => { const n = keptKeysNotice(r?.results, subjectT(state.lang)); if (n) editor.notify(n); }); }}>
                       <bdi>{a.name}</bdi> <span className="muted">({kindOf(a)}{detach ? ` · ${A.replaceDetach}` : ''})</span>
                     </button>
                   </li>

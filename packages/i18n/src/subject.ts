@@ -19,7 +19,7 @@ export const SUBJECT_HE = {
   'subject.done': 'המסגור עוקב בקליפים: {n}',
   'subject.centredList': 'קליפים שנשארו במרכז: {n}',
   'subject.planning': 'מחשבים את המסגור…',
-  'subject.inParts': 'הסרט ארוך מצעד ביטול אחד. בחרו פחות קליפים ועקבו בחלקים',
+  'subject.inParts': 'הסרט ארוך מצעד ביטול אחד. סמנו עד 200 קליפים בציר הזמן ולחצו שוב: המסגור יעקוב בהם, וכך אפשר לעבור על הסרט בחלקים',
   'subject.speedNote': 'המהירות או ההיפוך של הקליפ השתנו אחרי העקיבה, ולכן המסגור כבר לא עוקב אחרי הדמות. עקבו שוב',
   // the inspector list of the format section
   'subject.keys.title': 'מפתחות בפורמט הזה: {n}',
@@ -51,7 +51,7 @@ export const SUBJECT_EN: Record<keyof typeof SUBJECT_HE, string> = {
   'subject.done': 'The framing follows in clips: {n}',
   'subject.centredList': 'Clips left in the centre: {n}',
   'subject.planning': 'Working out the framing…',
-  'subject.inParts': 'The film is longer than one undo step. Choose fewer clips and follow in parts',
+  'subject.inParts': 'The film is longer than one undo step. Select up to 200 clips on the timeline and press again: the framing follows in those, so the film can be done in parts',
   'subject.speedNote': 'The clip\'s speed or direction changed after following, so the framing no longer follows the subject. Follow again',
   'subject.keys.title': 'Keys in this format: {n}',
   'subject.keys.delete': 'Delete the key',

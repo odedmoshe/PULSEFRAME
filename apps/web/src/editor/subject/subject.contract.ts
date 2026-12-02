@@ -3,4 +3,4 @@
  * when the row, the inspector list, C6 (a drag in a keyed format writes a key at the playhead) and C11 (the read-only projected key
  * strip) are built and tested. The mounts (StageHeader StageTools, InspectorObject FormatScope) and the proof read it.
  */
-export const SUBJECT_UI_BUILT: boolean = false;
+export const SUBJECT_UI_BUILT: boolean = true;

@@ -11,6 +11,7 @@ import { MAX_MOTION_TRACKS, MAX_PROJECT_TRACK_SAMPLES, TRACK_STATES } from './tr
 import { momentsProblem } from './momentsContract.ts';
 import { type Keyframe } from './keyframe.ts';
 import { turnsBack } from './curves.ts';
+import { FORMAT_KEY_PROPS, type FormatKeyframes } from './subjectContract.ts';
 import { gradeCurvesListIssues } from './gradeCurves.ts';
 
 /**
@@ -20,6 +21,26 @@ import { gradeCurvesListIssues } from './gradeCurves.ts';
  *   parameter that may not follow the beat (keyframeChannels.ts isLightChannel; effects.ts modulatableParams).
  */
 const curveMismatch = (k: Keyframe) => (k.easing === 'bezier') !== (k.bezier !== undefined);
+/** The format-keys rules of one override (wave 8 subject; subjectContract.ts): picture clips only, then the master keys' rules per property. */
+function formatKeyIssues(doc: ProjectDocument, variantId: string, clipId: string, kf: FormatKeyframes, rate: T.Rate): Issue[] {
+  const out: Issue[] = [];
+  const at = `variant ${variantId} clip ${clipId}`;
+  let host: { clip: Clip; track: Track } | undefined;
+  for (const seq of Object.values(doc.sequences)) for (const track of seq.tracks) for (const clip of track.clips) if (clip.id === clipId) host = { clip, track };
+  if (host && (host.clip.type !== 'media' || host.track.kind !== 'video')) out.push({ code: 'format_keys_target', message: `${at}: format position keys belong to pictures on picture tracks only`, ids: [variantId, clipId] });
+  for (const prop of FORMAT_KEY_PROPS) {
+    const keys = kf[prop];
+    if (!keys) continue;
+    if (keys.length === 0) out.push({ code: 'empty_keyframes', message: `${at} has an empty ${prop} format key list`, ids: [variantId, clipId] });
+    keys.forEach((k, i) => {
+      if (i > 0 && !T.lt(keys[i - 1]!.time, k.time)) out.push({ code: 'unsorted_keyframes', message: `${at} ${prop} format keys are not strictly increasing in time`, ids: [variantId, clipId] });
+      if (!T.isFrameAligned(k.time, rate)) out.push({ code: 'not_frame_aligned', message: `${at} ${prop} format key is not on a frame boundary`, ids: [variantId, clipId] });
+      if (!TransformSchema.shape[prop].safeParse(k.value).success) out.push({ code: 'keyframe_out_of_range', message: `${at} ${prop} format key value ${k.value} is out of range`, ids: [variantId, clipId] });
+      if (curveMismatch(k)) out.push({ code: 'keyframe_curve', message: `${at} ${prop} format key has the curve "${k.easing}" ${k.bezier ? 'with' : 'without'} handles: handles go exactly with "bezier"`, ids: [variantId, clipId] });
+    });
+  }
+  return out;
+}
 import { multicamIssues } from './multicamValidate.ts';
 import { libraryRecordIssues } from './libraryDuties.ts';
 import { sourceRecordIssues } from './sourceDuties.ts';
@@ -392,6 +413,9 @@ export function validateProject(doc: ProjectDocument): Issue[] {
   for (const [key, va] of Object.entries(doc.variants ?? {})) {
     if (key !== va.id) issues.push({ code: 'key_mismatch', message: `variant key ${key} != id ${va.id}`, ids: [key] });
     uniq(va.id);
+    // «עקבו אחרי הדמות» (wave 8 subject): a format's position keys sit on a picture (a media clip on a video track) and follow the
+    // master keys' rules; an override whose clip is gone keeps its keys (overrides outlive clips)
+    for (const [clipId, ov] of Object.entries(va.overrides)) if (ov.keyframes) for (const i of formatKeyIssues(doc, va.id, clipId, ov.keyframes, rate)) issues.push(i);
     // ADR-0017: a language variant made by translation says which language it is in, and a reviewed one says who reviewed it
     const tl = va.translation;
     if (tl && va.language !== tl.to) issues.push({ code: 'variant_translation', message: `variant ${va.id}: its language must be the language it was translated to`, ids: [va.id] });

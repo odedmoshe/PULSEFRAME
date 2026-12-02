@@ -29,7 +29,7 @@
  * delete (undone again). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
  * In both themes, «תא הבדיקה» (wave 8 booth, a11y-booth.ts): the first screen, the self-check, a music card, a picture card (or its
  * «דורש כרטיס מסך» state), the report.
- * delete (undone again). In both themes, wave 8: the audience panel open on a calm version (a11y-audiences.ts); «תמונה חיה»: the block offered and
+ * delete (undone again). In both themes, wave 8: the subject row after a plan and the format keys list (a11y-subject.ts); the audience panel open on a calm version (a11y-audiences.ts); «תמונה חיה»: the block offered and
  * on, and the depth dialog (a11y-living.ts); «הצעות סאונד»: the strip, an open tile, the list, «החליפו», removed-by-hand and kept
  * (a11y-sounddesign.ts). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
  *   pnpm build && pnpm audit:a11y
@@ -64,6 +64,7 @@ import { eyesA11yScenarios } from './a11y-eyes.ts';
 import { searchA11yScenarios } from './a11y-search.ts';
 import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
+import { subjectA11yScenarios } from './a11y-subject.ts';
 import { teachA11yScenarios } from './a11y-teach.ts';
 import { interchangeA11yScenarios } from './a11y-interchange.ts';
 import { skillsA11yScenarios } from './a11y-skills.ts';
@@ -1026,6 +1027,12 @@ async function main() {
         await auditState('scopes-zebra', { shown: r.shown, ...r.detail });
         await r.leave();
       }
+      // «עקבו אחרי הדמות» (wave 8 subject): the format view's row after a plan with its result panel, the Inspector list of the format's keys (a11y-subject.ts)
+      for (const sc of subjectA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
@@ -1470,6 +1477,12 @@ async function main() {
         await auditState('scopes-zebra', { shown: r.shown, ...r.detail });
         await r.leave();
       }
+      // «עקבו אחרי הדמות» (wave 8 subject): the format view's row after a plan with its result panel, the Inspector list of the format's keys (a11y-subject.ts)
+      for (const sc of subjectA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // «גרסה לכל קהל» (wave 8 audiences): the panel «מה שונה בגרסה הזו» open on a calm version, in the light theme, on a scratch project (a11y-audiences.ts)
       for (const sc of audiencesA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
