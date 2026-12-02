@@ -106,7 +106,7 @@ function CreatePanelBody({ generators: g }: { generators: GeneratorsState }): Re
     if (!job || !isRunning(job)) return;
     let live = true;
     const t = setTimeout(() => {
-      generateApi.get(job.projectId, job.jobId).then((j) => { if (live) { setJob(j); setPollFailed(false); setPollN((n) => n + 1); } }, (e: unknown) => { if (live) { setError(sayFailure(lang, e)); setPollFailed(true); setPollN((n) => n + 1); } });
+      generateApi.get(job.projectId, job.jobId).then((j) => { if (live) { setJob(j); if (pollFailed) setError(null); setPollFailed(false); setPollN((n) => n + 1); } }, (e: unknown) => { if (live) { setError(sayFailure(lang, e)); setPollFailed(true); setPollN((n) => n + 1); } });
     }, pollFailed ? 3000 : 1000);
     return () => { live = false; clearTimeout(t); };
   }, [job?.jobId, job?.state, pollN]); // eslint-disable-line react-hooks/exhaustive-deps
