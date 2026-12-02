@@ -24,6 +24,7 @@ import {
 } from '@pulseframe/core';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { LESSON_SERVER_BUILT } from '../../../apps/server/src/lessons/routes.ts';
+import { settleAutoAnalysis } from './settle-understand.ts';
 
 export interface TeachProofPart { built: boolean; checks: Record<string, () => Promise<true | string>> }
 
@@ -421,6 +422,9 @@ export const TEACH_PROOF_SERVER: TeachProofPart = {
       const v = await upload(e, pid, e.fx.clips[0]);
       const made = must(await e.owner(`/projects/${pid}/transactions`, { ops: [addClip(v, 0, 60), addClip(v, 60, 60)] }), 'place');
       const [Src, Tg] = made.results.map((r: any) => r.output.clipId as string) as [string, string];
+      // the upload's automatic analysis commits a background row (server:understand) when it ends: let it end before rev0 is read,
+      // so «the revision is unchanged» measures the refused agent edits only (it failed twice here under load, 2026-12-02)
+      await settleAutoAnalysis(e.s.store, pid);
       const args: ApplyLessonArgs = { sourceClipId: Src, targets: [Tg], parts: [{ key: 'move', kind: 'transform', steps: [{ op: 'set_clip_transform', args: { clipId: { $slot: 'clip' }, transform: { scale: 1.2 } } }] }] };
       const proposals = async () => (must(await e.owner(`/projects/${pid}/proposals`), 'proposals').proposals as unknown[]).length;
       const rev0 = (await getDoc(e, pid)).revision, prp0 = await proposals();
