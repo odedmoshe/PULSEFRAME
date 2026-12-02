@@ -384,13 +384,17 @@ describe('refusals, failures and the C6 split (every terminal path against the l
     const r = await rest(owner, 'POST', `/api/v1/jobs/${encodeURIComponent(generationLedgerId(b.jobId, 1))}/budget/release`);
     expect(r.body?.ledger?.state).toBe('released');
   });
-  it('the not-built transport (W2 not merged) sends nothing: every row released, said as not built', async () => {
+  it('the real transport refuses a request whose host the address floor refuses before any socket: every row released (no network: the host is loopback)', async () => {
+    // INTEGRATION 2026-12-02: this test was written while W2's transport was a not-built stub; with W2 merged the real transport sends,
+    // so it must never be given the catalog's API host. A descriptor whose only API host is 127.0.0.1 is refused by the default address
+    // policy (link_address_refused) before connecting: nothing is sent.
     const { createGenerateTransport } = await import('./transport.ts');
-    const rt = createGenerateRuntime({ cfg, store, gov, autonomy: null, adapters: { gemini: standinAdapter() }, transport: createGenerateTransport() });
+    const loopback = { ...GEMINI_GENERATOR, apiHosts: ['127.0.0.1'] };
+    const rt = createGenerateRuntime({ cfg, store, gov, autonomy: null, adapters: { gemini: standinAdapter(loopback) }, transport: createGenerateTransport() });
     const j = await rt.start(OWNER_P, pid, BODY);
     for (let i = 0; i < 500 && !FINAL.has(store.getJob(j.jobId).status); i++) await new Promise((r) => setTimeout(r, 10));
     const v = rt.get(OWNER_P, pid, j.jobId);
-    expect([v.state, v.failure?.code, v.failure?.message]).toEqual(['failed', 'provider_unreachable', expect.stringContaining('not built')]);
+    expect([v.state, v.failure?.code]).toEqual(['failed', 'provider_unreachable']);
     expect(rows(j.jobId)).toEqual([[1, 'released', 6, null], [2, 'released', 6, null]]);
   });
   it('W1 check 11: a per-request limit of 10 cents stops a 12-cent request spend_limit_reached before anything is sent', async () => {
