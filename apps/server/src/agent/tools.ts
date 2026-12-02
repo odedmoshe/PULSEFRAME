@@ -87,8 +87,13 @@ export function plannerToolNames(registered: Iterable<string>): string[] {
   const have = new Set(registered);
   return [...PLANNER_TOOLS.filter((t) => have.has(t)), ...LOOP_TOOL_NAMES];
 }
-/** The core list a run's model is given (registered tools only, CORE_TOOLS order; no picture tools without vision), then the loop's own. */
-export function coreToolNames(registered: Iterable<string>, vision: boolean): string[] {
+/**
+ * The core list a run's model is given (registered tools only, CORE_TOOLS order; no picture tools without vision), then `extra` (the
+ * loop passes ['run_skill'] when ≥ 1 saved skill is available at loop() start, wave 8 skills C5; none: the list is as before), then
+ * the loop's own.
+ */
+export function coreToolNames(registered: Iterable<string>, vision: boolean, extra: readonly string[] = []): string[] {
   const have = new Set(registered);
-  return [...CORE_TOOLS.filter((t) => have.has(t) && (vision || !(PICTURE_TOOLS as readonly string[]).includes(t))), ...LOOP_TOOL_NAMES];
+  const core = CORE_TOOLS.filter((t) => have.has(t) && (vision || !(PICTURE_TOOLS as readonly string[]).includes(t)));
+  return [...core, ...extra.filter((t) => have.has(t) && !(core as string[]).includes(t)), ...LOOP_TOOL_NAMES];
 }
