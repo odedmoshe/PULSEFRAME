@@ -1,15 +1,15 @@
 {
-  "ranAt": "2026-11-26T14:20:03.055Z",
+  "ranAt": "2026-12-02T00:42:58.903Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
   "scope": "Browser interactions previously listed as unverified. Headless Chromium only. Audible fades and ducking during live playback are still not measured.",
-  "passed": 146,
-  "total": 146,
+  "passed": 191,
+  "total": 191,
   "checks": [
     {
       "name": "dragging the title on the canvas while viewing a format writes a format-only override by the dragged fraction of that format's frame; the master position is untouched",
@@ -59,7 +59,7 @@
       "name": "while the drum loop plays, the meter shows a real level (above -40 dB and not above 0)",
       "ok": true,
       "detail": {
-        "peakDbShown": 0
+        "peakDbShown": -1
       }
     },
     {
@@ -143,8 +143,8 @@
           "inPicker": false
         },
         "revisions": [
-          24,
-          24
+          25,
+          25
         ]
       }
     },
@@ -244,9 +244,9 @@
       "detail": {
         "pending": 1,
         "revisions": [
-          25,
-          25,
-          26
+          26,
+          26,
+          27
         ],
         "landedAt": 300
       }
@@ -384,9 +384,9 @@
       "detail": {
         "sh0": "",
         "sh1": "▶▶ ×2",
-        "fwd2": 1.98,
+        "fwd2": 2.1,
         "sh2": "◀◀ ×1",
-        "back1": -0.87,
+        "back1": -1.03,
         "sh3": "◀◀ ×2",
         "sh4": "",
         "still": true,
@@ -402,7 +402,7 @@
         "keptPlaying": true,
         "playSpeed": 1.01,
         "keptShuttle": "▶▶ ×2",
-        "shuttleSpeed": 1.95,
+        "shuttleSpeed": 2.03,
         "staysPaused": true
       }
     },
@@ -414,11 +414,11 @@
         "stillTwo": 2,
         "allSelected": 3,
         "revisions": [
-          2,
           3,
           4,
           5,
-          6
+          6,
+          7
         ],
         "errors": []
       }
@@ -430,30 +430,30 @@
         "cleared0": 0,
         "boxShown": 1,
         "during": [
-          "clp_90b1f43f9b0",
-          "clp_90b1f43f9b1"
+          "clp_3452f846fb0",
+          "clp_3452f846fb1"
         ],
         "afterAB": [
-          "clp_90b1f43f9b0",
-          "clp_90b1f43f9b1"
+          "clp_3452f846fb0",
+          "clp_3452f846fb1"
         ],
         "afterAdd": [
-          "clp_90b1f43f9b0",
-          "clp_90b1f43f9b1",
-          "clp_90b1f43f9b2"
+          "clp_3452f846fb0",
+          "clp_3452f846fb1",
+          "clp_3452f846fb2"
         ],
         "midEscape": [
-          "clp_90b1f43f9b1"
+          "clp_3452f846fb1"
         ],
         "afterEscape": [
-          "clp_90b1f43f9b0",
-          "clp_90b1f43f9b1",
-          "clp_90b1f43f9b2"
+          "clp_3452f846fb0",
+          "clp_3452f846fb1",
+          "clp_3452f846fb2"
         ],
         "afterEscapeUp": [
-          "clp_90b1f43f9b0",
-          "clp_90b1f43f9b1",
-          "clp_90b1f43f9b2"
+          "clp_3452f846fb0",
+          "clp_3452f846fb1",
+          "clp_3452f846fb2"
         ]
       }
     },
@@ -476,7 +476,7 @@
       "ok": true,
       "detail": {
         "file": "interactions.pulseframe.tar",
-        "bytes": 2795008
+        "bytes": 2795520
       }
     },
     {
@@ -519,7 +519,7 @@
         "wantRefusal": "בטקסט של חותמת התאריך מותרים רק ספרות, רווחים והסימנים ⁦. : ' / -⁩, עד 20 תווים",
         "invalid": "true",
         "kept": true,
-        "today": "'26 11 26",
+        "today": "'26 12 2",
         "todaySet": true,
         "refusalGone": true
       }
@@ -539,8 +539,8 @@
           "stylize.date-stamp"
         ],
         "revisions": [
-          14,
-          14
+          15,
+          15
         ],
         "separator": {
           "count": 1,
@@ -615,7 +615,7 @@
           1
         ],
         "role": "progressbar",
-        "valueText": "עוקב קדימה 19/1799",
+        "valueText": "עוקב קדימה 25/1799",
         "jobStatus": "canceled",
         "samples": 1
       }
@@ -671,6 +671,133 @@
           "x": 835.7035763411279,
           "y": 305.2572214580468
         },
+        "errors": []
+      }
+    },
+    {
+      "name": "effect lane: «+» on «שחור-לבן» in the rail list adds ONE add_adjustment: an effect clip at the playhead (frame 15) for 3 s (90 frames) on the effects lane above the picture, the picture clip untouched; the new clip is selected, labelled with the effect's name, the playhead stays and the inspector shows its head and its effect",
+      "ok": true,
+      "detail": {
+        "ops1": [
+          [
+            "add_adjustment"
+          ]
+        ],
+        "start": 15,
+        "duration": 90,
+        "selected": 1,
+        "onFxLane": 1,
+        "label": "שחור־לבן\n1",
+        "head": 1,
+        "effects": 1,
+        "playhead": 15,
+        "clipUntouched": true
+      }
+    },
+    {
+      "name": "effect lane: the effect clip trims like any clip (] at frame 60: one trim_clip, it now ends at 60)",
+      "ok": true,
+      "detail": {
+        "ops": [
+          [
+            "trim_clip"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "effect lane: the picture at a frame inside the effect clip (30) differs from the same frame without it; at a frame outside it (100) the bytes are the same",
+      "ok": true,
+      "detail": {
+        "in30": [
+          62116,
+          39584
+        ],
+        "out100": [
+          66234,
+          66234
+        ]
+      }
+    },
+    {
+      "name": "effect lane: «+» on «צל» (which an adjustment cannot carry) cuts the picture under the playhead at frames 70–120 and puts the shadow on that part only (one add_effect_in_range), and says in one line that it lives on the clip itself",
+      "ok": true,
+      "detail": {
+        "ops": [
+          [
+            "add_effect_in_range"
+          ]
+        ],
+        "pics": [
+          [
+            0,
+            70,
+            []
+          ],
+          [
+            70,
+            50,
+            [
+              "stylize.shadow"
+            ]
+          ]
+        ],
+        "toast": "«צל» יושב על הקליפ עצמו (2.3–4.0): אפקט זמן, הסרת רקע ירוק וצל צריכים תמונה של קליפ, ולכן הקליפ נחתך בקצוות והאפקט על החלק האמצעי.ביטול"
+      }
+    },
+    {
+      "name": "effect lane: the page logged no script error",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "name": "layer order: by default the effect lane sits under the caption lane (shown under it in the timeline) and «לראש» in the inspector's «שכבות» moves it above (ONE move_track); the timeline shows it above the caption lane now",
+      "ok": true,
+      "detail": {
+        "startOrder": "video,adjustment,text,caption",
+        "topOrder": "video,text,caption,adjustment",
+        "ops1": [
+          [
+            "move_track"
+          ]
+        ],
+        "shownBefore": {
+          "fx": 964,
+          "cap": 926
+        },
+        "shownTop": {
+          "fx": 926,
+          "cap": 956
+        },
+        "around0": "מעליו: T1 · מתחתיו: V1"
+      }
+    },
+    {
+      "name": "layer order: with the effect lane above the captions, the caption's area of the still changes (the effect now acts on the caption) while the band above it is byte-identical",
+      "ok": true,
+      "detail": {
+        "lowSame": false,
+        "topSame": true
+      }
+    },
+    {
+      "name": "layer order: the lane head's «…» → «שכבה אחת למטה» puts it back under the captions (one layer: above the empty title lane T1; ONE move_track) and the still is byte-identical to the first one again",
+      "ok": true,
+      "detail": {
+        "order": "video,text,adjustment,caption",
+        "ops": [
+          [
+            "move_track"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "layer order: the page logged no script error",
+      "ok": true,
+      "detail": {
         "errors": []
       }
     },
@@ -908,18 +1035,18 @@
       "detail": {
         "template": "tpl.travel-montage",
         "order0": [
-          "ast_49b3d56dec0",
-          "ast_d0d63c8bfd0",
-          "ast_b9b0d8ef1e0",
-          "ast_3c1c30947d0",
-          "ast_ee709cbe3c0"
+          "ast_de2ad6a8f80",
+          "ast_f5055bdd860",
+          "ast_a09cc4b1300",
+          "ast_adab9df7050",
+          "ast_aa479bcc950"
         ],
         "order1": [
-          "ast_49b3d56dec0",
-          "ast_3c1c30947d0",
-          "ast_d0d63c8bfd0",
-          "ast_b9b0d8ef1e0",
-          "ast_ee709cbe3c0"
+          "ast_de2ad6a8f80",
+          "ast_adab9df7050",
+          "ast_f5055bdd860",
+          "ast_a09cc4b1300",
+          "ast_aa479bcc950"
         ],
         "videoOut": true,
         "musicChosen": true,
@@ -943,7 +1070,7 @@
             "sampleRate": 22050,
             "hop": 256
           },
-          "createdAt": "2026-11-26T14:07:43.331Z",
+          "createdAt": "2026-12-02T00:36:46.507Z",
           "createdBy": "agent:local",
           "edited": false,
           "bpm": 120.19,
@@ -1138,7 +1265,7 @@
       "ok": true,
       "detail": {
         "slots": 11,
-        "victim": "clp_a3696f1b870",
+        "victim": "clp_b7b9112e580",
         "deleted": true,
         "offered": {
           "count": 1,
@@ -1211,7 +1338,7 @@
         "statusText": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "want": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "statusRole": "status",
-        "describedBy": "_r_3t_",
+        "describedBy": "_r_44_",
         "announced": 1,
         "onVelocity": "transition-velocity",
         "opt3": {
@@ -1220,9 +1347,9 @@
         },
         "wantNeed": "נדרשים 29 פריימים אחרי הקליפ הקודם ו־14 לפני תחילת הקליפ",
         "revisions": [
-          6,
           7,
-          8
+          8,
+          9
         ],
         "locked": true,
         "ramped": true,
@@ -1263,8 +1390,8 @@
         "dialog": true,
         "planOps": 4,
         "newIds": [
-          "seq_2ebb7e8f770",
-          "seq_2ebb7e8f777"
+          "seq_198513703d0",
+          "seq_198513703d7"
         ],
         "revisions": 1,
         "transactions": [
@@ -1274,7 +1401,7 @@
         ],
         "focused": {
           "id": "sequence-tab",
-          "seq": "seq_2ebb7e8f770",
+          "seq": "seq_198513703d0",
           "selected": "true"
         }
       }
@@ -1305,9 +1432,9 @@
         },
         "forward": {
           "id": "sequence-tab",
-          "seq": "seq_2ebb7e8f770"
+          "seq": "seq_198513703d0"
         },
-        "secondTab": "seq_2ebb7e8f770",
+        "secondTab": "seq_198513703d0",
         "byArrow": {
           "id": "sequence-tab-main",
           "seq": "seq_main"
@@ -1612,7 +1739,7 @@
       "detail": {
         "marked": true,
         "he": {
-          "id": "prj_3Eotm5YDtDs",
+          "id": "prj_tj5G6DZHwmU",
           "count": 1,
           "title": "הארכיון יובא",
           "body": "סימון «נבדק» של תרגום לא עובר בייבוא ארכיון: הוא ניתן במחשב אחר או בידי מישהו אחר. התרגום «English» מסומן שוב «תרגום מכונה · לא נבדק», והנוסח שלו נשמר. אפשר לעבור עליו בלוח «תמלול» ולבחור «סמן כנבדק».",
@@ -1622,7 +1749,7 @@
           "badge": 1
         },
         "en": {
-          "id": "prj_xHZzO9mUqME",
+          "id": "prj_48lD07CkI0E",
           "count": 1,
           "title": "The archive was imported",
           "body": "A translation's \"Reviewed\" mark does not carry over in an archive import: it was given on another computer or by someone else. The translation «English» needs review again; its wording is kept. Go through it in the \"Transcript\" panel and choose \"Mark as reviewed\".",
@@ -1809,11 +1936,11 @@
       "detail": {
         "planRows": [
           {
-            "id": "clp_3c11e0a08a0",
+            "id": "clp_97c19551800",
             "text": "send-quiet.wav · +9.1 dB"
           },
           {
-            "id": "clp_4251e10ad60",
+            "id": "clp_56fc01d1010",
             "text": "send-loud.wav · −9.1 dB"
           }
         ],
@@ -1826,11 +1953,11 @@
       "detail": {
         "resRows": [
           {
-            "id": "clp_3c11e0a08a0",
+            "id": "clp_97c19551800",
             "by": ""
           },
           {
-            "id": "clp_4251e10ad60",
+            "id": "clp_56fc01d1010",
             "by": ""
           }
         ],
@@ -1956,7 +2083,7 @@
       "ok": true,
       "detail": {
         "empty": 1,
-        "row": "גרסה לבדיקה 26.11.2026, 14:19 · אני · 100 פריימים · 2 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
+        "row": "גרסה לבדיקה 2.12.2026, 0:42 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
       }
     },
     {
@@ -2045,14 +2172,14 @@
       "ok": true,
       "detail": {
         "first": [
-          "ast_2751a064f60",
-          "ast_c039784e060",
-          "ast_555341c64b0"
+          "ast_2a772c7a580",
+          "ast_66331bb30a0",
+          "ast_9a4149f4680"
         ],
         "moved": [
-          "ast_c039784e060",
-          "ast_2751a064f60",
-          "ast_555341c64b0"
+          "ast_66331bb30a0",
+          "ast_2a772c7a580",
+          "ast_9a4149f4680"
         ]
       }
     },
@@ -2133,11 +2260,113 @@
       }
     },
     {
+      "name": "«שמירת הסרט כתבנית» is reached by Tab from the Templates toggle and enabled (the film has two shots)",
+      "ok": true,
+      "detail": {
+        "reached": true,
+        "path": [
+          "own-template-save"
+        ],
+        "enabled": true
+      }
+    },
+    {
+      "name": "the save dialog opens and shows «מה נשמר» from the server's preview",
+      "ok": true,
+      "detail": {
+        "opened": true,
+        "lists": true
+      }
+    },
+    {
+      "name": "the dialog asks for the preview on open and after the name is typed, each with lang, keepWords off and the revision it shows (no save yet)",
+      "ok": true,
+      "detail": {
+        "previews": [
+          {
+            "status": 200,
+            "lang": "he",
+            "keepWords": false,
+            "expectedRevision": 3
+          },
+          {
+            "status": 200,
+            "lang": "he",
+            "keepWords": false,
+            "name": "קצב לבדיקה",
+            "expectedRevision": 3
+          }
+        ],
+        "revShown": 3
+      }
+    },
+    {
+      "name": "a commit between the preview and «שמירה» gives 409 stale_revision: the dialog stays open, says so, and shows the lists of the project as it is now (3 shots)",
+      "ok": true,
+      "detail": {
+        "staleShown": true,
+        "firstSave": {
+          "status": 409,
+          "expectedRevision": 3
+        },
+        "shotsRow": "3 צילומים על הקצב",
+        "open": 1
+      }
+    },
+    {
+      "name": "«שמירה» closes the dialog and the card with «נעשתה מהסרט שלכם» is in «התבניות שלכם», holding the focus",
+      "ok": true,
+      "detail": {
+        "ready": true,
+        "appeared": true,
+        "focusOnCard": true
+      }
+    },
+    {
+      "name": "the second «שמירה» is sent with the name, a genre and the new revision, and is answered 200",
+      "ok": true,
+      "detail": {
+        "saves": [
+          {
+            "status": 409,
+            "lang": "he",
+            "keepWords": false,
+            "name": "קצב לבדיקה",
+            "genre": "montage",
+            "expectedRevision": 3
+          },
+          {
+            "status": 200,
+            "lang": "he",
+            "keepWords": false,
+            "name": "קצב לבדיקה",
+            "genre": "montage",
+            "expectedRevision": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "the saved template applies to another project (one transaction: the revision moves, items are created)",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"revision\":2,\"runId\":\"run_8cfcbbefb33\",\"createdIds\":[\"clp_8cfcbbefb30\",\"trk_video\",\"clp_8cfcbbefb31\",\"clp_8cfcbbefb32\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_8cfcbbefb30\",\"accept\":\"v"
+      }
+    },
+    {
+      "name": "owntemplate rows: the page logged no script error",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
       "name": "search: «שלום» in the media drawer's box finds exactly the word said in the typed transcript, its span [1/2, 1/1) s, without a model",
       "ok": true,
       "detail": {
         "n": 1,
-        "asset": "ast_534cdc17930",
+        "asset": "ast_fe166362210",
         "start": "1/2",
         "end": "1/1",
         "sources": "transcript"
@@ -2279,6 +2508,288 @@
     },
     {
       "name": "instruments rows: the page logged no script error",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "name": "Q16 the count line is in Hebrew with its four counts as numbers («חוסמים», «לתשומת לב», «הערות», «בדיקת הקול»), and it counts the flash_clip warning",
+      "ok": true,
+      "detail": {
+        "summaryHe": "חוסמים: 0 · לתשומת לב: 1 · הערות: 1 · בדיקת הקול: אין שמע",
+        "warnHe": 1
+      }
+    },
+    {
+      "name": "Q16 the flash_clip row shows its frame range and numbers in words, «כלל אצבע», and a «מעבר לקטע» whose data-frame is the first frame of the clip (60)",
+      "ok": true,
+      "detail": {
+        "flashText": "קליפ קצר מאוד קצר מעשירית שנייה: אולי שארית של חיתוך. אם זה בכוונה, אפשר להתעלם פריימים 60–62 2 פריימים · קליפ שמוצג פחות מ־3 פריימים אם זה בכוונה, אפשר להתעלם כלל אצבע שימו לב מעבר לקטע",
+        "jumpFrame": "60"
+      }
+    },
+    {
+      "name": "Q16 Tab reaches every «מעבר לקטע» of the section (flash_clip and any sound finding)",
+      "ok": true,
+      "detail": {
+        "jumpsInSheet": 1,
+        "reached": [
+          "export-preflight-jump:60:0"
+        ]
+      }
+    },
+    {
+      "name": "Q16 «מעבר לקטע» on the flash_clip row closes the sheet and puts the playhead on its first frame (frame 60 of 30 fps = 00:00:02:00)",
+      "ok": true,
+      "detail": {
+        "tc": "00:00:02:00"
+      }
+    },
+    {
+      "name": "Q16 the file card folds «יש לזה הסבר בעריכה (n)» (closed), with the black fade at the end as fade_edge, and the card's own count does not include it",
+      "ok": true,
+      "detail": {
+        "summaryText": "יש לזה הסבר בעריכה (1)",
+        "openAttr": false,
+        "items": [
+          {
+            "why": "fade_edge",
+            "kind": "black"
+          }
+        ],
+        "listed": 1,
+        "found": 1
+      }
+    },
+    {
+      "name": "Q16 the page logged no script error (Hebrew)",
+      "ok": true,
+      "detail": {
+        "errors": []
+      }
+    },
+    {
+      "name": "Q16 English shows the same keys: the count line (Blocking / Heads up / Notes / Sound check), the same warning count, the flash_clip row with the same data-frame, a jump with its English label",
+      "ok": true,
+      "detail": {
+        "summaryEn": "Blocking: 0 · Heads up: 1 · Notes: 1 · Sound check: no sound",
+        "enWarn": 1,
+        "enFrame": "60",
+        "enLabel": "Go to the stretch"
+      }
+    },
+    {
+      "name": "teach T1: after two edits of a title the Inspector chip says 2 and the dialog lists two parts",
+      "ok": true
+    },
+    {
+      "name": "teach T2+T3: keyboard only: the chip, untick one part, tick one clip, Enter → a toast with «ביטול»; the ticked clip got exactly the ticked part, nothing else changed; one Ctrl+Z gives back the document",
+      "ok": true
+    },
+    {
+      "name": "C1 a project with three caption tracks following one transcript: each lane says «כתוביות מהתמלול» (with its own name after it), the two hidden ones say «מוסתרת» and are drawn dimmed, the two copies are named «עותק»",
+      "ok": true,
+      "detail": {
+        "lanes": [
+          "כתוביות מהתמלול: דובר 2 · מוסתרת · עותק",
+          "כתוביות מהתמלול: דובר 1 · מוסתרת · עותק",
+          "כתוביות מהתמלול"
+        ],
+        "hiddenShown": 2,
+        "copiesShown": 2,
+        "opacity": [
+          {
+            "off": true,
+            "o": 0.45
+          },
+          {
+            "off": true,
+            "o": 0.45
+          },
+          {
+            "off": false,
+            "o": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "B1 a click on a cue of the transcript caption lane chooses it like a clip: the inspector names «כתובית מהתמלול» with its phrase, the cue is drawn selected, the playhead moves to the cue; the cue is filled like a clip (not dashed), with a pointer, and its tooltip says its times follow the transcript",
+      "ok": true,
+      "detail": {
+        "want": 60,
+        "playhead": 60,
+        "chosen": "true",
+        "header": "זה הטיול שלנוכתובית מהתמלול · רצועה C1",
+        "look": {
+          "bg": "oklab(0.303598 0.00979547 -0.0110925)",
+          "border": "none",
+          "cursor": "pointer",
+          "color": "rgb(237, 239, 243)"
+        },
+        "tip": "זה הטיול שלנו · לחיצה: בחירה ועיצוב · לחיצה כפולה: עריכה בתמלול · הזמנים עוקבים אחרי התמלול"
+      }
+    },
+    {
+      "name": "B2 keyboard only: the focused cue chosen with Enter is selected and the playhead goes to it",
+      "ok": true,
+      "detail": {
+        "selected": "true",
+        "playhead": 0,
+        "want": 0,
+        "focusable": "0"
+      }
+    },
+    {
+      "name": "C2 «איחוד כתוביות כפולות» is ONE commit that leaves only the visible caption track with its own style (yellow) and removes the two copies; the timeline shows one caption lane and the line goes; one Ctrl+Z gives the three tracks back",
+      "ok": true,
+      "detail": {
+        "revisions": [
+          0,
+          1,
+          2
+        ],
+        "kept": [
+          [
+            "trk_152108c56f5",
+            "#FFCC00"
+          ]
+        ],
+        "lanesAfter": 1,
+        "lineGone": true,
+        "afterUndo": 3
+      }
+    },
+    {
+      "name": "C3 captions added again for the same transcript (REST, the path of the agent and MCP) reuse the existing track: still one caption track, output.reused is true",
+      "ok": true,
+      "detail": {
+        "tracks": 1,
+        "output": {
+          "trackId": "trk_152108c56f5",
+          "reused": true
+        }
+      }
+    },
+    {
+      "name": "A1 a click on the caption on the picture chooses it (drawn chosen, its box stays see-through so the caption is seen) and the inspector opens on its style tab with every style control of the track, each once and visible (look, behaviour, font, weight, size, colours, background and its opacity, outline, alignment, position, margin, lines, line length, direction, word entrance), with the line «השינויים כאן חלים על כל הכתוביות במסלול…»",
+      "ok": true,
+      "detail": {
+        "pic": "true",
+        "picBg": "rgba(0, 0, 0, 0)",
+        "shown": {
+          "caption-preset": "1/v",
+          "caption-look": "1/v",
+          "caption-font": "1/v",
+          "caption-weight": "1/v",
+          "caption-size": "1/v",
+          "caption-color": "1/v",
+          "caption-highlight": "1/v",
+          "caption-bg-on": "1/v",
+          "caption-bg-color": "1/v",
+          "caption-bg-opacity": "1/v",
+          "caption-outline-on": "1/v",
+          "caption-align": "1/v",
+          "caption-position": "1/v",
+          "caption-margin": "1/v",
+          "caption-lines": "1/v",
+          "caption-chars": "1/v",
+          "caption-direction": "1/v",
+          "caption-entrance": "1/v"
+        },
+        "scope": "השינויים כאן חלים על כל הכתוביות במסלול «כתוביות מהתמלול» (העיצוב שמור במסלול)"
+      }
+    },
+    {
+      "name": "A2 from the chosen caption's panel the weight and the text colour change, each ONE commit on the caption track (set_caption_style)",
+      "ok": true,
+      "detail": {
+        "revisions": [
+          3,
+          4,
+          5
+        ],
+        "weight": 900,
+        "color": "#00FF88"
+      }
+    },
+    {
+      "name": "A3 the chosen caption's words tab shows its transcript phrase; an edit there is ONE correct_transcript commit (the transcript stays the one source) and the tab says the times follow the transcript",
+      "ok": true,
+      "detail": {
+        "before": "זה הטיול שלנו",
+        "revisions": [
+          5,
+          6
+        ],
+        "segs": [
+          "שלום לכולם",
+          "זה הטיול הגדול שלנו"
+        ],
+        "follows": true
+      }
+    },
+    {
+      "name": "no page errors in the caption rows",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "ink: the stage header has «ציור» (a build without the mode shows no dead button)",
+      "ok": true,
+      "detail": {
+        "built": true
+      }
+    },
+    {
+      "name": "ink: Shift+D opens the mode with its toolbar (role toolbar)",
+      "ok": true
+    },
+    {
+      "name": "ink: five strokes by pointer events are five session strokes, nothing stored yet",
+      "ok": true,
+      "detail": {
+        "strokes": 5
+      }
+    },
+    {
+      "name": "ink: Ctrl+Z takes back the last two session strokes only; the project is untouched",
+      "ok": true
+    },
+    {
+      "name": "ink: Space inside the mode does not play and says why",
+      "ok": true
+    },
+    {
+      "name": "ink: «סיום» is exactly one revision: one add_ink, one drawing of three strokes",
+      "ok": true,
+      "detail": {
+        "r0": 3,
+        "r1": 4,
+        "clips": 1
+      }
+    },
+    {
+      "name": "ink: after «סיום» the stage says the drawing appears gradually and the playhead did not move",
+      "ok": true
+    },
+    {
+      "name": "ink: the project's Ctrl+Z after «סיום» restores the document exactly",
+      "ok": true,
+      "detail": {
+        "clips": 0
+      }
+    },
+    {
+      "name": "ink: Escape after drawing asks first; confirming adds no revision and shows no ghost",
+      "ok": true,
+      "detail": {
+        "asked": true
+      }
+    },
+    {
+      "name": "ink rows: the page logged no script error",
       "ok": true,
       "detail": {
         "errors": []
