@@ -189,7 +189,9 @@ describe('editor stylesheets', () => {
   it('controls that draw their own pressed state keep it', () => {
     const generic = pick(theme, (s) => /^button\[aria-pressed='true'\]/.test(s))[0]!;
     const excluded = /:where\(:not\(([^)]*)\)\)/.exec(generic.selector)![1]!.split(',').map((c) => c.trim());
-    expect(excluded).toEqual(['.word', '.clip', '.track-btn', '.effect-key', '.pf-gal-tile']);
+    // exact, so an exclusion never grows silently. .pf-btn-primary (c2cb6f7): a pressed primary button keeps its accent gradient and
+    // dark label; the pale toggle tint under that label measured contrast 1.2–1.4 in audit:a11y (sound suggestions «נבחר: …», «עצירה»)
+    expect(excluded).toEqual(['.word', '.clip', '.track-btn', '.effect-key', '.pf-gal-tile', '.pf-btn-primary']);
     // every other rule that styles a pressed control itself: either its control is excluded by name, or it is more specific
     const own = pick([...styles, ...components], (s) => /\[aria-pressed=["']true["']\]$/.test(s));
     expect(own.map((o) => o.selector)).toEqual(expect.arrayContaining([".effect-key[aria-pressed=\"true\"]", ".pf-gal-tile[aria-pressed='true']", ".sfx-chips button[aria-pressed='true']", ".sfx-row button[aria-pressed='true']", ".track-btn[aria-pressed='true']"]));

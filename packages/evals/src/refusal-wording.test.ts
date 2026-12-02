@@ -303,6 +303,13 @@ describe('Hebrew wording of common refusals', () => {
       ['a title moved onto an adjustment track', d, [{ op: 'move_clip', args: { clipId: title, start: f(0), trackId: fxTrack } }]],
       ['a mask on a title', d, [{ op: 'set_clip_mask', args: { clipId: title, mask: { shape: 'ellipse' } } }]],
       ['an effect on a caption cue', d, [{ op: 'add_effect', args: { clipId: cue, type: 'blur.gaussian' } }]],
+      // the effect clip's target (set_adjustment_target, add_adjustment target; ops.ts checkAdjustmentTarget)
+      ['a picture clip given a target as if it were an effect clip', d, [{ op: 'set_adjustment_target', args: { clipId: a, target: { trackId: vTrack } } }]],
+      ['an effect clip limited to a sound track', d, [{ op: 'set_adjustment_target', args: { clipId: adj, target: { trackId: aTrack } } }]],
+      ['an effect clip limited to a caption cue', d, [{ op: 'set_adjustment_target', args: { clipId: adj, target: { clipId: cue } } }]],
+      ['a new effect clip limited to a linked sound clip', d, [{ op: 'add_adjustment', args: { span: { start: f(0), duration: f(30) }, target: { clipId: aSound } } }]],
+      ['an effect clip limited to itself', d, [{ op: 'set_adjustment_target', args: { clipId: adj, target: { clipId: adj } } }]],
+      ['an effect clip limited to a clip that is not in the sequence', d, [{ op: 'set_adjustment_target', args: { clipId: adj, target: { clipId: 'clp_none' } } }]],
       ['an adjustment written with a position', d, restoreAdjustment((c) => { c.transform.x = 0.1; }), true],
       ['an adjustment written with a chroma key', d, restoreAdjustment((c) => { c.effects = [...c.effects, { id: 'fx_k', type: 'key.chroma', enabled: true, params: effectParams('key.chroma', {}) }]; }), true],
       ['another file for a title', d, replace(title, assetId)],
@@ -328,19 +335,27 @@ describe('Hebrew wording of common refusals', () => {
       ['a template that needs a model', d, template([{ op: 'add_track', args: { kind: 'video' } }], { templateId: 'tpl.3d-zoom' }), true],
       ['regenerating the run of another template', firstRun.doc, [{ op: 'apply_template', args: { ...(template([{ op: 'add_track', args: { kind: 'video' } }])[0]!.args as object), templateId: 'tpl.y', runId } }], true],
     ];
-    void aSound;
     const matched = new Set<number>();
     const unrecognised: string[] = [];
+    const heOf = new Map<string, string | undefined>();
     for (const [what, doc, ops, internal] of cases) {
       let message = '';
       try { tx(doc, ops, internal); message = '(not refused)'; } catch (e) { if (!(e instanceof OpError)) throw e; message = e.message; }
       const he = translateRefusal('he', message);
+      heOf.set(what, he);
       if (!he || !/[֐-׿]/.test(he)) unrecognised.push(`${what}: ${message}`);
       TEMPLATE_REFUSAL_PATTERNS.forEach((re, i) => { if (re.test(message)) matched.add(i); });
       expect(translateRefusal('en', message)).toBeUndefined();
     }
     expect(unrecognised).toEqual([]);
     expect(TEMPLATE_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
+    // the effect clip's target: each refusal reached through the op, worded with its reason and the next step
+    expect(heOf.get('a picture clip given a target as if it were an effect clip')).toBe('רק קליפ אפקט בשורת אפקטים אפשר להגביל לשורה אחת או לקליפ אחד; אפקט שיושב על קליפ כבר חל רק עליו. בחרו קליפ אפקט בשורת האפקטים');
+    expect(heOf.get('an effect clip limited to a sound track')).toBe('אפשר להגביל קליפ אפקט רק לשורת תמונה או כותרות, לא לשורה הזו. בחרו שורת תמונה או כותרות, או «הכול מתחת»');
+    expect(heOf.get('an effect clip limited to a caption cue')).toBe('אפשר להגביל קליפ אפקט רק לקליפ תמונה או כותרת. בחרו קליפ כזה מתחתיו, או «הכול מתחת»');
+    expect(heOf.get('a new effect clip limited to a linked sound clip')).toBe('אפשר להגביל קליפ אפקט רק לקליפ תמונה או כותרת. בחרו קליפ כזה מתחתיו, או «הכול מתחת»');
+    expect(heOf.get('an effect clip limited to itself')).toBe('קליפ אפקט אינו יכול לחול על עצמו. בחרו קליפ תמונה או כותרת מתחתיו');
+    expect(heOf.get('an effect clip limited to a clip that is not in the sequence')).toBe('הקליפ הזה לא נמצא ברצף הזה. בחרו קליפ מהרשימה, או «הכול מתחת»');
     // a step refused by its operation's own schema (two lines from z.prettifyError) is worded as a fault of the template
     expect(translateRefusal('he', 'template step 0 (add_text): ✖ Invalid input: expected object, received undefined\n  → at duration')).toBe('אחד השלבים של התבנית אינו תקין, ולכן היא לא הוחלה. זו תקלה בתבנית, לא בעריכה שלך');
     // the numbers and the reason are kept
