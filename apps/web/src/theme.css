@@ -53,8 +53,10 @@ body { background: radial-gradient(1200px 500px at 50% -10%, #151a22 0%, var(--p
 :where(button:hover:not(:disabled), .file:hover, a.ghost:hover) { background: var(--pf-surface-2); }
 /* A toggle that is on. This one is deliberately NOT a bare :where(): it has to outrank the base `button` rule in styles.css
    (with no specificity it never applied, and toggles showed no on/off state). It still ranks below every component's own
-   pressed rule, and the controls that draw their own pressed state are left out by name. */
-button[aria-pressed='true']:where(:not(.word, .clip, .track-btn, .effect-key, .pf-gal-tile)) { border-color: var(--pf-accent); background-color: color-mix(in srgb, var(--pf-accent) 14%, var(--pf-surface-raised)); }
+   pressed rule, and the controls that draw their own pressed state are left out by name. A pressed primary button keeps its solid
+   accent colour under its gradient (a pale tint there put its dark label on a light colour: «נבחר: …» in sound suggestions, the
+   playing review card's «עצירה»; contrast 1.2–1.4 measured by audit:a11y). */
+button[aria-pressed='true']:where(:not(.word, .clip, .track-btn, .effect-key, .pf-gal-tile, .pf-btn-primary)) { border-color: var(--pf-accent); background-color: color-mix(in srgb, var(--pf-accent) 14%, var(--pf-surface-raised)); }
 /* a control that is held back for a moment without losing the keyboard focus (the `disabled` attribute would drop it) */
 button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 /* the gradient is an image over the solid accent colour, so tools that read the background colour see what the text sits on */

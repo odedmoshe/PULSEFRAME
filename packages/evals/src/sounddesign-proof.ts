@@ -1,12 +1,12 @@
 /**
- * proof:sounddesign — «הצעות סאונד» end to end (wave 8 sounddesign). PRE-PASS STUB: the checks are named here, in order, from
+ * proof:sounddesign — «הצעות סאונד» end to end (wave 8 sounddesign). The checks are named here, in order, from
  * sounddesign-plan.md §5 as corrected by sounddesign-verify.md (C2 D5a–c, C3, C5, C6 D7 with loudness and limiter absent, C8, C10's
  * replacement of D10, C11 D9 by content hash, start sample and gain; the agent proposal half of D11 cut) and the re-decision of
  * 2026-12-02 (open mode: an edit-grant agent applies, unheard placed with a warning; guarded: the old rules). W2 writes D1, D3–D8, D10,
  * D11 against the server (startServer({ port: 0 })); W3 writes D9's browser half and D13. Fixtures made at proof time and deleted after:
  * six 2 s testsrc 320x180 clips at 25 fps with a 440 Hz sine, built-in music music.calm 8 bars seed 1, a typed transcript on clip 3,
  * one element, an owner-review file written by the proof (LABELLED synthetic answers: nobody listened). Nothing is called good.
- * Until the planner, the op, the runtime and the card are built it prints every check as todo and exits 2 (blocked: not built).
+ * Until the planner, the op and the runtime are built it prints every check as todo and exits 2 (blocked: not built).
  * Run through /home/user/PULSEFRAME/.artifacts/heavy. Evidence: docs/evidence/sounddesign-proof.json.
  */
 import { SOUND_DESIGN_OPS_BUILT, SOUND_DESIGN_PLAN_BUILT } from '@pulseframe/core';
@@ -28,9 +28,67 @@ export const SOUND_DESIGN_PROOF_CHECKS = [
   'D13 UI (headless): the card shows the ten-sound strip while answers are missing; after ten synthetic answers the list (and lane chips if built) match D2; Space unticks a row; «קבלו הכול» leaves one undo entry; RTL rows; test ids in audit:testids',
 ] as const;
 
+/**
+ * The run (W2): D1, D3–D8, D10, D11 from sounddesign-proof.server.ts; D9 and D13 from W3's sounddesign-proof.ui.ts when it is in this
+ * build (BLOCKED otherwise); D2 and D12 through their own unit tests (D2: W1's hand-derived plan on the core fixture at four frame rates,
+ * packages/core/src/soundDesignPlan.test.ts -t D2; D12: packages/evals/src/sounddesign-wording.test.ts). Exit 0 all pass, 1 a failure,
+ * 2 when only blocked checks remain besides passes. Evidence: docs/evidence/sounddesign-proof.json.
+ */
+type Part = { checks: Record<string, () => Promise<true | string>>; evidence: Record<string, unknown> };
+const vitestCheck = (file: string, name?: string) => async (): Promise<true | string> => {
+  const { execFileSync } = await import('node:child_process');
+  try {
+    execFileSync('npx', ['vitest', 'run', file, ...(name ? ['-t', name] : [])], { stdio: 'pipe', maxBuffer: 1 << 26 });
+    return true;
+  } catch (e) { return `the unit test ${file}${name ? ` -t ${name}` : ''} failed: ${String((e as { stdout?: Buffer }).stdout ?? e).slice(-600)}`; }
+};
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const built = SOUND_DESIGN_PLAN_BUILT && SOUND_DESIGN_OPS_BUILT && SOUND_DESIGN_RUNTIME_BUILT;
-  for (const c of SOUND_DESIGN_PROOF_CHECKS) console.log(`${built ? 'TODO-WRITE' : 'todo'} ${c}`);
-  if (!built) { console.log(`\nproof:sounddesign — blocked: sound suggestions are not built in this build (${SOUND_DESIGN_PROOF_CHECKS.length} checks named)`); process.exit(2); }
-  console.error('proof:sounddesign: the checks are named but not written yet (W2, W3)'); process.exit(1);
+  (async () => {
+    const built = SOUND_DESIGN_PLAN_BUILT && SOUND_DESIGN_OPS_BUILT && SOUND_DESIGN_RUNTIME_BUILT;
+    if (!built) {
+      for (const c of SOUND_DESIGN_PROOF_CHECKS) console.log(`todo ${c}`);
+      console.log(`\nproof:sounddesign — blocked: sound suggestions are not built in this build (${SOUND_DESIGN_PROOF_CHECKS.length} checks named)`);
+      process.exit(2);
+    }
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const server = await import('./sounddesign-proof.server.ts');
+    // the browser half (W3): D9 and D13 run together, once, on the fixture the server half makes (no sound answered before it)
+    const uiMod = await import('./sounddesign-proof.ui.ts');
+    let uiRows: Promise<Record<string, true | string>> | null = null;
+    const uiEvidence: Record<string, unknown> = {};
+    const uiRun = () => (uiRows ??= (async () => {
+      const fx = await server.soundDesignUiFixture();
+      const rows = await uiMod.runSoundDesignUiProof(typeof fx === 'string' ? null : fx);
+      uiEvidence.UI = rows;
+      return Object.fromEntries(rows.map((r) => [r.id, r.status === 'pass' ? true : r.status === 'blocked' ? `BLOCKED: ${r.detail}` : r.detail]));
+    })());
+    const ui: Part = { checks: { D9: async () => (await uiRun()).D9 ?? 'no D9 row', D13: async () => (await uiRun()).D13 ?? 'no D13 row' }, evidence: uiEvidence };
+    const runs: Record<string, () => Promise<true | string>> = {
+      ...server.SOUND_DESIGN_PROOF_SERVER.checks,
+      D2: vitestCheck('packages/core/src/soundDesignPlan.test.ts', 'D2'),
+      D12: vitestCheck('packages/evals/src/sounddesign-wording.test.ts'),
+      D9: ui.checks.D9!,
+      D13: ui.checks.D13!,
+    };
+    const results: { id: string; tag: string; seconds: number; detail?: string }[] = [];
+    let failed = 0, blocked = 0;
+    try {
+      for (const c of SOUND_DESIGN_PROOF_CHECKS) {
+        const id = c.split(' ')[0]!;
+        const t0 = Date.now();
+        const r = await (runs[id] ?? (async () => `no runner for ${id}`))();
+        const tag = r === true ? 'PASS' : r.startsWith('BLOCKED') ? 'BLOCKED' : 'FAIL';
+        if (tag === 'FAIL') failed++; if (tag === 'BLOCKED') blocked++;
+        const seconds = Number(((Date.now() - t0) / 1000).toFixed(1));
+        results.push({ id, tag, seconds, ...(r === true ? {} : { detail: r }) });
+        console.log(`${tag}  ${c}  (${seconds} s)${r === true ? '' : `\n      ${r}`}`);
+      }
+    } finally { await server.closeSoundDesignProofServer(); }
+    const out = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../docs/evidence/sounddesign-proof.json');
+    fs.writeFileSync(out, `${JSON.stringify({ at: new Date().toISOString(), note: 'synthetic fixtures; nobody listened or looked; one run', results, evidence: { ...server.SOUND_DESIGN_PROOF_SERVER.evidence, ...ui.evidence } }, null, 1)}\n`);
+    console.log(`\nproof:sounddesign — ${results.filter((r) => r.tag === 'PASS').length} pass, ${failed} fail, ${blocked} blocked of ${results.length}`);
+    process.exit(failed ? 1 : blocked ? 2 : 0);
+  })();
 }

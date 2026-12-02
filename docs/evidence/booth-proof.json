@@ -1,7 +1,7 @@
 {
   "proof": "proof:booth",
-  "date": "2026-11-26",
-  "seconds": 42,
+  "date": "2026-12-02",
+  "seconds": 25,
   "summary": "13 pass, 0 partial, 1 blocked, 0 fail, 0 pending (of 14); one sample each",
   "machine": "the build container: 4 shared CPUs, no hardware GPU, no microphone, headless Chromium; nobody here hears or sees anything",
   "rows": [
@@ -10,7 +10,7 @@
       "part": "server",
       "status": "pass",
       "check": "the registry has one item per catalogue member it covers and a BOOTH_LATER row with a reason for each member it does not; ids unique; the first sitting is exactly 14 cards",
-      "sample": "162 items (music 6, sfx 80, gpu transitions 46, gpu effects 29, task 1), 59 later rows, first sitting 14"
+      "sample": "162 items (music 6, sfx 80, gpu transitions 46, gpu effects 29, task 1), 60 later rows, first sitting 14"
     },
     {
       "id": "B2",
@@ -31,14 +31,14 @@
       "part": "server",
       "status": "pass",
       "check": "an SFX item's booth audio equals GET /api/v1/sfx/:id/audio byte for byte",
-      "sample": "11 auto-used SFX equal GET /api/v1/sfx/:id/audio byte for byte"
+      "sample": "17 auto-used SFX equal GET /api/v1/sfx/:id/audio byte for byte"
     },
     {
       "id": "B5",
       "part": "server",
       "status": "pass",
       "check": "agent, observer and propose credentials get 403 owner_required on every booth route, GET included and a PUT with an invalid body; no booth path in DROP_ROUTES; no MCP booth tool",
-      "sample": "21 calls (3 credentials × 7 routes, PUT with an invalid body) → 403 owner_required; DROP_ROUTES and 215 MCP tools have no booth entry"
+      "sample": "21 calls (3 credentials × 7 routes, PUT with an invalid body) → 403 owner_required; DROP_ROUTES and 267 MCP tools have no booth entry"
     },
     {
       "id": "B6",
@@ -73,21 +73,21 @@
       "part": "server",
       "status": "pass",
       "check": "the report contains none of the planted values (data dir, user, host, project, asset name, «נועה», birth date, loopback and LAN address, agent token, library root, home path with a space, C:/ path, OneDrive folder); a planted note comes out scrubbed; parseBoothBlock round-trips; a bidi mark or one changed character is refused",
-      "sample": "20 planted values absent from the 3383-character report; the note stored as «[הוסר]…»; block round-trips 5 answers; U+200F → not_ascii, one character → checksum"
+      "sample": "20 planted values absent from the 3341-character report; the note stored as «[הוסר]…»; block round-trips 5 answers; U+200F → not_ascii, one character → checksum"
     },
     {
       "id": "B11",
       "part": "server",
       "status": "pass",
       "check": "every server row answers within its timeout with a BoothCheckRowSchema row: export-gpu reports a software adapter or none and never ok on it; ffmpeg has its version line and h264_nvenc false; library setup; heavy rows skipped while an export runs",
-      "sample": "export-gpu fail/software_adapter 1096ms; ffmpeg ok/encoder_present 2ms; svg ok 1ms; library fail/ledger_missing 3ms; kit setup/item_missing 2ms; speech setup/not_installed 2ms; assistant setup/not_installed 3ms; search off/not_built 2ms; disk setup/low 1ms; drop off/cannot_open 1ms; ffmpeg h264_nvenc true (encoder_present); during an export: 3 heavy rows skipped, export still 409 booth_busy (one sample each)"
+      "sample": "export-gpu fail/software_adapter 409ms; ffmpeg ok/encoder_present 0ms; svg ok 0ms; library fail/ledger_missing 126ms; kit setup/item_missing 1ms; speech setup/not_installed 1ms; assistant setup/not_installed 1ms; search off/not_built 0ms; disk ok 0ms; drop off/cannot_open 5ms; ffmpeg h264_nvenc true (encoder_present); during an export: 3 heavy rows skipped, export still 409 booth_busy (one sample each)"
     },
     {
       "id": "B12",
       "part": "ui",
       "status": "pass",
       "check": "UI: the booth button exists only in the owner's session; keyboard only: open from the rail, the first screen says «חלק ראשון: 0 מתוך 14», run the check, Space plays (currentTime advances — measured, not heard), Digit1 answers, Escape closes and focus returns to rail-booth",
-      "sample": "button only for the owner (STAND-IN other session: none, 0 booth requests); first screen «חלק ראשון: 0 מתוך 14»; self-check rows browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=off library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=off; Space played music:music.festive (currentTime 0.24 to 2.25, measured, not heard); Digit1 stored answered/ok; then by keys only: «לא טוב» on music:music.birthday with one problem and a typed note (stored bad), 1 Windows step by Tab+Enter, 12 cards skipped with 3, back on the first screen («חלק ראשון: 14 מתוך 14») with the focus on its heading; focus stayed in the dialog; Escape returned it to the rail button"
+      "sample": "button only for the owner (STAND-IN other session: none, 0 booth requests); first screen «חלק ראשון: 0 מתוך 14»; self-check rows browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=off library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=off; Space played music:music.festive (currentTime 0.32 to 2.30, measured, not heard); Digit1 stored answered/ok; then by keys only: «לא טוב» on music:music.birthday with one problem and a typed note (stored bad), 1 Windows step by Tab+Enter, 12 cards skipped with 3, back on the first screen («חלק ראשון: 14 מתוך 14») with the focus on its heading; focus stayed in the dialog; Escape returned it to the rail button"
     },
     {
       "id": "B13",
@@ -101,7 +101,7 @@
       "part": "ui",
       "status": "pass",
       "check": "UI: «העתקת הדוח» puts exactly the box's text on the clipboard",
-      "sample": "«העתקת הדוח» put exactly the box's 2952 characters on the clipboard"
+      "sample": "«העתקת הדוח» put exactly the box's 2953 characters on the clipboard"
     }
   ]
 }

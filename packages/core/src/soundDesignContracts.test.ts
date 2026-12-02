@@ -1,7 +1,7 @@
 /**
  * Lead contracts of «הצעות סאונד» (wave 8 sounddesign): the exhaustive transition table (verify C8 — fails when a transition is added
  * without a class), the cue kinds and the ten sounds, the explicit alternatives (C4), the level rule (C6), the run record (C10), the
- * op's registration (internal, refusing not-built until W1), and W1's todo list named after the plan's checks.
+ * op's registration (internal; the body is built: soundDesignOps.test.ts provokes every refusal).
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
@@ -101,16 +101,5 @@ describe('apply_sound_suggestions registration', () => {
   });
 });
 
-// W1 (opus): what the planner and the op must make pass (plan §5 D1–D3, D5, verify C2, C5, C8, C9, C10). Write each as a real test.
-describe('W1 todo', () => {
-  it.todo('D2: on the fixture film the plan has exactly the hand-derived keys, sounds and start frames (whip → whoosh-short peaking on switchFrame(n, beatSwitchFrame); flash → shutter; title → thud; closing title → chime; freeze → shutter; element → pop; riser ends on the peak section ±1 frame); dissolve and dip get nothing');
-  it.todo('D2 exact placement on 23.976, 29.97 and 25 fps: starts floor to the frame grid once; reveal mapped through sourceIn and speed exactly');
-  it.todo('D3: 20 s with 40 transitions: no two starts < 1.5 s apart, no 10 s span with > 2, total ≤ ⌈20/8⌉ = 3; skipped reasons named');
-  it.todo('C5: speech sources are audio tracks whose every clip with sound has a transcript; a partly transcribed track is left out and named; a suggestion under a phrase defaults off');
-  it.todo('C9: existing-sound counts procedural, library sound and instrument-sample clips within minGap; camera audio and music never count');
-  it.todo('C3/booth filter: bad → first alternative not bad, else dropped (droppedBad owner view only); unheard offered only with unheardAllowed, reason unheard');
-  it.todo('C10: a key served by a live clip or removed by hand is not offered again; removedByHand lists removed keys; kept lists edited and cue-gone clips; a rebuild does not count them as its own edits');
-  it.todo('C2: the op always passes its own track id; an asset already in the project (same contentHash) stays after undo (D5a); a new asset is removed by undo and back on redo (D5b); two applies with one sound → one asset (D5c)');
-  it.todo('C2/C10: one run per sequence, updated by each apply (runId), cues record every key placed; every refusal of SOUND_DESIGN_REFUSALS provoked through the op');
-  it.todo('D9 core half: the plan is deterministic (string order with <, rational arithmetic only); deep-equal across two runs on structuredClone');
-});
+// W1's rows are real tests now: soundDesignPlan.test.ts (D2, D2 at 23.976/29.97/25, D3, C3 filter, C5, C9, C10, D9) and
+// soundDesignOps.test.ts (C2 D5a–c and the own track id, C10 run update, every refusal provoked through the op).
