@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T04:43:53.210Z",
+  "ranAt": "2026-12-02T05:38:25.227Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
     "browser": "153.0.8010.12"
@@ -10,7 +10,7 @@
       "lang": "he",
       "dir": "rtl",
       "title": "PULSEFRAME Studio",
-      "controls": 647,
+      "controls": 660,
       "unnamed": [],
       "lowContrast": [],
       "tabIssues": [],
@@ -163,7 +163,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_4ad5a8aebb0]",
+          "focusAfterClose": "button[data-testid=more-ast_cb4a0c0b9f0]",
           "focusReturned": true
         },
         {
@@ -469,7 +469,7 @@
         },
         {
           "state": "adjustment-inspector",
-          "controls": 417,
+          "controls": 420,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1006,7 +1006,7 @@
           "shown": true,
           "blockState": "found",
           "tiles": 3,
-          "status": "נמצאו 3"
+          "status": ""
         },
         {
           "state": "cover-refused",
@@ -1350,7 +1350,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 496,
+          "controls": 497,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1360,14 +1360,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 496,
+          "controls": 497,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_bd14ba58d00"
+          "source": "clp_eab6a14ce80"
         },
         {
           "state": "toast-in-teach",
@@ -1378,6 +1378,73 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "handoff-open",
+          "controls": 489,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "cards": 2,
+          "notes": true
+        },
+        {
+          "state": "import-plan",
+          "controls": 487,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "hash",
+            "hash"
+          ]
+        },
+        {
+          "state": "import-missing",
+          "controls": 486,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "none"
+          ]
+        },
+        {
+          "state": "skill-empty",
+          "controls": 339,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 340,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 492,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -1647,7 +1714,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -1687,7 +1754,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2388
+          "chars": 2345
         },
         {
           "state": "understand-panel",
@@ -1723,6 +1790,20 @@
           "shown": true,
           "recipeTiles": 3,
           "startsInside": true
+        },
+        {
+          "state": "engines-result-card",
+          "controls": 493,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_BYDEbogTxxg",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
         },
         {
           "state": "own-template-section",
@@ -1928,7 +2009,7 @@
         },
         {
           "state": "multicam-panel",
-          "controls": 403,
+          "controls": 402,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2041,7 +2122,7 @@
         },
         {
           "state": "send-tile",
-          "controls": 399,
+          "controls": 398,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2156,7 +2237,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_59539473470",
+          "key": "title:clp_96c7d11bb80",
           "choices": 3
         },
         {
@@ -2250,7 +2331,7 @@
         },
         {
           "state": "projects-dialog",
-          "controls": 741,
+          "controls": 743,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2264,7 +2345,7 @@
         },
         {
           "state": "project-delete-confirmation",
-          "controls": 745,
+          "controls": 747,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2348,7 +2429,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_4ad5a8aebb0]",
+          "focusAfterClose": "button[data-testid=more-ast_cb4a0c0b9f0]",
           "focusReturned": true
         },
         {
@@ -2654,7 +2735,7 @@
         },
         {
           "state": "adjustment-inspector",
-          "controls": 417,
+          "controls": 420,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3150,7 +3231,7 @@
         },
         {
           "state": "stabilise-refused",
-          "controls": 547,
+          "controls": 546,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3535,7 +3616,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 496,
+          "controls": 497,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3545,14 +3626,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 496,
+          "controls": 497,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_1d5ee3afe10"
+          "source": "clp_9af907dc230"
         },
         {
           "state": "toast-in-teach",
@@ -3563,6 +3644,73 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "handoff-open",
+          "controls": 489,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "cards": 2,
+          "notes": true
+        },
+        {
+          "state": "import-plan",
+          "controls": 487,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "hash",
+            "hash"
+          ]
+        },
+        {
+          "state": "import-missing",
+          "controls": 486,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "none"
+          ]
+        },
+        {
+          "state": "skill-empty",
+          "controls": 339,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 340,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 492,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -3832,7 +3980,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -3872,7 +4020,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2533
+          "chars": 2584
         },
         {
           "state": "understand-panel",
@@ -3908,6 +4056,20 @@
           "shown": true,
           "recipeTiles": 3,
           "startsInside": true
+        },
+        {
+          "state": "engines-result-card",
+          "controls": 493,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_7OjwGTfGIo8",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
         },
         {
           "state": "own-template-section",
@@ -4341,7 +4503,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_17cdce50630",
+          "key": "title:clp_c96953ca020",
           "choices": 3
         },
         {
@@ -4803,7 +4965,7 @@
         },
         {
           "state": "start-hub",
-          "controls": 350,
+          "controls": 189,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4915,7 +5077,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 518,
+          "controls": 519,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4925,14 +5087,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 518,
+          "controls": 519,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_3c89c705570"
+          "source": "clp_2cd18c3e8b0"
         },
         {
           "state": "toast-in-teach",
@@ -4943,6 +5105,73 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "handoff-open",
+          "controls": 491,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "cards": 2,
+          "notes": true
+        },
+        {
+          "state": "import-plan",
+          "controls": 489,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "hash",
+            "hash"
+          ]
+        },
+        {
+          "state": "import-missing",
+          "controls": 488,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "none"
+          ]
+        },
+        {
+          "state": "skill-empty",
+          "controls": 361,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 362,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 514,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -5312,7 +5541,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -5352,7 +5581,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2345
+          "chars": 2388
         },
         {
           "state": "understand-panel",
@@ -5390,6 +5619,20 @@
           "startsInside": true
         },
         {
+          "state": "engines-result-card",
+          "controls": 492,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_8ESS1yHLjOM",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
+        },
+        {
           "state": "export-qc-findings",
           "controls": 390,
           "unnamed": [],
@@ -5401,6 +5644,24 @@
         {
           "state": "export-qc-quiet",
           "controls": 398,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-dialog",
+          "controls": 519,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-youtube-card",
+          "controls": 540,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5477,7 +5738,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_31701e9fd80",
+          "key": "title:clp_e0d676f7d70",
           "choices": 3
         },
         {
@@ -6033,7 +6294,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 518,
+          "controls": 519,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6043,14 +6304,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 518,
+          "controls": 519,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_f5d5a681150"
+          "source": "clp_6dddbe4fcb0"
         },
         {
           "state": "toast-in-teach",
@@ -6061,6 +6322,73 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "handoff-open",
+          "controls": 491,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "cards": 2,
+          "notes": true
+        },
+        {
+          "state": "import-plan",
+          "controls": 489,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "hash",
+            "hash"
+          ]
+        },
+        {
+          "state": "import-missing",
+          "controls": 488,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "hows": [
+            "none"
+          ]
+        },
+        {
+          "state": "skill-empty",
+          "controls": 361,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 362,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 514,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -6430,7 +6758,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -6470,7 +6798,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2533
+          "chars": 2584
         },
         {
           "state": "understand-panel",
@@ -6508,6 +6836,20 @@
           "startsInside": true
         },
         {
+          "state": "engines-result-card",
+          "controls": 492,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_nLWdamgNIvU",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
+        },
+        {
           "state": "export-qc-findings",
           "controls": 390,
           "unnamed": [],
@@ -6519,6 +6861,24 @@
         {
           "state": "export-qc-quiet",
           "controls": 398,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-dialog",
+          "controls": 519,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-youtube-card",
+          "controls": 540,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6595,7 +6955,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_2a061ea69c0",
+          "key": "title:clp_817ee5059d0",
           "choices": 3
         },
         {
@@ -6618,25 +6978,25 @@
     {
       "theme": "dark",
       "uiLanguage": "he",
-      "states": 190,
+      "states": 197,
       "findings": 0
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
-      "states": 190,
+      "states": 197,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "he",
-      "states": 96,
+      "states": 105,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "en",
-      "states": 96,
+      "states": 105,
       "findings": 0
     }
   ],
