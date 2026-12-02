@@ -58,3 +58,11 @@ describe('the format view (subject row shown)', () => {
     expect(rules.find(([sel]) => sel === '.transport:has(.subject-row) .prism')?.[1]).toMatch(/flex:\s*none/);
   });
 });
+
+describe('a narrow transport with sequence tabs (shorts)', () => {
+  it('puts the end group on a second row below 900 px, so the tabs, their delete button and full screen stay inside the stage', () => {
+    const m = /@container \(max-width: 900px\) \{\s*\.transport:has\(\.seq-switch\) > \.tp-end \{([^}]*)\}/.exec(css);
+    expect(m?.[1]).toMatch(/grid-row:\s*2/);
+    expect(m?.[1]).toMatch(/grid-column:\s*1 \/ -1/);
+  });
+});

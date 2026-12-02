@@ -234,6 +234,13 @@
 /* on that row the end group wraps, so the formats keep every chip whole instead of shrinking to a sliver */
 .transport:has(.subject-row) .stage-head { flex-wrap: wrap; justify-content: center; row-gap: var(--pf-sp-2); }
 .transport:has(.subject-row) .prism { flex: none; }
+/* The same when the project has shorts (the sequence tabs join the end group) and the transport is narrow: at 1366×768 (688 px) the
+   tabs, the edit pencil and full screen ran past the stage under the inspector, and «מחיקת הקטע» could not be clicked (visual audit
+   2026-12-02, shorts-switcher in English). A container query may place the end group (it is inside the transport) on a second row. */
+@container (max-width: 900px) {
+  .transport:has(.seq-switch) > .tp-end { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+  .transport:has(.seq-switch) .stage-head { justify-content: center; }
+}
 /* a narrow transport (≤ 820 px): each format chip shows its shape only; its ratio stays its accessible name and its tooltip, so a
    project with several formats and shorts keeps the end group inside the stage (wave 8D integration; audit:a11y at 1440×900) */
 @container (max-width: 820px) {
