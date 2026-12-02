@@ -18,6 +18,7 @@ import { useEditorState, type Editor } from './store.ts';
 import { thumbSize } from './gallery.pick.ts';
 import { COLOUR_MATCH_STRINGS, COLOUR_MATCH_TESTIDS as ID, fill, type ColourMatchStrings } from './colourMatch.strings.ts';
 import { gradeT } from './grade/grade.strings.ts';
+import { planStale } from './planFreshness.ts';
 import './colourMatch.css';
 
 type PictureClip = Extract<Clip, { type: 'media' }>;
@@ -197,13 +198,15 @@ export function ColourMatchPanel({ clip }: { clip: PictureClip }) {
   const blocked = 'blocked' in ask ? ask.blocked : null;
   const measuring = s.run.kind === 'measuring';
   const result = s.run.kind === 'done' ? s.run.result : null;
-  const stale = !!result && result.revision !== state.revision;
+  const stale = !!result && planStale(state, result.revision); // an import's automatic analysis since the measurement is not a change (planFreshness.ts)
   const apply = async () => {
     if (!result || stale || busy || !result.ops.length) return;
     setBusy(true);
     try {
-      const r = await editor.commit(result.ops, S.title);
-      if (r) setSession({ run: { kind: 'applied', n: result.ops.length } });
+      // strict at the measured revision: the server accepts it behind only background commits and refuses it after an edit
+      const r = await editor.commitExact(result.ops, S.title, result.revision, `colourmatch:${crypto.randomUUID()}`);
+      if (r.kind === 'committed') setSession({ run: { kind: 'applied', n: result.ops.length } });
+      else setSession({ run: { kind: 'failed', reason: r.kind === 'stale' ? S.stale : r.message } });
     } finally { setBusy(false); }
   };
   const radio = <V extends string>(name: string, group: string, value: V, current: V, label: string, set: (v: V) => void) => (

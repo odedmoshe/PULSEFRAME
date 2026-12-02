@@ -15,6 +15,7 @@ import { useEditorState } from '../store.ts';
 import { CRAFT_TESTIDS as TID } from './craft.testids.ts';
 import { closeSurface, craftSurface } from './craft.state.ts';
 import { afterOf, clipOfMatch, craftFailure, DEFAULT_FIND, findQueryOf, groupMatches, listKey, noteLines, replaceNotes, replacePlanOf, replaceablePicks, say, snippetOf, type FindOptions, type Failure } from './craft.logic.ts';
+import { planStale } from '../planFreshness.ts';
 
 type Flag = 'wholeWord' | 'ignoreMarks' | 'finalsEqual' | 'ignoreCase';
 const FLAGS: { flag: Flag; label: 'wholeWord' | 'ignoreMarks' | 'finalsEqual' | 'ignoreCase'; rule: 'ruleWholeWord' | 'ruleIgnoreMarks' | 'ruleFinalsEqual' | 'ruleIgnoreCase' }[] = [
@@ -81,7 +82,7 @@ export function FindReplacePanel() {
     return () => clearTimeout(timer);
   }, [pid, query, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // the project moved since the answer: said at once; replacing then answers the same from the server and changes nothing
-  useEffect(() => { if (shown && state.revision !== shown.result.revision) setStale(true); }, [state.revision, shown]);
+  useEffect(() => { if (shown && planStale(state, shown.result.revision)) setStale(true); }, [state.revision, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const matches = shown?.result.matches ?? [];
   const groups = useMemo(() => (state.rawDoc && shown ? groupMatches(state.rawDoc, matches, lang) : []), [state.rawDoc, shown, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,7 +113,7 @@ export function FindReplacePanel() {
       setStale(false); setError(null);
       // the document moved by our own commit: search again on the new revision
       const q = shown.query, pidNow = pid!;
-      api.findText(pidNow, q).then((result) => { const s = editor.getState(); setShown({ result, query: q, doc: s.revision === result.revision ? s.rawDoc : null }); setStale(s.revision !== result.revision); setActive(0); setPicked(new Set(result.matches.map((_m, i) => i))); }, () => undefined);
+      api.findText(pidNow, q).then((result) => { const s = editor.getState(); setShown({ result, query: q, doc: s.revision === result.revision ? s.rawDoc : null /* revision-exact: the very document the server searched */ }); setStale(planStale(s, result.revision)); setActive(0); setPicked(new Set(result.matches.map((_m, i) => i))); }, () => undefined);
     } else if (r.kind === 'stale') { setStale(true); setError({ code: 'stale_revision', message: say(lang, 'projectChanged') }); }
     else setError({ code: r.code, message: translateRefusal(lang, r.message) ?? r.message, ...(lang === 'en' && r.hint ? { hint: r.hint } : {}) });
   };

@@ -19,6 +19,7 @@ import { openItems, readingLimitFor, readReadingLimits, reviewRows, writeReading
 import { recordingAt, recordingToTimeline, skippedNotes, speechClipsOf, transcriptOfSelection } from './transcriptLineage.logic.ts';
 import { PEARLS_UI_BUILT } from './pearls/PearlsList.tsx';
 import { SavePearlFromWords } from './pearls/SavePearlFromWords.tsx';
+import { planStale } from './planFreshness.ts';
 
 type MediaClip = Extract<Clip, { type: 'media' }>;
 type Transcript = ProjectDocument['transcripts'][string];
@@ -459,9 +460,13 @@ export function FillerPanel() {
   };
   const apply = async () => {
     if (!res || res.candidates.length === 0) return;
-    if (editor.getState().revision !== res.revision) { setRes(null); setStale(true); return; }
-    const r = await editor.commit(res.ops, 'Remove filler words');
-    if (r) setRes(null);
+    // planned at res.revision: only an edit since then makes the list stale (an import's automatic analysis does not); the server
+    // checks the exact plan again (commitExact: strict at res.revision, behind only by background commits accepted)
+    if (planStale(editor.getState(), res.revision)) { setRes(null); setStale(true); return; }
+    const r = await editor.commitExact(res.ops, 'Remove filler words', res.revision, `fillers:${crypto.randomUUID()}`);
+    if (r.kind === 'committed') setRes(null);
+    else if (r.kind === 'stale') { setRes(null); setStale(true); }
+    else setErr(r.message);
   };
   return (
     <div className="fields fillers" data-testid="filler-panel" data-asset-id={assetId}>
@@ -524,9 +529,13 @@ export function SilencePanel() {
   };
   const apply = async () => {
     if (!res || res.candidates.length === 0) return;
-    if (editor.getState().revision !== res.revision) { setRes(null); setStale(true); return; }
-    const r = await editor.commit(res.ops, 'Remove silences');
-    if (r) setRes(null);
+    // planned at res.revision: only an edit since then makes the list stale (an import's automatic analysis does not); the server
+    // checks the exact plan again (commitExact: strict at res.revision, behind only by background commits accepted)
+    if (planStale(editor.getState(), res.revision)) { setRes(null); setStale(true); return; }
+    const r = await editor.commitExact(res.ops, 'Remove silences', res.revision, `silences:${crypto.randomUUID()}`);
+    if (r.kind === 'committed') setRes(null);
+    else if (r.kind === 'stale') { setRes(null); setStale(true); }
+    else setErr(r.message);
   };
   const valid = Number(minS) > 0 && minS !== '' && Number(keepS) >= 0 && keepS !== '';
   return (
