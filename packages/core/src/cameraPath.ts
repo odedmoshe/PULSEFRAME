@@ -331,8 +331,9 @@ export const planCamera: PlanCamera = (doc, input) => {
   for (const v of Object.values(doc.variants ?? {})) {
     const ov = Object.hasOwn(v.overrides, media.id) ? v.overrides[media.id] : undefined;
     if (ov?.hidden) continue;
-    const t = ov?.transform;
-    if (!t || t.x === undefined || t.y === undefined || t.scale === undefined) { warnings.push('linked_formats'); break; }
+    // a property is fixed in the format by its static value or by the format's own keys («עקבו אחרי הדמות», which win over the master's)
+    const fixed = (p: 'x' | 'y' | 'scale') => ov?.transform?.[p] !== undefined || !!ov?.keyframes?.[p]?.length;
+    if (!fixed('x') || !fixed('y') || !fixed('scale')) { warnings.push('linked_formats'); break; }
   }
   return { ops, keys, range: { from: fromT, to: toT }, residual, overTolerance: residual > CAMERA_TOLERANCE, replacedKeys, warnings };
 };

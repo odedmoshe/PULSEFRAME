@@ -3,12 +3,12 @@
  * SUBJECT_MCP_TOOLS). LEAD PRE-PASS: the checks in order — scope (the caller: REST `need`, MCP `run`, both observe) → the project
  * (governance observe) → the body (core FormatReframeBodySchema, 400) → the sequence and the format (404, through projectOutput) — then
  * 501 subject_not_built until SUBJECT_PLAN_BUILT. Read-only: nothing is committed here; the client or agent applies `operations` in ONE
- * transaction. No policy gate (open by default). W2 owns this file after the pre-pass: it replaces `answer` with planFormatReframe
- * (core subjectReframe.ts) and maps its refusals (SUBJECT_ROUTE_REFUSALS: 422 plan_too_large, format_keys_cap, subject_track_invalid).
+ * transaction. No policy gate (open by default). W2 (built): `answer` runs planFormatReframe (core subjectReframe.ts) and maps its refusals (SUBJECT_ROUTE_REFUSALS: 422
+ * plan_too_large, format_keys_cap, subject_track_invalid).
  */
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
-import { FormatReframeBodySchema, OutputTargetError, projectOutput, SUBJECT_PLAN_BUILT, SUBJECT_ROUTE_REFUSALS, type FormatReframeBody, type FormatReframePlanView, type ProjectDocument } from '@pulseframe/core';
+import { FormatReframeBodySchema, OutputTargetError, planFormatReframe, projectOutput, SUBJECT_PLAN_BUILT, SUBJECT_PLAN_NOTE, SUBJECT_ROUTE_REFUSALS, SubjectPlanError, type FormatReframeBody, type FormatReframePlanView, type ProjectDocument } from '@pulseframe/core';
 import type { Governance, Principal } from '../governance.ts';
 import type { Scope } from '../auth.ts';
 import { ApiError, type Store } from '../store.ts';
@@ -22,9 +22,15 @@ export function subjectRouteError(key: keyof typeof SUBJECT_ROUTE_REFUSALS, deta
   return new ApiError(r.status, r.code, r.message(...values), details, r.hint);
 }
 
-/** W2: the real answer (planFormatReframe on the stored document, the revision, the note). */
-function answer(_doc: ProjectDocument, _revision: number, _variantId: string, _body: FormatReframeBody): FormatReframePlanView {
-  throw subjectRouteError('notBuilt', {});
+/** The real answer: planFormatReframe on the stored document, its revision and the note; the planner's refusals as 422 with their words. */
+function answer(doc: ProjectDocument, revision: number, variantId: string, body: FormatReframeBody): FormatReframePlanView {
+  try {
+    const plan = planFormatReframe(doc, variantId, body);
+    return { revision, sequenceId: body.sequenceId ?? doc.mainSequenceId, variantId, operations: plan.operations, shots: plan.shots, warnings: plan.warnings, note: SUBJECT_PLAN_NOTE };
+  } catch (e) {
+    if (e instanceof SubjectPlanError) throw subjectRouteError(e.key, e.details, ...e.values);
+    throw e;
+  }
 }
 
 export function createSubjectService(store: Store, gov: Governance) {
