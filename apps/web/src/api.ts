@@ -145,7 +145,8 @@ export const api = {
     call<CommitResult>(`/projects/${id}/transactions`, json({ baseRevision, idempotencyKey: crypto.randomUUID(), label, ops, ...(dependsOn ? { dependsOn } : {}) })),
   /**
    * The command bar's STRICT commit (ADR-0027): refused with 409 stale_revision unless `expectedRevision` is current (never
-   * rebased onto a newer revision), and replayed, not applied twice, when `idempotencyKey` was used with the same ops.
+   * rebased onto a newer revision) — or behind only by automatic background commits after which the same ops make exactly the
+   * same changes (Store.sameAsPlanned) — and replayed, not applied twice, when `idempotencyKey` was used with the same ops.
    */
   commitExact: (id: string, expectedRevision: number, ops: OpCall[], label: string, idempotencyKey: string) =>
     call<CommitResult & { replayed?: boolean }>(`/projects/${id}/transactions`, json({ expectedRevision, idempotencyKey, label, ops })),

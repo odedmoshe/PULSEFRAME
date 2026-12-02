@@ -108,7 +108,7 @@ import type { RenderHost } from '@pulseframe/renderer';
 const TxBody = z
   .object({
     requestId: z.string().max(128).optional(),
-    expectedRevision: z.number().int().nonnegative().optional().describe('Strict: reject unless this is the current revision'),
+    expectedRevision: z.number().int().nonnegative().optional().describe('Strict: reject unless this is the current revision (automatic background commits that leave this edit exactly as planned do not count)'),
     baseRevision: z.number().int().nonnegative().optional().describe('Revision the caller last saw; the edit is rebased if nothing it depends on changed since'),
     dependsOn: z.array(z.string()).max(200).optional(),
     idempotencyKey: z.string().min(1).max(128).optional(),
