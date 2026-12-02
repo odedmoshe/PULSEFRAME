@@ -18,6 +18,7 @@ const he = {
   convertingPlain: 'ממיר', noProject: 'אין פרויקט פתוח', uploadInterrupted: 'ההעלאה נקטעה', failedUnknown: 'הייבוא לא הושלם',
   listLabel: 'קבצים בייבוא', kindVideo: 'וידאו', kindSound: 'סאונד', kindImage: 'תמונה', kindFile: 'קובץ',
   removeLocal: 'הסרה',
+  failedMore: 'עוד {count} קבצים לא יובאו', failedMoreOne: 'עוד קובץ אחד לא יובא', failedMoreShow: 'הצגה', dismissFailed: 'הסרת כולם',
 } as const;
 const en: Record<keyof typeof he, string> = {
   section: 'Importing ({count})',
@@ -32,5 +33,6 @@ const en: Record<keyof typeof he, string> = {
   convertingPlain: 'Converting', noProject: 'No project is open', uploadInterrupted: 'The upload was interrupted', failedUnknown: 'The import did not finish',
   listLabel: 'Files being imported', kindVideo: 'Video', kindSound: 'Sound', kindImage: 'Picture', kindFile: 'File',
   removeLocal: 'Remove',
+  failedMore: '{count} more files were not imported', failedMoreOne: '1 more file was not imported', failedMoreShow: 'Show', dismissFailed: 'Remove all',
 };
 export const IMPORTS_STRINGS: { he: typeof he; en: Record<keyof typeof he, string> } = { he, en };
