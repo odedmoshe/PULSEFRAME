@@ -132,7 +132,9 @@ async function b12(browser: Browser, s: RunningServer, pid: string): Promise<Boo
   } finally { await other.ctx.close(); }
   const { page, ctx, bootRequests } = await openEditor(browser, s, pid, {});
   try {
-    if (!(await page.locator(sel(ID.rail)).count())) return { id: 'B12', status: 'fail', detail: 'the owner\'s session has no booth button on the rail' };
+    // the button is drawn once the session's actor is known (BoothEntry: isOwnerActor(state.actor), after GET /session), which can be
+    // after the timecode under load: wait for it instead of counting at once (failed so, 2026-12-02)
+    if (!(await page.locator(sel(ID.rail)).waitFor({ timeout: 15000 }).then(() => true, () => false))) return { id: 'B12', status: 'fail', detail: 'the owner\'s session has no booth button on the rail' };
     if (bootRequests.length) problems.push(`the page asked the booth before it was opened: ${bootRequests.join(', ')}`);
     if ((await page.locator(sel(ID.rail)).getAttribute('aria-haspopup')) !== 'dialog') problems.push('the rail button has no aria-haspopup=dialog');
     await openFromRail(page);
