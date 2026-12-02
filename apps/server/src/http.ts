@@ -108,6 +108,8 @@ import { ENGINE_JOB_TYPE } from '@pulseframe/core';
 import { PUBLISH_JOB_TYPE, RECORDING_JOB_TYPE, SOURCE_JOB_TYPE } from '@pulseframe/core';
 import type { MadeRunner } from './made/contract.ts';
 import { exportFilePath } from './exportFile.ts';
+import { attachmentDisposition } from './downloadName.ts';
+import { safeNameStem } from '@pulseframe/core';
 import type { PickupDoor } from './pickupContracts.ts';
 import { registerPickupRoutes } from './pickupRoutes.ts';
 import type { RenderHost } from '@pulseframe/renderer';
@@ -297,7 +299,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     try { size = fs.statSync(file).size; } catch (e) { if ((e as { code?: string }).code === 'ENOENT' || (e as { code?: string }).code === 'ENOTDIR') throw missing(); throw e; }
     const range = /^bytes=(\d+)-(\d*)$/.exec(c.req.header('range') ?? '');
     const headers: Record<string, string> = { 'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600' };
-    if (downloadName) headers['Content-Disposition'] = `attachment; filename="${downloadName}"`;
+    if (downloadName) headers['Content-Disposition'] = `attachment; filename="${downloadName}"`; // ids only (pulseframe-<job id>…): ASCII by construction
     if (range) {
       const start = Number(range[1]);
       const end = Math.min(range[2] ? Number(range[2]) : size - 1, size - 1);
@@ -431,10 +433,10 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     if (library !== undefined && library !== 'strip' && library !== 'keep') throw new ApiError(400, 'invalid_request', 'library must be strip or keep', { library: library.slice(0, 16) });
     if (library === 'keep') libraryOwner(who);
     const plan = planArchive(store, c.req.param('id'), { family, ...(library ? { library } : {}) });
-    const name = plan.doc.name.replace(/[^\p{L}\p{N} _.-]+/gu, '_').slice(0, 60) || 'project';
+    const name = safeNameStem(plan.doc.name, { maxChars: 60, fallback: 'project' }); // the one Windows-safe rule (core safeFileName.ts)
     // «ארכיון לעצמי» says so in its name: it holds library files that may not be passed on (archive.ts planArchive().library)
     const suffix = plan.library === 'keep' ? '.private.pulseframe.tar' : '.pulseframe.tar';
-    return new Response(Readable.toWeb(Readable.from(writeArchive(plan))) as ReadableStream, { headers: { 'content-type': 'application/x-tar', 'content-length': String(plan.bytes), 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}${suffix}` } });
+    return new Response(Readable.toWeb(Readable.from(writeArchive(plan))) as ReadableStream, { headers: { 'content-type': 'application/x-tar', 'content-length': String(plan.bytes), 'content-disposition': attachmentDisposition(`${name}${suffix}`, `project${suffix}`) } });
   });
   // What the archive «בלי פרטי משפחה» would change, for the dialog before the download: titles whose words change inside them
   // (frozen at their first value) and titles whose people field has no words. The owner's own session only.

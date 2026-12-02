@@ -11,6 +11,7 @@ import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { moveFileSync } from './fsMove.ts';
+import { safeNameStem } from '@pulseframe/core';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
@@ -997,7 +998,8 @@ export function soundChecksOf(mix: MixResult | null): SoundChecks {
 
 /** The file name a saved picture is offered under: `{asset name} · {frame time}` (no date, decisions "cover" 3); a picture file has no frame time. */
 export function stillFileName(asset: Pick<Asset, 'name' | 'kind' | 'video' | 'image'>, sourceFrame: number, format: 'png' | 'jpeg'): string {
-  const base = (asset.name.replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim() || 'picture').slice(0, 120);
+  // Windows-safe through the one rule (core safeFileName.ts): refused characters, device names, trailing dots; Hebrew and emoji kept
+  const base = safeNameStem(asset.name.replace(/\.[A-Za-z0-9]{1,5}$/, ''), { maxChars: 120, fallback: 'picture' });
   const ext = format === 'jpeg' ? 'jpg' : 'png';
   if (asset.kind === 'image' || !asset.video) return `${base}.${ext}`;
   const t = sourceTimeOfFrame(asset, sourceFrame);

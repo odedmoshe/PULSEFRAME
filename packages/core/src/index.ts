@@ -248,6 +248,7 @@ export * from './sourceOps.ts';
 export * from './engineContract.ts';
 // «פרסום» (wave 8 publish track, part B of the sources split): the contract and validatePublish (complete) are lead-built
 export * from './publishContract.ts';
+export * from './safeFileName.ts';
 export * from './engineCheck.ts';
 export * from './madeFrom.ts';
 export * from './mediaApply.ts';
