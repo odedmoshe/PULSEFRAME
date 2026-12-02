@@ -612,7 +612,17 @@ export class Editor {
     void this.refreshDrop();
     if (this.state.fastExport) void this.planPolicy.now(p.revision);
     if (this.disposed) return;
-    const es = (this.es = api.events(projectId, p.revision));
+    this.openStream(projectId, p.revision);
+    // Listing capabilities only reads provider status; it never starts a worker.
+    // A failure is kept and shown (AI tools panel) with a way to ask again; it is not taken for "no provider".
+    this.set({ providerAsking: true });
+    void api.capabilities().then((provider) => this.set({ provider, providerAsking: false, providerError: null }))
+      .catch((e) => this.set({ provider: null, providerAsking: false, providerError: failureOf(e) }));
+  }
+  /** The event stream of a project with every listener; opened again by streamLost when the browser gave up on it. */
+  private openStream(projectId: string, since: number): void {
+    this.streamProject = projectId;
+    const es = (this.es = api.events(projectId, since));
     es.addEventListener('revision', (m) => {
       const { changes, ...e }: RevisionEvent & { changes?: LiveChange[] } = JSON.parse((m as MessageEvent).data);
       if (!this.state.activity.some((x) => x.revision === e.revision)) this.set({ activity: withRevisionEvent(this.state.activity, e) });
@@ -666,26 +676,44 @@ export class Editor {
     void api.controls(projectId).then((c) => this.set({ agentsPaused: c.agentsPaused })).catch(() => {});
     es.addEventListener('job', (m) => this.onJobEvent(JSON.parse((m as MessageEvent).data)));
     es.onerror = () => void this.streamLost();
-    es.onopen = () => { this.set({ save: 'save.saved' }); timelineDerivatives.reconnected(projectId); }; // a derivative announced while the stream was down is looked up again
-    // Listing capabilities only reads provider status; it never starts a worker.
-    // A failure is kept and shown (AI tools panel) with a way to ask again; it is not taken for "no provider".
-    this.set({ providerAsking: true });
-    void api.capabilities().then((provider) => this.set({ provider, providerAsking: false, providerError: null }))
-      .catch((e) => this.set({ provider: null, providerAsking: false, providerError: failureOf(e) }));
+    es.onopen = () => { this.reopenAttempt = 0; this.set({ save: 'save.saved' }); timelineDerivatives.reconnected(projectId); }; // a derivative announced while the stream was down is looked up again
   }
   private probingSession = false;
+  private streamProject: string | null = null;
+  private reopenAttempt = 0;
+  private reopenTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Waits before asking again when the server refuses this tab (a restarting server answers before it is whole); then «session lost». */
+  sessionProbeWaitsMs: readonly number[] = [1000, 2000, 4000];
+  /** Waits before opening a stream the browser closed for good (it does after a refused answer); the last one repeats. */
+  reopenWaitsMs: readonly number[] = [1000, 2000, 4000, 8000, 15000, 30000];
   /**
-   * The event stream dropped (journey audit 2026-12-02). Browser sessions live in the server's memory, so after a restart an open
-   * tab is refused (401) for ever. Ask the server who this tab is: a 401 means the session is gone, which the error bar says with
-   * the next step (open the editor link again), and the stream is closed so the tab stops asking; a server that does not answer is
-   * down, and the tab stays offline while the stream tries again by itself.
+   * The event stream dropped (journey audit 2026-12-02; sessions are durable since the srvwin audit round 2, so a restart keeps this
+   * tab's session). Ask the server who this tab is:
+   * - it answers: the session holds. A stream the browser gave up on (readyState CLOSED, after a refused answer) is opened again
+   *   with backoff from the last revision this tab has, so the missed revisions are replayed; one the browser still retries is left.
+   * - it does not answer (down, restarting): offline and waiting; EventSource retries by itself and this runs again on its next error.
+   * - it refuses (401): asked again after sessionProbeWaitsMs (a server that is just coming back), and only then «session lost» with
+   *   the next step, and the stream is closed.
    */
   async streamLost(): Promise<void> {
     this.set({ save: 'save.offline' });
-    if (this.probingSession || this.state.sessionLost) return;
+    if (this.probingSession || this.state.sessionLost || this.disposed) return;
     this.probingSession = true;
-    try { await api.session(); } catch (e) {
-      if (e instanceof ApiFailure && e.status === 401) { this.es?.close(); this.set({ sessionLost: true, error: this.t('session.lost'), errorHeadline: null }); }
+    try {
+      for (let i = 0; ; i++) {
+        try { await api.session(); break; } catch (e) {
+          if (!(e instanceof ApiFailure && e.status === 401)) return; // down: the browser's own retry, and this again on its next error
+          if (i >= this.sessionProbeWaitsMs.length) { this.es?.close(); this.set({ sessionLost: true, error: this.t('session.lost'), errorHeadline: null }); return; }
+          await new Promise((r) => setTimeout(r, this.sessionProbeWaitsMs[i]));
+          if (this.disposed) return;
+        }
+      }
+      if (this.es && this.es.readyState === 2 /* EventSource.CLOSED */ && this.streamProject && !this.reopenTimer) {
+        const wait = this.reopenWaitsMs[Math.min(this.reopenAttempt, this.reopenWaitsMs.length - 1)] ?? 1000;
+        this.reopenAttempt++;
+        const projectId = this.streamProject;
+        this.reopenTimer = setTimeout(() => { this.reopenTimer = null; if (!this.disposed && !this.state.sessionLost) this.openStream(projectId, this.state.revision); }, wait);
+      }
     } finally { this.probingSession = false; }
   }
   /** One job event from the stream (or, for a stabilise run, from the block's fallback read while the stream is down): kept by job id for the surface that shows it. */
@@ -709,6 +737,7 @@ export class Editor {
   }
   dispose() {
     this.disposed = true;
+    if (this.reopenTimer) { clearTimeout(this.reopenTimer); this.reopenTimer = null; }
     this.planPolicy.dispose();
     this.imports.reset();
     this.es?.close();

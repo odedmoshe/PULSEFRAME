@@ -8,6 +8,7 @@ import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { replaceFileSync } from './fsMove.ts';
+import { SESSION_TABLE } from './auth.ts';
 import path from 'node:path';
 import { OWN_TEMPLATE_STORE, SKILLS_FILE, SKILLS_UNREADABLE_FILE, UNDERSTAND_SETTINGS_FILE } from '@pulseframe/core';
 import { CONNECTORS_FILE } from './connectors/keys.ts';
@@ -100,6 +101,9 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
   for (const stale of [out, `${out}-wal`, `${out}-shm`]) fs.rmSync(stale, { force: true });
   const db = new Database(dbFile, { readonly: true, fileMustExist: true });
   try { await db.backup(out); } finally { db.close(); }
+  // Browser sessions are machine state of this running editor, never carried by a backup (ADR-0002 amendment 2026-12-02): their rows
+  // leave the copy before it is checked; a restore therefore asks for the owner link once.
+  { const w = new Database(out, { fileMustExist: true }); try { if (w.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(SESSION_TABLE)) w.prepare(`DELETE FROM ${SESSION_TABLE}`).run(); w.pragma('wal_checkpoint(TRUNCATE)'); } finally { w.close(); } }
   r.databaseBytes = fs.statSync(out).size;
   // Read the copy back: a backup that cannot be opened or fails SQLite's own integrity check is reported as a failure, not kept as if good.
   const copy = new Database(out, { readonly: true, fileMustExist: true });
