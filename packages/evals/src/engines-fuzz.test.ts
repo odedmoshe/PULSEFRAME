@@ -3,7 +3,7 @@
  * the shared random public operations, committed as the engine routes commit it (allowInternal). The setup holds a camera clip with
  * linked sound and a clip of the same file in a second sequence (verify "Most likely to go wrong" 3). Oracles: an accepted call
  * leaves a valid document that passes the schema and can be evaluated, adds one asset per output unless its bytes are already there
- * (dedup by hash), adds at most one track, every replaced clip keeps its id, place and length and shows the new primary file, and the
+ * (dedup by hash), adds at most one track of each kind (a second, audio, only for a placed video's linked sound), every replaced clip keeps its id, place and length and shows the new primary file, and the
  * clips listed as unlinked keep the old file; a refusal is a typed ApiError and changes nothing; at the end, undo everything step by
  * step, redo everything and replay the log from revision 0, each reproducing the recorded documents exactly.
  * Deterministic: seeds 1..PF_ENGINES_FUZZ_SEEDS (default 6), 24 steps each.
@@ -24,7 +24,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
 const tally = { accepted: 0, refused: 0, placed: 0, replaced: 0, unlinked: 0, dedup: 0, whys: {} as Record<string, number> };
 const clipsOf = (d: ProjectDocument) => new Map(Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips.map((c) => [c.id, c] as const))));
-const trackCount = (d: ProjectDocument) => Object.values(d.sequences).reduce((n, s) => n + s.tracks.length, 0);
+const newTrackKinds = (a: ProjectDocument, b: ProjectDocument) => { const had = new Set(Object.values(a.sequences).flatMap((s) => s.tracks.map((t) => t.id))); return Object.values(b.sequences).flatMap((s) => s.tracks.filter((t) => !had.has(t.id)).map((t) => t.kind)); };
 const hashesOf = (d: ProjectDocument) => new Set(Object.values(d.assets).map((a) => a.contentHash));
 
 function run(seed: number) {
@@ -61,7 +61,13 @@ function run(seed: number) {
           if (out.deduplicated) tally.dedup++;
           expect(Object.keys(out.assetIds).length, where).toBe(assets.length);
           for (const id of Object.values(out.assetIds)) expect(next.assets[id]?.provenance.engine, where).toBeTruthy();
-          expect(trackCount(next) - trackCount(doc), where).toBeLessThanOrEqual(1);
+          // core mediaApply.ts (place): the picture on a NEW video track (or the sound on a NEW audio track), and a video WITH sound
+          // keeps its linked sound (add_clip withLinkedAudio), which takes the first free audio track or a NEW one: at most one new
+          // track of each kind, and a second new track only for the linked sound of a placed clip
+          const added = newTrackKinds(doc, next);
+          expect(added.length, where).toBeLessThanOrEqual(out.linkedClipId ? 2 : 1);
+          expect(new Set(added).size, where).toBe(added.length);
+          if (added.length === 2) expect([...added].sort(), where).toEqual(['audio', 'video']);
           if (out.clipId) tally.placed++;
           const before = clipsOf(doc), after = clipsOf(next);
           for (const id of out.replacedClipIds ?? []) {
