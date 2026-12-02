@@ -134,14 +134,16 @@ describe('W2 — the pixels (subjectCoverage.ts, compositor2d.ts knockOut)', () 
 
   it('"most likely" 3: a faded behind title whose coverage bbox does not meet its area draws byte-identical to the same title not behind', async () => {
     // The stand-in has no pixels, so "byte-identical" is shown by its parts: (a) outside the coverage box the title is drawn onto
-    // the frame with exactly the calls and state of the fast path (globalAlpha 0.5, source-over), only clipped to the four
-    // integer rectangles around the box; (b) inside the box the buffer holds the title placed the same way, and where the title
+    // the frame with exactly the calls and state of the fast path (globalAlpha 0.5, source-over), only clipped to each of the four
+    // integer rectangles around the box in turn; (b) inside the box the buffer holds the title placed the same way, and where the title
     // has no ink there the buffer is transparent, so its source-over composite leaves those frame bytes as they are.
     // (c) a subject that is fully hidden (C2) or lost gives no box at all: the fast path itself, call for call.
     const plain = await drawMarked({ title: 0.5, mark: false });
     const behind = await drawMarked({ title: 0.5 });
     const strip = (e: Ev) => ({ op: e.op, text: e.text, alpha: e.alpha, gco: e.gco });
-    expect(behind.filter((e) => e.on === 'main' && e.op === 'fillText').map(strip)).toEqual(plain.filter((e) => e.op === 'fillText').map(strip));
+    // once per rectangle around the box, each its own one-rectangle clip (integration 2026-12-02: one four-rectangle clip moved the
+    // antialiased edge of a rounded title box by a level in Chromium, proof:behind B11)
+    expect(behind.filter((e) => e.on === 'main' && e.op === 'fillText').map(strip)).toEqual([0, 1, 2, 3].flatMap(() => plain.filter((e) => e.op === 'fillText').map(strip)));
     expect(behind.filter((e) => e.on !== 'main' && e.op === 'fillText').map(strip)).toEqual(plain.filter((e) => e.op === 'fillText').map(strip));
     const back = behind.filter((e) => e.on === 'main' && e.op === 'drawImage' && e.src?.startsWith('scratch#'));
     expect(back).toEqual([expect.objectContaining({ gco: 'source-over', alpha: 1, args: [240, 90, 160, 180, 240, 90, 160, 180] })]);
