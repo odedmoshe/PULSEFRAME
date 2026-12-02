@@ -1,5 +1,5 @@
 {
- "when": "2026-11-26T15:20:07.556Z",
+ "when": "2026-12-02T20:24:57.033Z",
  "web": true,
  "pageErrors": [],
  "evidence": {
@@ -89,7 +89,7 @@
   "impact.en.1440.line": "The moment is 10 frames after the beat",
   "impact.en.1440.after": "The moment is on the beat's frame",
   "heard.he": {
-   "made": "ast_04a70f4c270",
+   "made": "ast_08e989a34d0",
    "unheard": "חיבור אוטומטי — עוד לא הושמע",
    "playPressed": true,
    "heardEnabledAfterPlay": true,
@@ -99,7 +99,7 @@
     "chipHeard": true,
     "revisions": 1,
     "marked": true,
-    "chip": "החיבור נשמע (2026-11-26)"
+    "chip": "החיבור נשמע (2026-12-02)"
    }
   },
   "videoBeat.he": {
@@ -107,7 +107,7 @@
    "state": "unmarked"
   },
   "heard.en": {
-   "made": "ast_548e1434560",
+   "made": "ast_d404edb71a0",
    "unheard": "Automatic join — not heard yet",
    "playPressed": true,
    "heardEnabledAfterPlay": true,
@@ -117,7 +117,7 @@
     "chipHeard": true,
     "revisions": 1,
     "marked": true,
-    "chip": "The join was heard (2026-11-26)"
+    "chip": "The join was heard (2026-12-02)"
    }
   },
   "videoBeat.en": {
