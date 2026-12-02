@@ -27,6 +27,8 @@
 .pf-top-name:hover { background: var(--pf-surface-3); }
 .pf-top-name { flex: 0 1 auto; max-inline-size: none; }
 .pf-top-nameText { padding-inline-end: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-inline-size: 0; }
+/* the Tooltip anchor around the name button must shrink with its slot, or a long name runs under the mode button (journey audit) */
+.pf-top-nameRow > .pf-tip-anchor { min-inline-size: 0; }
 .pf-top-name svg { flex: none; color: var(--pf-text-3); }
 .pf-top .inline-rename-btn { opacity: 0; inline-size: 22px; block-size: 22px; padding: 0; border: 0; background: transparent; color: var(--pf-text-3); border-radius: var(--pf-r-xs); box-shadow: none; font-size: var(--pf-fs-xs); }
 .pf-top-id:hover .inline-rename-btn, .pf-top .inline-rename-btn:focus-visible { opacity: 1; }
