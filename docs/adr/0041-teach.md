@@ -47,8 +47,10 @@ owner's recent edits of one clip and applies it to other clips as ONE registered
 
 ## Not built (version 1)
 - Saved lessons / "skills": no store, no naming, no list, no sharing, no MCP list/plan/propose tools. A derived lesson exists only
-  in the derive answer and in the `apply_lesson` arguments that a caller passes on.
-- An agent's OWN edits are not learned (the window learns `user:local` rows even when an open agent derives).
+  in the derive answer and in the `apply_lesson` arguments that a caller passes on. (Wave 8 track skills «מיומנויות» adds them as
+  data on top of this ADR — a saved lesson plus a default choice of clips, replayed as one `apply_lesson`: core skillContract.ts.)
+- An agent's OWN edits are not learned (the window learns `user:local` rows even when an open agent derives). Track skills adds
+  `save_skill {clipId, edits:'mine'}`, which derives from the caller's own rows; `derive_lesson` itself is unchanged.
 - Before/after stills, the command-bar intent, a shortcut, LUT by hash, `ripple_trim`, `set_audio_crossfade`.
 
 ## Verified (integration branch, this machine)

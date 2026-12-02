@@ -4,7 +4,9 @@
  * WHO (ADR-0036, A13 policy gate): in OPEN server mode (the default) the owner's session and every agent the server stamped open
  * (an editing grant, the built-in agent token) derive; the MCP tool derive_lesson calls this same function. In GUARDED mode only the
  * owner's own session derives; every other credential gets 403 owner_required before the clip is looked at. Either way the rows
- * learned are the owner's ("user:local"): an agent's own edits are passed over. There is no save route (no saved lessons in v1).
+ * learned are the owner's ("user:local"): an agent's own edits are passed over. Saving a lesson is the skills track's
+ * (wave 8 «מיומנויות», apps/server/src/skills/*, core skillContract.ts): it reuses assertLessonCaller, lessonScanIds and readLessonRows
+ * (with `floor` for an agent's own edits since its run started, skills-verify C2/C11); this route is unchanged.
  * Checks in order: the project may be read (gov.assertMayAct observe), actsAsOwner, the clip exists (404 not_found, own property
  * through findClip), then 501 teach_not_built while a flag is false. `history_start` from core becomes `scan_limit` here when the
  * scan was cut at LESSON_LIMITS.scanRows (core cannot see that).
@@ -55,9 +57,10 @@ const quoted = (id: string) => JSON.stringify(id);
 /**
  * The rows the deriver reads (THE SCAN above, steps 1–3): newest first, at most LESSON_LIMITS.scanRows read, pre-filtered on ops
  * (and the row's small answer, see the header). `scanned` is how many rows the SELECT of step 2 covered (the window reports it).
+ * `opts.floor` (skills): read rows with revision > floor instead of the newest LESSON_LIMITS.scanRows (an agent run's start_revision).
  */
-export function readLessonRows(store: Store, projectId: string, ids: readonly string[], revision: number): { rows: LessonTxRow[]; scanned: number } {
-  const floor = Math.max(0, revision - LESSON_LIMITS.scanRows);
+export function readLessonRows(store: Store, projectId: string, ids: readonly string[], revision: number, opts: { floor?: number } = {}): { rows: LessonTxRow[]; scanned: number } {
+  const floor = opts.floor !== undefined ? Math.max(0, Math.min(opts.floor, revision)) : Math.max(0, revision - LESSON_LIMITS.scanRows);
   const scanned = (store.db.prepare('SELECT COUNT(*) AS n FROM transactions WHERE project_id = ? AND revision > ? AND revision <= ?').get(projectId, floor, revision) as { n: number }).n;
   const want = [...new Set(ids)].filter((x) => x.length > 0);
   if (!want.length) return { rows: [], scanned };
