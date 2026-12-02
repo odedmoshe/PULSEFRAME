@@ -256,15 +256,19 @@ async function i3(): Promise<true | string> {
   const r = await roundTrip(w, stripMetadata(ex.text), w.agent);
   if (typeof r === 'string') return r;
   const doc = w.s.store.wholeProject(w.pid).doc;
-  const a = facts(doc, doc.mainSequenceId, { gain: false }), b = facts(doc, r.sequenceId, { gain: false });
+  // without our metadata the file only says SMPTE_Dissolve: our other transition types come back as a dissolve of the same length,
+  // which the export states (ix_transition_approx, checked in I5)
+  const asForeign = (t: Facts): Facts => t.map((tr) => ({ ...tr, clips: tr.clips.map((c) => ({ ...c, transition: c.transition && !c.transition.startsWith('dissolve:') ? `dissolve:${c.transition.split(':')[1]}` : c.transition })) }));
+  const a = asForeign(facts(doc, doc.mainSequenceId, { gain: false })), b = facts(doc, r.sequenceId, { gain: false });
+  const approxNoted = ex.notes.some((n) => n.code === 'ix_transition_approx');
   const hows = r.plan.media.map((m: any) => m.binding.how);
   const diff = diffFacts(a, b);
   const gainNoted = ex.notes.some((n) => n.code === 'ix_gain_metadata');
   const linkNoted = r.answer.notes.some((n: IxNote) => n.code === 'ix_link_inferred');
   const nameNoted = r.answer.notes.some((n: IxNote) => n.code === 'ix_name_match');
-  evidence.i3 = { bindings: hows, diff: diff.slice(0, 10), gainNoted, linkNoted, nameNoted, notes: codes(r.answer.notes) };
+  evidence.i3 = { bindings: hows, diff: diff.slice(0, 10), approxNoted, gainNoted, linkNoted, nameNoted, notes: codes(r.answer.notes) };
   await http(w.s, w.agent, 'POST', `/api/v1/projects/${w.pid}/undo`, {});
-  return hows.every((h: string) => h === 'name') && diff.length === 0 && gainNoted && linkNoted && nameNoted ? true : fail('round trip with metadata stripped', evidence.i3);
+  return hows.every((h: string) => h === 'name') && diff.length === 0 && approxNoted && gainNoted && linkNoted && nameNoted ? true : fail('round trip with metadata stripped', evidence.i3);
 }
 
 // ---------- I4 ----------
@@ -323,7 +327,8 @@ async function i7(): Promise<true | string> {
   const q = ok(await http(w.s, w.agent, 'POST', '/api/v1/projects', { name: 'four minutes', width: W, height: H, frameRate: R }), 'create').project.id as string;
   const vq = await upload(w.s, w.agent, q, w.files.v30);
   const N = 240, L = 30;
-  await tx(w, q, Array.from({ length: N }, (_, k) => ({ op: 'add_clip', args: { assetId: vq, start: f(k * L), duration: f(L), sourceIn: f((k % 6) * L), withLinkedAudio: false } })));
+  const adds = Array.from({ length: N }, (_, k) => ({ op: 'add_clip', args: { assetId: vq, start: f(k * L), duration: f(L), sourceIn: f((k % 6) * L), withLinkedAudio: false } }));
+  for (let i = 0; i < adds.length; i += 120) await tx(w, q, adds.slice(i, i + 120)); // a transaction holds at most 200 operations
   const text = ok(await http(w.s, w.agent, 'GET', `/api/v1/projects/${q}/timeline-export?format=otio`), 'export').text as string;
   const p30 = ok(await http(w.s, w.agent, 'POST', '/api/v1/projects', { name: 'thirty', width: W, height: H, frameRate: { num: 30, den: 1 } }), 'create').project.id as string;
   await upload(w.s, w.agent, p30, w.files.v30);
@@ -395,7 +400,10 @@ async function i8(): Promise<true | string> {
         if (!okc) mism.push({ want: ec, got: { track: g.ti, name: c.name, at: c.at, duration: c.duration, sourceIn: c.sourceIn, speed: c.speed, transitionIn: c.transitionIn } });
       });
       if (x.maxShiftFrames !== undefined && r.maxShiftFrames !== x.maxShiftFrames) mism.push({ maxShiftFrames: [r.maxShiftFrames, x.maxShiftFrames] });
-      if (Array.isArray(e.notes) && x === e) for (const code of e.notes as string[]) if (!r.notes.some((n) => n.code === code)) mism.push({ missingNote: code });
+      const fdoc = fixtureProject(rate, r.timeline.media.map((m) => m.name));
+      const plan = planImport(fdoc, r.timeline, suggestBindings(fdoc, r.timeline.media), { name: 'fixture', fileName: e.fixture, markMissing: true, lang: 'en' });
+      const allNotes = [...r.notes, ...plan.notes];
+      if (Array.isArray(e.notes) && x === e) for (const code of e.notes as string[]) if (!allNotes.some((n) => n.code === code)) mism.push({ missingNote: code });
       if (e.tracksEnabled && stable(r.timeline.tracks.map((t) => t.enabled)) !== stable(e.tracksEnabled)) mism.push({ tracksEnabled: r.timeline.tracks.map((t) => t.enabled) });
       if (e.markers) {
         const ms = r.timeline.markers.map((m) => ({ atFrames: fi(m.at, rate), label: m.label, color: m.color }));
@@ -404,8 +412,7 @@ async function i8(): Promise<true | string> {
       if (e.noHash && r.timeline.media.some((m) => m.hash)) mism.push({ hashRead: true });
       // planned and placed (the op body, as the server commits it)
       if (e.planned || e.afterImport) {
-        const doc = fixtureProject(rate, r.timeline.media.map((m) => m.name));
-        const plan = planImport(doc, r.timeline, suggestBindings(doc, r.timeline.media), { name: 'fixture', fileName: e.fixture, markMissing: true, lang: 'en' });
+        const doc = fdoc;
         const byName = new Map(r.timeline.tracks.flatMap((t, ti) => t.items.map((c, ci) => [c.name, `t${ti}c${ci}`] as const)));
         const planned = new Map(plan.args.tracks.flatMap((t) => t.clips.map((c) => [c.key, c] as const)));
         for (const [name, want] of Object.entries((e.planned ?? {}) as Record<string, { transitionIn?: { type: string; frames: number }; crossfadeIn?: number }>)) {
@@ -424,7 +431,7 @@ async function i8(): Promise<true | string> {
           }
         }
       }
-      rows[`${e.fixture}@${rs}`] = { clips: got.length, notes: codes(r.notes), mismatches: mism };
+      rows[`${e.fixture}@${rs}`] = { clips: got.length, notes: codes(allNotes), mismatches: mism };
       if (mism.length) bad.push({ fixture: e.fixture, rate: rs, mism });
     }
   }
@@ -454,6 +461,7 @@ async function i9(): Promise<true | string> {
   try { browser = await chromium.launch(); } catch (e) { return `BLOCKED: Chromium did not start: ${String(e).slice(0, 200)}`; }
   try {
     const page = await browser.newPage();
+    await page.evaluate('window.__name = (f) => f'); // tsx keeps function names with a helper the page does not have
     parsed = await page.evaluate((xml: string) => {
       const d = new DOMParser().parseFromString(xml, 'application/xml');
       const err = d.getElementsByTagName('parsererror')[0];
@@ -530,17 +538,22 @@ async function i10(): Promise<true | string> {
   rows.nan = [nan.status, nan.body?.error?.code];
   const py = await plan(timelineOf([hostile('fine', 'fine.mov'), hostile('snake', 'snake.mov', 'Python.1')]));
   rows.python = [py.status, py.body?.notes?.some((n: IxNote) => n.code === 'ix_unknown_schema')];
-  const before = listFiles(w.base);
+  // the hostile names on a server of their own with no media (no background work that writes files), so a new file can only come from here
+  const hdir = path.join(w.base, 'i10');
+  const sh = await startServer({ port: 0, dataDir: hdir, speechPython: null, voicePython: null, backupDir: null, libraryDir: null });
+  opened.push(sh);
+  const ha = { authorization: `Bearer ${sh.auth.tokens.agent}` };
+  const hpid = ok(await http(sh, ha, 'POST', '/api/v1/projects', { name: 'hostile', width: W, height: H, frameRate: R }), 'hostile project').project.id as string;
+  const before = listFiles(hdir);
   const content = timelineOf([hostile('x', 'http://127.0.0.1:1/x'), hostile('passwd', '../../etc/passwd'), hostile('קליפ\u202E\u0007 שלי', 'file:///C:/clips/%D7%A7%D7%9C%D7%99%D7%A4.mov')], 'ציר\u2066 זמן');
-  const p = await plan(content, 'עוין.otio');
-  const imp = await http(w.s, w.agent, 'POST', `/api/v1/projects/${w.pid}/timeline-import`, { content, fileName: 'עוין.otio' });
-  const after = listFiles(w.base);
+  const p = await http(sh, ha, 'POST', `/api/v1/projects/${hpid}/timeline-import/plan`, { content, fileName: 'עוין.otio' });
+  const imp = await http(sh, ha, 'POST', `/api/v1/projects/${hpid}/timeline-import`, { content, fileName: 'עוין.otio' });
+  const after = listFiles(hdir);
   const names = (p.body?.media ?? []).map((m: { name: string; binding: { how: string } }) => [m.name, m.binding.how]);
-  const doc = w.s.store.wholeProject(w.pid).doc;
+  const doc = sh.store.wholeProject(hpid).doc;
   const labels = imp.status === 200 ? Object.values(doc.markers ?? {}).filter((m) => m.sequenceId === imp.body.sequenceId).map((m) => m.label) : [];
   const seqName = imp.status === 200 ? doc.sequences[imp.body.sequenceId]?.name : null;
-  rows.hostile = { planStatus: p.status, names, importStatus: imp.status, labels, seqName, newFiles: after.filter((x) => !before.includes(x)).map((x) => path.relative(w.base, x)) };
-  if (imp.status === 200) await http(w.s, w.agent, 'POST', `/api/v1/projects/${w.pid}/undo`, {});
+  rows.hostile = { planStatus: p.status, names, importStatus: imp.status, labels, seqName, newFiles: after.filter((x) => !before.includes(x)).map((x) => path.relative(hdir, x)) };
   evidence.i10 = rows;
   const clean = (s: string) => !/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/.test(s);
   const h = rows.hostile as { names: [string, string][]; labels: string[]; seqName: string | null; newFiles: string[] };
