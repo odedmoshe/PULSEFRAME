@@ -71,8 +71,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const argOf = (argv: string[], name: string): string | null => { const i = argv.indexOf(name); return i >= 0 && i + 1 < argv.length ? argv[i + 1]! : null; };
 
 async function main(argv: string[]): Promise<number> {
-  const setup = argv.includes('--setup'), eyesFile = argOf(argv, '--eyes');
-  if (!setup && !eyesFile) { console.error('picmodels-real: say --setup (PM3) or --eyes <a consented picture of an adult> (PM5) [--frame n]'); return 2; }
+  const eyesFile = argOf(argv, '--eyes');
+  // `pnpm proof:picmodels-real` with no argument runs PM3 (the setup line needs no picture), so a bare run reports the honest setup
+  // state (BLOCKED naming what is missing, or the models' codes) instead of only a usage line; PM5 still needs --eyes <picture>
+  const setup = argv.includes('--setup') || !eyesFile;
+  if (!argv.includes('--setup') && !eyesFile) console.log('picmodels-real: no argument: running --setup (PM3); PM5 needs --eyes <a consented picture of an adult> [--frame n]');
   const cfg = loadConfig();
   if (!PICMODELS_SERVER_BUILT) { console.error('picmodels-real: BLOCKED: the eyes server part is not built in this build (contract.ts PICMODELS_SERVER_BUILT); nothing was measured'); return 2; }
   if (!cfg.toolsPython) { console.error('picmodels-real: BLOCKED: PF_TOOLS_PYTHON is not set (no tools environment); nothing was measured'); return 2; }
