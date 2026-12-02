@@ -23,6 +23,7 @@ import { MULTICAM_STRINGS } from './multicam.strings.ts';
 import { CRAFT_CHANGES_SELECTION, CRAFT_COMMANDS } from './craft/craft.commands.ts';
 import { STABILISE_CHANGES_SELECTION, STABILISE_COMMANDS } from './stabilise/stabilise.commands.ts';
 import { TEACH_CHANGES_SELECTION, TEACH_COMMANDS } from './teach/teach.commands.ts';
+import { SKILLS_COMMANDS } from './teach/skills.commands.ts';
 import { PEARLS_COMMANDS } from './pearls/pearls.commands.ts';
 import { MUSICFIT_COMMANDS } from './musicfit/musicFit.commands.ts';
 import { INK_COMMANDS } from './ink/ink.commands.ts';
@@ -552,6 +553,7 @@ export const COMMANDS: Command[] = [
   ...OWN_TEMPLATE_COMMANDS,
   // «למדו אותי פעם אחת» (wave 8 teach): «החילו את העריכות האחרונות על…», no default key (teach/teach.commands.ts; empty until builder W3)
   ...TEACH_COMMANDS,
+  ...SKILLS_COMMANDS,
 ];
 
 /** Canonical chord for an event: modifiers in fixed order + physical key code. */

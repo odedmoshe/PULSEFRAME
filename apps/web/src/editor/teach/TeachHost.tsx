@@ -3,9 +3,9 @@ import { useSyncExternalStore } from 'react';
 import './teach.css';
 import { teachSurface } from './teach.state.ts';
 import { TeachDialog } from './TeachDialog.tsx';
+import { SkillsDialogHost } from './SkillsDialog.tsx';
 
 export function TeachHost() {
   const s = useSyncExternalStore(teachSurface.subscribe, teachSurface.get);
-  if (!s) return null;
-  return <TeachDialog key={s.clipId} clipId={s.clipId} />;
+  return <>{s && <TeachDialog key={s.clipId} clipId={s.clipId} />}<SkillsDialogHost /></>;
 }
