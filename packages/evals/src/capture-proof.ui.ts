@@ -246,6 +246,7 @@ async function check7(w: World): Promise<CaptureRow> {
     await page.waitForTimeout(2000);
     w.server = await startServer({ port: w.port, host: '127.0.0.1', dataDir: w.dataDir, backupDir: null, libraryDir: null }, { recordingsTest: { idleMs: 3000 } });
     await page.waitForTimeout(5000); // the page keeps recording; its queue retries and the later parts are accepted
+    if (!(await page.locator(sel(TID.stop)).count())) return { id: '7', status: 'fail', sample: `the bar is gone after the restart; the page says: ${pageSays ? await pageSays().catch(() => '') : ''}; recording jobs: ${JSON.stringify((w.server.store as unknown as { db: { prepare(s: string): { all(): unknown[] } } }).db.prepare("SELECT status, stage, json_extract(input, '$.parts') AS parts, json_extract(input, '$.finish') AS fin FROM jobs WHERE type = 'recording'").all().slice(-2))}` };
     await page.locator(sel(TID.stop)).click();
     const a = await waitFor('the take after the restart', async () => recordings(await getDoc(w, pid))[0], 90000);
     await page.waitForTimeout(1500);
@@ -388,7 +389,8 @@ async function check17(w: World): Promise<CaptureRow> {
     if (!(await focus()).endsWith('|in')) return { id: '17', status: 'fail', sample: `the focus is outside the dialog: ${await focus()}` };
     // arrows to the camera card (either direction: the order follows the page direction)
     let got = false;
-    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft']) { await page.keyboard.press(key); if ((await page.locator(sel(TID.mode('camera'))).getAttribute('aria-checked')) === 'true') { got = true; break; } }
+    // the cards wrap around: one direction pressed up to twice reaches the middle card whatever the page direction
+    for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowRight']) { await page.keyboard.press(key); if ((await page.locator(sel(TID.mode('camera'))).getAttribute('aria-checked')) === 'true') { got = true; break; } }
     if (!got) return { id: '17', status: 'fail', sample: 'the arrow keys did not reach the camera card' };
     await page.keyboard.press('Enter'); // starts (countdown is on by default)
     await page.locator(sel(TID.countdown)).waitFor({ timeout: 20000 });

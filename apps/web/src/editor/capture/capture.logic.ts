@@ -150,6 +150,23 @@ export function waitingLine(say: (k: Key) => string, waitingFiles: string, done:
   parts.push(say('capture.savedOnDisk'));
   return parts.join(' · ');
 }
+/**
+ * How a session's import job ended, from its job row (GET /jobs/:id; integrator, after the first browser run): the import cards list only
+ * open and failed jobs, and a recording's import job was not uploaded by this tab, so its finish can be missed by the card list. A view
+ * with only what sessionOutcome reads (state, assetId), or null while the job is still open (the card list says how far it is).
+ */
+export function viewFromJobRow(jobId: string, row: { status?: unknown; output?: unknown } | null | undefined): ImportJobView | null {
+  const status = row?.status;
+  const assetId = (row?.output as { assetId?: unknown } | null | undefined)?.assetId;
+  const state: ImportJobView['state'] | null = status === 'succeeded' ? (typeof assetId === 'string' ? 'ready' : null) : status === 'failed' ? 'failed' : status === 'canceled' ? 'canceled' : null;
+  if (!state) return null;
+  return { jobId, projectId: '', name: '', byteSize: 0, via: 'browser', state, waitingFor: null, percent: null, queuePosition: null, reasons: [], assetId: state === 'ready' ? (assetId as string) : null, deduplicated: false, error: null, batchId: null, dropId: null, retryOf: null, attempt: 1, createdAt: '', updatedAt: '' } as ImportJobView;
+}
+/** A finished view never goes back to an open one (a list answer older than the job row). */
+export const mergeSeen = (old: ImportJobView | undefined, next: ImportJobView): ImportJobView => {
+  const done = (j: ImportJobView) => j.state === 'ready' || j.state === 'failed' || j.state === 'canceled';
+  return old && done(old) && !done(next) ? old : next;
+};
 /** True when a ready job's asset is missing from the document (the caller reloads the document once). */
 export const needsReload = (jobIds: readonly string[], seen: ReadonlyMap<string, ImportJobView>, doc: ProjectDocument): boolean =>
   jobIds.some((id) => { const j = seen.get(id); return !!j && j.state === 'ready' && !!j.assetId && !doc.assets[j.assetId]; });

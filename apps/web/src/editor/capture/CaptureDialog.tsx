@@ -22,12 +22,13 @@ import { Button, Dialog, Seg, Switch, rovingNext, rovingTabStop, useDir } from '
 import { isolate } from '../../ds/util.tsx';
 import { useEditorState } from '../store.ts';
 import { type CaptureHandle, type CaptureMode, type CaptureProblem, type CaptureState } from './capture.contract.ts';
-import { CAPTURE_MODES, VOICE_OVER_BITS, choiceBitsPerSecond, defaultChoices, interruptedText, minutesFitText, needsReload, placeArgs, problemText, sessionOutcome, sessionRemainingSeconds, toOptions, waitingLine, type DialogChoices, type Lang } from './capture.logic.ts';
+import { CAPTURE_MODES, VOICE_OVER_BITS, choiceBitsPerSecond, defaultChoices, interruptedText, minutesFitText, needsReload, mergeSeen, placeArgs, problemText, sessionOutcome, sessionRemainingSeconds, toOptions, viewFromJobRow, waitingLine, type DialogChoices, type Lang } from './capture.logic.ts';
 import { captureStrings } from './capture.strings.ts';
 import { CAPTURE_TESTIDS as TID } from './capture.testids.ts';
 import { onCaptureOpen, type CaptureOpenKind } from './capture.open.ts';
 import { ENGINES, browserPorts, proofCountdownSeconds, type VoiceOverHandle, type VoiceOverState } from './capture.wire.ts';
 import { captureApi } from './captureApi.ts';
+import { api } from '../../api.ts';
 import { RecordingBar } from './RecordingBar.tsx';
 import './capture.css';
 
@@ -70,6 +71,7 @@ export function CaptureHost(): ReactElement | null {
   const adopted = useRef(new Set<string>());
   const previewRef = useRef<MediaStream | null>(null);
   const [, bump] = useState(0);
+  const [polled, setPolled] = useState(0);
   const say = t as (k: Key) => string;
 
   /** THE release: every stream of the take stopped, whatever way out was taken. Idempotent. */
@@ -171,7 +173,7 @@ export function CaptureHost(): ReactElement | null {
   useEffect(() => {
     const p = pending.current;
     if (!p) return;
-    for (const j of jobs) if (p.jobIds.includes(j.jobId)) seen.current.set(j.jobId, j);
+    for (const j of jobs) if (p.jobIds.includes(j.jobId)) seen.current.set(j.jobId, mergeSeen(seen.current.get(j.jobId), j));
     const doc = state.doc;
     if (!doc || placing.current) return;
     if (needsReload(p.jobIds, seen.current, doc)) { const n = Object.keys(doc.assets).length; if (!reloaded.current.has(n)) { reloaded.current.add(n); void editor.load(doc.id).catch(() => undefined); } return; }
@@ -192,12 +194,22 @@ export function CaptureHost(): ReactElement | null {
       editor.notify({ kind: 'undo', title: say('capture.placed').replace(/\s·\s(ביטול|Undo)\s*$/, ''), ...(lines.length ? { body: lines.join('. ') } : {}), ...(r.transactionId ? { undoes: r.transactionId } : {}) });
       setAfter({ kind: 'none' });
     })();
-  }, [jobs, state.doc, state.revision, pending.current]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [jobs, state.doc, state.revision, pending.current, polled]); // eslint-disable-line react-hooks/exhaustive-deps
   // a lingering ready card leaves the list after a few seconds: ask for the list while the session waits so no finished job is missed
   useEffect(() => {
     if (after.kind !== 'waiting') return;
     const id = setInterval(() => { void editor.imports.refresh().catch(() => undefined); }, 3000);
-    return () => clearInterval(id);
+    // and each of the session's import jobs from its job row: the card list leaves out finished jobs (integrator, after the first run)
+    const rows = setInterval(() => {
+      const p = pending.current;
+      if (!p) return;
+      void Promise.all(p.jobIds.map(async (jobId) => {
+        const v = viewFromJobRow(jobId, await api.job(jobId).catch(() => null));
+        if (v && seen.current.get(jobId)?.state !== v.state) { seen.current.set(jobId, mergeSeen(seen.current.get(jobId), v)); return true; }
+        return false;
+      })).then((changed) => { if (changed.some(Boolean)) setPolled((n) => n + 1); });
+    }, 1500);
+    return () => { clearInterval(id); clearInterval(rows); };
   }, [after.kind, editor]);
 
   const dialogOpen = open !== null && (phase === 'idle' || phase === 'asking' || phase === 'ready' || phase === 'failed');

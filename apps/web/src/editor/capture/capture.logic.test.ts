@@ -202,3 +202,21 @@ describe('the place_recording call', () => {
     expect(placeArgs([take('aS', 'screen', 0)], 0, R30, 'he', none)).toBeNull();
   });
 });
+
+describe('the session\'s import jobs from their job rows (integrator, after the first browser run)', () => {
+  it('a finished row is a view sessionOutcome reads; an open row says nothing; a finished view never goes back', async () => {
+    const { viewFromJobRow, mergeSeen } = await import('./capture.logic.ts');
+    expect(viewFromJobRow('j1', { status: 'succeeded', output: { assetId: 'aS' } })).toMatchObject({ jobId: 'j1', state: 'ready', assetId: 'aS' });
+    expect(viewFromJobRow('j1', { status: 'succeeded', output: {} })).toBeNull();
+    expect(viewFromJobRow('j1', { status: 'failed' })).toMatchObject({ state: 'failed', assetId: null });
+    expect(viewFromJobRow('j1', { status: 'running' })).toBeNull();
+    expect(viewFromJobRow('j1', null)).toBeNull();
+    const ready = viewFromJobRow('j1', { status: 'succeeded', output: { assetId: 'aS' } })!;
+    const open = { ...ready, state: 'converting' as const, assetId: null };
+    expect(mergeSeen(ready, open)).toBe(ready);
+    expect(mergeSeen(open, ready)).toBe(ready);
+    const d = createProject({ id: 'prj_cap', name: 'C', width: 640, height: 360, frameRate: { num: 30, den: 1 } });
+    d.assets.aS = { id: 'aS', kind: 'video', name: 'a', contentHash: `sha256:${'a'.repeat(64)}`, byteSize: 1, container: 'x', mimeType: 'x', duration: T.rt(3, 1), provenance: { origin: 'upload', importedAt: '', importedBy: 't', upload: { via: 'browser', recording: { kind: 'screen', session: 'rec_abcdefgh', mime: 'video/webm', startOffsetUs: 0 } } } } as never;
+    expect(sessionOutcome(['j1'], new Map([['j1', ready]]), d)).toMatchObject({ state: 'ready', takes: [{ assetId: 'aS', kind: 'screen' }] });
+  });
+});
