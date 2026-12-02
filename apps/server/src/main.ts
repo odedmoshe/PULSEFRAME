@@ -1,14 +1,14 @@
 import path from 'node:path';
 import { startServer } from './index.ts';
 import { openBrowserWanted, openOwnerLink } from './openBrowser.ts';
-import { onceClose, shutdownSignals, startFailureMessage } from './startup.ts';
+import { EXIT_START_REFUSED, onceClose, shutdownSignals, startFailureMessage } from './startup.ts';
 
 let s: Awaited<ReturnType<typeof startServer>>;
 try { s = await startServer(); } catch (e) {
   const words = startFailureMessage(e, Number(process.env.PF_PORT ?? 8787));
   if (!words) throw e;
   console.error(words);
-  process.exit(1);
+  process.exit(EXIT_START_REFUSED); // start-pulseframe.cmd does not restart on this one
 }
 console.log(`PULSEFRAME Studio (local profile) listening on ${s.url}`);
 console.log(`Editor (owner): ${s.ownerUrl}   <- open this link; it carries the owner key for this machine`);

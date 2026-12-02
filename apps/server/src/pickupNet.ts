@@ -4,6 +4,7 @@
  * fs.statSync of the path exportFile.ts exportFilePath gives) and nothing here ever sees a secret. No path here is ever built
  * from a request (a unit test greps pickup*.ts for it).
  */
+import { WINDOWS_RESERVED_NAME } from '@pulseframe/core';
 import fs from 'node:fs';
 import { PICKUP_NAME_MAX_CHARS, PICKUP_SENDABLE_MIME, type PickupNotSendableReason, type PickupSendableMime } from '@pulseframe/core';
 import { exportFilePath } from './exportFile.ts';
@@ -48,7 +49,9 @@ export function pickupFileName(name: string, detail: string | null): string {
     cut += cp;
   }
   cut = trimTail(cut);
-  return cut === '' ? 'pulseframe' : cut;
+  if (cut === '') return 'pulseframe';
+  // a Windows device name (CON, NUL, COM1 … also as CON.mp4) cannot be saved there: the one rule's list (core safeFileName.ts)
+  return WINDOWS_RESERVED_NAME.test((cut.split('.')[0] ?? '').trimEnd()) ? `_${cut}` : cut;
 }
 /** `attachment; filename="pulseframe-<date>.<ext>"; filename*=UTF-8''<rfc8187(`${name}.${ext}`)>` (date YYYY-MM-DD). */
 export function contentDisposition(name: string, ext: string, date: string): string {

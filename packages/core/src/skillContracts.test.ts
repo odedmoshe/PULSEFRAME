@@ -46,7 +46,8 @@ describe('the stored format (C8): parts and entries are parsed one by one', () =
     const ex = skillExportOf({ name: 'n', selector: { by: 'chosen' }, parts: [look], opVersions: { apply_look: 1 } });
     expect(SkillExportSchema.parse(ex)).toEqual(ex);
     expect(JSON.stringify(ex)).not.toMatch(/learnedFrom|"id"|"from"/);
-    expect(skillFileName('חם/ורך‮')).toBe('חם_ורך_.pfskill.json');
+    // the one Windows-safe rule (safeFileName.ts, audit 2026-12-02 round 2): a separator becomes '_', an invisible bidi override is removed
+    expect(skillFileName('חם/ורך‮')).toBe('חם_ורך.pfskill.json');
   });
   it('run_skill carries idempotencyKey and expectedRevision (C4); save carries edits mine (C2)', () => {
     expect(SkillRunBodySchema.parse({ idempotencyKey: 'k', expectedRevision: 3, dryRun: true })).toBeTruthy();

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { bodyLimit } from 'hono/body-limit';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { z } from 'zod';
 import * as T from '@pulseframe/time';
@@ -107,6 +108,8 @@ import { ENGINE_JOB_TYPE } from '@pulseframe/core';
 import { PUBLISH_JOB_TYPE, RECORDING_JOB_TYPE, SOURCE_JOB_TYPE } from '@pulseframe/core';
 import type { MadeRunner } from './made/contract.ts';
 import { exportFilePath } from './exportFile.ts';
+import { attachmentDisposition } from './downloadName.ts';
+import { safeNameStem } from '@pulseframe/core';
 import type { PickupDoor } from './pickupContracts.ts';
 import { registerPickupRoutes } from './pickupRoutes.ts';
 import type { RenderHost } from '@pulseframe/renderer';
@@ -197,6 +200,26 @@ export const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self';
 /** Policy of every non-page response (JSON, media, exports): nothing may load or run if it is ever opened as a document. */
 export const DATA_CSP = "default-src 'none'; frame-ancestors 'none'; sandbox";
 
+/**
+ * The revision an event stream replays after: `?since=`, else the Last-Event-ID header, each only when it is a whole number of zero
+ * or more (the editor always sends one: apps/web/src/api.ts); anything else counts as absent, i.e. the current revision (nothing
+ * replayed). Before, `abc` became NaN and `-1` replayed the whole history (whole-system audit 2026-12-02, round 2).
+ */
+export function sinceOf(query: string | undefined, lastEventId: string | undefined, current: number): number {
+  for (const v of [query, lastEventId]) if (v !== undefined && /^\d{1,15}$/.test(v)) return Number(v);
+  return current;
+}
+
+/**
+ * The largest JSON body the server reads (32 MiB). The largest legitimate ones measured against it: a timeline import (its own
+ * limit IX_LIMITS.maxBodyBytes, 8 MiB), a transaction of 200 operations with long keyframe lists (well under 1 MiB in the fuzz
+ * suites), MCP tool calls (import content capped at 2 MiB). Four times the largest. Uploads (octet-stream, the file's own type) are not JSON.
+ */
+export const MAX_JSON_BODY_BYTES = 32 * 1024 * 1024;
+/** application/json and every +json type (application/merge-patch+json …), any parameters. */
+export const isJsonType = (ct: string | undefined): boolean => /^application\/([a-z0-9.+-]*\+)?json\s*(;|$)/i.test((ct ?? '').trim());
+export const jsonTooLarge = () => new ApiError(413, 'request_too_large', `the request body is larger than ${MAX_JSON_BODY_BYTES / 1024 / 1024} MiB; nothing was read or changed`, { maxBytes: MAX_JSON_BODY_BYTES }, 'Send it as several smaller requests (for example fewer operations per transaction).');
+
 /** Services wired by the server (index.ts) that tests may leave out: the import queue and the phone drop (ADR-0023), the render cache (ADR-0024). */
 export interface AppExtras { /** Open mode: warnings that stand now outside Capabilities (the assistant's host, the upload cap); GET /open-warnings lists them beside the job log */ standingWarnings?: () => import('./autonomy.ts').OpenWarning[]; /** The server mode (autonomy.ts); absent in unit tests that build an app by hand (then the config's mode, read-only). */ autonomy?: AutonomySettings; imports?: ImportQueue; door?: DropDoor | null; /** the phone pickup door (ADR-0035); absent = the routes answer 503 after the owner check */ pickup?: PickupDoor | null; renderCache?: RenderCacheService; /** The command bar's assistant (ADR-0027): installed adapters (none in wave 1) and the owner's endpoint. */ assistant?: AssistantDeps; /** picture search (wave 7 search track; search/runtime.ts): absent = the not-built runtime */ search?: SearchRuntime; /** the local picture-model runtime and eyes (wave 8 picmodels; picmodels/runtime.ts): absent = the not-built runtime */ pictureModels?: PictureModelsRuntime; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS, never from the environment */ musicKits?: readonly MusicKit[]; /** The render host whose identity the export uses (wave 8 booth: self-check row export-gpu); absent in test apps without one */ renderHost?: RenderHost; /** «קליפ מקוד» (wave 8 motioncode): the render runner (made/contract.ts MadeRunner; W1's runner.ts adds cancel, which the generic cancel dispatches to); absent = 501 made_not_built */ made?: MadeRunner & { cancel?: (jobId: string, actor: string) => unknown }; /** «מאגר» (wave 8 sources): the runtime (sources/contract.ts SourcesRuntime, W2); absent = 501 sources_not_built */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand): the job runtime (understand/contract.ts UnderstandRuntime, W2); absent = 501 understand_not_built */ understand?: UnderstandRuntime; /** «מנועים» (wave 8 engines): the runner (engines/contract.ts EngineRunner, W1); absent = 501 engine_not_built */ engines?: EngineRunner; /** «פרסום» (wave 8 publish): the runtime (publish/contract.ts PublishRuntime, W1); absent = 501 publish_not_built */ publish?: PublishRuntime; /** «הצעות סאונד» (wave 8 sounddesign): the runtime (soundDesign/contract.ts SoundDesignRuntime, W2); absent = 501 sounddesign_not_built */ soundDesign?: SoundDesignRuntime; /** «הקלטה» (wave 8 capture): the recordings runtime (recordings/contract.ts RecordingsRuntime, W1); absent = 501 recording_not_built */ recordings?: RecordingsRuntime; /** «יצירה» (wave 8 generate): the runtime (generate/contract.ts GenerateRuntime, W1; the same instance as createMcp's); absent = 501 generate_not_built */ generate?: GenerateRuntime }
 export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Exporter, capabilities: Capabilities, derivatives: Derivatives, presence: Presence, mcp: (req: Request) => Promise<Response>, governance?: Governance, backup?: BackupScheduler, speechService?: Speech, extras: AppExtras = {}) {
@@ -252,6 +275,15 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     try { secure(); } catch { c.res = new Response(c.res.body, c.res); secure(); } // a Response with immutable headers is re-wrapped
   });
 
+  // JSON bodies are read whole into memory (c.req.json), so they are bounded before anything reads them: MAX_JSON_BODY_BYTES under
+  // /api/v1 and /mcp, by Content-Length at once or while a chunked body streams. Media uploads are not JSON and are not touched
+  // (whole-system audit 2026-12-02, round 2).
+  const jsonLimit = bodyLimit({ maxSize: MAX_JSON_BODY_BYTES, onError: () => { throw jsonTooLarge(); } });
+  const limitJson = async (c: Context, next: () => Promise<void>) => (isJsonType(c.req.header('content-type')) ? jsonLimit(c, next) : next());
+  app.use('/api/v1/*', limitJson);
+  app.use('/mcp', limitJson);
+  app.use('/mcp/*', limitJson);
+
   // ----- render worker routes: single-purpose token, no user credentials -----
   const session = (token: string) => {
     const s = exporter.sessions.get(token);
@@ -267,7 +299,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     try { size = fs.statSync(file).size; } catch (e) { if ((e as { code?: string }).code === 'ENOENT' || (e as { code?: string }).code === 'ENOTDIR') throw missing(); throw e; }
     const range = /^bytes=(\d+)-(\d*)$/.exec(c.req.header('range') ?? '');
     const headers: Record<string, string> = { 'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600' };
-    if (downloadName) headers['Content-Disposition'] = `attachment; filename="${downloadName}"`;
+    if (downloadName) headers['Content-Disposition'] = `attachment; filename="${downloadName}"`; // ids only (pulseframe-<job id>…): ASCII by construction
     if (range) {
       const start = Number(range[1]);
       const end = Math.min(range[2] ? Number(range[2]) : size - 1, size - 1);
@@ -401,10 +433,10 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     if (library !== undefined && library !== 'strip' && library !== 'keep') throw new ApiError(400, 'invalid_request', 'library must be strip or keep', { library: library.slice(0, 16) });
     if (library === 'keep') libraryOwner(who);
     const plan = planArchive(store, c.req.param('id'), { family, ...(library ? { library } : {}) });
-    const name = plan.doc.name.replace(/[^\p{L}\p{N} _.-]+/gu, '_').slice(0, 60) || 'project';
+    const name = safeNameStem(plan.doc.name, { maxChars: 60, fallback: 'project' }); // the one Windows-safe rule (core safeFileName.ts)
     // «ארכיון לעצמי» says so in its name: it holds library files that may not be passed on (archive.ts planArchive().library)
     const suffix = plan.library === 'keep' ? '.private.pulseframe.tar' : '.pulseframe.tar';
-    return new Response(Readable.toWeb(Readable.from(writeArchive(plan))) as ReadableStream, { headers: { 'content-type': 'application/x-tar', 'content-length': String(plan.bytes), 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}${suffix}` } });
+    return new Response(Readable.toWeb(Readable.from(writeArchive(plan))) as ReadableStream, { headers: { 'content-type': 'application/x-tar', 'content-length': String(plan.bytes), 'content-disposition': attachmentDisposition(`${name}${suffix}`, `project${suffix}`) } });
   });
   // What the archive «בלי פרטי משפחה» would change, for the dialog before the download: titles whose words change inside them
   // (frozen at their first value) and titles whose people field has no words. The owner's own session only.
@@ -656,7 +688,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     need(c, 'observe');
     const projectId = c.req.param('id');
     const current = store.getProject(projectId).revision;
-    const since = Number(c.req.query('since') ?? c.req.header('last-event-id') ?? current);
+    const since = sinceOf(c.req.query('since'), c.req.header('last-event-id'), current);
     // Events are written from whichever request committed, so each is reduced here for the credential that LISTENS: a revision,
     // job, proposal or presence event never carries a birth date to one without the people scope (peoplePrivacy.ts).
     const listener = c.var.principal;

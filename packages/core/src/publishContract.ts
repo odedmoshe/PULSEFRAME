@@ -21,6 +21,7 @@
  * NOT in version 1 (verify "Cut first", decisions B): the make_thumbnail op (C12), syntheticReport, the `license` field, the
  * step-by-step Google guide as its own page, playlists, captions upload, editing or removing a video after upload, other platforms.
  */
+import { safeNameStem } from './safeFileName.ts';
 import { z } from 'zod';
 
 /** The durable job of one publish. */
@@ -294,20 +295,15 @@ export function validatePublish(destination: PublishDestinationId, meta: Publish
   return { meta: m, issues, warnings };
 }
 
-/** Windows' reserved device names (a folder named so cannot be made there). */
-const RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 /**
- * The folder destination's new folder name (verify C17a): the title without path separators, control and bidi characters or the
- * characters Windows refuses (< > : " / \ | ? *), trailing dots and spaces removed, a reserved device name prefixed with '_',
- * '.' / '..' / empty → 'untitled', cut to PUBLISH_LIMITS.folderNameChars code points; then a space and the date (YYYY-MM-DD). The
- * server makes it with a non-recursive mkdir and adds ' (2)', ' (3)' … on a clash: nothing is ever overwritten. Pure.
+ * The folder destination's new folder name (verify C17a): the title made safe by safeFileName.ts (path separators and the
+ * characters Windows refuses become spaces, control and bidi characters removed, trailing dots and spaces removed, a reserved
+ * device name prefixed with '_', '.' / '..' / empty → 'untitled', cut to PUBLISH_LIMITS.folderNameChars code points); then a
+ * space and the date (YYYY-MM-DD). The server makes it with a non-recursive mkdir and adds ' (2)', ' (3)' … on a clash: nothing
+ * is ever overwritten. Pure.
  */
 export function cleanFolderName(title: string, date: string): string {
-  let s = String(title ?? '').replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim();
-  s = [...s].slice(0, PUBLISH_LIMITS.folderNameChars).join('').replace(/[. ]+$/g, '');
-  if (s === '' || s === '.' || s === '..') s = 'untitled';
-  if (RESERVED_NAMES.test(s.split('.')[0] ?? '')) s = `_${s}`;
-  return `${s} ${date}`;
+  return `${safeNameStem(title, { maxChars: PUBLISH_LIMITS.folderNameChars, replaceWith: ' ', fallback: 'untitled' })} ${date}`;
 }
 
 // ---------------------------------------------------------------- answers and job rows

@@ -112,7 +112,9 @@ describe('adding a sound or an element: a refused placement leaves the project u
       const preview = await fetch(`${s.url}/api/v1/sfx/sfx.boom/audio`, { headers: ro });
       const body = (await preview.json()) as { error: { code: string; message: string; details: { ffmpeg: string }; hint: string } };
       expect([preview.status, body.error.code]).toEqual([500, 'sfx_render_failed']);
-      expect(body.error.details.ffmpeg).toContain(s.store.tmpDir);
+      // it names the folder, as a placeholder: this machine's paths leave tool text (pathScrub.ts, audit 2026-12-02 round 2)
+      expect(body.error.details.ffmpeg).toContain('<data>/tmp');
+      expect(body.error.details.ffmpeg).not.toContain(s.store.tmpDir);
       expect(body.error.hint).not.toMatch(/ffmpeg build|Install/);
       const add = await post(`/projects/${pid}/sfx`, { sfxId: 'sfx.thud', start: at(0) });
       expect([add.status, ((await add.json()) as { error: { code: string } }).error.code]).toEqual([500, 'sfx_render_failed']);
