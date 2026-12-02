@@ -2,7 +2,9 @@
 // static file so the page's content security policy can forbid blob: and inline scripts.
 // Mono: the first channel of the first input (the stream is opened with channelCount 1 and the node is explicit mono). Each sample
 // is turned into 16-bit PCM (x < 0 ? x·32768 : x·32767, rounded, clamped); a sample at or beyond full scale counts as clipped.
-// Posts { samples: Int16Array, peak, clipped } every `blockSamples` samples (at least 2048), the buffer transferred. It holds no
+// Posts { samples: Int16Array, peak, clipped, frame } every `blockSamples` samples (at least 2048), the buffer transferred. `frame`
+// (wave 8 capture, verify C10c) is the context frame of the block's FIRST sample: the scope's currentFrame at the process() call that
+// wrote index 0, plus that sample's index within the render quantum (not the frame at post time); the story engine ignores it. It holds no
 // microphone itself: the engine stops the tracks and closes the context, which ends this processor. Nothing is played back
 // (numberOfOutputs 0) and nothing is sent anywhere but to the engine on this page.
 registerProcessor('pf-recorder', class extends AudioWorkletProcessor {
@@ -11,12 +13,14 @@ registerProcessor('pf-recorder', class extends AudioWorkletProcessor {
     const asked = options && options.processorOptions && options.processorOptions.blockSamples;
     this.size = Math.max(2048, Math.floor(Number(asked) || 2048));
     this.buf = new Int16Array(this.size);
-    this.n = 0; this.peak = 0; this.clipped = 0;
+    this.n = 0; this.peak = 0; this.clipped = 0; this.first = null;
   }
   process(inputs) {
     const ch = inputs[0] && inputs[0][0];
     if (!ch) return true;
+    const at = typeof currentFrame === 'number' ? currentFrame : null; // eslint-disable-line no-undef
     for (let i = 0; i < ch.length; i++) {
+      if (this.n === 0) this.first = at === null ? null : at + i;
       const x = ch[i];
       let v = x < 0 ? Math.round(x * 32768) : Math.round(x * 32767);
       if (x >= 1 || x <= -1) this.clipped++;
@@ -26,7 +30,9 @@ registerProcessor('pf-recorder', class extends AudioWorkletProcessor {
       this.buf[this.n++] = v;
       if (this.n === this.size) {
         const samples = this.buf;
-        this.port.postMessage({ samples, peak: this.peak, clipped: this.clipped }, [samples.buffer]);
+        const msg = { samples, peak: this.peak, clipped: this.clipped };
+        if (this.first !== null) msg.frame = this.first;
+        this.port.postMessage(msg, [samples.buffer]);
         this.buf = new Int16Array(this.size); this.n = 0; this.peak = 0; this.clipped = 0;
       }
     }

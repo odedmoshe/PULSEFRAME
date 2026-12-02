@@ -26,7 +26,7 @@
 import type { RecordingKind } from '@pulseframe/core';
 
 /** True once W2 has built the engines (the interface mounts only then; the proof reads it). */
-export const CAPTURE_ENGINE_BUILT: boolean = false;
+export const CAPTURE_ENGINE_BUILT: boolean = true;
 
 /** MediaRecorder types in the order asked (C12: Chromium may answer the first with Matroska). */
 export const CAPTURE_MIME_PREFERENCE = ['video/webm;codecs=h264,opus', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] as const;
