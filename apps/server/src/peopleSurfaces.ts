@@ -55,6 +55,7 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'POST /api/v1/render/:token/frames': ['renderer-only'],
   // session, server, catalogs
   'GET /api/v1/session': ['no-document'],
+  'DELETE /api/v1/session': ['no-document'],
   'GET /api/v1/whoami': ['no-document'],
   'GET /api/v1/openapi.json': ['no-document'],
   'GET /api/v1/ops': ['no-document'],
