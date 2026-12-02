@@ -14,6 +14,7 @@
  * the link import's address check (the sources track's safe-downloader policy: loopback, link-local, the machine's own addresses refused
  * as a fact, engine_link_address), the recipe of an asset rebuilt from provenance.engine and its blobs (missing inputs named).
  */
+import { scrubPaths } from '../pathScrub.ts';
 import { spawn } from 'node:child_process';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import fs from 'node:fs';
@@ -440,7 +441,10 @@ export function registerEngineRoutes(app: EngineApp, deps: EngineRouteDeps): Eng
   app.get(`${P}/engines/runs/:jobId/log`, (c) => {
     const p = need(c, 'observe');
     const f = svc.log(p, c.req.param('id'), c.req.param('jobId'));
-    return c.body(stream(f.path), 200, engineOutputHeaders({ kind: 'log', name: `log-${c.req.param('jobId')}`, download: c.req.query('download') === '1' }, f.bytes));
+    // the engine's own output names this machine's folders (its run folder is in the data folder): placeholders instead (pathScrub.ts);
+    // the log is at most ENGINE_LIMITS.logBytes (32 MiB), so it is read whole
+    const text = Buffer.from(scrubPaths(fs.readFileSync(f.path, 'utf8')), 'utf8');
+    return c.body(new Uint8Array(text), 200, engineOutputHeaders({ kind: 'log', name: `log-${c.req.param('jobId')}`, download: c.req.query('download') === '1' }, text.length));
   });
   app.get(`${P}/engines/runs/:jobId/output/:name`, (c) => {
     const p = need(c, 'observe');

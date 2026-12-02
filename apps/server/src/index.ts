@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { RenderHost } from '@pulseframe/renderer';
 import type { ProviderAdapter } from '@pulseframe/providers';
@@ -69,6 +70,7 @@ import { createSoundDesignRuntime } from './soundDesign/runtime.ts'; // «הצע
 import { createRecordingsRuntime } from './recordings/runtime.ts'; // «הקלטה» (wave 8 capture, W1)
 import type { RecordingsDeps } from './recordings/contract.ts';
 import { sweepStaleTmp } from './tmpSweep.ts';
+import { libraryRootOf, setScrubRoots } from './pathScrub.ts';
 import { sweepUnrecoveredJobs } from './jobRecovery.ts';
 export { loadConfig, type Config } from './config.ts';
 export interface RunningServer {
@@ -97,6 +99,8 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const eff = effectiveBackup(backupSettings.read(), cfg); // the owner's choice in Settings (backup.json), else PF_BACKUP_DIR / PF_BACKUP_EVERY_HOURS / PF_BACKUP_KEEP
   const backup = new BackupScheduler(cfg.dataDir, eff.dir, eff.everyHours, eff.keep, undefined, { settings: backupSettings, cfg }); // throws on a destination inside the data directory, before anything is opened
   const store = new Store(cfg.dataDir, cfg.maxStorageBytes);
+  // tool and system text shown to people and agents loses this machine's paths (pathScrub.ts): the library folder read at every use
+  setScrubRoots(() => ({ data: cfg.dataDir, library: [libraryRootOf(cfg.dataDir, cfg.libraryDir)], tmp: os.tmpdir(), home: os.homedir() }));
   const auth = new Auth(cfg);
   // the server mode (autonomy.ts): read on every authentication, so the owner's switch reaches the very next request
   const autonomy = new AutonomySettings(cfg.dataDir, cfg);
