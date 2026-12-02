@@ -32,7 +32,7 @@ export const GEMINI_DOUBLE_SOURCE = 'from documentation <providers-research.md Â
 export const GEMINI_DOUBLE_KEY = 'gemkey-double-3c9d0e51a7';
 
 export type GeminiAnswer =
-  | { kind: 'pictures'; pngs: Buffer[]; mimeType?: string; text?: string; responseId?: string }
+  | { kind: 'pictures'; pngs: Buffer[]; mimeType?: string; text?: string; responseId?: string; /** the answer is sent after this many ms (proof G17: a request still running when Esc is pressed) */ delayMs?: number }
   | { kind: 'refusal'; via: 'finish' | 'prompt'; code: string; text?: string }
   | { kind: 'words-only'; text: string }
   | { kind: 'error'; status: number; status_code: string; message: string; reason?: string }
@@ -114,6 +114,7 @@ export async function startGeminiDouble(opts: { fallback: GeminiAnswer; host?: s
     if (state.requireKey && req.headers['x-goog-api-key'] !== state.key) { s.answered = 'unauthorized'; return json(res, 401, geminiErrorBody(401, 'authentication', 'double: API key missing or not the double\'s key')); }
     const a = state.answers.shift() ?? state.fallback;
     s.answered = a.kind;
+    if (a.kind === 'pictures' && a.delayMs) await new Promise((r) => setTimeout(r, a.delayMs));
     try {
       answer(res, a, (r) => { held.add(r); r.on('close', () => held.delete(r)); });
     } catch (e) { if (!res.headersSent) { res.statusCode = 500; res.end(String(e)); } else res.destroy(); }
