@@ -93,6 +93,8 @@ import { assertMayHandleRecording, notBuiltRecordingsRuntime, type RecordingsRun
 import { registerSkillsRoutes } from './skills/routes.ts';
 import { registerInterchangeRoutes } from './interchange/routes.ts';
 import { registerSubjectRoutes } from './subject/routes.ts';
+import { registerGenerateRoutes } from './generate/routes.ts';
+import { GENERATE_JOB_TYPE, type GenerateRuntime } from './generate/contract.ts';
 import { notBuiltPublishRuntime, type PublishRuntime } from './publish/contract.ts';
 import { registerUnderstandRoutes } from './understand/routes.ts';
 import { notBuiltUnderstandRuntime, type UnderstandRuntime } from './understand/contract.ts';
@@ -1072,6 +1074,9 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   registerSkillsRoutes(app, { store, gov, need }); // «מיומנויות» (wave 8 skills; skills/contract.ts SKILLS_ROUTES): 501 skills_not_built until W2
   registerInterchangeRoutes(app, { store, gov, need }); // «ייצוא/ייבוא ציר זמן» (wave 8 interchange; interchange/contract.ts INTERCHANGE_ROUTES): 501 interchange_not_built until W2
   registerSubjectRoutes(app, { store, gov, need }); // «עקבו אחרי הדמות» (wave 8 subject; subject/routes.ts, core SUBJECT_PLAN_ROUTE): read-only plan; 501 subject_not_built until W2
+  // «יצירה» (wave 8 generate; generate/contract.ts GENERATE_ROUTES): limits and the key complete; the rest 501 generate_not_built until W1 (the typed AppExtras field is added at integration)
+  const generateRuntime = (extras as { generate?: GenerateRuntime }).generate;
+  const generateService = registerGenerateRoutes(app, { cfg, store, gov, need, autonomy, ...(generateRuntime ? { runtime: generateRuntime } : {}) });
   registerBoothRoutes(app, { cfg, store, gov, need, exporter, renderHost: extras.renderHost ?? null, speech, assistant, search: searchRuntime, door: extras.door ?? null, ...(extras.musicKits ? { musicKits: extras.musicKits } : {}) });
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2; agent/routes.ts, core AGENT_ROUTES): runs, undo-all, providers; 501 agent_not_built until built
   registerAgentRoutes(app, { store, gov, need, service: () => (mcp as { agentService?: () => AgentRunService }).agentService?.() ?? notBuiltAgentService() });
@@ -1183,6 +1188,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     if (j.type === SOURCE_JOB_TYPE) return c.json((extras.sources ?? notBuiltSourcesRuntime).cancel(p, j.id)); // a stock-source download (wave 8 sources; W2: who may cancel)
     if (j.type === UNDERSTAND_JOB_TYPE) { gov.assertMayAct(p, j.projectId, 'job'); return c.json((extras.understand ?? notBuiltUnderstandRuntime).cancel(p, j.id)); } // «מה יש בקליפ» (wave 8 understand): any credential that may run jobs on the project stops it (W2)
     if (j.type === RECORDING_JOB_TYPE) { assertMayHandleRecording(gov, p, j); return c.json((extras.recordings ?? notBuiltRecordingsRuntime).cancel(p, j)); } // a take being recorded (wave 8 capture, C5g): its part removed, nothing imported
+    if (j.type === GENERATE_JOB_TYPE) return c.json(await generateService.cancel(p, j.projectId, j.id)); // «יצירה» (wave 8 generate): the same checks as POST …/generate/:jobId/cancel; 501 until W1
     assertMayCancel(gov, p, j);
     if (j.type === ASSISTANT_JOB_TYPE) return c.json(assistant.cancel(p, j.id));
     if (j.type === MADE_JOB_TYPE && extras.made?.cancel) return c.json(extras.made.cancel(j.id, p.actor)); // a «קליפ מקוד» render (made/runner.ts)

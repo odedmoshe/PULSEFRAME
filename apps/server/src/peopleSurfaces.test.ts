@@ -212,6 +212,8 @@ const PARAMS: Record<string, () => string> = {
   which: () => 'a', rowId: () => 'ffmpeg',
   // «לטלפון ב־QR» (wave 8 pickup): the routes answer 403 owner_required to every agent before reading the id
   pickupId: () => 'pku_none',
+  // «יצירה» (wave 8 generate): the one service of version 1 (the key routes answer 403 owner_required to every agent before reading it)
+  service: () => 'gemini',
 };
 /** Queries and bodies that reach the part of a route that reads the project; any other POST gets a body its schema refuses. */
 const QUERY: Record<string, () => string> = {

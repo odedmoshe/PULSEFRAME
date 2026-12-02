@@ -13,7 +13,8 @@
  *   policy on what the owner may fetch. RFC 1918, 100.64.0.0/10 and fc00::/7 are ALLOWED with the warning link_private_network
  *   (a NAS at home). Anything else is public.
  * - At most SOURCES_LIMITS.redirects redirects, each one checked again (scheme, address, and for a service's API call its hosts);
- *   an Authorization header never follows a redirect to another host.
+ *   an Authorization header, and any header the caller names in `secretHeaders` (a service's key header), never follows a redirect
+ *   to another host.
  * - Header timeout and idle timeout (SOURCES_LIMITS); the caller caps bytes while streaming (a lying Content-Length cannot pass).
  * - User-Agent from the caller (providers userAgentFor); no Referer, no cookies are ever sent.
  * - The policy is a parameter: the runtime passes the default, or the one SourcesDeps.test injects for tests and the proof. Never
@@ -140,6 +141,8 @@ export interface SafeOpenOptions {
   body?: string | Buffer;
   /** 'manual': a 3xx answer is returned as it is and its Location never followed (a resumable upload's 308 is an answer) */
   redirect?: 'follow' | 'manual';
+  /** headers that carry a key (wave 8 generate, verify C4: `x-goog-api-key`, `xi-api-key` …): like Authorization, dropped (any letter case) on a redirect to another host */
+  secretHeaders?: readonly string[];
   /** a service's API call: every hop must be one of these hosts (C10); null/absent = any host that passes the address floor */
   allowHosts?: readonly string[] | null;
   maxRedirects?: number;
@@ -176,7 +179,7 @@ export async function safeOpen(rawUrl: string, o: SafeOpenOptions): Promise<Safe
     const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
     firstHost ??= host;
     if (o.allowHosts && !o.allowHosts.includes(host)) throw new FetchRefusal('host_not_allowed', `the service's answer led to ${host}, which is not one of its API hosts`, host);
-    if (host !== firstHost) { delete headers.authorization; delete headers.Authorization; }
+    if (host !== firstHost) { const secret = new Set(['authorization', ...(o.secretHeaders ?? []).map((h) => h.toLowerCase())]); headers = Object.fromEntries(Object.entries(headers).filter(([k]) => !secret.has(k.toLowerCase()))); }
     if (net.isIP(host)) {
       const c = classifyAddress(policy, host);
       if (c.verdict === 'refuse') throw new FetchRefusal('link_address_refused', `${host} is an address of this computer, its own network doors or a link-local address`, host, c.address);

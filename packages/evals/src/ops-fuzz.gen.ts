@@ -1315,5 +1315,35 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     const markers = Array.from({ length: int(4) }, () => ({ time: rnd() < 0.95 ? f(int(300)) : T.rt(1, 1000), label: pick(['חסר: IMG_2041.MOV', 'marker', 'סימן']), color: pick(['blue', 'green', 'yellow', 'red', 'purple'] as const) }));
     return { op: 'apply_timeline_import', args: { name: pick(['ייבוא', 'Imported cut']), fileName: 'fuzz.otio', tracks, markers, steps: ['fuzz timeline import'] } };
   };
-  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign, genCapture, genTimelineImport };
+  /**
+   * «יצירה» (wave 8 generate; internal: the generate apply route commits it with allowInternal from a held candidate). `genGeneration(doc)`
+   * returns a random apply_generation call: a generated picture (PNG or JPEG, 512–2048 px) with its generation record (image or
+   * image-edit with one sent picture), sometimes without the record, with a record naming other bytes or another task's kind (refused
+   * by validation), or as a sound file offered for a picture clip; then place (on a new or an existing track, with or without a length),
+   * replace one clip (a picture clip, a sound clip — refused gen_then_kind — or an unknown id), library only, or both place and replace
+   * (refused gen_one_then). Not drawn by `gen` (the v1 corpus and the goldens keyframe-replay and ripple-delete-golden do not move).
+   */
+  const genGeneration = (doc: ProjectDocument): OpCall => {
+    const hex = () => Array.from({ length: 64 }, () => '0123456789abcdef'[int(16)]).join('');
+    const sha = `sha256:${hex()}`;
+    const task = rnd() < 0.7 ? 'image' : 'image-edit';
+    const sent = task === 'image-edit' ? [{ assetId: Object.keys(doc.assets)[0] ?? 'ast_none', what: 'picture', sha256: `sha256:${hex()}`, bytes: 1000 + int(9000), w: 640, h: 360, mimeType: 'image/png' }] : [];
+    const of = 1 + int(4);
+    const record = { v: 1, jobId: 'job_fuzz', service: 'gemini', model: 'gemini-3.1-flash-image', task: rnd() < 0.04 ? 'speech' : task, prompt: pick(['צלחת שקשוקה על שולחן עץ', 'a title card, evening light', 'בלי השלט']), params: { size: '2048x2048' }, sent, candidate: { index: int(of), of },
+      cost: { estimatedCents: 6 * of, actualCents: rnd() < 0.5 ? null : 6 * of, basis: 'price-table' }, watermark: 'synthid', terms: ['gemini.synthid'], providerRequestId: null, wireStatus: 'documented-unverified',
+      requestedAt: '2026-12-02T00:00:00Z', finishedAt: '2026-12-02T00:00:09Z', sha256: rnd() < 0.05 ? `sha256:${hex()}` : sha };
+    const prov = { origin: 'generated', importedAt: '2026-12-02T00:00:10Z', importedBy: 'fuzz', ...(rnd() < 0.08 ? {} : { generation: record }) };
+    const side = pick([512, 1024, 2048]);
+    const asset = rnd() < 0.08
+      ? { kind: 'audio', name: 'gen.wav', contentHash: sha, byteSize: 1000 + int(9000), container: 'wav', mimeType: 'audio/wav', duration: f(30 + int(90)), audio: { sampleRate: 48000, channels: 2, codec: 'pcm_s16le' }, provenance: prov }
+      : { kind: 'image', name: 'gen.png', contentHash: sha, byteSize: 1000 + int(9000), container: rnd() < 0.5 ? 'png' : 'jpeg', mimeType: 'image/png', duration: f(0), image: { width: side, height: rnd() < 0.5 ? side : Math.round((side * 9) / 16), codec: 'png', hasAlpha: false }, provenance: prov };
+    const clips = Object.values(doc.sequences).flatMap((sq) => sq.tracks.flatMap((t) => t.clips));
+    const media = clips.filter((c) => c.type === 'media').map((c) => c.id);
+    const tracks = Object.values(doc.sequences).flatMap((sq) => sq.tracks).filter((t) => t.kind === 'video');
+    const place = { start: fr(), ...(tracks.length && rnd() < 0.3 ? { trackId: pick(tracks).id } : {}), ...(rnd() < 0.5 ? { duration: f(1 + int(120)) } : {}) };
+    const replaceClipId = media.length && rnd() < 0.85 ? pick(media) : 'clp_none';
+    const w = rnd();
+    return { op: 'apply_generation', args: { asset, ...(w < 0.45 ? { place } : w < 0.7 ? { replaceClipId } : w < 0.92 ? {} : { place, replaceClipId }) } };
+  };
+  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign, genCapture, genTimelineImport, genGeneration };
 }

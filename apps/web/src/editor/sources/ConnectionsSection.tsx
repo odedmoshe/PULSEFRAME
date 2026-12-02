@@ -13,6 +13,7 @@ import { SOURCES_TESTIDS as TID } from './sources.testids.ts';
 import { sourcesApi } from './sourcesApi.ts';
 import { limitLine, providerName, sx } from './sources.logic.ts';
 import './sources.css';
+import { GenerateConnectionCard } from '../generate/GenerateConnectionCard.tsx';
 
 const SIGNUP: Record<'pixabay' | 'openverse', string> = { pixabay: 'https://pixabay.com/api/docs/', openverse: 'https://api.openverse.org/v1/' };
 const stateWord = (lang: Lang, s: SourceState): string => (s.state === 'needs_key' ? sx(lang, 'sources.needsKey') : s.state === 'needs_contact' ? sx(lang, 'sources.needsContact') : s.state === 'ready' ? sx(lang, 'sources.state.ready') : sx(lang, 'sources.state.not_built'));
@@ -117,6 +118,8 @@ export function ConnectionsSection(): ReactElement {
           <p role="status" className={note && !note.ok ? 'pf-src-err' : 'pf-src-muted'} dir="auto">{note?.text}</p>
         </form>
       )}
+      {/* «יצירה» (wave 8 generate): the Gemini card and the limits card; renders nothing until W3 builds it */}
+      <GenerateConnectionCard />
       {owner && <p className="pf-src-muted" dir="auto">{sx(lang, 'sources.connect.windows')}</p>}
     </section>
   );

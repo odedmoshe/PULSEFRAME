@@ -208,6 +208,8 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   place_recording: no('placement'),
   // «ייבוא ציר זמן» (wave 8 interchange): an internal op the server issues from its own plan of a timeline file
   apply_timeline_import: no('internal'),
+  // «יצירה» (wave 8 generate): an internal op the server issues from a held candidate
+  apply_generation: no('internal'),
   create_multicam: no('multicam'), attach_multicam_sync: no('internal'), set_multicam_sync: no('multicam'), update_multicam: no('multicam'), set_angle_look: no('multicam'),
   place_multicam: no('multicam'), switch_angles: no('multicam'), detach_from_multicam: no('multicam'), remove_multicam: no('multicam'),
   apply_take: no('internal'), use_library_item: no('internal'),

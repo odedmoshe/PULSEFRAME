@@ -27,3 +27,5 @@ export * from './connectors/map.ts';
 export * from './connectors/destinations.ts';
 // «מנועים» (wave 8 engines): the engine registry (lead pre-pass)
 export * from './engines.ts';
+// «יצירה» (wave 8 generate): generator descriptors as data, the adapter interface, the Gemini adapter (W2)
+export * from './generate/index.ts';

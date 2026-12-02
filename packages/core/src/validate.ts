@@ -1,3 +1,4 @@
+import { GEN_TASK_KIND } from './generateContract.ts';
 import * as T from '@pulseframe/time';
 import { animatableParams, findEffect, isTimeEffect, modulatableParams, NOT_ANIMATABLE, paramRange, transitionDef } from './effects.ts';
 import { sourceEnd, speedValue } from './speed.ts';
@@ -172,6 +173,16 @@ export function validateProject(doc: ProjectDocument): Issue[] {
       if (a.provenance.origin === 'upload' && `sha256:${src.sha256}` !== (a.conform?.originalContentHash ?? a.contentHash)) issues.push({ code: 'source_provenance', message: `asset ${a.id}: the source record names other bytes than the file's original`, ids: [a.id] });
       if ((src.provider === 'link') !== (src.link !== undefined)) issues.push({ code: 'source_provenance', message: `asset ${a.id}: a link records how it was fetched, and only a link does`, ids: [a.id] });
       for (const message of sourceRecordIssues(src)) issues.push({ code: 'source_provenance', message: `asset ${a.id}: ${message}`, ids: [a.id] });
+    }
+    // «יצירה» (wave 8 generate; verify C7): a chosen candidate is a generated file of its task's kind whose record names its original bytes
+    const gen = a.provenance.generation;
+    if (gen) {
+      const bad = (message: string) => issues.push({ code: 'generation_provenance', message: `asset ${a.id}: ${message}`, ids: [a.id] });
+      if (a.provenance.origin !== 'generated') bad('only a generated file records the request that made it');
+      const p = a.provenance;
+      if (p.made || p.engine || p.voice || p.library || p.source || p.upload || p.derived) bad('a generated candidate carries no made, engine, voice, library, source, upload or derived record');
+      if (gen.sha256 !== (a.conform?.originalContentHash ?? a.contentHash)) bad('the generation record names other bytes than the file\'s original');
+      if (GEN_TASK_KIND[gen.task] !== a.kind) bad(`a ${gen.task} request makes a ${GEN_TASK_KIND[gen.task]} file, this one is ${a.kind}`);
     }
     const rangeStart = a.provenance.derived?.sourceRangeStart;
     if (rangeStart && T.isNegative(rangeStart)) issues.push({ code: 'derived_range', message: `asset ${a.id}: its source range cannot start before 0`, ids: [a.id] });

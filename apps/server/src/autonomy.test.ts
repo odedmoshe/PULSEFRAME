@@ -44,6 +44,8 @@ const RAW_ALLOWED: readonly { file: string; frag: string; why: string }[] = [
   { file: 'musicfit/routes.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
   { file: 'soundDesign/routes.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
   { file: 'interchange/routes.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
+  { file: 'generate/routes.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
+  { file: 'generate/limits.ts', frag: 'export const generationGroup = ', why: 'which ledger group pays for a generate request (an agent\'s grant or open-agents; the owner\'s own group): money accounting, not a gate' },
   { file: 'agent/undoAll.ts', frag: 'if (!opts.dryRun && p.kind === \'agent\') d.gov.assertMayAct(p, projectId, \'edit\');', why: 'an agent\'s «ביטול הכול» passes the same governance check as its edits (pause 423, a read-only credential): not a gate' },
 ];
 /** Policy sites not swapped yet (this list is emptied family by family; an entry here is a gate still shut in open mode). */

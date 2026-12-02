@@ -44,6 +44,16 @@ describe('agent contract', () => {
   });
 });
 
+describe('«יצירה» money in «ביטול הכול» (wave 8 generate, verify C2c)', () => {
+  it('generate is money spent, not a library file, and its reserved cents are summed with the model calls', () => {
+    expect(TOOL_EFFECTS.generate).toBe('money_spent');
+    const gen = (spentCents: number | null, ok = true): NotUndoneStep => ({ kind: 'tool', status: ok ? 'done' : 'failed', tool: { tool: 'generate', isError: !ok, jobIds: ['job_g'], spentCents }, model: null });
+    expect(summarizeNotUndone([model(1.25), gen(12), gen(30, false)])).toEqual([{ kind: 'money_spent', count: 2, cents: 13.25 }, { kind: 'data_sent', count: 1, providerId: 'anthropic' }]);
+    expect(summarizeNotUndone([gen(10), gen(null)])).toEqual([{ kind: 'money_spent', count: 2, cents: 10 }]);
+    expect(AgentStepSchema.shape.tool.unwrap().shape.spentCents.safeParse(12).success).toBe(true);
+  });
+});
+
 describe('transcriptPage (get_transcript paging, C11)', () => {
   const seg = (i: number) => ({ id: `seg_${i}`, startSeconds: i * 2, endSeconds: i * 2 + 1.5, text: `משפט ${i}`, speaker: null, timing: 'word', words: [{ id: `w_${i}`, text: 'משפט', startSeconds: i * 2, endSeconds: i * 2 + 1 }] });
   const view = { assetId: 'a', language: 'he', origin: { kind: 'typed' }, note: 'n', segments: [0, 1, 2, 3, 4].map(seg) } as unknown as TranscriptView;

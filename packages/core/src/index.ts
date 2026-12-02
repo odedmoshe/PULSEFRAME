@@ -284,3 +284,6 @@ export * from './interchange/index.ts';
 export * from './subjectContract.ts';
 export * from './subjectOps.ts';
 export * from './subjectReframe.ts';
+// «יצירה» (wave 8 generate track): contract (limits, record, wire types, refusals, pure functions) and the internal op apply_generation
+export * from './generateContract.ts';
+export * from './generateOps.ts';
