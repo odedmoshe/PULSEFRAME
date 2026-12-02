@@ -99,10 +99,14 @@ describe('preflight: transition_freeze, whose fix is accepted whatever options t
     expect(issues(none)[0]!.fix).toEqual({ label: 'Remove the transition', ops: [{ op: 'set_transition', args: { clipId: p.b, type: null } }] });
     expect(issues(tx(none, issues(none)[0]!.fix!.ops))).toEqual([]);
   });
-  it('with a velocity ramp, a beat lock, a colour and a seed: set_transition alone would be refused (it keeps the ramp); the fix drops the ramp and keeps the rest', () => {
+  // INTENDED CHANGE (lead decision D7, 2026-12-02): a short handle is no longer a refusal of set_transition. The op succeeds and
+  // returns the transition_short_handle warning; the freeze is still there, so preflight still reports it and its fix still clears it.
+  it('with a velocity ramp, a beat lock, a colour and a seed: set_transition alone keeps the ramp, so it only warns and the freeze stays; the fix drops the ramp and keeps the rest', () => {
     const p = pair('film-burn', 15, { velocity: 2, sync: 'beat', color: '#102030', seed: 77 });
     const doc = tx(p.doc, [{ op: 'slip_clip', args: { clipId: p.a, by: f(140) } }]);
-    expect(() => tx(doc, [{ op: 'set_transition', args: { clipId: p.b, type: 'film-burn', frames: 10 } }])).toThrow(/velocity ×2 needs 14/);
+    const alone = applyTransaction(doc, [{ op: 'set_transition', args: { clipId: p.b, type: 'film-burn', frames: 10 } }], { idSeed: `pt${k++}_`, actor: 'test' });
+    expect((alone.results[0]!.output!.warnings as { code: string; haveFrames: number; needFrames: number }[]).map((w) => [w.code, w.haveFrames, w.needFrames])).toEqual([['transition_short_handle', 10, 14]]);
+    expect(issues(alone.doc).map((x) => x.code)).toEqual(['velocity_source']); // 10 frames now fit, the ×2 ramp still needs 14: reported under the ramp's own code
     const [i, ...more] = issues(doc);
     expect(more).toEqual([]);
     expect(i).toMatchObject({ code: 'transition_freeze', ids: [p.b, p.a], fix: { label: 'Shorten the transition to 10 frames, without its velocity ramp' } });
