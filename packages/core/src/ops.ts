@@ -1487,6 +1487,8 @@ defineOp({
       ...(src.redact ? { redact: structuredClone(src.redact) } : {}), ...(src.follow ? { follow: { ...src.follow } } : {}),
       // stabilisation (wave 7) stays on the held picture: its correction is that of its own source frame, so the hold does not jump
       ...(src.stabilise ? { stabilise: { ...src.stabilise } } : {}),
+      // «מאחורי הדמות» (BEHIND_COPY_SITES 'freeze': carried): the same file and picture, resolved at the held source frame
+      ...(src.subject ? { subject: structuredClone(src.subject) } : {}),
     };
     const affected = new Set<string>([held.id]);
     const created: string[] = [held.id];

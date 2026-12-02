@@ -50,6 +50,12 @@ describe('every copier decides subject and behind (BEHIND_COPY_SITES)', () => {
     const r = tx(s.doc, [{ op: 'trim_clip', args: { clipId: s.pic, edge: 'end', to: f(90) } }, { op: 'trim_clip', args: { clipId: s.title, edge: 'end', to: f(40) } }, { op: 'set_clip_speed', args: { clipId: s.pic, speed: 2 } }]);
     expect([row.subject, row.behind]).toEqual(['carried', 'carried']);
     expect([clipOf(r.doc, s.pic).subject, clipOf<TextClip>(r.doc, s.title).behind]).toEqual([clipOf(s.doc, s.pic).subject, true]);
+    // freeze_frame (audit 2026-12-02): the held picture is a NEW clip of the same file and frame; it carries the subject as it carries
+    // the mask, the privacy regions and the follow, so a title behind the subject stays behind it through the hold
+    const fz = tx(s.doc, [{ op: 'freeze_frame', args: { clipId: s.pic, at: f(30), duration: f(15) } }]);
+    const held = fz.results[0]!.output!.freezeClipId as string;
+    expect(clipOf(fz.doc, held).subject).toEqual(clipOf(s.doc, s.pic).subject);
+    expect(validateProject(fz.doc)).toEqual([]);
   });
   it('duplicate_clips (copy and paste): the copies keep both', () => {
     const row = site('duplicate_clips (copy and paste)');
