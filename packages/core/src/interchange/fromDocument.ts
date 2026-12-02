@@ -13,7 +13,7 @@
  * - Picture transitions: dissolve kept (in 0, out frames: ours plays over the incoming clip's first frames); every other type is
  *   written as a dissolve of the same length (ix_transition_approx), its own name kept on the neutral form.
  * - C11 rows: keepPitch, ramp (speedEnd / rampWindow / speedCurve: written at its start speed), multicam (flattened), follow /
- *   stabilise / impact / depth / mask / privacy regions / blend, effects, keyframes, transform: one note per code with count and first
+ *   stabilise / impact / depth / mask / privacy regions / blend / subject shape («מאחורי הדמות»), effects, keyframes, transform: one note per code with count and first
  *   time. Reverse → ix_reverse_convention; gain ≠ 1 → kept in metadata only (ix_gain_metadata); generated, conformed and offset-origin
  *   files → ix_generated_media / ix_conformed / ix_source_from_zero; media written by name → ix_media_offline (both formats).
  * - Links: one neutral key per link group (`L1`, `L2`, … in document order).
@@ -71,7 +71,7 @@ export function toInterchange(doc: ProjectDocument, opts: ToInterchangeOptions =
     if (c.effects?.length) bag.add('ix_effects_dropped', at);
     if (c.keyframes && Object.values(c.keyframes).some((k) => k && k.length)) bag.add('ix_keyframes_dropped', at);
     if (!isDefaultTransform(c.transform)) bag.add('ix_transform_dropped', at);
-    const extra = (['follow', 'stabilise', 'impact', 'depth', 'mask', 'redact', 'blend'] as const).filter((k) => c[k] !== undefined);
+    const extra = (['follow', 'stabilise', 'impact', 'depth', 'mask', 'redact', 'blend', 'subject'] as const).filter((k) => c[k] !== undefined);
     if (extra.length) bag.add('ix_clip_extra_dropped', at, { what: extra.join(', ') });
     if (c.volume || c.audioFx?.length) bag.add('ix_audio_dropped', at);
     if (c.reverse) bag.add('ix_reverse_convention', at);

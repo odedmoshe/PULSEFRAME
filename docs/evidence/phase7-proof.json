@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-11-26T05:36:48.230Z",
+  "ranAt": "2026-12-02T12:34:29.590Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "logicalCpus": 4,
     "gpu": "none"
@@ -12,14 +12,14 @@
     "distinctBlendResults": "10 of 17 modes give a distinct result when a picture is blended with itself (several are mathematically identical in that special case)",
     "exportWithLooks": {
       "frames": 30,
-      "wallMs": 1149,
+      "wallMs": 1472,
       "minPsnrDb": 42.16,
       "note": "one 30-frame 640x360 range with a dissolve, a vignette and a colour adjust on this CPU profile; includes job start-up"
     },
     "lab": {
-      "gpuEffectTilesUnavailable": 0,
-      "tiles": 633,
-      "effects": 53,
+      "gpuEffectTilesUnavailable": 4,
+      "tiles": 637,
+      "effects": 54,
       "blends": 17,
       "transitions": 69,
       "masks": 5
@@ -289,7 +289,7 @@
   "total": 33,
   "checks": [
     {
-      "name": "catalog lists exactly what is registered: 53 effects with parameter schemas and defaults, 69 transitions, 17 blend modes",
+      "name": "catalog lists exactly what is registered: 54 effects with parameter schemas and defaults, 69 transitions, 17 blend modes",
       "ok": true,
       "detail": {
         "effects": [
@@ -345,7 +345,8 @@
           "overlay.speed-lines",
           "stylize.date-stamp",
           "stylize.digicam",
-          "stylize.crt"
+          "stylize.crt",
+          "depth.living"
         ]
       }
     },
@@ -634,7 +635,7 @@
       "ok": true,
       "detail": {
         "frames": 30,
-        "wallMs": 1149,
+        "wallMs": 1472,
         "minPsnrDb": 42.16,
         "note": "one 30-frame 640x360 range with a dissolve, a vignette and a colour adjust on this CPU profile; includes job start-up"
       }
@@ -662,9 +663,9 @@
       "name": "Lab: every registered effect, blend mode and transition has tiles drawn by the shared compositor, in 16:9 and 9:16, none blank (except the midpoint of a dip or of the flash, which is meant to be a flat colour, the middle step of the colour blocks, which cover the whole frame on the switch frame, the chroma key at full tolerance, which removes the whole picture, and the strobe at full amount at the instant of its flash, which is the flash colour), default and extreme variants differ (where the default is not already the maximum), no page errors",
       "ok": true,
       "detail": {
-        "gpuEffectTilesUnavailable": 0,
-        "tiles": 633,
-        "effects": 53,
+        "gpuEffectTilesUnavailable": 4,
+        "tiles": 637,
+        "effects": 54,
         "blends": 17,
         "transitions": 69,
         "masks": 5,
@@ -674,7 +675,8 @@
           "color.invert",
           "distort.mirror",
           "color.lut",
-          "stylize.duotone"
+          "stylize.duotone",
+          "depth.living"
         ],
         "aspects": [
           "16:9",

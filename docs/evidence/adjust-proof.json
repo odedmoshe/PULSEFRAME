@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T09:25:30.917Z",
+  "ranAt": "2026-12-02T12:09:14.517Z",
   "result": "PASSED",
   "passed": 13,
   "total": 13,
@@ -53,27 +53,27 @@
       "drawMsPerFrame": {
         "none": {
           "samples": 30,
-          "medianMs": 20,
-          "p95Ms": 25,
-          "meanOf30FrameExportMs": 0.8
+          "medianMs": 21,
+          "p95Ms": 27,
+          "meanOf30FrameExportMs": 0.87
         },
         "color.adjust": {
           "samples": 30,
-          "medianMs": 64,
-          "p95Ms": 72,
-          "meanOf30FrameExportMs": 28.9
+          "medianMs": 68,
+          "p95Ms": 88,
+          "meanOf30FrameExportMs": 30.17
         },
         "blur.gaussian 0.01": {
           "samples": 30,
-          "medianMs": 73,
-          "p95Ms": 86,
-          "meanOf30FrameExportMs": 43.5
+          "medianMs": 74,
+          "p95Ms": 91,
+          "meanOf30FrameExportMs": 44.63
         },
         "overlay.snow": {
           "samples": 30,
-          "medianMs": 54,
-          "p95Ms": 62,
-          "meanOf30FrameExportMs": 12.73
+          "medianMs": 57,
+          "p95Ms": 64,
+          "meanOf30FrameExportMs": 12.47
         }
       },
       "note": "server export, software canvas, this machine under whatever load it had; each per-frame sample is a one-frame export (one frame drawn in a fresh render page, its picture decode included); the mean is the draw stage of one 30-frame export. Recorded, not a target."
@@ -292,27 +292,27 @@
         "drawMsPerFrame": {
           "none": {
             "samples": 30,
-            "medianMs": 20,
-            "p95Ms": 25,
-            "meanOf30FrameExportMs": 0.8
+            "medianMs": 21,
+            "p95Ms": 27,
+            "meanOf30FrameExportMs": 0.87
           },
           "color.adjust": {
             "samples": 30,
-            "medianMs": 64,
-            "p95Ms": 72,
-            "meanOf30FrameExportMs": 28.9
+            "medianMs": 68,
+            "p95Ms": 88,
+            "meanOf30FrameExportMs": 30.17
           },
           "blur.gaussian 0.01": {
             "samples": 30,
-            "medianMs": 73,
-            "p95Ms": 86,
-            "meanOf30FrameExportMs": 43.5
+            "medianMs": 74,
+            "p95Ms": 91,
+            "meanOf30FrameExportMs": 44.63
           },
           "overlay.snow": {
             "samples": 30,
-            "medianMs": 54,
-            "p95Ms": 62,
-            "meanOf30FrameExportMs": 12.73
+            "medianMs": 57,
+            "p95Ms": 64,
+            "meanOf30FrameExportMs": 12.47
           }
         },
         "note": "server export, software canvas, this machine under whatever load it had; each per-frame sample is a one-frame export (one frame drawn in a fresh render page, its picture decode included); the mean is the draw stage of one 30-frame export. Recorded, not a target."
@@ -323,7 +323,7 @@
       "ok": true,
       "detail": {
         "exportStatus": "failed",
-        "exportError": "{\"code\":\"export_failed\",\"message\":\"render page failed: page.evaluate: Error: gpu_effect_unavailable: frame 0 uses color.grade, which needs a graphics adapter in the render worker; the browser offers WebGPU but gave no graphics adapter\\n    at y (http://127.0.0.1:44025/assets/render-DvaWbvPs.js:1:762",
+        "exportError": "{\"code\":\"export_failed\",\"message\":\"render page failed: page.evaluate: Error: gpu_effect_unavailable: frame 0 uses color.grade, which needs a graphics adapter in the render worker; the browser offers WebGPU but gave no graphics adapter\\n    at y (http://127.0.0.1:39537/assets/render-BCSd3anp.js:1:762",
         "stillStatus": 503,
         "stillError": "{\"error\":{\"code\":\"renderer_unavailable\",\"message\":\"the render worker could not produce the frame: render page failed: page.evaluate: Error: gpu_effect_unavailable: frame 0 uses color.grade, which needs a graphics adapter in the render worker; the browser offers WebGPU but gave no graphics adapter\\n\""
       }

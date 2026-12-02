@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T10:36:32.182Z",
+  "ranAt": "2026-12-02T13:07:59.671Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
     "browser": "153.0.8010.12"
@@ -10,7 +10,7 @@
       "lang": "he",
       "dir": "rtl",
       "title": "PULSEFRAME Studio",
-      "controls": 661,
+      "controls": 663,
       "unnamed": [],
       "lowContrast": [],
       "tabIssues": [],
@@ -28,7 +28,7 @@
       "states": [
         {
           "state": "marker-bar",
-          "controls": 661,
+          "controls": 663,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -37,15 +37,6 @@
         },
         {
           "state": "ink-mode",
-          "controls": 671,
-          "unnamed": [],
-          "lowContrast": [],
-          "tabIssues": [],
-          "noFocusRing": [],
-          "shown": true
-        },
-        {
-          "state": "ink-discard-confirm",
           "controls": 673,
           "unnamed": [],
           "lowContrast": [],
@@ -54,8 +45,17 @@
           "shown": true
         },
         {
+          "state": "ink-discard-confirm",
+          "controls": 675,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
           "state": "format-view",
-          "controls": 575,
+          "controls": 577,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -65,7 +65,7 @@
         },
         {
           "state": "projects-dialog",
-          "controls": 685,
+          "controls": 687,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -79,7 +79,7 @@
         },
         {
           "state": "project-delete-confirmation",
-          "controls": 689,
+          "controls": 691,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -89,7 +89,7 @@
         },
         {
           "state": "locked-track",
-          "controls": 660,
+          "controls": 662,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -99,7 +99,7 @@
         },
         {
           "state": "upload-busy",
-          "controls": 662,
+          "controls": 664,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -108,7 +108,7 @@
         },
         {
           "state": "import-card-failed",
-          "controls": 662,
+          "controls": 664,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -117,7 +117,7 @@
         },
         {
           "state": "error-bar",
-          "controls": 662,
+          "controls": 664,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -128,7 +128,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 691,
+          "controls": 693,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -143,7 +143,7 @@
         },
         {
           "state": "export-busy",
-          "controls": 665,
+          "controls": 667,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -154,7 +154,7 @@
         },
         {
           "state": "source-viewer",
-          "controls": 678,
+          "controls": 680,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -163,12 +163,12 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_88583791080]",
+          "focusAfterClose": "button[data-testid=more-ast_f1a79c1a430]",
           "focusReturned": true
         },
         {
           "state": "activity-dialog",
-          "controls": 664,
+          "controls": 666,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -182,7 +182,7 @@
         },
         {
           "state": "phone-drop-dialog",
-          "controls": 665,
+          "controls": 667,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -197,7 +197,7 @@
         },
         {
           "state": "phone-drop-chip",
-          "controls": 664,
+          "controls": 666,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -206,7 +206,7 @@
         },
         {
           "state": "command-palette",
-          "controls": 670,
+          "controls": 672,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -220,7 +220,7 @@
         },
         {
           "state": "toast-in-palette",
-          "controls": 672,
+          "controls": 674,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -249,7 +249,7 @@
         },
         {
           "state": "command-bar-preview",
-          "controls": 671,
+          "controls": 673,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -258,7 +258,7 @@
         },
         {
           "state": "command-bar-choices",
-          "controls": 671,
+          "controls": 673,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -267,7 +267,7 @@
         },
         {
           "state": "assistant-settings",
-          "controls": 723,
+          "controls": 725,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -276,7 +276,7 @@
         },
         {
           "state": "agent-menu",
-          "controls": 664,
+          "controls": 666,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -314,7 +314,7 @@
         },
         {
           "state": "effect-gallery",
-          "controls": 759,
+          "controls": 761,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -328,7 +328,7 @@
         },
         {
           "state": "toast-in-effect-gallery",
-          "controls": 761,
+          "controls": 763,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -357,7 +357,7 @@
         },
         {
           "state": "look-visual-wave",
-          "controls": 699,
+          "controls": 701,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -399,7 +399,7 @@
         },
         {
           "state": "tracking-video-clip",
-          "controls": 682,
+          "controls": 684,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -414,7 +414,7 @@
         },
         {
           "state": 1,
-          "controls": 632,
+          "controls": 635,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -426,7 +426,7 @@
         },
         {
           "state": "track-picker",
-          "controls": 681,
+          "controls": 683,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -439,7 +439,7 @@
         },
         {
           "state": "text-effects",
-          "controls": 663,
+          "controls": 666,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -453,7 +453,7 @@
         },
         {
           "state": "transition-options",
-          "controls": 661,
+          "controls": 663,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -478,7 +478,7 @@
         },
         {
           "state": "apply-to-whole-edit",
-          "controls": 496,
+          "controls": 498,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -487,7 +487,7 @@
         },
         {
           "state": "templates-drawer",
-          "controls": 498,
+          "controls": 500,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -503,7 +503,7 @@
         },
         {
           "state": "template-dialog",
-          "controls": 518,
+          "controls": 520,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -517,7 +517,7 @@
         },
         {
           "state": "template-dialog-plan",
-          "controls": 511,
+          "controls": 513,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -527,7 +527,7 @@
         },
         {
           "state": "toast-in-template-dialog",
-          "controls": 520,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -556,7 +556,7 @@
         },
         {
           "state": "template-applied",
-          "controls": 525,
+          "controls": 527,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -658,7 +658,7 @@
         },
         {
           "state": "film-why",
-          "controls": 510,
+          "controls": 512,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -667,7 +667,7 @@
         },
         {
           "state": "field-menu",
-          "controls": 524,
+          "controls": 527,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -679,7 +679,7 @@
         },
         {
           "state": "people-sheet",
-          "controls": 519,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -694,7 +694,7 @@
         },
         {
           "state": "toast-in-modal",
-          "controls": 521,
+          "controls": 524,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -713,7 +713,7 @@
         },
         {
           "state": "field-live-error",
-          "controls": 513,
+          "controls": 516,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -722,7 +722,7 @@
         },
         {
           "state": "pack-page",
-          "controls": 522,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -731,7 +731,7 @@
         },
         {
           "state": "music-browser",
-          "controls": 550,
+          "controls": 553,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -740,7 +740,7 @@
         },
         {
           "state": "library-audio-tab",
-          "controls": 491,
+          "controls": 494,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -749,7 +749,7 @@
         },
         {
           "state": "library-elements-tab",
-          "controls": 490,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -758,7 +758,7 @@
         },
         {
           "state": "settings-library",
-          "controls": 864,
+          "controls": 867,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -773,7 +773,7 @@
         },
         {
           "state": "text-drawer-fonts",
-          "controls": 559,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -782,7 +782,7 @@
         },
         {
           "state": "made-dialog",
-          "controls": 573,
+          "controls": 576,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -800,7 +800,7 @@
         },
         {
           "state": "made-stop-ask",
-          "controls": 574,
+          "controls": 577,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -813,7 +813,7 @@
         },
         {
           "state": "made-result",
-          "controls": 564,
+          "controls": 567,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -923,7 +923,7 @@
         },
         {
           "state": "stabilise-not-measured",
-          "controls": 547,
+          "controls": 549,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -933,7 +933,7 @@
         },
         {
           "state": "stabilise-measuring",
-          "controls": 547,
+          "controls": 549,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -944,7 +944,7 @@
         },
         {
           "state": "stabilise-on",
-          "controls": 550,
+          "controls": 552,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -954,7 +954,7 @@
         },
         {
           "state": "stabilise-limited",
-          "controls": 551,
+          "controls": 553,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -965,7 +965,7 @@
         },
         {
           "state": "stabilise-refused",
-          "controls": 547,
+          "controls": 549,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -977,7 +977,7 @@
         },
         {
           "state": "cover-idle",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -987,7 +987,7 @@
         },
         {
           "state": "cover-measuring",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -998,7 +998,7 @@
         },
         {
           "state": "cover-found",
-          "controls": 561,
+          "controls": 563,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1010,7 +1010,7 @@
         },
         {
           "state": "cover-refused",
-          "controls": 548,
+          "controls": 550,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1022,7 +1022,7 @@
         },
         {
           "state": "cover-dialog",
-          "controls": 574,
+          "controls": 576,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1054,8 +1054,60 @@
           "note": null
         },
         {
+          "state": "behind-place-off",
+          "controls": 558,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind off"
+        },
+        {
+          "state": "behind-place-no-subject",
+          "controls": 558,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, no subject marked: the no-subject line and «סמנו את הדמות»"
+        },
+        {
+          "state": "behind-place-on",
+          "controls": 557,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, subject marked"
+        },
+        {
+          "state": "behind-mask",
+          "controls": 547,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Mask tab, «הדמות בתמונה», with a shape"
+        },
+        {
+          "state": "behind-picker-three-points",
+          "controls": 549,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "drawing mode, polygon, three points by keyboard",
+          "points": 3,
+          "live": "נקודה 3"
+        },
+        {
           "state": "pearls-list-empty",
-          "controls": 357,
+          "controls": 356,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1065,7 +1117,7 @@
         },
         {
           "state": "pearls-list-rows",
-          "controls": 365,
+          "controls": 364,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1076,7 +1128,7 @@
         },
         {
           "state": "pearls-form",
-          "controls": 378,
+          "controls": 377,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1327,7 +1379,7 @@
         },
         {
           "state": "subject-row",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1341,7 +1393,7 @@
         },
         {
           "state": "subject-keys",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1366,7 +1418,7 @@
         },
         {
           "state": "teach-chip",
-          "controls": 489,
+          "controls": 491,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1376,7 +1428,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 498,
+          "controls": 500,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1386,18 +1438,18 @@
         },
         {
           "state": "teach-rows",
-          "controls": 498,
+          "controls": 500,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_7a15ecee510"
+          "source": "clp_cb747d99030"
         },
         {
           "state": "toast-in-teach",
-          "controls": 491,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1501,7 +1553,7 @@
         },
         {
           "state": "skill-dialog",
-          "controls": 492,
+          "controls": 494,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1603,7 +1655,7 @@
         },
         {
           "state": "musicfit-impact-controls",
-          "controls": 574,
+          "controls": 576,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1862,7 +1914,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_jSk9PPl62mk",
+          "jobId": "job_oGXvRVnlzu0",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -1918,7 +1970,7 @@
         },
         {
           "state": "living-block",
-          "controls": 491,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1928,7 +1980,7 @@
         },
         {
           "state": "living-block-on",
-          "controls": 507,
+          "controls": 509,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1938,7 +1990,7 @@
         },
         {
           "state": "depth-dialog",
-          "controls": 502,
+          "controls": 504,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1949,7 +2001,7 @@
         },
         {
           "state": "publish-dialog",
-          "controls": 529,
+          "controls": 531,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1958,7 +2010,7 @@
         },
         {
           "state": "publish-youtube-card",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1967,7 +2019,7 @@
         },
         {
           "state": "cache-storage-row",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2008,7 +2060,7 @@
         },
         {
           "state": "keyframe-strip-and-path",
-          "controls": 518,
+          "controls": 520,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2017,7 +2069,7 @@
         },
         {
           "state": "curve-picker",
-          "controls": 539,
+          "controls": 541,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2032,7 +2084,7 @@
         },
         {
           "state": "toast-in-curve-picker",
-          "controls": 541,
+          "controls": 543,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2061,7 +2113,7 @@
         },
         {
           "state": "grade-curves",
-          "controls": 583,
+          "controls": 585,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2162,7 +2214,7 @@
         },
         {
           "state": "pacing-skipped-note",
-          "controls": 378,
+          "controls": 379,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2185,7 +2237,7 @@
         },
         {
           "state": "send-tile",
-          "controls": 399,
+          "controls": 398,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2300,7 +2352,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_5d801354490",
+          "key": "title:clp_7f04f05c4e0",
           "choices": 3
         },
         {
@@ -2495,7 +2547,7 @@
       "lang": "en",
       "dir": "ltr",
       "title": "PULSEFRAME Studio",
-      "controls": 666,
+      "controls": 668,
       "unnamed": [],
       "lowContrast": [],
       "tabIssues": [],
@@ -2513,7 +2565,7 @@
       "states": [
         {
           "state": "marker-bar",
-          "controls": 666,
+          "controls": 668,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2522,15 +2574,6 @@
         },
         {
           "state": "ink-mode",
-          "controls": 676,
-          "unnamed": [],
-          "lowContrast": [],
-          "tabIssues": [],
-          "noFocusRing": [],
-          "shown": true
-        },
-        {
-          "state": "ink-discard-confirm",
           "controls": 678,
           "unnamed": [],
           "lowContrast": [],
@@ -2539,8 +2582,17 @@
           "shown": true
         },
         {
+          "state": "ink-discard-confirm",
+          "controls": 680,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
           "state": "format-view",
-          "controls": 580,
+          "controls": 582,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2550,7 +2602,7 @@
         },
         {
           "state": "projects-dialog",
-          "controls": 778,
+          "controls": 782,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2564,7 +2616,7 @@
         },
         {
           "state": "project-delete-confirmation",
-          "controls": 782,
+          "controls": 786,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2574,7 +2626,7 @@
         },
         {
           "state": "locked-track",
-          "controls": 665,
+          "controls": 667,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2584,7 +2636,7 @@
         },
         {
           "state": "upload-busy",
-          "controls": 667,
+          "controls": 669,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2593,7 +2645,7 @@
         },
         {
           "state": "import-card-failed",
-          "controls": 667,
+          "controls": 669,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2602,7 +2654,7 @@
         },
         {
           "state": "error-bar",
-          "controls": 667,
+          "controls": 669,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2613,7 +2665,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 696,
+          "controls": 698,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2628,7 +2680,7 @@
         },
         {
           "state": "export-busy",
-          "controls": 670,
+          "controls": 672,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2639,7 +2691,7 @@
         },
         {
           "state": "source-viewer",
-          "controls": 683,
+          "controls": 685,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2648,12 +2700,12 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_88583791080]",
+          "focusAfterClose": "button[data-testid=more-ast_f1a79c1a430]",
           "focusReturned": true
         },
         {
           "state": "activity-dialog",
-          "controls": 669,
+          "controls": 671,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2667,7 +2719,7 @@
         },
         {
           "state": "phone-drop-dialog",
-          "controls": 670,
+          "controls": 672,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2682,7 +2734,7 @@
         },
         {
           "state": "phone-drop-chip",
-          "controls": 669,
+          "controls": 671,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2691,7 +2743,7 @@
         },
         {
           "state": "command-palette",
-          "controls": 675,
+          "controls": 677,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2705,7 +2757,7 @@
         },
         {
           "state": "toast-in-palette",
-          "controls": 677,
+          "controls": 679,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2734,7 +2786,7 @@
         },
         {
           "state": "command-bar-preview",
-          "controls": 676,
+          "controls": 678,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2743,7 +2795,7 @@
         },
         {
           "state": "command-bar-choices",
-          "controls": 676,
+          "controls": 678,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2752,7 +2804,7 @@
         },
         {
           "state": "assistant-settings",
-          "controls": 728,
+          "controls": 730,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2761,7 +2813,7 @@
         },
         {
           "state": "agent-menu",
-          "controls": 669,
+          "controls": 671,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2799,7 +2851,7 @@
         },
         {
           "state": "effect-gallery",
-          "controls": 764,
+          "controls": 766,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2813,7 +2865,7 @@
         },
         {
           "state": "toast-in-effect-gallery",
-          "controls": 766,
+          "controls": 768,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2842,7 +2894,7 @@
         },
         {
           "state": "look-visual-wave",
-          "controls": 704,
+          "controls": 706,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2884,7 +2936,7 @@
         },
         {
           "state": "tracking-video-clip",
-          "controls": 682,
+          "controls": 684,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2899,7 +2951,7 @@
         },
         {
           "state": 1,
-          "controls": 632,
+          "controls": 635,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2911,7 +2963,7 @@
         },
         {
           "state": "track-picker",
-          "controls": 681,
+          "controls": 683,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2924,7 +2976,7 @@
         },
         {
           "state": "text-effects",
-          "controls": 663,
+          "controls": 666,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2938,7 +2990,7 @@
         },
         {
           "state": "transition-options",
-          "controls": 661,
+          "controls": 663,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2963,7 +3015,7 @@
         },
         {
           "state": "apply-to-whole-edit",
-          "controls": 496,
+          "controls": 498,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2972,7 +3024,7 @@
         },
         {
           "state": "templates-drawer",
-          "controls": 500,
+          "controls": 502,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2988,7 +3040,7 @@
         },
         {
           "state": "template-dialog",
-          "controls": 520,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3002,7 +3054,7 @@
         },
         {
           "state": "template-dialog-plan",
-          "controls": 513,
+          "controls": 515,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3012,7 +3064,7 @@
         },
         {
           "state": "toast-in-template-dialog",
-          "controls": 522,
+          "controls": 524,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3041,7 +3093,7 @@
         },
         {
           "state": "template-applied",
-          "controls": 527,
+          "controls": 529,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3143,7 +3195,7 @@
         },
         {
           "state": "film-why",
-          "controls": 510,
+          "controls": 512,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3152,7 +3204,7 @@
         },
         {
           "state": "field-menu",
-          "controls": 524,
+          "controls": 527,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3164,7 +3216,7 @@
         },
         {
           "state": "people-sheet",
-          "controls": 519,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3179,7 +3231,7 @@
         },
         {
           "state": "toast-in-modal",
-          "controls": 521,
+          "controls": 524,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3198,7 +3250,7 @@
         },
         {
           "state": "field-live-error",
-          "controls": 513,
+          "controls": 516,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3207,7 +3259,7 @@
         },
         {
           "state": "pack-page",
-          "controls": 524,
+          "controls": 527,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3216,7 +3268,7 @@
         },
         {
           "state": "music-browser",
-          "controls": 550,
+          "controls": 553,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3225,7 +3277,7 @@
         },
         {
           "state": "library-audio-tab",
-          "controls": 491,
+          "controls": 494,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3234,7 +3286,7 @@
         },
         {
           "state": "library-elements-tab",
-          "controls": 490,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3243,7 +3295,7 @@
         },
         {
           "state": "settings-library",
-          "controls": 864,
+          "controls": 867,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3258,7 +3310,7 @@
         },
         {
           "state": "text-drawer-fonts",
-          "controls": 559,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3267,7 +3319,7 @@
         },
         {
           "state": "made-dialog",
-          "controls": 573,
+          "controls": 576,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3285,7 +3337,7 @@
         },
         {
           "state": "made-stop-ask",
-          "controls": 574,
+          "controls": 577,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3298,7 +3350,7 @@
         },
         {
           "state": "made-result",
-          "controls": 564,
+          "controls": 567,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3408,7 +3460,7 @@
         },
         {
           "state": "stabilise-not-measured",
-          "controls": 548,
+          "controls": 550,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3418,7 +3470,7 @@
         },
         {
           "state": "stabilise-measuring",
-          "controls": 548,
+          "controls": 550,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3429,7 +3481,7 @@
         },
         {
           "state": "stabilise-on",
-          "controls": 550,
+          "controls": 552,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3439,7 +3491,7 @@
         },
         {
           "state": "stabilise-limited",
-          "controls": 551,
+          "controls": 553,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3450,7 +3502,7 @@
         },
         {
           "state": "stabilise-refused",
-          "controls": 547,
+          "controls": 549,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3462,7 +3514,7 @@
         },
         {
           "state": "cover-idle",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3472,7 +3524,7 @@
         },
         {
           "state": "cover-measuring",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3483,7 +3535,7 @@
         },
         {
           "state": "cover-found",
-          "controls": 561,
+          "controls": 563,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3495,7 +3547,7 @@
         },
         {
           "state": "cover-refused",
-          "controls": 548,
+          "controls": 550,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3507,7 +3559,7 @@
         },
         {
           "state": "cover-dialog",
-          "controls": 574,
+          "controls": 576,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3537,6 +3589,58 @@
           "shown": true,
           "pickerHasFocus": true,
           "note": null
+        },
+        {
+          "state": "behind-place-off",
+          "controls": 558,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind off"
+        },
+        {
+          "state": "behind-place-no-subject",
+          "controls": 558,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, no subject marked: the no-subject line and «סמנו את הדמות»"
+        },
+        {
+          "state": "behind-place-on",
+          "controls": 557,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, subject marked"
+        },
+        {
+          "state": "behind-mask",
+          "controls": 547,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Mask tab, «הדמות בתמונה», with a shape"
+        },
+        {
+          "state": "behind-picker-three-points",
+          "controls": 549,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "drawing mode, polygon, three points by keyboard",
+          "points": 3,
+          "live": "Point 3"
         },
         {
           "state": "pearls-list-empty",
@@ -3812,7 +3916,7 @@
         },
         {
           "state": "subject-row",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3826,7 +3930,7 @@
         },
         {
           "state": "subject-keys",
-          "controls": 558,
+          "controls": 560,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3851,7 +3955,7 @@
         },
         {
           "state": "teach-chip",
-          "controls": 489,
+          "controls": 491,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3861,7 +3965,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 498,
+          "controls": 500,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3871,18 +3975,18 @@
         },
         {
           "state": "teach-rows",
-          "controls": 498,
+          "controls": 500,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_d764ea0cd30"
+          "source": "clp_26a2c3a1a40"
         },
         {
           "state": "toast-in-teach",
-          "controls": 491,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3986,7 +4090,7 @@
         },
         {
           "state": "skill-dialog",
-          "controls": 492,
+          "controls": 494,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4088,7 +4192,7 @@
         },
         {
           "state": "musicfit-impact-controls",
-          "controls": 574,
+          "controls": 576,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4347,7 +4451,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_oIPt5DbLkW0",
+          "jobId": "job_VyA1Q3RDQW8",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -4403,7 +4507,7 @@
         },
         {
           "state": "living-block",
-          "controls": 491,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4413,7 +4517,7 @@
         },
         {
           "state": "living-block-on",
-          "controls": 507,
+          "controls": 509,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4423,7 +4527,7 @@
         },
         {
           "state": "depth-dialog",
-          "controls": 502,
+          "controls": 504,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4434,7 +4538,7 @@
         },
         {
           "state": "publish-dialog",
-          "controls": 529,
+          "controls": 531,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4443,7 +4547,7 @@
         },
         {
           "state": "publish-youtube-card",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4452,7 +4556,7 @@
         },
         {
           "state": "cache-storage-row",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4493,7 +4597,7 @@
         },
         {
           "state": "keyframe-strip-and-path",
-          "controls": 518,
+          "controls": 520,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4502,7 +4606,7 @@
         },
         {
           "state": "curve-picker",
-          "controls": 539,
+          "controls": 541,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4517,7 +4621,7 @@
         },
         {
           "state": "toast-in-curve-picker",
-          "controls": 541,
+          "controls": 543,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4546,7 +4650,7 @@
         },
         {
           "state": "grade-curves",
-          "controls": 583,
+          "controls": 585,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4785,7 +4889,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_a5057d60d40",
+          "key": "title:clp_24e25cbeeb0",
           "choices": 3
         },
         {
@@ -4980,7 +5084,7 @@
       "lang": "he",
       "dir": "rtl",
       "title": "PULSEFRAME Studio",
-      "controls": 663,
+      "controls": 665,
       "unnamed": [],
       "lowContrast": [],
       "tabIssues": [],
@@ -4993,7 +5097,7 @@
       "states": [
         {
           "state": "media-card-hover",
-          "controls": 663,
+          "controls": 665,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5002,7 +5106,7 @@
         },
         {
           "state": "media-card-menu",
-          "controls": 667,
+          "controls": 669,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5011,7 +5115,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 507,
+          "controls": 504,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5072,7 +5176,7 @@
         },
         {
           "state": "toast-in-effect-gallery",
-          "controls": 762,
+          "controls": 764,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5098,7 +5202,7 @@
         },
         {
           "state": "toast-in-curve-picker",
-          "controls": 518,
+          "controls": 520,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5124,7 +5228,7 @@
         },
         {
           "state": "grade-curves",
-          "controls": 570,
+          "controls": 572,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5227,7 +5331,7 @@
         },
         {
           "state": "stabilise-not-measured",
-          "controls": 560,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5237,7 +5341,7 @@
         },
         {
           "state": "stabilise-measuring",
-          "controls": 560,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5248,7 +5352,7 @@
         },
         {
           "state": "stabilise-on",
-          "controls": 562,
+          "controls": 564,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5258,7 +5362,7 @@
         },
         {
           "state": "stabilise-limited",
-          "controls": 563,
+          "controls": 565,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5269,7 +5373,7 @@
         },
         {
           "state": "stabilise-refused",
-          "controls": 559,
+          "controls": 561,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5278,6 +5382,58 @@
           "blockState": "refused",
           "answer": "the server's own 429 busy body, written out by the audit",
           "text": "המחשב עסוק כרגע; אפשר לנסות שוב בעוד רגע: יותר מדי מדידות ומסלולי מעקב כבר רצים או ממתינים. אפשר לנסות שוב בעוד חצי דקה"
+        },
+        {
+          "state": "behind-place-off",
+          "controls": 512,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind off"
+        },
+        {
+          "state": "behind-place-no-subject",
+          "controls": 512,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, no subject marked: the no-subject line and «סמנו את הדמות»"
+        },
+        {
+          "state": "behind-place-on",
+          "controls": 511,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, subject marked"
+        },
+        {
+          "state": "behind-mask",
+          "controls": 501,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Mask tab, «הדמות בתמונה», with a shape"
+        },
+        {
+          "state": "behind-picker-three-points",
+          "controls": 503,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "drawing mode, polygon, three points by keyboard",
+          "points": 3,
+          "live": "נקודה 3"
         },
         {
           "state": "story-dialog",
@@ -5467,7 +5623,7 @@
         },
         {
           "state": "musicfit-impact-controls",
-          "controls": 582,
+          "controls": 584,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5492,7 +5648,7 @@
         },
         {
           "state": "subject-row",
-          "controls": 566,
+          "controls": 568,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5506,7 +5662,7 @@
         },
         {
           "state": "subject-keys",
-          "controls": 566,
+          "controls": 568,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5531,7 +5687,7 @@
         },
         {
           "state": "teach-chip",
-          "controls": 511,
+          "controls": 513,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5541,7 +5697,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 520,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5551,18 +5707,18 @@
         },
         {
           "state": "teach-rows",
-          "controls": 520,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_dfc4ba31ed0"
+          "source": "clp_52616883130"
         },
         {
           "state": "toast-in-teach",
-          "controls": 513,
+          "controls": 515,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5666,7 +5822,7 @@
         },
         {
           "state": "skill-dialog",
-          "controls": 492,
+          "controls": 494,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5891,7 +6047,7 @@
         },
         {
           "state": "cover-idle",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5901,7 +6057,7 @@
         },
         {
           "state": "cover-measuring",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5912,7 +6068,7 @@
         },
         {
           "state": "cover-found",
-          "controls": 560,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5924,7 +6080,7 @@
         },
         {
           "state": "cover-refused",
-          "controls": 547,
+          "controls": 549,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5936,7 +6092,7 @@
         },
         {
           "state": "cover-dialog",
-          "controls": 573,
+          "controls": 575,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6042,7 +6198,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -6082,7 +6238,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2345
+          "chars": 2388
         },
         {
           "state": "understand-panel",
@@ -6127,7 +6283,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_RV96lCyQdGk",
+          "jobId": "job_UKn62HWJNPk",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -6171,7 +6327,7 @@
         },
         {
           "state": "living-block",
-          "controls": 477,
+          "controls": 479,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6181,7 +6337,7 @@
         },
         {
           "state": "living-block-on",
-          "controls": 493,
+          "controls": 495,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6191,7 +6347,7 @@
         },
         {
           "state": "depth-dialog",
-          "controls": 488,
+          "controls": 490,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6239,7 +6395,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_8449d44b360",
+          "key": "title:clp_e1f83c51a40",
           "choices": 3
         },
         {
@@ -6416,7 +6572,7 @@
       "lang": "en",
       "dir": "ltr",
       "title": "PULSEFRAME Studio",
-      "controls": 663,
+      "controls": 665,
       "unnamed": [],
       "lowContrast": [],
       "tabIssues": [],
@@ -6429,7 +6585,7 @@
       "states": [
         {
           "state": "media-card-hover",
-          "controls": 663,
+          "controls": 665,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6438,7 +6594,7 @@
         },
         {
           "state": "media-card-menu",
-          "controls": 667,
+          "controls": 669,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6508,7 +6664,7 @@
         },
         {
           "state": "toast-in-effect-gallery",
-          "controls": 762,
+          "controls": 764,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6534,7 +6690,7 @@
         },
         {
           "state": "toast-in-curve-picker",
-          "controls": 518,
+          "controls": 520,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6560,7 +6716,7 @@
         },
         {
           "state": "grade-curves",
-          "controls": 570,
+          "controls": 572,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6663,7 +6819,7 @@
         },
         {
           "state": "stabilise-not-measured",
-          "controls": 560,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6673,7 +6829,7 @@
         },
         {
           "state": "stabilise-measuring",
-          "controls": 560,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6684,7 +6840,7 @@
         },
         {
           "state": "stabilise-on",
-          "controls": 562,
+          "controls": 564,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6694,7 +6850,7 @@
         },
         {
           "state": "stabilise-limited",
-          "controls": 563,
+          "controls": 565,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6705,7 +6861,7 @@
         },
         {
           "state": "stabilise-refused",
-          "controls": 559,
+          "controls": 561,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6714,6 +6870,58 @@
           "blockState": "refused",
           "answer": "the server's own 429 busy body, written out by the audit",
           "text": "The computer is busy; try again in a moment: too many camera measurements and motion tracks are already running or waiting; try again shortly"
+        },
+        {
+          "state": "behind-place-off",
+          "controls": 512,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind off"
+        },
+        {
+          "state": "behind-place-no-subject",
+          "controls": 512,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, no subject marked: the no-subject line and «סמנו את הדמות»"
+        },
+        {
+          "state": "behind-place-on",
+          "controls": 511,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Place tab, behind on, subject marked"
+        },
+        {
+          "state": "behind-mask",
+          "controls": 501,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "Mask tab, «הדמות בתמונה», with a shape"
+        },
+        {
+          "state": "behind-picker-three-points",
+          "controls": 503,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "block": "drawing mode, polygon, three points by keyboard",
+          "points": 3,
+          "live": "Point 3"
         },
         {
           "state": "story-dialog",
@@ -6903,7 +7111,7 @@
         },
         {
           "state": "musicfit-impact-controls",
-          "controls": 582,
+          "controls": 584,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6928,7 +7136,7 @@
         },
         {
           "state": "subject-row",
-          "controls": 566,
+          "controls": 568,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6942,7 +7150,7 @@
         },
         {
           "state": "subject-keys",
-          "controls": 566,
+          "controls": 568,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6967,7 +7175,7 @@
         },
         {
           "state": "teach-chip",
-          "controls": 511,
+          "controls": 513,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6977,7 +7185,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 520,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6987,18 +7195,18 @@
         },
         {
           "state": "teach-rows",
-          "controls": 520,
+          "controls": 522,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_09b8508e880"
+          "source": "clp_3e7ced79be0"
         },
         {
           "state": "toast-in-teach",
-          "controls": 513,
+          "controls": 515,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7062,13 +7270,13 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 136,
+          "controls": 130,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "options": 2
+          "options": 0
         },
         {
           "state": "generate-refused",
@@ -7102,7 +7310,7 @@
         },
         {
           "state": "skill-dialog",
-          "controls": 492,
+          "controls": 494,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7327,7 +7535,7 @@
         },
         {
           "state": "cover-idle",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7337,7 +7545,7 @@
         },
         {
           "state": "cover-measuring",
-          "controls": 557,
+          "controls": 559,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7348,7 +7556,7 @@
         },
         {
           "state": "cover-found",
-          "controls": 560,
+          "controls": 562,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7360,7 +7568,7 @@
         },
         {
           "state": "cover-refused",
-          "controls": 547,
+          "controls": 549,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7372,7 +7580,7 @@
         },
         {
           "state": "cover-dialog",
-          "controls": 573,
+          "controls": 575,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7478,7 +7686,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -7518,7 +7726,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2533
+          "chars": 2584
         },
         {
           "state": "understand-panel",
@@ -7563,7 +7771,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_I6FIExVVSlU",
+          "jobId": "job_SMK322vCdfY",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -7607,7 +7815,7 @@
         },
         {
           "state": "living-block",
-          "controls": 477,
+          "controls": 479,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7617,7 +7825,7 @@
         },
         {
           "state": "living-block-on",
-          "controls": 493,
+          "controls": 495,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7627,7 +7835,7 @@
         },
         {
           "state": "depth-dialog",
-          "controls": 488,
+          "controls": 490,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7638,7 +7846,7 @@
         },
         {
           "state": "sounddesign-strip",
-          "controls": 494,
+          "controls": 344,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7648,7 +7856,7 @@
         },
         {
           "state": "sounddesign-tile-open",
-          "controls": 498,
+          "controls": 348,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7675,7 +7883,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_4b76a79cc90",
+          "key": "title:clp_9be17e58450",
           "choices": 3
         },
         {
@@ -7854,25 +8062,25 @@
     {
       "theme": "dark",
       "uiLanguage": "he",
-      "states": 219,
+      "states": 224,
       "findings": 0
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
-      "states": 219,
+      "states": 224,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "he",
-      "states": 127,
+      "states": 132,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "en",
-      "states": 127,
+      "states": 132,
       "findings": 0
     }
   ],

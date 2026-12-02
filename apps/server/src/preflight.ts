@@ -9,6 +9,7 @@ import { audioPlan, captionCues, decodeOverBudget, evaluate, type DecodeStretch,
 import type { Exporter } from './export.ts';
 import { LIBRARY_EXPORT_NOTES, outputDoc } from './export.ts';
 import { fieldIssues, fieldTextExtent, isFieldIssueCode } from './preflight.fields.ts';
+import { behindIssues } from './preflight.behind.ts';
 
 export interface PreflightIssue {
   code: string;
@@ -224,12 +225,16 @@ export function preflight(exporter: Exporter, master: ProjectDocument, revision:
   // hand, a trim, a split), one with no drawn depth and one on a rotated picture (both are not drawn: still and export refuse them).
   // Warnings with the clip's frames; the numbers behind the first are in `measured`.
   issues.push(...livingPreflightIssues(doc, rate));
+  // 14. «מאחורי הדמות» (wave 8 behind; preflight.behind.ts, W1): behind titles and drawings with no subject under them, in a
+  // transition, over a lost track, under a see-through picture, or over a shape past the picture's mask (warnings only). Empty until
+  // built; the scope sentence names it once it is.
+  issues.push(...behindIssues(doc, rate));
 
   const count = (s: PreflightIssue['severity']) => issues.filter((i) => i.severity === s).length;
   return {
     revision, variantId: opts.variantId ?? null, sequenceId: opts.sequenceId ?? null, output: { width: W, height: H, frames: total, fit: doc.settings.fit ?? 'contain', safeArea: guide?.safeArea ?? null },
     ok: count('blocker') === 0, blockers: count('blocker'), warnings: count('warning'), notes: count('note'), issues,
-    scope: `Checked: render blockers, empty picture, loudness setup, sound-effect tails cut at the end of the video, video decoders needed at once, transition handles (velocity ramps included), upscaling, safe areas (estimated text extents), caption reading speed, title fields without data and capture-sourced date stamps without a date, motion tracking (clips that follow a track or blur along it, on frames where the tracking is lost or uncertain or the followed picture is absent), multicam segments out of step with the master sound by more than half a frame, stabilised clips (frames whose camera motion was not measured, frames where the correction is weakened so no empty edge shows), living pictures (the move against the rule of thumb of at most ${LIVING_MAX_RATE * 100}% of the frame height per second between consecutive frames, a rule of thumb and not a medical check; a living picture without a drawn depth or on a rotated picture, which is not drawn).${QC_BUILT ? QC_SCOPE : ''} Not checked: picture quality, audio clipping (use measure_loudness), how the sound effects sound (nobody has listened to them), accessibility contrast, platform rules.`,
+    scope: `Checked: render blockers, empty picture, loudness setup, sound-effect tails cut at the end of the video, video decoders needed at once, transition handles (velocity ramps included), upscaling, safe areas (estimated text extents), caption reading speed, title fields without data and capture-sourced date stamps without a date, motion tracking (clips that follow a track or blur along it, on frames where the tracking is lost or uncertain or the followed picture is absent), multicam segments out of step with the master sound by more than half a frame, stabilised clips (frames whose camera motion was not measured, frames where the correction is weakened so no empty edge shows), living pictures (the move against the rule of thumb of at most ${LIVING_MAX_RATE * 100}% of the frame height per second between consecutive frames, a rule of thumb and not a medical check; a living picture without a drawn depth or on a rotated picture, which is not drawn), behind titles over pictures with no subject, in a transition, over a lost track, under a see-through picture, or over a shape past the picture's mask.${QC_BUILT ? QC_SCOPE : ''} Not checked: picture quality, audio clipping (use measure_loudness), how the sound effects sound (nobody has listened to them), accessibility contrast, platform rules.`,
   };
 }
 

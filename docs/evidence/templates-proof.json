@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T09:30:56.666Z",
+  "ranAt": "2026-12-02T12:21:56.154Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
@@ -19,13 +19,13 @@
         8,
         9
       ],
-      "runId": "run_4271816316m"
+      "runId": "run_b6de5a4710m"
     },
     "planMs": {
       "runs": 260,
-      "median": 2.66,
-      "p95": 4.58,
-      "max": 17.31
+      "median": 2.74,
+      "p95": 4.78,
+      "max": 17.99
     },
     "perTemplate": {
       "tpl.travel-montage": {
@@ -36,11 +36,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 3.65,
-          "p95": 7.25,
-          "max": 17.31
+          "median": 3.64,
+          "p95": 7.47,
+          "max": 17.99
         },
-        "exportSeconds": 6.053,
+        "exportSeconds": 6.713,
         "shuffle": {
           "replaced": 13,
           "protected": 1,
@@ -59,7 +59,7 @@
           "kept": [
             {
               "key": "shot2",
-              "clipId": "clp_465c09bb4f3",
+              "clipId": "clp_cbdf1360943",
               "startFrame": 30,
               "frames": 30,
               "plannedStartFrame": 60,
@@ -67,7 +67,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 4.421
+        "barcodeExportSeconds": 5.365
       },
       "tpl.photo-dump": {
         "music": {
@@ -77,11 +77,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.66,
-          "p95": 3.81,
-          "max": 4.07
+          "median": 2.88,
+          "p95": 4.01,
+          "max": 4.33
         },
-        "exportSeconds": 4.06,
+        "exportSeconds": 4.873,
         "shuffle": {
           "replaced": 11,
           "protected": 1,
@@ -98,7 +98,7 @@
           "kept": [
             {
               "key": "photo2",
-              "clipId": "clp_5c324a6fc52",
+              "clipId": "clp_854e406c372",
               "startFrame": 15,
               "frames": 15,
               "plannedStartFrame": 30,
@@ -106,7 +106,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 2.405
+        "barcodeExportSeconds": 2.995
       },
       "tpl.birthday": {
         "music": {
@@ -116,11 +116,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.9,
-          "p95": 4.2,
-          "max": 5.18
+          "median": 2.35,
+          "p95": 3.88,
+          "max": 5
         },
-        "exportSeconds": 12.188,
+        "exportSeconds": 12.649,
         "shuffle": {
           "replaced": 14,
           "protected": 1,
@@ -139,7 +139,7 @@
           "kept": [
             {
               "key": "moment2",
-              "clipId": "clp_6869f72cf65",
+              "clipId": "clp_8abc41a4e35",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -147,7 +147,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 7.984
+        "barcodeExportSeconds": 7.581
       },
       "tpl.quote-card": {
         "music": {
@@ -157,11 +157,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 3.05,
-          "p95": 5.25,
-          "max": 5.96
+          "median": 2.84,
+          "p95": 3.56,
+          "max": 5.39
         },
-        "exportSeconds": 6.652,
+        "exportSeconds": 6.939,
         "shuffle": {
           "replaced": 5,
           "protected": 1,
@@ -180,7 +180,7 @@
           "kept": [
             {
               "key": "backdrop",
-              "clipId": "clp_de1c48aa831",
+              "clipId": "clp_95dee4feee1",
               "startFrame": 0,
               "frames": 180,
               "plannedStartFrame": 0,
@@ -188,7 +188,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 3.594
+        "barcodeExportSeconds": 4.027
       },
       "tpl.countdown-list": {
         "music": {
@@ -198,11 +198,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.17,
-          "p95": 3.25,
-          "max": 3.39
+          "median": 2.73,
+          "p95": 4.38,
+          "max": 5.22
         },
-        "exportSeconds": 9.42,
+        "exportSeconds": 9.763,
         "shuffle": {
           "replaced": 22,
           "protected": 1,
@@ -221,7 +221,7 @@
           "kept": [
             {
               "key": "item2",
-              "clipId": "clp_3bdfeade454",
+              "clipId": "clp_27dce8c8684",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -229,7 +229,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 6.864
+        "barcodeExportSeconds": 6.537
       },
       "tpl.home-video": {
         "music": {
@@ -239,11 +239,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.44,
-          "p95": 3.6,
-          "max": 3.63
+          "median": 2.01,
+          "p95": 2.86,
+          "max": 3.39
         },
-        "exportSeconds": 19.2,
+        "exportSeconds": 20.517,
         "shuffle": {
           "replaced": 9,
           "protected": 1,
@@ -260,7 +260,7 @@
           "kept": [
             {
               "key": "clip2",
-              "clipId": "clp_2becad3a3a2",
+              "clipId": "clp_c19b757cf82",
               "startFrame": 90,
               "frames": 90,
               "plannedStartFrame": 180,
@@ -268,7 +268,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 10.957
+        "barcodeExportSeconds": 11.61
       },
       "tpl.hanukkah-candles": {
         "music": {
@@ -278,11 +278,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.61,
-          "p95": 4.26,
-          "max": 4.32
+          "median": 2.68,
+          "p95": 3.37,
+          "max": 5.89
         },
-        "exportSeconds": 16.558,
+        "exportSeconds": 17.65,
         "shuffle": {
           "replaced": 9,
           "protected": 1,
@@ -299,7 +299,7 @@
           "kept": [
             {
               "key": "family",
-              "clipId": "clp_eada41849a3",
+              "clipId": "clp_42753a418b3",
               "startFrame": 120,
               "frames": 120,
               "plannedStartFrame": 240,
@@ -307,7 +307,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 7.41
+        "barcodeExportSeconds": 7.701
       },
       "tpl.hanukkah-eight-nights": {
         "music": {
@@ -317,11 +317,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.77,
-          "p95": 3.91,
-          "max": 4.22
+          "median": 4.08,
+          "p95": 6.31,
+          "max": 7.96
         },
-        "exportSeconds": 23.493,
+        "exportSeconds": 24.877,
         "shuffle": {
           "replaced": 34,
           "protected": 1,
@@ -340,7 +340,7 @@
           "kept": [
             {
               "key": "night2",
-              "clipId": "clp_7831d7752ab",
+              "clipId": "clp_071129807bb",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -348,7 +348,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 10.562
+        "barcodeExportSeconds": 10.911
       },
       "tpl.hanukkah-party": {
         "music": {
@@ -358,11 +358,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.1,
-          "p95": 3.04,
-          "max": 4.04
+          "median": 2.78,
+          "p95": 3.69,
+          "max": 5.68
         },
-        "exportSeconds": 11.589,
+        "exportSeconds": 11.863,
         "shuffle": {
           "replaced": 18,
           "protected": 1,
@@ -381,7 +381,7 @@
           "kept": [
             {
               "key": "beat2",
-              "clipId": "clp_6ed4a885f97",
+              "clipId": "clp_ec92eadbf07",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -389,7 +389,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 7.724
+        "barcodeExportSeconds": 7.864
       },
       "tpl.hanukkah-greeting": {
         "music": {
@@ -399,11 +399,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.55,
-          "p95": 2.91,
-          "max": 3.83
+          "median": 2.6,
+          "p95": 3.1,
+          "max": 3.68
         },
-        "exportSeconds": 13.042,
+        "exportSeconds": 13.371,
         "shuffle": {
           "replaced": 7,
           "protected": 1,
@@ -422,7 +422,7 @@
           "kept": [
             {
               "key": "card",
-              "clipId": "clp_d25f94df212",
+              "clipId": "clp_f2d5faac0a2",
               "startFrame": 0,
               "frames": 180,
               "plannedStartFrame": 0,
@@ -430,7 +430,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 3.988
+        "barcodeExportSeconds": 4.256
       },
       "tpl.birthday-age": {
         "music": {
@@ -440,11 +440,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.7,
-          "p95": 3.68,
-          "max": 4.09
+          "median": 2.72,
+          "p95": 3.66,
+          "max": 4.56
         },
-        "exportSeconds": 13.97,
+        "exportSeconds": 12.882,
         "shuffle": {
           "replaced": 14,
           "protected": 1,
@@ -463,7 +463,7 @@
           "kept": [
             {
               "key": "moment2",
-              "clipId": "clp_995f6e57eb5",
+              "clipId": "clp_59c7500fb55",
               "startFrame": 60,
               "frames": 60,
               "plannedStartFrame": 120,
@@ -471,7 +471,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 7.293
+        "barcodeExportSeconds": 7.352
       },
       "tpl.birthday-cake": {
         "music": {
@@ -481,11 +481,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.55,
-          "p95": 3.89,
-          "max": 4.03
+          "median": 2.52,
+          "p95": 3.72,
+          "max": 3.79
         },
-        "exportSeconds": 10.428,
+        "exportSeconds": 10.001,
         "shuffle": {
           "replaced": 14,
           "protected": 1,
@@ -502,7 +502,7 @@
           "kept": [
             {
               "key": "cake",
-              "clipId": "clp_31facaf4d56",
+              "clipId": "clp_ba8ab414ab6",
               "startFrame": 60,
               "frames": 120,
               "plannedStartFrame": 120,
@@ -510,7 +510,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 6.661
+        "barcodeExportSeconds": 6.556
       },
       "tpl.birthday-invite": {
         "music": {
@@ -520,11 +520,11 @@
         },
         "planMs": {
           "runs": 20,
-          "median": 2.91,
-          "p95": 4.85,
-          "max": 6.62
+          "median": 2.47,
+          "p95": 3.59,
+          "max": 4.41
         },
-        "exportSeconds": 11.898,
+        "exportSeconds": 12.508,
         "shuffle": {
           "replaced": 8,
           "protected": 1,
@@ -543,7 +543,7 @@
           "kept": [
             {
               "key": "card",
-              "clipId": "clp_c19e17a2f22",
+              "clipId": "clp_a1ae8a4def2",
               "startFrame": 0,
               "frames": 210,
               "plannedStartFrame": 0,
@@ -551,7 +551,7 @@
             }
           ]
         },
-        "barcodeExportSeconds": 4.573
+        "barcodeExportSeconds": 4.339
       }
     }
   },
@@ -611,7 +611,7 @@
       "name": "tpl.travel-montage: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_465c09bb4fm",
+        "runId": "run_cbdf136094m",
         "created": 21
       }
     },
@@ -698,7 +698,7 @@
         "kept": [
           {
             "key": "shot2",
-            "clipId": "clp_465c09bb4f3",
+            "clipId": "clp_cbdf1360943",
             "startFrame": 30,
             "frames": 30,
             "plannedStartFrame": 60,
@@ -737,7 +737,7 @@
       "name": "tpl.photo-dump: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_5c324a6fc5h",
+        "runId": "run_854e406c37h",
         "created": 17
       }
     },
@@ -822,7 +822,7 @@
         "kept": [
           {
             "key": "photo2",
-            "clipId": "clp_5c324a6fc52",
+            "clipId": "clp_854e406c372",
             "startFrame": 15,
             "frames": 15,
             "plannedStartFrame": 30,
@@ -859,7 +859,7 @@
       "name": "tpl.birthday: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_6869f72cf6q",
+        "runId": "run_8abc41a4e3q",
         "created": 22
       }
     },
@@ -946,7 +946,7 @@
         "kept": [
           {
             "key": "moment2",
-            "clipId": "clp_6869f72cf65",
+            "clipId": "clp_8abc41a4e35",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -986,7 +986,7 @@
       "name": "tpl.quote-card: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_de1c48aa83d",
+        "runId": "run_95dee4feeed",
         "created": 12
       }
     },
@@ -1068,7 +1068,7 @@
         "kept": [
           {
             "key": "backdrop",
-            "clipId": "clp_de1c48aa831",
+            "clipId": "clp_95dee4feee1",
             "startFrame": 0,
             "frames": 180,
             "plannedStartFrame": 0,
@@ -1108,7 +1108,7 @@
       "name": "tpl.countdown-list: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_3bdfeade45w",
+        "runId": "run_27dce8c868w",
         "created": 31
       }
     },
@@ -1194,7 +1194,7 @@
         "kept": [
           {
             "key": "item2",
-            "clipId": "clp_3bdfeade454",
+            "clipId": "clp_27dce8c8684",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1234,7 +1234,7 @@
       "name": "tpl.home-video: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_2becad3a3ai",
+        "runId": "run_c19b757cf8i",
         "created": 15
       }
     },
@@ -1319,7 +1319,7 @@
         "kept": [
           {
             "key": "clip2",
-            "clipId": "clp_2becad3a3a2",
+            "clipId": "clp_c19b757cf82",
             "startFrame": 90,
             "frames": 90,
             "plannedStartFrame": 180,
@@ -1356,7 +1356,7 @@
       "name": "tpl.hanukkah-candles: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_eada41849ak",
+        "runId": "run_42753a418bk",
         "created": 16
       }
     },
@@ -1438,7 +1438,7 @@
         "kept": [
           {
             "key": "family",
-            "clipId": "clp_eada41849a3",
+            "clipId": "clp_42753a418b3",
             "startFrame": 120,
             "frames": 120,
             "plannedStartFrame": 240,
@@ -1476,7 +1476,7 @@
       "name": "tpl.hanukkah-eight-nights: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_7831d7752a1q",
+        "runId": "run_071129807b1q",
         "created": 43
       }
     },
@@ -1565,7 +1565,7 @@
         "kept": [
           {
             "key": "night2",
-            "clipId": "clp_7831d7752ab",
+            "clipId": "clp_071129807bb",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1604,7 +1604,7 @@
       "name": "tpl.hanukkah-party: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_6ed4a885f9v",
+        "runId": "run_ec92eadbf0v",
         "created": 26
       }
     },
@@ -1691,7 +1691,7 @@
         "kept": [
           {
             "key": "beat2",
-            "clipId": "clp_6ed4a885f97",
+            "clipId": "clp_ec92eadbf07",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1731,7 +1731,7 @@
       "name": "tpl.hanukkah-greeting: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_d25f94df21l",
+        "runId": "run_f2d5faac0al",
         "created": 16
       }
     },
@@ -1813,7 +1813,7 @@
         "kept": [
           {
             "key": "card",
-            "clipId": "clp_d25f94df212",
+            "clipId": "clp_f2d5faac0a2",
             "startFrame": 0,
             "frames": 180,
             "plannedStartFrame": 0,
@@ -1853,7 +1853,7 @@
       "name": "tpl.birthday-age: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_995f6e57ebq",
+        "runId": "run_59c7500fb5q",
         "created": 22
       }
     },
@@ -1940,7 +1940,7 @@
         "kept": [
           {
             "key": "moment2",
-            "clipId": "clp_995f6e57eb5",
+            "clipId": "clp_59c7500fb55",
             "startFrame": 60,
             "frames": 60,
             "plannedStartFrame": 120,
@@ -1980,7 +1980,7 @@
       "name": "tpl.birthday-cake: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_31facaf4d5r",
+        "runId": "run_ba8ab414abr",
         "created": 22
       }
     },
@@ -2063,7 +2063,7 @@
         "kept": [
           {
             "key": "cake",
-            "clipId": "clp_31facaf4d56",
+            "clipId": "clp_ba8ab414ab6",
             "startFrame": 60,
             "frames": 120,
             "plannedStartFrame": 120,
@@ -2103,7 +2103,7 @@
       "name": "tpl.birthday-invite: apply adds exactly one revision",
       "ok": true,
       "detail": {
-        "runId": "run_c19e17a2f2m",
+        "runId": "run_a1ae8a4defm",
         "created": 18
       }
     },
@@ -2185,7 +2185,7 @@
         "kept": [
           {
             "key": "card",
-            "clipId": "clp_c19e17a2f22",
+            "clipId": "clp_a1ae8a4def2",
             "startFrame": 0,
             "frames": 210,
             "plannedStartFrame": 0,
@@ -2222,7 +2222,7 @@
           8,
           9
         ],
-        "runId": "run_4271816316m"
+        "runId": "run_b6de5a4710m"
       }
     }
   ]

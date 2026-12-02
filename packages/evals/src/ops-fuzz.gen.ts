@@ -7,6 +7,7 @@ import { cueStyleOverrides, type Track, CUE_KINDS, SOUND_DESIGN_SOUNDS, soundDes
 import { CAPTURE_LAYOUTS, CAPTURE_OPS_BUILT } from '@pulseframe/core';
 import { SUBJECT_OPS_BUILT } from '@pulseframe/core';
 import { animatableParams, LIVING_BUILT, MOMENTS_ALGO, AUDIO_EFFECTS, AUDIO_PRESETS, encodeNoiseProfile, GENERIC_NOISE_PROFILE, knownGridOf, LIFE_OPS_BUILT, MUSIC_GENERATOR, musicLayout, musicProvenanceParams, sha256Hex, transitionDef, type Capture, type OpCall, type ProjectDocument, fingerprint, PEOPLE_OPS_BUILT, SEQUENCE_OPS_BUILT, SEQUENCE_OPS, EASINGS, KEYFRAME_OPS, KEYFRAME_OPS_BUILT, MULTICAM_OPS, MULTICAM_OPS_BUILT, LIBRARY_OPS_BUILT, CRAFT_OPS_BUILT, ATTRIBUTE_GROUPS, STEADY_OPS_BUILT, SST, SOURCE_RANGE_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, KEEP_RULES, GRADE_CURVE_PRESETS, LESSON_OPS_BUILT, LESSON_PART_ORDER, MAP_OPS_BUILT, MAP_MODES, MAP_LOOKS, musicAt, sourceAt, type MediaClip } from '@pulseframe/core';
+import { BEHIND_OPS_BUILT } from '@pulseframe/core';
 
 export const RATES = [{ num: 30, den: 1 }, { num: 25, den: 1 }, { num: 24000, den: 1001 }, { num: 30000, den: 1001 }, { num: 60, den: 1 }];
 
@@ -684,6 +685,8 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
         const curves = rnd() < 0.15 ? null : rnd() < 0.15 ? pick([...GRADE_CURVE_PRESETS]).curves : Object.fromEntries((['master', 'r', 'g', 'b'] as const).filter(() => rnd() < 0.45).map((ch) => [ch, curve()]));
         return { op: 'set_grade_curves', args: { clipId: rnd() < 0.8 ? videoId() : any(), curves } };
       }] : []),
+      // «מאחורי הדמות» (wave 8 behind): the two public operations, built in the pre-pass (never in the v1 corpus)
+      ...(BEHIND_OPS_BUILT && !opts.v1Replay ? [() => genBehind(doc)] : []),
       // a held frame (add_clip freeze, wave 8 growing; never in the v1 corpus, which keyframe-replay and ripple-delete-golden pin): mostly a video picture right after a picture clip (where a dissolve out of it can
       // follow), now and then a still, linked sound, no duration or a picture past the end (each refused)
       ...(opts.v1Replay ? [] : [() => {
@@ -1270,6 +1273,40 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     return { op: 'add_ink', args: { start: fr(), strokes: Array.from({ length: 1 + int(4) }, stroke), ...(rnd() < 0.4 ? { duration: f(1 + int(120)) } : {}), ...(texts.length && rnd() < 0.3 ? { trackId: pick(texts).id } : {}), ...(rnd() < 0.2 ? { play: 'all' as const } : {}) } };
   };
   /**
+   * «מאחורי הדמות» (wave 8 behind; core behindSubjectOps.ts). `genBehind(doc)` returns a random set_clip_subject or set_clip_behind call
+   * (public; `gen` draws them once BEHIND_OPS_BUILT): mostly on picture clips (videos and stills) and titles or drawings, sometimes on
+   * sound, captions or unknown ids (refused); ellipses and rectangles with and without their box, polygons of 2–34 points (with a box
+   * given, refused), tiny shapes, feathers in and out of range, motion tracks of the clip's file, of another file, on a still and
+   * unknown; null with and without a subject; behind on lists with repeats and media clips (refused).
+   */
+  const genBehind = (doc: ProjectDocument): OpCall => {
+    const clips = Object.values(doc.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips.map((c) => ({ c, t }))));
+    const pics = clips.filter((x) => x.t.kind === 'video' && x.c.type === 'media');
+    const words = clips.filter((x) => x.c.type === 'text' || x.c.type === 'drawn');
+    const u = () => Math.round((rnd() * 1.6 - 0.8) * 1000) / 1000;
+    if (rnd() < 0.35) {
+      const ids = Array.from({ length: 1 + int(3) }, () => (words.length && rnd() < 0.85 ? pick(words).c.id : clips.length && rnd() < 0.8 ? pick(clips).c.id : 'clp_none'));
+      return { op: 'set_clip_behind', args: { clipIds: rnd() < 0.85 ? [...new Set(ids)] : ids, behind: rnd() < 0.75 } };
+    }
+    const target = pics.length && rnd() < 0.85 ? pick(pics).c : clips.length && rnd() < 0.8 ? pick(clips).c : undefined;
+    const clipId = target?.id ?? 'clp_none';
+    if (rnd() < 0.12) return { op: 'set_clip_subject', args: { clipId, subject: null } };
+    const tracks = Object.values(doc.motionTracks ?? {});
+    const own = target && target.type === 'media' ? tracks.filter((t) => t.assetId === target.assetId) : [];
+    const r = rnd();
+    const motionTrackId = r < 0.5 ? undefined : r < 0.75 && own.length ? pick(own).id : r < 0.9 && tracks.length ? pick(tracks).id : r < 0.95 ? null : 'mtk_none';
+    const feather = rnd() < 0.5 ? undefined : rnd() < 0.9 ? Math.round(rnd() * 10000) / 1e6 : 0.05;
+    const extra = { ...(motionTrackId !== undefined ? { motionTrackId } : {}), ...(feather !== undefined ? { feather } : {}) };
+    if (rnd() < 0.5) {
+      const k = rnd() < 0.9 ? 3 + int(20) : pick([2, 33, 34]);
+      const points = Array.from({ length: k }, () => [u(), u()]);
+      return { op: 'set_clip_subject', args: { clipId, subject: { source: 'shape', shape: 'polygon', points, ...(rnd() < 0.08 ? { x: 0 } : {}), ...extra } } };
+    }
+    const tiny = rnd() < 0.05;
+    const box = rnd() < 0.92 ? { x: u() / 2, y: u() / 2, width: tiny ? 0.005 : 0.05 + Math.round(rnd() * 900) / 1000, height: 0.05 + Math.round(rnd() * 900) / 1000 } : { x: 0 };
+    return { op: 'set_clip_subject', args: { clipId, subject: { source: 'shape', shape: pick(['ellipse', 'rect'] as const), ...box, ...extra } } };
+  };
+  /**
    * The next random call among the named operations: draws from the same menu until one of them comes up (the menu grows with every
    * feature, so a driver that is about a few operations would otherwise meet them too rarely to say anything about them).
    */
@@ -1345,5 +1382,5 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     const w = rnd();
     return { op: 'apply_generation', args: { asset, ...(w < 0.45 ? { place } : w < 0.7 ? { replaceClipId } : w < 0.92 ? {} : { place, replaceClipId }) } };
   };
-  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign, genCapture, genTimelineImport, genGeneration };
+  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign, genCapture, genTimelineImport, genGeneration, genBehind };
 }

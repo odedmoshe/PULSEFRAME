@@ -488,8 +488,8 @@ defineOp({
     // motion tracks of the file (ADR-0015) go with it, unless a clip still follows one or hides a region with one
     const tracks = Object.values(d.motionTracks ?? {}).filter((t) => t.assetId === asset.id).map((t) => t.id);
     const bound = motionTrackUsers(d, new Set(tracks));
-    const boundIds = [...new Set([...bound.follow, ...bound.redact])];
-    if (boundIds.length) throw new OpError('incompatible', `${boundIds.length} clip(s) still follow a motion track of this file or hide a region with one`, { assetId: asset.id, clipIds: boundIds.slice(0, 50), motionTrackIds: tracks.slice(0, 64) }, 'Detach those clips first (set_clip_follow follow=null, set_redact_region region=null), or delete the motion track with remove_motion_track unbind=true.');
+    const boundIds = [...new Set([...bound.follow, ...bound.redact, ...bound.subject])];
+    if (boundIds.length) throw new OpError('incompatible', `${boundIds.length} clip(s) still follow a motion track of this file or hide a region with one`, { assetId: asset.id, clipIds: boundIds.slice(0, 50), motionTrackIds: tracks.slice(0, 64) }, 'Detach those clips first (set_clip_follow follow=null, set_redact_region region=null, set_clip_subject subject=null), or delete the motion track with remove_motion_track unbind=true.');
     const affected = [asset.id];
     for (const id of tracks) { delete d.motionTracks[id]; affected.push(id); }
     if (d.transcripts?.[asset.id]) { delete d.transcripts[asset.id]; affected.push(transcriptEntityId(asset.id)); }
@@ -2120,6 +2120,7 @@ defineOp({
       // a still has no timing to keep; a still and a moving picture cannot stand in for each other
       if (cur?.kind !== 'image' || next.kind !== 'image') throw new OpError('not_time_preserving', 'a still picture and a moving picture cannot stand in for each other', { clipId: clip.id, assetId: next.id });
       clip.assetId = next.id;
+      delete clip.subject; // «מאחורי הדמות» (wave 8 behind, C14, L6): the shape was drawn on the earlier file
       return { affectedIds: [clip.id], summary: `Clip now shows "${next.name.slice(0, 60)}"`, output: { previousAssetId, sourceIn: clip.sourceIn } };
     }
     if (!der.sourceRangeStart || der.sourceAssetIds[0] !== clip.assetId || (der.frames && der.frames.mapping !== 'identity' && der.frames.mapping !== 'interpolated'))
@@ -2132,6 +2133,7 @@ defineOp({
       throw new OpError('range_not_covered', `the new file covers ${fmt(from)}–${fmt(to)} of the original; the clip needs ${fmt(clip.sourceIn)}–${fmt(needEnd)}`, { clipId: clip.id, assetId: next.id, covers: { start: from, end: to }, needs: { start: clip.sourceIn, end: needEnd } }, 'Run the tool on the whole stretch the clip uses, including the frames a transition after it plays.');
     clip.assetId = next.id;
     clip.sourceIn = T.sub(clip.sourceIn, from);
+    delete clip.subject; // «מאחורי הדמות» (wave 8 behind, C14, L6): cleared on every file change, a same-content derived copy included
     // the marked moment «הרגע» (wave 7 musicfit) moves to the copy's clock; it is dropped when the copy does not hold it
     if (clip.impact) { const at = T.sub(clip.impact, from); if (T.isNegative(at) || !T.lt(at, next.duration)) delete clip.impact; else clip.impact = at; }
     return { affectedIds: [clip.id], summary: `Clip now shows "${next.name.slice(0, 60)}"`, output: { previousAssetId, sourceIn: clip.sourceIn } };
@@ -3131,16 +3133,17 @@ const mustMotionTrack = (d: ProjectDocument, id: string): MotionTrack => {
   if (!t) throw new OpError('not_found', `motion track ${id} not found`, { motionTrackId: id }, 'get_motion_track describes a track; motion track ids start with mtk_.');
   return t;
 };
-/** The clips (in every sequence) that follow a motion track, or carry a privacy region that follows it. */
-export function motionTrackUsers(d: ProjectDocument, motionTrackIds: ReadonlySet<string>): { follow: string[]; redact: string[] } {
-  const follow: string[] = [], redact: string[] = [];
+/** The clips (in every sequence) that follow a motion track, carry a privacy region that follows it, or a subject shape that follows it («מאחורי הדמות», wave 8 behind, C14). */
+export function motionTrackUsers(d: ProjectDocument, motionTrackIds: ReadonlySet<string>): { follow: string[]; redact: string[]; subject: string[] } {
+  const follow: string[] = [], redact: string[] = [], subject: string[] = [];
   for (const seq of Object.values(d.sequences))
     for (const t of seq.tracks)
       for (const c of t.clips) {
         if (c.follow && motionTrackIds.has(c.follow.motionTrackId)) follow.push(c.id);
         if (c.type === 'media' && c.redact?.some((r) => r.motionTrackId !== null && motionTrackIds.has(r.motionTrackId))) redact.push(c.id);
+        if (c.type === 'media' && c.subject?.motionTrackId != null && motionTrackIds.has(c.subject.motionTrackId)) subject.push(c.id);
       }
-  return { follow, redact };
+  return { follow, redact, subject };
 }
 /** Refuse a track of n samples, past the per-track cap. Edits that grow a track call it with the final span BEFORE growing the columns, so a far-away frame is refused without building millions of samples first. */
 function assertTrackLength(motionTrackId: string, n: number) {
@@ -3331,7 +3334,7 @@ defineOp({
 defineOp({
   name: 'remove_motion_track',
   version: 1,
-  description: 'Delete a motion track (ADR-0015). Refused while a clip follows it or a privacy region on a clip follows it, unless unbind=true: then those clips stop following it and those regions are removed, in the same step (a clip that follows keeps its own position, which was an offset from the tracked point). Refused, unbind or not, while a file of a multicam group hides a region with it or follows it (clear that angle\'s look first).',
+  description: 'Delete a motion track (ADR-0015). Refused while a clip follows it, a privacy region on a clip follows it or a subject shape («מאחורי הדמות») follows it, unless unbind=true: then those clips stop following it and those regions and subject shapes are removed, in the same step (a clip that follows keeps its own position, which was an offset from the tracked point). Refused, unbind or not, while a file of a multicam group hides a region with it or follows it (clear that angle\'s look first).',
   args: TrackOpArgs.remove_motion_track,
   apply(d, a) {
     const t = mustMotionTrack(d, a.motionTrackId);
@@ -3340,8 +3343,8 @@ defineOp({
     const pieces = Object.values(d.multicam ?? {}).flatMap((g) => g.angles.flatMap((an) => an.pieces.filter((p) => p.follow?.motionTrackId === t.id || p.redact?.some((r) => r.motionTrackId === t.id)).map((p) => ({ groupId: g.id, angleId: an.id, assetId: p.assetId }))));
     if (pieces.length) throw mcRefusal('motionTrackInGroup', { motionTrackId: t.id, pieces: pieces.slice(0, 50) }, pieces.length);
     const users = motionTrackUsers(d, new Set([t.id]));
-    const ids = [...new Set([...users.follow, ...users.redact])];
-    if (ids.length && !a.unbind) throw new OpError('incompatible', `${ids.length} clip(s) follow this motion track or hide a region with it`, { motionTrackId: t.id, follow: users.follow.slice(0, 50), redact: users.redact.slice(0, 50) }, 'Pass unbind=true to detach them in the same step, or detach them first (set_clip_follow follow=null, set_redact_region region=null).');
+    const ids = [...new Set([...users.follow, ...users.redact, ...users.subject])];
+    if (ids.length && !a.unbind) throw new OpError('incompatible', `${ids.length} clip(s) follow this motion track or hide a region with it`, { motionTrackId: t.id, follow: users.follow.slice(0, 50), redact: users.redact.slice(0, 50), subject: users.subject.slice(0, 50) }, 'Pass unbind=true to detach them in the same step, or detach them first (set_clip_follow follow=null, set_redact_region region=null, set_clip_subject subject=null).');
     for (const id of ids) {
       const { clip } = mustClip(d, id); // a clip on a locked track cannot be changed
       if (clip.follow?.motionTrackId === t.id) delete clip.follow;
@@ -3349,6 +3352,9 @@ defineOp({
         const keep = clip.redact.filter((r) => r.motionTrackId !== t.id);
         if (keep.length) clip.redact = keep; else delete clip.redact;
       }
+      // a subject shape «מאחורי הדמות» (wave 8 behind, C14) that follows the track goes with it (a fixed copy would sit where the
+      // child was on one frame); the title over it is then shown in front, and preflight says so
+      if (clip.type === 'media' && clip.subject?.motionTrackId === t.id) delete clip.subject;
     }
     delete d.motionTracks[t.id];
     return { affectedIds: [t.id, ...ids], summary: `Deleted motion track "${t.name.slice(0, 40)}"${ids.length ? ` and detached ${ids.length} clip(s)` : ''}`, output: { detachedClipIds: ids } };
@@ -3611,7 +3617,8 @@ defineOp({
     // the marked moment «הרגע» (wave 7 musicfit) is a time of the clip's file: another file leaves it without meaning
     // «עקבו אחרי הדמות» (C4): format keys are kept, as master keys are; they were made for what the clip showed before, so say so
     const keptKeys = targets.filter((t) => hasFormatKeys(d, t.clip.id)).map((t) => t.clip.id);
-    for (const { clip: c } of targets) { if (c.assetId !== asset.id) delete c.impact; c.assetId = asset.id; c.sourceIn = sourceIn; }
+    // and a subject shape «מאחורי הדמות» (wave 8 behind, C14) was drawn on the file: impact and subject go when the file changes
+    for (const { clip: c } of targets) { if (c.assetId !== asset.id) { delete c.impact; delete c.subject; } c.assetId = asset.id; c.sourceIn = sourceIn; }
     // detach: this clip leaves its link group; a partner left alone in it is unlinked too (refused while it is on a locked track)
     let unlinked: string[] = [];
     if (!follow && group && partners.length) { clip.linkGroupId = null; unlinked = [clip.id, ...dissolveLoneLinks(d, [group])]; }

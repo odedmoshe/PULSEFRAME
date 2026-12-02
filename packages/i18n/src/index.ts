@@ -26,6 +26,7 @@ import { STORY_EN, STORY_HE } from './story.ts';
 import { GROWING_EN, GROWING_HE } from './growing.ts';
 import { TEACH_EN, TEACH_HE } from './teach.ts';
 import { AUTONOMY_EN, AUTONOMY_HE } from './autonomy.ts';
+import { BEHIND_EN, BEHIND_HE } from './behind.ts';
 import { MUSICFIT_EN, MUSICFIT_HE } from './musicFit.ts';
 import { AUDIENCES_EN, AUDIENCES_HE } from './audiences.ts';
 import { LIVING_EN, LIVING_HE } from './living.ts';
@@ -264,6 +265,7 @@ export const he = {
   ...GROWING_HE,
   ...TEACH_HE,
   ...AUTONOMY_HE,
+  ...BEHIND_HE,
   ...MUSICFIT_HE,
   ...AUDIENCES_HE,
   ...LIVING_HE,
@@ -502,6 +504,7 @@ export const en: Record<keyof typeof he, string> = {
   ...GROWING_EN,
   ...TEACH_EN,
   ...AUTONOMY_EN,
+  ...BEHIND_EN,
   ...MUSICFIT_EN,
   ...AUDIENCES_EN,
   ...LIVING_EN,
@@ -556,6 +559,7 @@ export * from './growing.ts';
 export * from './soundDesign.ts';
 export * from './teach.ts';
 export * from './agent.ts';
+export * from './behind.ts';
 export * from './musicFit.ts';
 export * from './audiences.ts';
 export * from './living.ts';

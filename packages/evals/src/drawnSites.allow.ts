@@ -13,6 +13,21 @@
 export type DrawnSiteClass = 'placement' | 'words' | 'wrong-placement' | 'carrier' | 'n/a' | 'proof';
 export interface DrawnSite { file: string; snippet: string; class: DrawnSiteClass; note: string }
 export const DRAWN_SITES: readonly DrawnSite[] = [
+  // wave 8 behind (integration 2026-12-02): `behind` is on titles and drawings alike; every behind site includes both
+  { file: "packages/engine/src/behind.ts", snippet: "st c of track.clips) if ((c.type === 'text' || c.type =", class: 'placement', note: "markBehind: titles and drawings with behind are flagged" },
+  { file: "packages/engine/src/behind.ts", snippet: "if ((l.kind !== 'text' && l.kind !", class: 'placement', note: "markBehind: the overlay layer is a title or a drawing" },
+  { file: "packages/engine/src/compositor2d.ts", snippet: "if (!layer || (layer.kind !== 'text' && layer.ki", class: 'placement', note: "behindCoverage: knock-out on titles and drawings" },
+  { file: "packages/engine/src/evaluate.ts", snippet: "r = (l: PlacedLayer) => ((l.kind === 'text' || l.kind =", class: 'placement', note: "describeMoment: behind `under` ids for titles and drawings" },
+  { file: "apps/server/src/preflight.behind.ts", snippet: "if ((c.type === 'text' || c.type =", class: 'placement', note: "behind preflight: titles and drawings" },
+  { file: "apps/server/src/preflight.behind.ts", snippet: "if ((l.kind !== 'text' && l.kind !", class: 'placement', note: "behind preflight frame walk: titles and drawings" },
+  { file: "apps/server/src/preflight.behind.ts", snippet: "onst name = (c: Clip) => (c.type === 'text' ? `the titl", class: 'placement', note: "behind preflight names a drawing by its kind (next branch)" },
+  { file: "apps/web/src/editor/behind/BehindSection.tsx", snippet: "live = found && (found.clip.type === 'text' || found.cl", class: 'placement', note: "«מאחורי הדמות» block: the live title or drawing" },
+  { file: "apps/web/src/editor/behind/SubjectOutline.tsx", snippet: "else if ((sel.type === 'text' || sel.type", class: 'placement', note: "dashed outline shown for a selected behind title or drawing" },
+  { file: "apps/web/src/editor/behind/behind.logic.ts", snippet: "lipId === titleClipId && (l.kind === 'text' || l.kind =", class: 'placement', note: "behind panel arithmetic: the overlay layer (two sites)" },
+  { file: "apps/web/src/editor/behind/behind.logic.ts", snippet: "lipId === titleClipId && (l.kind === 'text' || l.kind =", class: 'placement', note: "behind panel arithmetic: the overlay layer (two sites)" },
+  { file: "packages/core/src/behindSubjectOps.ts", snippet: "if (clip.type !== 'text' && clip.typ", class: 'placement', note: "set_clip_behind: titles and drawings both go behind (behind-verify cut 3)" },
+  { file: "apps/web/src/editor/InspectorObject.tsx", snippet: "{BEHIND_ON && (clip.type === 'text' || clip.typ", class: 'placement', note: "«מאחורי הדמות» block on titles and drawings" },
+  { file: "packages/evals/src/ops-fuzz.gen.ts", snippet: "s = clips.filter((x) => x.c.type === 'text' || x.c.type", class: 'proof', note: "fuzz: set_clip_behind targets titles and drawings" },
   { file: "apps/server/src/assistant/summary.ts", snippet: "} else if (c.type === 'text') {", class: 'words', note: "assistant: title words; drawn summary branch above it" },
   { file: "apps/server/src/export.ts", snippet: "else if (c.type === 'text') families.a", class: 'words', note: "fonts the export loads: a drawing needs none" },
   { file: "apps/server/src/familyFilm.ts", snippet: "ilmKeptClip['kind'] = slot?.kind === 'text' ? 'text' :", class: 'n/a', note: "family-film kept slot kind" },

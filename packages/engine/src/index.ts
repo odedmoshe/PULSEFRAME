@@ -1,7 +1,7 @@
 export * from './evaluate.ts';
 export * from './compositor2d.ts';
 export * from './captions.ts';
-export { grainOffset, COMPOSITE, REGION_COPY_SLOT, REGION_MASK_SLOT, regionBlurPx, regionBlocks } from './look.ts';
+export { grainOffset, COMPOSITE, BEHIND_KNOCKOUT_SLOT, REGION_COPY_SLOT, REGION_MASK_SLOT, regionBlurPx, regionBlocks } from './look.ts';
 export { resolveFollows, resolveRegions, WHOLE_BLUR_MIN_STRENGTH, type Follower, type LayerAt } from './follow.ts';
 export * from './audio.ts';
 export * from './stretch.ts';
@@ -34,3 +34,6 @@ export { decodeGroup, mapLevelFor, loadOutlines, MapDataNotBuiltError, type Outl
 export { mapOutlines } from './map/register.ts';
 // «ציור חי» (wave 8 ink): the painter of the drawn kind `ink`; the rule and signatures are lead-built, the bodies W2's (registered once built)
 export * from './inkPainter.ts';
+// «מאחורי הדמות» (wave 8 behind): the pure coverage module (W2) and the evaluator's subject and behind marks (W1); lead signatures
+export { BEHIND_COVERAGE_BUILT, BehindNotBuilt, placedOutline, subjectCoverage, type Coverage, type CoverageInput, type CoveragePicture } from './subjectCoverage.ts';
+export { BEHIND_GRAPH_BUILT, markBehind, resolveSubject } from './behind.ts';

@@ -1,0 +1,20 @@
+/* «מאחורי הדמות» (wave 8 behind). Overlay geometry is physical (dir=ltr) like the track picker; the panels follow the page direction. Theme tokens only. */
+.bh-clip { position: absolute; inset: 0; overflow: clip; pointer-events: none; z-index: 4; }
+.bh-root { position: absolute; direction: ltr; pointer-events: none; }
+.bh-surface { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; touch-action: none; outline-offset: -3px; }
+.bh-surface:focus-visible { outline: 2px solid var(--pf-frame); }
+.bh-svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
+.bh-shape { fill: color-mix(in srgb, var(--pf-pulse) 14%, transparent); stroke: var(--pf-pulse); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.bh-line { fill: none; stroke: var(--pf-pulse); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.bh-point { position: absolute; inline-size: 12px; block-size: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--pf-pulse); box-shadow: 0 0 0 2px var(--pf-plate); pointer-events: none; }
+.bh-cursor { position: absolute; inline-size: 18px; block-size: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--pf-frame); border-radius: 50%; box-shadow: 0 0 0 1px var(--pf-plate); pointer-events: none; }
+.bh-bar { position: absolute; inset-inline-start: var(--pf-sp-6); top: var(--pf-sp-6); max-width: min(440px, 60%); z-index: 5; display: grid; gap: var(--pf-sp-4);
+  padding: var(--pf-sp-5); background: var(--pf-surface-3); color: var(--pf-text); border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); box-shadow: var(--pf-e2); }
+.bh-help { margin: 0; font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.bh-error { margin: 0; font-size: var(--pf-fs-xs); color: var(--pf-danger); }
+.bh-state { margin: 0; font-size: var(--pf-fs-xs); }
+.bh-honesty { margin: 0; font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.bh-outline { position: absolute; direction: ltr; pointer-events: none; z-index: 3; }
+/* «סיום» in the light theme: the legacy .primary colours (dark ink on --pf-accent) measured 2.81:1 there (audit:a11y, state behind-picker-three-points);
+   the frame tokens follow the theme, as cover.css and the inspector's primary buttons do */
+.bh-bar button.primary { background-color: var(--pf-frame); background-image: linear-gradient(180deg, var(--pf-frame-strong), var(--pf-frame) 60%); color: var(--pf-frame-ink); }

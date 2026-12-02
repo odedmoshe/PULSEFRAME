@@ -13,6 +13,8 @@ import { INK_MODE } from './editor/ink/inkKeys.ts';
 import './editor/ink/InkPanel.tsx';
 import { ExposureOverlay } from './editor/grade/ExposureOverlay.tsx';
 import { TrackPicker } from './editor/TrackPicker.tsx';
+import { SubjectOutline } from './editor/behind/SubjectOutline.tsx';
+import { SubjectPicker } from './editor/behind/SubjectPicker.tsx';
 import { CommandPalette } from './editor/CommandPalette.tsx';
 import { chordOf, Keymap } from './editor/commands.ts';
 import { ErrorBar } from './editor/ErrorBar.tsx';
@@ -198,6 +200,9 @@ function Shell({ canvasRef, keymap }: { canvasRef: React.RefObject<HTMLCanvasEle
           {/* zebra over the viewer (wave 8 grade, W3): renders nothing until ZEBRA_BUILT; never in a still or an export */}
           <ExposureOverlay />
           <TrackPicker canvas={canvasEl} />
+          {/* «מאחורי הדמות» (wave 8 behind): the drawing mode and the dashed outline; nothing until built */}
+          <SubjectOutline canvas={canvasEl} />
+          <SubjectPicker canvas={canvasEl} />
           <PreviewNotice />
           <Welcome />
         </div>

@@ -129,6 +129,8 @@ export interface EditorState {
   trackJobFor: Record<string, string>;
   /** The track picker on the monitor (TrackPicker.tsx): open while a point or an area of a clip's picture is being picked. */
   picker: TrackPick | null;
+  /** «סמנו את הדמות» on the monitor (wave 8 behind, behind/SubjectPicker.tsx): open while a subject shape is drawn on a picture. Session state only. */
+  subjectPicker: SubjectPick | null;
   /** The motion track the tracking panel shows open (the one just created there). Session state only. */
   activeTrackId: string | null;
   /** The Templates drawer of the library is expanded (session view state). */
@@ -273,6 +275,12 @@ export interface ExportRequest { variantId?: string; /** a sequence of the proje
 export interface SegmentPlanState { status: 'off' | 'updating' | 'ready' | 'error'; view: SegmentPlanView | null; revision: number | null }
 /** What the track picker is picking, and on which clip's picture. */
 export interface TrackPick { kind: 'point' | 'region'; clipId: string; assetId: string }
+/**
+ * The drawing mode «סמנו את הדמות» (wave 8 behind): the picture the shape is drawn on, the shape kind, and the titles or drawings
+ * that go behind it when it is finished. Enter commits ONE editor.commit([set_clip_subject, set_clip_behind(titleClipIds)]) (no
+ * set_clip_behind when titleClipIds is empty: the Mask tab's «ציירו מחדש»); Escape closes it and commits nothing.
+ */
+export interface SubjectPick { pictureClipId: string; assetId: string; shape: 'ellipse' | 'rect' | 'polygon'; titleClipIds: string[] }
 /** A clip as drawn at the playhead: its transform after the follow post-pass (ADR-0015), its own transform, and the follow's scale factor m (resolved scale = own scale · m). */
 export interface ResolvedNow { transform: Transform; own: Transform; m: number; follow: FollowInfo | null }
 type TransformValues = Partial<Record<'x' | 'y' | 'scale' | 'rotation' | 'opacity', number>>;
@@ -319,7 +327,7 @@ export class Editor {
   private state: EditorState = {
     lang: localStorage.getItem('pf.lang') === 'en' ? 'en' : 'he', doc: null, rawDoc: null, activeSequenceId: '', revision: 0, selection: [], save: 'save.saved', activity: [], exportJob: null, capJob: null, capJobs: {},
     provider: null, providerAsking: false, providerError: null, gpu: null, error: null, errorHeadline: null, uploading: false, derivativeTick: 0, tick: 0, paletteOpen: false, pxPerSecond: 90, ghosts: [], followAgent: false, agentsPaused: false, proposals: [], approvals: [], viewVariantId: null, safeAreaOn: readSafeArea(), workspace: readWorkspace(), targets: { video: null, audio: null }, clipboard: [], cutPending: [], actor: null,
-    trackJobs: {}, stabiliseJobs: {}, agentJobs: {}, sourceJobs: {}, publishJobs: {}, trackJobFor: {}, picker: null, activeTrackId: null,
+    trackJobs: {}, stabiliseJobs: {}, agentJobs: {}, sourceJobs: {}, publishJobs: {}, trackJobFor: {}, picker: null, subjectPicker: null, activeTrackId: null,
     templatesOpen: false, templatesFocus: 0, templateRun: null,
     cutClipId: null, loupe: false, inspectorTab: null, panelRequest: null, speechRequest: null, gallery: null, stageNote: null, notice: null, exportSheet: 0,
     segmentPlan: { status: 'off', view: null, revision: null }, fastExport: readFastExport(), planOptions: {}, // the export sheet's first pick (the computer destination: high quality, whose options are all defaults)
@@ -511,6 +519,8 @@ export class Editor {
       const targets = this.state.doc?.id === p.project.id ? {} : { targets: readTargets(p.project.id) };
       // the track picker closes when the clip it picks on is gone
       const picker = this.state.picker && !findClip(projected, this.state.picker.clipId) ? { picker: null } : {};
+      // and so does the subject picker «סמנו את הדמות» (wave 8 behind) when its picture is gone
+      const subjectPicker = this.state.subjectPicker && !findClip(projected, this.state.subjectPicker.pictureClipId) ? { subjectPicker: null } : {};
       // the chosen cut goes when it is no longer a cut (its clips were moved apart, or one of them is gone)
       const cutGone = this.state.cutClipId && (!selection.includes(this.state.cutClipId) || !cutBefore(projected, this.state.cutClipId)) ? { cutClipId: null, loupe: false } : {};
       // keyframe strip (ADR-0019): selected keys whose clip or key is gone go; the curve picker closes with its clip
@@ -519,7 +529,7 @@ export class Editor {
       // a chosen transcript caption goes with its track or its phrase
       const pk = this.state.captionPick;
       const pickGone = pk && !(projected.sequences[projected.mainSequenceId]?.tracks.some((t) => t.id === pk.trackId) && Object.values(projected.transcripts).some((tr) => tr.segments.some((sg) => sg.id === pk.sourceId))) ? { captionPick: null } : {};
-      this.set({ doc: projected, rawDoc: p.project, activeSequenceId, revision: p.revision, selection, viewVariantId, ...cut, ...targets, ...picker, ...cutGone, keySel, curvePicker, ...pickGone });
+      this.set({ doc: projected, rawDoc: p.project, activeSequenceId, revision: p.revision, selection, viewVariantId, ...cut, ...targets, ...picker, ...subjectPicker, ...cutGone, keySel, curvePicker, ...pickGone });
       const media = mediaKey(p.project);
       if (media !== this.mediaChecked) { this.mediaChecked = media; void this.checkMedia(p.project.id); }
       const vd = this.viewDoc;
@@ -542,7 +552,7 @@ export class Editor {
     if (next === this.state.activeSequenceId) return;
     const doc = projectSequence(raw, next);
     // a linked format is project-wide and would replace a short's own frame: back to the sequence itself
-    this.set({ activeSequenceId: next, doc, viewVariantId: null, selection: this.state.selection.filter((id2) => findClip(doc, id2)), cutClipId: null, loupe: false, picker: null });
+    this.set({ activeSequenceId: next, doc, viewVariantId: null, selection: this.state.selection.filter((id2) => findClip(doc, id2)), cutClipId: null, loupe: false, picker: null, subjectPicker: null });
     const vd = this.viewDoc;
     if (vd) this.player?.setDoc(vd);
   }
@@ -1584,6 +1594,13 @@ export class Editor {
     this.set({ picker: { kind, clipId, assetId: f.clip.assetId } });
   }
   closePicker() { if (this.state.picker) this.set({ picker: null }); }
+  /** Open «סמנו את הדמות» on a picture clip (wave 8 behind; behind/SubjectPicker.tsx). Nothing opens for a clip that is not a picture. */
+  openSubjectPicker(pictureClipId: string, shape: SubjectPick['shape'], titleClipIds: string[] = []) {
+    const f = this.state.doc ? findClip(this.state.doc, pictureClipId) : undefined;
+    if (!f || f.clip.type !== 'media' || f.track.kind !== 'video') return;
+    this.set({ subjectPicker: { pictureClipId, assetId: f.clip.assetId, shape, titleClipIds } });
+  }
+  closeSubjectPicker() { if (this.state.subjectPicker) this.set({ subjectPicker: null }); }
   /** Start tracking a motion track (a durable job on the server); resolves to the job id. A refusal is thrown to the caller, who says it in place. */
   async trackMotion(motionTrackId: string, body: Partial<TrackRun> = {}): Promise<string | null> {
     const d = this.state.doc;

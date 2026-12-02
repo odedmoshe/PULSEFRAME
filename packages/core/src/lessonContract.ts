@@ -233,6 +233,9 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   apply_lesson: no('replaces'),
   // «עקבו אחרי הדמות» (wave 8 subject, verifier C10): a format's framing of one clip is not a habit to replay
   set_variant_keyframes: no('formats'),
+  // «מאחורי הדמות» (wave 8 behind; rows added at the rebase of the pre-pass): a subject shape is drawn by hand on one picture, and
+  // passing behind means something only over the subject of another clip
+  set_clip_subject: no('hand_drawn'), set_clip_behind: no('other_entities'),
 };
 export const learnRow = (op: string): LearnRow | undefined => (Object.hasOwn(LEARN, op) ? LEARN[op] : undefined);
 /** Ops the deriver reads (learn 'yes'). */

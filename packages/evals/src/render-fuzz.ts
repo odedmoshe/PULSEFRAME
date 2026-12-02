@@ -119,7 +119,24 @@ async function main() {
             }
           }
         }
-        row.dressing = { transitionsAdded: dressed, clipsWithCurves: curved, curveRefusals };
+        // «מאחורי הדמות» (wave 8 behind): a subject shape on one picture clip (an ellipse, feathered) and a title with `behind` over
+        // it, on a track above, so every session renders a knock-out. A refusal the session made (a locked track) is counted.
+        let behindTitles = 0;
+        const behindRefusals: string[] = [];
+        {
+          const target = d0.sequences.seq_main.tracks.filter((x: any) => x.kind === 'video' && !x.hidden && !x.locked).flatMap((x: any) => x.clips).find((c: any) => c.type === 'media' && !c.multicam);
+          if (target) {
+            const sr = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'set_clip_subject', args: { clipId: target.id, subject: { source: 'shape', shape: seed % 2 ? 'ellipse' : 'polygon', ...(seed % 2 ? { x: 0, y: 0, width: 0.4, height: 0.7 } : { points: [[-0.2, -0.35], [0.22, -0.3], [0.15, 0.35], [-0.18, 0.3]] }), feather: 0.004 } } }] });
+            if (sr.status === 200) {
+              const tr = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'add_text', args: { text: seed % 2 ? 'מאחורי הדמות' : 'Behind', start: target.start, duration: target.duration } }] });
+              const titleId = tr.body?.results?.[0]?.output?.clipId;
+              if (tr.status === 200 && titleId && (await call(`/projects/${pid}/transactions`, { ops: [{ op: 'set_clip_behind', args: { clipIds: [titleId], behind: true } }] })).status === 200) behindTitles++;
+              else behindRefusals.push(String(tr.body?.error?.code ?? tr.status));
+            } else if (sr.body?.error?.code === 'invalid_args') throw new Error(`seed ${seed}: a valid subject on ${target.id} was refused: ${JSON.stringify(sr.body).slice(0, 300)}`);
+            else behindRefusals.push(String(sr.body?.error?.code ?? sr.status));
+          }
+        }
+        row.dressing = { transitionsAdded: dressed, clipsWithCurves: curved, curveRefusals, behindTitles, behindRefusals };
       }
       // one version for an audience (wave 8 audiences), calm or grandparents by seed: step 5 renders its still like every linked format
       const aud = await call(`/projects/${pid}/transactions`, { ops: [{ op: 'add_audience_version', args: { profile: seed % 2 ? 'grandparents' : 'calm' } }] });
@@ -220,6 +237,7 @@ async function main() {
             if (c.keyframes) out.add('keyframes');
             if (Object.values(c.keyframes ?? {}).some((ks: any) => ks?.some((k: any) => !isV1Easing(k.easing)))) out.add('curves');
             if (c.transition && i < a + c.transition.frames) out.add('transition');
+            if (c.subject) out.add('subject');
           }
           return [...out].sort();
         };

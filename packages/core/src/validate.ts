@@ -50,6 +50,7 @@ import { musicFitIssues } from './musicFitValidate.ts';
 import { audienceIssues } from './audienceValidate.ts';
 import { livingIssues } from './livingValidate.ts';
 import { LIVING_EFFECT, LIVING_ON_ADJUSTMENT } from './livingContract.ts';
+import { subjectIssues } from './subjectValidate.ts';
 import { instrumentsIssues } from './instrumentsValidate.ts';
 import { recordingRecordIssues } from './captureRecord.ts';
 
@@ -519,6 +520,8 @@ export function validateProject(doc: ProjectDocument): Issue[] {
   issues.push(...audienceIssues(doc));
   // «תמונה חיה» (wave 8 living; livingValidate.ts, codes clip_depth, living_effect)
   issues.push(...livingIssues(doc));
+  // «מאחורי הדמות» (wave 8 behind; subjectValidate.ts, codes subject_clip, subject_track, subject_shape)
+  issues.push(...subjectIssues(doc));
   return issues;
 }
 const hasTags = (doc: ProjectDocument) => Object.values(doc.sequences).some((s) => s.tracks.some((t) => t.clips.some((c) => c.type === 'media' && !!c.multicam)));

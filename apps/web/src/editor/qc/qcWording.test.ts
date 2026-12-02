@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PREFLIGHT_CODES_ENGLISH_ONLY_BEFORE_QC, PREFLIGHT_CODES_SOURCES, PREFLIGHT_CODES_WITH_HEBREW_BEFORE_QC, PREFLIGHT_SHOWN_CODES, QC_CODES } from '@pulseframe/core';
+import { PREFLIGHT_CODES_BEHIND, PREFLIGHT_CODES_ENGLISH_ONLY_BEFORE_QC, PREFLIGHT_CODES_SOURCES, PREFLIGHT_CODES_WITH_HEBREW_BEFORE_QC, PREFLIGHT_SHOWN_CODES, QC_CODES } from '@pulseframe/core';
 import { dictionaries } from '@pulseframe/i18n';
 import { EXPORT_STRINGS, ISSUE_DETAIL_IS_MESSAGE } from '../exportSheet.strings.ts';
 
@@ -40,6 +40,14 @@ describe('qc wording (wave 8)', () => {
     for (const code of ['field_no_data', 'field_sunset_undecided', 'capture_estimated', 'stamp_no_date'] as const) {
       expect(EXPORT_STRINGS.he.issue[code]![0]).toBe(dictionaries.he[`preflight.${code}` as 'preflight.field_no_data']);
       expect(EXPORT_STRINGS.en.issue[code]![0]).toBe(dictionaries.en[`preflight.${code}` as 'preflight.field_no_data']);
+    }
+  });
+  it('the five behind codes (wave 8 behind) are shown, and their rows read i18n behind.preflight.<code> and .line word for word', () => {
+    expect([...PREFLIGHT_CODES_BEHIND]).toEqual(['behind_no_subject', 'behind_in_transition', 'subject_track_loss', 'behind_covered', 'subject_masked']);
+    for (const code of PREFLIGHT_CODES_BEHIND) for (const l of ['he', 'en'] as const) {
+      const d = dictionaries[l] as Record<string, string>;
+      expect(EXPORT_STRINGS[l].issue[code], `${l} ${code}`).toEqual([d[`behind.preflight.${code}`], d[`behind.preflight.${code}.line`], '']);
+      expect(EXPORT_STRINGS[l].issue[code]!.slice(0, 2).some(judges), `${l} ${code}`).toBe(false);
     }
   });
   it('no user-visible string of the check section or the file card judges the film, and no check icon is left there (C7)', () => {

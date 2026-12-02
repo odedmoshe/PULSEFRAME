@@ -62,6 +62,15 @@ describe('apply_timeline_import fuzz', () => {
           s.undo(pid, 'user:local', 'redo', u.transactionId!, undefined, true);
           expect(creativeProjection(s.getProject(pid).doc)).toEqual(creativeProjection(after));
         }
+        // one empty import per seed, drawn from no random number (integration 2026-12-02: the behind rows of the shared generator moved
+        // its stream, and the ~1 % of empty imports `genTimelineImport` draws no longer fell in the 60 calls): typed ix_empty, nothing changed
+        if (TIMELINE_IMPORT_OP_BUILT) {
+          const before = creativeProjection(s.getProject(pid).doc);
+          let reason: unknown = null;
+          try { s.commit({ projectId: pid, actor: 'user:local', allowInternal: true, ops: [{ op: 'apply_timeline_import', args: { name: 'empty', fileName: 'fuzz.otio', tracks: [], markers: [], steps: ['fuzz empty import'] } }] }); } catch (e) { if (!(e instanceof ApiError)) throw e; reason = e.details?.reason; refused++; }
+          expect(reason).toBe(TIMELINE_IMPORT_REFUSALS.empty.reason);
+          expect(creativeProjection(s.getProject(pid).doc)).toEqual(before);
+        }
       } finally { s.close(); }
     }
     if (TIMELINE_IMPORT_OP_BUILT) expect(accepted).toBeGreaterThan(0);

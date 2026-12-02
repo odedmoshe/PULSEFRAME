@@ -12,7 +12,8 @@ import { ADJUST_PASS_SLOT, adjustTargets, type AdjustLayer, type DrawnLayer, typ
 import { drawnPainter, drawnUnready, noPainterId, prepareDrawn } from './drawnPainters.ts';
 import { visualOrder, wordDir, wrapWords, type CaptionLayer } from './captions.ts';
 import { textAtRest, unitPose } from './textAnimation.ts';
-import { applyColourMatrix, applyEffects, hasGpuEffect, applyMask, applyRegions, BT709_AS_BT601, COMPOSITE, compositeLayer, drawMaskShape, fadeBuf, REGION_MASK_SLOT, scratch, type Buf, type LayerBox, type LookEnv, type PixelRect } from './look.ts';
+import { applyColourMatrix, applyEffects, hasGpuEffect, applyMask, applyRegions, BEHIND_KNOCKOUT_SLOT, BT709_AS_BT601, COMPOSITE, compositeLayer, drawMaskShape, fadeBuf, REGION_MASK_SLOT, scratch, type Buf, type LayerBox, type LookEnv, type PixelRect } from './look.ts';
+import { BEHIND_COVERAGE_BUILT, subjectCoverage, type Coverage, type CoveragePicture } from './subjectCoverage.ts';
 import { fitScale } from '@pulseframe/core';
 import { TAP_PLACE_SLOT, tapMerger } from './taps.ts';
 import { enterUnit, INK_METRICS_MAX_PX, paintTitle, paragraphSpacing, restPoses, type Box, type TextNote, type TitleUnit } from './textEffects.ts';
@@ -480,6 +481,79 @@ async function adjustOnto(ctx: Ctx2D, src: CanvasImageSource, g: RenderGraph, la
   ctx.restore();
 }
 
+/**
+ * «מאחורי הדמות» (wave 8 behind; behind-verify.md C2–C4): the coverage of the subjects under overlay `i` (layer.behind.under, set
+ * by markBehind), at the GRAPH's size (the playing size in draft, never the canvas's). For each picture j: its content box
+ * (regionBox: it follows a stabilised picture's content), its own rectangle (boxOf), its opacity at this frame, and every picture
+ * layer k with j < k < i with its own rectangle and opacity (C2: a B-roll picture over the subject's picture hides the subject).
+ * null: nothing to knock out (no built coverage, no active subject, or every byte 0).
+ */
+export function behindCoverage(g: RenderGraph, i: number): Coverage | null {
+  if (!BEHIND_COVERAGE_BUILT) return null;
+  const layer = g.layers[i];
+  if (!layer || (layer.kind !== 'text' && layer.kind !== 'drawn') || !layer.behind?.under.length) return null;
+  const isPicture = (l: RenderGraph['layers'][number] | undefined): l is VideoLayer | ImageLayer => !!l && (l.kind === 'video' || l.kind === 'image');
+  const pictures: CoveragePicture[] = [];
+  for (const j of layer.behind.under) {
+    const p = g.layers[j];
+    if (!(j < i) || !isPicture(p) || !p.subject?.active) continue;
+    const between = g.layers.slice(j + 1, i).filter(isPicture).map((k) => ({ rect: boxOf(g, k), opacity: k.transform.opacity }));
+    pictures.push({ subject: p.subject, content: p.kind === 'video' ? regionBox(g, p) : boxOf(g, p), rect: boxOf(g, p), opacity: p.transform.opacity, between });
+  }
+  if (!pictures.length) return null;
+  const cov = subjectCoverage({ width: g.width, height: g.height, pictures });
+  return cov.w > 0 && cov.h > 0 ? cov : null;
+}
+/**
+ * The knock-out (verifier C3, C4): the coverage as an alpha-only plane (0,0,0,m) is put at its box in the FRAME-SIZED slot
+ * BEHIND_KNOCKOUT_SLOT (never a box-sized scratch: the pools clear at more than 12 sizes), and the slot's sub-rectangle is drawn
+ * onto the layer's finished buffer with destination-out, so the buffer keeps dst·(255 − m)/255 there and is untouched elsewhere.
+ * The title buffer is never read back (no getImageData of it: C4).
+ */
+function knockOut(buf: Buf, g: RenderGraph, cov: Coverage): void {
+  const slot = scratch(BEHIND_KNOCKOUT_SLOT, g.width, g.height);
+  const plane = slot.ctx.createImageData(cov.w, cov.h);
+  for (let k = 0; k < cov.data.length; k++) plane.data[4 * k + 3] = cov.data[k]!;
+  slot.ctx.putImageData(plane, cov.x, cov.y);
+  const b = buf.ctx;
+  b.save();
+  b.setTransform(1, 0, 0, 1, 0, 0);
+  b.globalAlpha = 1;
+  b.globalCompositeOperation = 'destination-out';
+  b.drawImage(slot.canvas, cov.x, cov.y, cov.w, cov.h, cov.x, cov.y, cov.w, cov.h);
+  b.restore();
+}
+/**
+ * A behind title or drawing with no other look ("most likely to go wrong" 3): outside the coverage box it is drawn straight onto
+ * the frame exactly as the fast path draws it (clipped to each of the four integer rectangles around the box in turn), and only the box is drawn
+ * through a buffer: placed there as on the frame, knocked out, and its sub-rectangle composited. Where the overlay has no ink in
+ * the box the buffer is transparent there, so a subject that does not touch the title leaves the frame byte-identical to the
+ * title not behind; the buffer path's own rounding (a faded title through a buffer) is confined to the box.
+ */
+function drawBehindPlain(ctx: Ctx2D, g: RenderGraph, layer: TextLayer | DrawnLayer, cov: Coverage, note: TextNote) {
+  const cw = Math.max(g.width, (ctx.canvas as { width?: number } | undefined)?.width ?? 0), ch = Math.max(g.height, (ctx.canvas as { height?: number } | undefined)?.height ?? 0);
+  const { x, y, w, h } = cov;
+  // Each rectangle is its own clip: one clip of a four-rectangle path changes the antialiased edge of a path (the rounded title
+  // box) by a level in Chromium, where a one-rectangle clip on integer bounds does not (measured at integration, 2026-12-02).
+  const around: [number, number, number, number][] = [[0, 0, cw, y], [0, y + h, cw, ch - y - h], [0, y, x, h], [x + w, y, cw - x - w, h]]; // above, below, left, right
+  for (const [rx, ry, rw, rh] of around) {
+    if (rw <= 0 || rh <= 0) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rx, ry, rw, rh);
+    ctx.clip();
+    placeLayer(ctx, g, layer, null, note);
+    ctx.restore();
+  }
+  const buf = scratch(1, g.width, g.height);
+  placeLayer(buf.ctx, g, layer, null, note);
+  knockOut(buf, g, cov);
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(buf.canvas, x, y, w, h, x, y, w, h);
+  ctx.restore();
+}
 /** Key under which a decoded picture can serve every layer and tap of one frame that shows the same source frame. */
 const pictureKey = (l: PictureLayer) => (l.kind === 'video' ? `v\n${l.assetId}\n${l.sourceFrameIndex}` : `i\n${l.assetId}`);
 /**
@@ -640,7 +714,12 @@ async function drawPinned(ctx: Ctx2D, g: RenderGraph, frames: FrameProvider, opt
     // A drawn overlay (wave 8) takes the picture path: drawn opaque, faded once, so its overlapping shapes never darken at crossings.
     const faded = layer.kind !== 'text' && layer.transform.opacity < 1;
     const hasLook = !!(scoped.length || faded || colourFix || regions?.length || layer.time || layer.effects?.length || layer.mask || layer.transition || (layer.blend && layer.blend !== 'normal'));
-    if (!hasLook) { placeLayer(ctx, g, layer, img ?? null, textNote); continue; } // fast path: identical to drawing without the look system
+    // «מאחורי הדמות»: a title or drawing that markBehind marked, with what is to be knocked out of it on this frame (null: nothing)
+    const behind = unpictured(layer) && layer.behind ? behindCoverage(g, i) : null;
+    if (!hasLook) {
+      if (behind) { drawBehindPlain(ctx, g, layer as TextLayer | DrawnLayer, behind, textNote); continue; }
+      placeLayer(ctx, g, layer, img ?? null, textNote); continue; // fast path: identical to drawing without the look system
+    }
     const t = layer.transform;
     const box: LayerBox = { cx: g.width / 2 + t.x * g.width, cy: g.height / 2 + t.y * g.height, w, h, rotation: t.rotation, scale: t.scale };
     const living = depths.get(i);
@@ -695,6 +774,9 @@ async function drawPinned(ctx: Ctx2D, g: RenderGraph, frames: FrameProvider, opt
     if (layer.effects?.length) buf = await applyEffects(buf, layer.effects, env);
     if (layer.mask) applyMask(buf, layer.mask, env);
     if (scoped.length) buf = await scopedPass(buf, g, scoped, { luts, lutReasons });
+    // the knock-out is on the layer's FINISHED buffer (after its effects, mask and the effect clips limited to it; before its
+    // transition and blend): evaluate.ts BehindMark
+    if (behind) knockOut(buf, g, behind);
     if (layer.transition?.role === 'out') {
       // Keep the outgoing picture aside; its incoming partner composites both.
       const keep = scratch(7, g.width, g.height);

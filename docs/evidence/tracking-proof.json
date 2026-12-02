@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-01T21:33:45.940Z",
+  "ranAt": "2026-12-02T12:13:03.147Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1045 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -34,13 +34,13 @@
     "trackingJob": {
       "status": "succeeded",
       "output": {
-        "motionTrackId": "mtk_1546e898910",
+        "motionTrackId": "mtk_3242bae6af0",
         "revision": 5,
         "from": 0,
         "to": 240,
         "frames": 240,
         "decodedFrames": 240,
-        "trackingFps": 51.83,
+        "trackingFps": 75.72,
         "input": "proxy",
         "counts": {
           "unknown": 0,
@@ -258,22 +258,22 @@
       }
     ],
     "P13": {
-      "trackingFps": 51.83,
+      "trackingFps": 75.72,
       "framesTracked": 240,
       "framesDecoded": 240,
       "input": "proxy",
       "eventLoopLagMs": {
-        "p50": 11.4,
-        "p99": 93.7,
-        "max": 94.3,
+        "p50": 17.7,
+        "p99": 51.8,
+        "max": 56,
         "budgetP99": 100,
         "withinBudget": true
       },
       "commitMs": {
         "samples": 43200,
-        "baselineP95": 4.6,
-        "withSamplesP95": 72.2,
-        "deltaP95": 67.6,
+        "baselineP95": 3.8,
+        "withSamplesP95": 67.1,
+        "deltaP95": 63.3,
         "budgetDelta": 15,
         "withinBudget": false
       }
@@ -374,13 +374,13 @@
       "detail": {
         "stageWhenCanceled": "reading frames",
         "cancel": {
-          "jobId": "job_mtXoSAXbIAg",
+          "jobId": "job_jfWAxU0ecOQ",
           "status": "cancel-requested",
           "outcome": "stopping",
           "note": "the tracker is being stopped; nothing will be attached"
         },
         "status": "canceled",
-        "ms": 8,
+        "ms": 7,
         "ffmpegLeft": 0,
         "revision": [
           9,

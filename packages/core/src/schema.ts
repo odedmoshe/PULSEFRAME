@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { AudioFxInstanceSchema, MAX_AUDIO_FX } from './audioEffects.ts';
 import { BLEND_MODES, EffectInstanceSchema, MaskSchema, TransitionSchema } from './effects.ts';
 import { DrawnPayloadSchema } from './drawn.ts';
+import { BehindSchema, SubjectSchema } from './subject.ts';
 import { FollowSchema, MAX_REDACT_REGIONS, MotionTrackSchema, RedactRegionSchema } from './tracking.ts';
 import { ANIMATABLE, KeyframeSchema, MAX_TRANSFORM_KEYS, RationalTimeSchema, type Animatable } from './keyframe.ts';
 import { CameraMotionSchema, ClipStabiliseSchema } from './steadyContract.ts';
@@ -514,6 +515,12 @@ export const MediaClipSchema = z
      * is refused while it is there (livingSites.test.ts lists every copier).
      */
     depth: ClipDepthSchema.optional(),
+    /**
+     * «מאחורי הדמות» (wave 8 behind, subject.ts): the subject of the picture, a shape the owner drew in the picture's own layer units,
+     * fixed or following a motion track of this clip's video file. Titles and drawings with `behind` above it in the layer order are
+     * knocked out by it. Pictures on video tracks only (validate subject_clip); cleared when the clip's file changes.
+     */
+    subject: SubjectSchema.optional(),
   })
   .strict();
 /**
@@ -542,7 +549,9 @@ export const TextClipSchema = z.object({ ...ClipBase, type: z.literal('text'), t
   /** Live fields (life line, ADR-0021): `{date}`, `{hebrewDate}`, `{event}` … in `text` are resolved by the evaluator (core fields.ts); `{{` and `}}` are braces. Absent = the text is drawn verbatim, as before. */
   fields: z.literal(true).optional(),
   /** 'credits' marks the cards add_credits_card made (wave 7 library track), so running it again replaces them. Absent = an ordinary title. */
-  role: z.literal('credits').optional() }).strict();
+  role: z.literal('credits').optional(),
+  /** «מאחורי הדמות» (wave 8 behind, subject.ts): the title passes behind the subjects of the pictures under it in the layer order. Absent = in front. */
+  behind: BehindSchema.optional() }).strict();
 
 // ---------- captions and transcripts (SPEC §16) ----------
 export const CAPTION_PRESETS = ['classic', 'karaoke', 'word-pop', 'box-highlight', 'reveal', 'underline', 'dim-ahead'] as const;
@@ -856,7 +865,9 @@ export const AdjustmentClipSchema = z.object({ ...ClipBase, type: z.literal('adj
  * placement (transform, keyframes, effects, blend, follow) and none of its words (text, style, letter animation, live fields, role).
  * The payload's kind must be registered in this build (drawn.ts DrawnPayloadSchema); production registers none until ink or the map lands.
  */
-export const DrawnClipSchema = z.object({ ...ClipBase, type: z.literal('drawn'), drawn: DrawnPayloadSchema }).strict();
+export const DrawnClipSchema = z.object({ ...ClipBase, type: z.literal('drawn'), drawn: DrawnPayloadSchema,
+  /** «מאחורי הדמות» (wave 8 behind, subject.ts): the drawing passes behind the subjects of the pictures under it. Absent = in front. */
+  behind: BehindSchema.optional() }).strict();
 export const ClipSchema = z.discriminatedUnion('type', [MediaClipSchema, TextClipSchema, CaptionClipSchema, AdjustmentClipSchema, DrawnClipSchema]);
 
 export const TrackSchema = z
