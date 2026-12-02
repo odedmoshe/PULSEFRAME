@@ -688,7 +688,13 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
       // an assistant job reaches a listener other than the owner's session as its id, type, status and times only (assistant/visibility.ts)
       const onJob = (j: any) => j.projectId === projectId && now({ event: 'job', data: JSON.stringify(assistantJobStub(listener, j) ?? seen({ id: j.id, type: j.type, status: j.status, stage: j.stage, output: j.output, error: j.error, ...engineJobEventFields(j) })) });
       store.events.on('revision', onEvent);
-      const onDerivative = (d: any) => { const a = Object.values(store.getProject(projectId).doc.assets).find((x) => x.contentHash === d.assetHash); if (a) now({ event: 'derivative', data: JSON.stringify({ assetId: a.id, kind: d.kind, status: d.status }) }); };
+      // Runs inside the emitter (derive.ts write): it must never throw there. A project deleted while its stream is open is not
+      // found any more; the event is then not for this stream (whole-system audit 2026-12-02).
+      const onDerivative = (d: any) => {
+        let a: Asset | undefined;
+        try { a = Object.values(store.getProject(projectId).doc.assets).find((x) => x.contentHash === d?.assetHash); } catch { return; }
+        if (a) now({ event: 'derivative', data: JSON.stringify({ assetId: a.id, kind: d.kind, status: d.status }) });
+      };
       store.events.on('job', onJob);
       store.events.on('derivative', onDerivative);
       // the assistant's proposals are announced to the owner's session only (assistant/visibility.ts)
