@@ -128,7 +128,8 @@ export function toInterchange(doc: ProjectDocument, opts: ToInterchangeOptions =
       if (ix) items.push(ix);
     }
     const t: IxTrack = { kind: track.kind, name: cleanIxName(track.name, IX_LIMITS.maxTrackName), enabled: track.kind === 'video' ? !track.hidden : !track.muted, items };
-    (track.kind === 'video' ? video : audio).push(t);
+    if (track.kind === 'video') video.push(t);
+    else audio.push(...soundLanes(t, bag));
   }
   const markers = Object.values(p.markers ?? {}).filter((m) => m.sequenceId === seq.id).sort((a, b) => T.cmp(a.time, b.time) || (a.id < b.id ? -1 : 1))
     .map((m) => ({ at: T.normalize(m.time), label: cleanIxName(m.label, 200), color: m.color }));
@@ -136,4 +137,23 @@ export function toInterchange(doc: ProjectDocument, opts: ToInterchangeOptions =
   const name = cleanIxName(seq.id === doc.mainSequenceId ? doc.name : seq.name, IX_LIMITS.maxTimelineName) || 'PULSEFRAME';
   const timeline: IxTimeline = { name, rate, gridRate: rate, tracks: [...video, ...audio], markers, media };
   return { timeline, notes: bag.list() };
+}
+
+/**
+ * Our sound tracks may hold overlapping clips; an OTIO track and an FCP7 XML track cannot. Each item goes on the first lane whose last
+ * item ends at or before its start (record order); lanes after the first are extra sound tracks named «name (2)», … Nothing moves in
+ * time; one ix_sound_lanes note (info) per moved clip, at the first. Crossfade pairs were already trimmed to their base length (C2).
+ */
+function soundLanes(t: IxTrack, bag: IxNoteBag): IxTrack[] {
+  const lanes: IxClip[][] = [];
+  const ends: T.RationalTime[] = [];
+  for (const c of [...t.items].sort((a, b) => T.cmp(a.at, b.at))) {
+    let j = ends.findIndex((e) => T.lte(e, c.at));
+    if (j < 0) { j = lanes.length; lanes.push([]); ends.push(T.ZERO); }
+    if (j > 0) bag.add('ix_sound_lanes', c.at);
+    lanes[j]!.push(c);
+    ends[j] = T.add(c.at, c.duration);
+  }
+  if (lanes.length <= 1) return [t];
+  return lanes.map((items, j) => ({ ...t, name: j === 0 ? t.name : cleanIxName(`${t.name} (${j + 1})`, IX_LIMITS.maxTrackName), items }));
 }

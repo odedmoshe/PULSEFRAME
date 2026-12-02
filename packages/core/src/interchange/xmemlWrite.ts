@@ -16,7 +16,7 @@
  * - `<link>`: every clip of one link key lists every member (itself included) with media type, track index and clip index (1-based).
  * - `<pathurl>` = the bare percent-encoded name (we do not know where the original file is: C13); media offline in the other editor
  *   (ix_media_offline is toInterchange's note, for both formats). One `<file>` per media reference, later uses refer to it by id.
- * - Markers: sequence `<marker>` with name and in; FCP7 markers carry no colour, so the colour is not written.
+ * - Markers: sequence `<marker>` with name and in; FCP7 markers carry no colour, so the colour is not written (ix_xml_marker_color).
  * - No `<timecode>`. Every text through cleanIxName (XML 1.0 forbids C0 controls even escaped) and escaped. Pure: no fs, no net.
  */
 import { cleanIxName, InterchangeError, type IxClip, type IxMediaRef, type IxNote, type IxNoteCode, type IxTimeline } from './contract.ts';
@@ -201,9 +201,14 @@ export function writeXmeml(timeline: IxTimeline): { text: string; notes: IxNote[
     const at = frames(mk.at, 'record', mk.at);
     return `    <marker>\n      <name>${xmlText(mk.label, 200)}</name>\n      <comment></comment>\n      <in>${at}</in>\n      <out>-1</out>\n    </marker>`;
   });
+  // FCP7 markers carry no colour: every marker loses its colour (one note, the count, the earliest marker)
+  if (timeline.markers.length) {
+    const first = timeline.markers.reduce((a, b) => (cmpTime(b.at, a.at) < 0 ? b : a)).at;
+    notes.add('ix_xml_marker_color', 'dropped', first, { markers: timeline.markers.length });
+  }
   if (shift.count > 0) notes.add('ix_source_rounded', 'approximated', shift.at, { clips: shift.count, maxShiftFrames: Number((shift.maxNum * 1000n) / shift.maxDen) / 1000 });
   // ix_source_rounded counted once per rounded time above; keep the count as the number of rounded times
-  const list = notes.list().map((n) => (n.code === 'ix_source_rounded' ? { ...n, count: shift.count } : n));
+  const list = notes.list().map((n) => (n.code === 'ix_source_rounded' ? { ...n, count: shift.count } : n.code === 'ix_xml_marker_color' ? { ...n, count: timeline.markers.length } : n));
 
   const text = [
     '<?xml version="1.0" encoding="UTF-8"?>',

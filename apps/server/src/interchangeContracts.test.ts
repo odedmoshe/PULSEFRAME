@@ -1,7 +1,7 @@
 /**
  * Lead contracts of «ייצוא/ייבוא ציר זמן» on the server (wave 8 interchange): the routes are registered, documented and classified; the
- * checks come first (scope, project, propose refused, body cap 413) and then the runtime, which answers 501 interchange_not_built until
- * W2 builds it; the MCP tools are listed and the internal op is not (verify C7: no op enters the tool list); the builders' todo rows.
+ * checks come first (scope, project, propose refused, body cap 413) and then the runtime (built: export answers 200, a file that is not
+ * an OTIO timeline is 422 ix_unreadable); the MCP tools are listed and the internal op is not (verify C7: no op enters the tool list); the builders' todo rows.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -76,16 +76,18 @@ describe('the interchange routes are registered, documented and classified', () 
   });
 });
 
-describe('checks first, then the runtime (501 interchange_not_built until W2)', () => {
+describe('checks first, then the runtime (built: export 200, an unreadable file 422)', () => {
   it('the owner and an edit agent reach the runtime on every route (no gate in guarded mode beyond scopes); an observer reads but cannot import', async () => {
     for (const route of INTERCHANGE_ROUTES) {
       const [m, u, b] = call(route);
+      // BODY is a Timeline.1 with no Stack: the runtime reads it and refuses it as unreadable (the checks before it passed)
+      const reached = m === 'GET' ? { status: 200, code: undefined } : { status: 422, code: INTERCHANGE_API.unreadable.code };
       for (const who of [owner, agent]) {
         const r = await rest(who, m, u, b);
-        expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, status: 501, code: INTERCHANGE_API.notBuilt.code });
+        expect({ route, status: r.status, code: r.body?.error?.code }).toEqual({ route, ...reached });
       }
       const o = await rest(observer, m, u, b);
-      expect({ route, status: o.status }).toEqual({ route, status: route.endsWith('/timeline-import') ? 403 : 501 });
+      expect({ route, status: o.status }).toEqual({ route, status: route.endsWith('/timeline-import') ? 403 : reached.status });
     }
   });
   it('a bad format or body is 400 before the runtime; an unknown project 404', async () => {
@@ -104,7 +106,7 @@ describe('checks first, then the runtime (501 interchange_not_built until W2)', 
     const proposer = bearer(() => g.token);
     const r = await rest(proposer, 'POST', `/api/v1/projects/${pid}/timeline-import`, BODY);
     expect({ status: r.status, code: r.body?.error?.code }).toEqual({ status: 403, code: INTERCHANGE_API.proposeOnly.code });
-    expect((await rest(proposer, 'POST', `/api/v1/projects/${pid}/timeline-import/plan`, BODY)).body?.error?.code).toBe(INTERCHANGE_API.notBuilt.code);
+    expect((await rest(proposer, 'POST', `/api/v1/projects/${pid}/timeline-import/plan`, BODY)).body?.error?.code).toBe(INTERCHANGE_API.unreadable.code);
   });
   it('MCP: the three tools are listed and the internal op is not; import over 2 MB content is refused ix_too_large', async () => {
     const tools = (await rpc(agent, 'tools/list', {})).result.tools.map((t: { name: string }) => t.name);
@@ -113,7 +115,10 @@ describe('checks first, then the runtime (501 interchange_not_built until W2)', 
     const r = await rpc(agent, 'tools/call', { name: 'import_timeline', arguments: { projectId: pid, content: 'x'.repeat(IX_LIMITS.maxMcpContentBytes + 1), fileName: 'a.otio' } });
     expect(JSON.stringify(r)).toContain('ix_too_large');
     const e = await rpc(agent, 'tools/call', { name: 'export_timeline', arguments: { projectId: pid, format: 'otio' } });
-    expect(JSON.stringify(e)).toContain(INTERCHANGE_API.notBuilt.code);
+    expect(e.result?.isError ?? false).toBe(false);
+    const text = (e.result.content as { type: string; text: string }[]).find((x) => x.type === 'text')!.text;
+    expect(text).toContain('Timeline.1');
+    expect(text).not.toContain(INTERCHANGE_API.notBuilt.code);
   });
 });
 

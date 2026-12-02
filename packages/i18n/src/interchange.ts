@@ -57,6 +57,9 @@ export const INTERCHANGE_HE = {
   'interchange.note.ix_name_match': 'קובץ זוהה לפי שם — לבדוק', 'interchange.note.ix_duration_differs': 'אורך הקובץ בפרויקט שונה מהאורך בקובץ',
   'interchange.note.ix_source_outside': 'הקטע מחוץ לקובץ שנבחר: הקליפ לא הונח', 'interchange.note.ix_track_disabled': 'מסלול כבוי יובא מוסתר או מושתק',
   'interchange.note.ix_name_cleaned': 'תווים נסתרים הוסרו משמות',
+  'interchange.note.ix_sound_lanes': 'סאונדים חופפים נכתבו על מסלולי סאונד נוספים: שום דבר לא זז בזמן',
+  'interchange.note.ix_xml_marker_color': 'צבעי הסימנים לא נכתבים ב־XML: הסימנים עוברים בלי צבע',
+  'interchange.note.ix_link_dropped': 'קישור בין תמונה לסאונד לא נשמר: הקליפים שהונחו נשארו בלי קישור',
 } as const;
 export const INTERCHANGE_EN: Record<keyof typeof INTERCHANGE_HE, string> = {
   'op.apply_timeline_import': 'Imported a timeline',
@@ -107,6 +110,9 @@ export const INTERCHANGE_EN: Record<keyof typeof INTERCHANGE_HE, string> = {
   'interchange.note.ix_name_match': 'A file was matched by name — check it', 'interchange.note.ix_duration_differs': 'The length of the project\'s file differs from the length in the timeline',
   'interchange.note.ix_source_outside': 'The stretch lies outside the chosen file: the clip was not placed', 'interchange.note.ix_track_disabled': 'A track switched off was imported hidden or muted',
   'interchange.note.ix_name_cleaned': 'Hidden characters were removed from names',
+  'interchange.note.ix_sound_lanes': 'Overlapping sounds were written on extra sound tracks: nothing moves in time',
+  'interchange.note.ix_xml_marker_color': 'Marker colours are not written in XML: the markers are carried without colour',
+  'interchange.note.ix_link_dropped': 'A picture–sound link was not kept: the clips that were placed stay unlinked',
 };
 
 type Say = [RegExp, (m: RegExpExecArray) => string][];

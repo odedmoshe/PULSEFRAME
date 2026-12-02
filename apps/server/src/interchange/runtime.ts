@@ -10,15 +10,14 @@
  * - apply: read + plan AGAIN from content (C7), the owner's bindings over the suggested (ix_unknown_ref / ix_bad_binding), the name
  *   default (the timeline's name, else the file name without its extension), ONE gov.commitAs({ allowInternal: true, label: 'Import a
  *   timeline', expectedRevision: body.expectedRevision ?? the planned revision, ops: [apply_timeline_import] }); skipped clips →
- *   ix_clip_skipped, transitions / crossfades left off for want of handle → ix_transition_dropped, a link left off → ix_link_dropped
- *   once the contract has that code (it has none yet: reported).
+ *   ix_clip_skipped, transitions / crossfades left off for want of handle → ix_transition_dropped, a link left off → ix_link_dropped.
  * - InterchangeError → interchangeError(key, details, arg); InterchangeNotBuilt (a pure function not built yet) → 501.
  * The runtime opens no file and fetches nothing: a name in a file is only compared with the project's asset names (core relink).
  */
 import {
-  cleanIxName, INTERCHANGE_FORMAT_INFO, InterchangeError, InterchangeNotBuilt, IX_LIMITS, IX_NOTE_CODES, planImport, readOtio, suggestBindings,
+  cleanIxName, INTERCHANGE_FORMAT_INFO, InterchangeError, InterchangeNotBuilt, IX_LIMITS, planImport, readOtio, suggestBindings,
   TIMELINE_IMPORT_OP, toInterchange, writeOtio, writeXmeml,
-  type ApplyTimelineImportOutput, type IxBinding, type IxNote, type IxNoteCode, type IxTimeline, type ProjectDocument, type TimelineExportAnswer,
+  type ApplyTimelineImportOutput, type IxBinding, type IxNote, type IxTimeline, type ProjectDocument, type TimelineExportAnswer,
   type TimelineImportAnswer, type TimelineImportBody, type TimelineImportPlanAnswer, type TimelineImportPlanBody,
 } from '@pulseframe/core';
 import { outputDoc } from '../export.ts';
@@ -68,7 +67,6 @@ const stripExt = (fileName: string) => fileName.replace(/\.[^./\\]{1,8}$/, '');
 const sameRate = (a: { num: number; den: number }, b: { num: number; den: number }) => a.num * b.den === b.num * a.den;
 const clipCount = (t: IxTimeline) => t.tracks.reduce((s, tr) => s + tr.items.length, 0);
 const PLACEABLE = ['video', 'audio', 'image'];
-const LINK_DROPPED = (IX_NOTE_CODES as readonly string[]).includes('ix_link_dropped') ? ('ix_link_dropped' as IxNoteCode) : null;
 
 export function createInterchangeRuntime(deps: InterchangeDeps): InterchangeRuntime {
   const { store, gov } = deps;
@@ -144,8 +142,8 @@ export function createInterchangeRuntime(deps: InterchangeDeps): InterchangeRunt
       const opNotes: IxNote[] = [];
       for (const s of skipped) opNotes.push({ code: 'ix_clip_skipped', level: 'dropped', count: 1, at: startOf.get(s.key) ?? null, detail: { reason: s.reason, message: s.message.slice(0, 300) } });
       for (const s of partial) if (s.reason === 'transition_handle' || s.reason === 'crossfade_handle') opNotes.push({ code: 'ix_transition_dropped', level: 'dropped', count: 1, at: startOf.get(s.key) ?? null, detail: { reason: s.reason, message: s.message.slice(0, 300) } });
-      // a link left off (link_rule): the contract has no note code for it yet; the integrator adds `ix_link_dropped` (then it is used)
-      if (LINK_DROPPED) for (const s of partial) if (s.reason === 'link_rule') opNotes.push({ code: LINK_DROPPED, level: 'dropped', count: 1, at: startOf.get(s.key) ?? null, detail: { reason: s.reason, message: s.message.slice(0, 300) } });
+      // a link left off (link_rule): the clips stay, unlinked
+      for (const s of partial) if (s.reason === 'link_rule') opNotes.push({ code: 'ix_link_dropped', level: 'dropped', count: 1, at: startOf.get(s.key) ?? null, detail: { reason: s.reason, message: s.message.slice(0, 300) } });
       const skippedClips = skipped.filter((s) => !s.key.startsWith('m')).length;
       const answer: TimelineImportAnswer = {
         revision: res.revision, transactionId: res.transactionId ?? '', sequenceId: out.sequenceId ?? '',

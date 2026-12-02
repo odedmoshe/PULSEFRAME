@@ -166,6 +166,7 @@ export const IX_NOTE_LEVEL: Readonly<Record<IxNoteCode, (typeof IX_NOTE_LEVELS)[
   ix_clip_disabled: 'dropped', ix_clip_zero: 'dropped', ix_media_missing: 'dropped', ix_unknown_schema: 'dropped', ix_nested_stack: 'dropped',
   ix_generator_ref: 'dropped', ix_track_range: 'approximated', ix_unknown_effect: 'dropped', ix_metadata_times_differ: 'info', ix_link_inferred: 'approximated',
   ix_name_match: 'info', ix_duration_differs: 'info', ix_source_outside: 'dropped', ix_track_disabled: 'info', ix_name_cleaned: 'info',
+  ix_sound_lanes: 'info', ix_xml_marker_color: 'dropped', ix_link_dropped: 'dropped',
 };
 /**
  * One note per code with its count and its earliest time (IX_NOTE_CODES). `detail` is the first detail given for the code; numbers

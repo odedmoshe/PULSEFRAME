@@ -36,6 +36,13 @@ describe('writeXmeml', () => {
     expect({ key: (err as InterchangeError).key, arg: (err as InterchangeError).arg }).toEqual({ key: 'rateUnsupported', arg: '12.5' });
   });
 
+  it('marker colours are not written (FCP7 markers carry none): one ix_xml_marker_color note with the count', () => {
+    const { text, notes } = writeXmeml(tl({ markers: [{ at: f(3), label: 'a', color: 'red' }, { at: f(1), label: 'b', color: 'green' }] }));
+    expect(text).not.toMatch(/<color>/);
+    expect(notes.find((n) => n.code === 'ix_xml_marker_color')).toMatchObject({ level: 'dropped', count: 2, at: f(1) });
+    expect(writeXmeml(tl()).notes.some((n) => n.code === 'ix_xml_marker_color')).toBe(false);
+  });
+
   it('writes cuts, track order and frame counts at the sequence timebase; no <timecode>', () => {
     const { text, notes } = writeXmeml(tl({ tracks: [
       { kind: 'video', name: 'V1', enabled: true, items: [clip({ at: f(0), duration: f(30), sourceIn: f(10) }), clip({ at: f(45), duration: f(15), sourceIn: f(100) })] },

@@ -9,6 +9,7 @@ import * as T from '@pulseframe/time';
 import { type MediaClip, type ProjectDocument } from '../index.ts';
 import { toInterchange } from './fromDocument.ts';
 import { writeOtio } from './otioWrite.ts';
+import { writeXmeml } from './xmemlWrite.ts';
 import { readOtio } from './otioRead.ts';
 import { suggestBindings } from './relink.ts';
 import { planImport } from './planImport.ts';
@@ -134,6 +135,25 @@ describe('export details', () => {
     const text = writeOtio(toInterchange(r.doc).timeline, r.doc);
     const back = readOtio(text, { projectRate: R }).timeline;
     expect(back.tracks.filter((t) => t.kind === 'audio').map((t) => [t.kind, t.items.map((c) => [c.at, c.duration])])).toEqual([['audio', [[f(0), f(90)]]], ['audio', [[f(30), f(90)]]]]);
+  });
+  it('overlapping sound clips are split into extra sound tracks in the neutral form, stated by ix_sound_lanes, so the XML has no overlap on a track either', () => {
+    const { doc, ids } = projectWith(R, [audioAsset('x.wav', 20), audioAsset('y.wav', 20), audioAsset('z.wav', 20)]);
+    const r = tx(doc, [
+      { op: 'add_clip', args: { assetId: ids['x.wav'], start: f(0), duration: f(90), trackId: 'trk_audio' } },
+      { op: 'add_clip', args: { assetId: ids['y.wav'], start: f(30), duration: f(90), trackId: 'trk_audio' } },
+      { op: 'add_clip', args: { assetId: ids['z.wav'], start: f(90), duration: f(30), trackId: 'trk_audio' } },
+    ]);
+    const { timeline, notes } = toInterchange(r.doc);
+    const sound = timeline.tracks.filter((t) => t.kind === 'audio');
+    expect(sound.map((t) => t.items.map((c) => [c.name, T.frameIndexAt(c.at, R), T.frameIndexAt(c.duration, R)]))).toEqual([[['x.wav', 0, 90], ['z.wav', 90, 30]], [['y.wav', 30, 90]]]);
+    expect(sound[1]!.name).toBe(`${sound[0]!.name} (2)`);
+    expect(notes.find((n) => n.code === 'ix_sound_lanes')).toMatchObject({ level: 'info', count: 1, at: f(30) });
+    // XML: no two clipitems of one <track> overlap
+    const xml = writeXmeml(timeline).text;
+    for (const tr of xml.split('<track>').slice(1)) {
+      const spans = [...tr.split('</track>')[0]!.matchAll(/<clipitem[\s\S]*?<start>(\d+)<\/start>\s*<end>(\d+)<\/end>/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      spans.forEach(([s0], k) => { if (k > 0) expect(s0).toBeGreaterThanOrEqual(spans[k - 1]![1]); });
+    }
   });
   it('one note per code with its count and its earliest time', () => {
     const { doc, ids } = projectWith(R, [videoAsset('v.mov', 20, R, false)]);

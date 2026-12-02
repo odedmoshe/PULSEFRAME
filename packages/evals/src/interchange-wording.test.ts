@@ -5,7 +5,11 @@
  * «לא נבדק עדיין» (verify C13).
  */
 import { describe, expect, it } from 'vitest';
-import { INTERCHANGE_API, INTERCHANGE_FORMATS, IX_NOTE_CODES, TIMELINE_IMPORT_REFUSALS } from '@pulseframe/core';
+import * as T from '@pulseframe/time';
+import {
+  applyTransaction, createProject, INTERCHANGE_API, INTERCHANGE_FORMATS, IX_NOTE_CODES, MAX_SEQUENCES, OpError, TIMELINE_IMPORT_OP, TIMELINE_IMPORT_REFUSALS, timelineImportRefusal,
+  type ApplyTimelineImportArgs,
+} from '@pulseframe/core';
 import { dictionaries, HE_INTERCHANGE, INTERCHANGE_EN, INTERCHANGE_HE, INTERCHANGE_REFUSAL_PATTERNS, translateRefusal } from '../../i18n/src/index.ts';
 
 const HEBREW = /[֐-׿]/;
@@ -33,7 +37,33 @@ describe('interchange refusals in Hebrew', () => {
   it('every route refusal has a hint (the next step)', () => {
     for (const r of [...Object.values(INTERCHANGE_API), ...Object.values(TIMELINE_IMPORT_REFUSALS)]) expect(r.hint.length).toBeGreaterThan(10);
   });
-  it.todo('W1: each op refusal provoked through apply_timeline_import is worded by the same pattern');
+  it('each op refusal provoked through apply_timeline_import is worded by its pattern (ix_empty; the sequence cap passing through)', () => {
+    const R = { num: 30, den: 1 };
+    const doc = createProject({ id: 'prj_ixwording', name: 'w', frameRate: R });
+    const refusalOf = (d: typeof doc, a: ApplyTimelineImportArgs): OpError => {
+      try { applyTransaction(d, [{ op: TIMELINE_IMPORT_OP, args: a }], { idSeed: 'w_', actor: 'test', allowInternal: true }); }
+      catch (e) { if (e instanceof OpError) return e; throw e; }
+      throw new Error('the import was not refused');
+    };
+    // nothing placeable: one clip whose file is not in the project, one marker off the frame grid → both skipped → ix_empty
+    const empty = refusalOf(doc, {
+      name: 'nothing', fileName: 'x.otio', steps: [],
+      tracks: [{ kind: 'video', name: 'V1', clips: [{ key: 't0c0', assetId: 'ast_none', start: T.ZERO, duration: T.frameTime(10, R), sourceIn: T.ZERO, gain: 1 }] }],
+      markers: [{ time: T.rt(1, 1000), label: 'off', color: 'blue' }],
+    });
+    expect(empty.details?.reason).toBe(TIMELINE_IMPORT_REFUSALS.empty.reason);
+    expect(empty.message).toBe(TIMELINE_IMPORT_REFUSALS.empty.message());
+    const i = INTERCHANGE_REFUSAL_PATTERNS.findIndex((re) => re.test(empty.message));
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(translateRefusal('he', empty.message)).toBe(HE_INTERCHANGE[i]![1](HE_INTERCHANGE[i]![0].exec(empty.message)!));
+    // the sequence cap of add_sequence passes through with its own (already worded) refusal, not an interchange one
+    const full = applyTransaction(doc, Array.from({ length: MAX_SEQUENCES - 1 }, (_, k) => ({ op: 'add_sequence', args: { name: `S${k}`, tracks: 'empty' } })), { idSeed: 'f_', actor: 'test' }).doc;
+    const cap = refusalOf(full, { name: 'one more', fileName: 'x.otio', steps: [], tracks: [], markers: [{ time: T.ZERO, label: 'm', color: 'red' }] });
+    expect(INTERCHANGE_REFUSAL_PATTERNS.some((re) => re.test(cap.message))).toBe(false);
+    expect(HEBREW.test(translateRefusal('he', cap.message) ?? ''), cap.message).toBe(true);
+    // notBuilt cannot be provoked in a build where the body is built; its sentence is the one the pattern covers
+    expect(timelineImportRefusal('notBuilt', {}).message).toBe(TIMELINE_IMPORT_REFUSALS.notBuilt.message());
+  });
 });
 
 describe('interchange strings', () => {

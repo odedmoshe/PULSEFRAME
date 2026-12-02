@@ -173,11 +173,12 @@ export const IX_NOTE_CODES = [
   'ix_keyframes_dropped', 'ix_transform_dropped', 'ix_ramp_dropped', 'ix_keep_pitch_dropped', 'ix_clip_extra_dropped', 'ix_multicam_flattened',
   'ix_transition_approx', 'ix_crossfade', 'ix_gain_metadata', 'ix_audio_dropped', 'ix_generated_media', 'ix_variant', 'ix_reverse_convention',
   'ix_xml_speed_dropped', 'ix_xml_freeze_dropped', 'ix_xml_audio_dropped', 'ix_media_offline', 'ix_conformed', 'ix_source_from_zero',
+  'ix_sound_lanes', 'ix_xml_marker_color',
   // import (file → document)
   'ix_rate_short', 'ix_rate_snapped', 'ix_source_rounded', 'ix_speed_approx', 'ix_transition_shifted', 'ix_transition_dropped', 'ix_transition_type',
   'ix_marker_color', 'ix_marker_outside', 'ix_clip_skipped', 'ix_clip_disabled', 'ix_clip_zero', 'ix_media_missing', 'ix_unknown_schema',
   'ix_nested_stack', 'ix_generator_ref', 'ix_track_range', 'ix_unknown_effect', 'ix_metadata_times_differ', 'ix_link_inferred', 'ix_name_match',
-  'ix_duration_differs', 'ix_source_outside', 'ix_track_disabled', 'ix_name_cleaned',
+  'ix_duration_differs', 'ix_source_outside', 'ix_track_disabled', 'ix_name_cleaned', 'ix_link_dropped',
 ] as const;
 export type IxNoteCode = (typeof IX_NOTE_CODES)[number];
 export const IX_NOTE_LEVELS = ['approximated', 'dropped', 'info'] as const;
