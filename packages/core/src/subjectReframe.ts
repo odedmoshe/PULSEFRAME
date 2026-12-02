@@ -5,7 +5,8 @@
  * - planFormatReframe reads `projectOutput(doc, {sequenceId, variantId})` (sequences.ts), never projectVariant alone: the frame and fit
  *   are the format's, the clips are the format's visible ones (hidden-in-format clips are already gone), the clip's placement is what the
  *   format shows today.
- * - reframe.ts is NOT edited (C7). x: reframe.ts planReframe/cameraPath as they are, on reframe.ts trackSamples' u. y: the same call with
+ * - reframe.ts is NOT edited (C7). x: reframe.ts cameraPath as it is (planReframe's rule, planAxis below, on samples padded beyond the
+ *   clip's edges so the end of a clip does not lag: padEdges), on reframe.ts trackSamples' u. y: the same call with
  *   the axes swapped (`{frame:{width:H,height:W}, source:{width:Hs,height:Ws}, samples: v…}`; fitScale is symmetric; geometry.ts puts
  *   the centre at H/2 + y·H, the same sign) on trackSamplesV's v. A contain format is the same picture at a smaller effective framing
  *   (the factor reframeOps uses, symmetric on both axes).
@@ -33,9 +34,9 @@
 import * as T from '@pulseframe/time';
 import type { OpCall } from './ops.ts';
 import type { Asset, Keyframe, MediaClip, ProjectDocument } from './schema.ts';
-import { BACKDROP_MIN_BLUR, type ReframeSample } from './shortsContract.ts';
+import { BACKDROP_MIN_BLUR, REFRAME_DEFAULTS, type ReframeInput, type ReframeResult, type ReframeSample } from './shortsContract.ts';
 import { fitScale } from './geometry.ts';
-import { planReframe, trackSamples } from './reframe.ts';
+import { cameraPath, simplify, trackSamples } from './reframe.ts';
 import { projectOutput } from './sequences.ts';
 import { sourceFrameIndexAt } from './speed.ts';
 import { isUsable, lossFlags, TRACK_UNIT, trackLength, trackSampleAt, type MotionTrack } from './tracking.ts';
@@ -94,6 +95,58 @@ export function trackSamplesV(doc: ProjectDocument, clipId: string, motionTrackI
   const rate = doc.settings.frameRate;
   const u = trackSamples(asset, clip, mt, rate), v = samplesV(asset, clip, mt, rate);
   return u.map((s, j) => ({ frame: j, u: s.u, v: v[j]!.u }));
+}
+
+/**
+ * The edge padding of the format planner (lead decision 2026-12-02, the end-of-clip lag). cameraPath's moving average over ±r frames
+ * (r = round(smoothSeconds·fps), reframe.ts) is cut short in the first and last r frames of a clip, so near the end the target lags a
+ * moving subject (and leads it near the start). reframe.ts is not edited (the shorts stay byte-identical); instead the planner pads r
+ * samples beyond each edge, runs cameraPath on the padded list and cuts the path back to the clip.
+ * - 'velocity' (used): continue the edge sample with the velocity between it and the farthest usable sample within r frames inward,
+ *   clamped to the source frame (0..1). A subject moving steadily then gets a full, centred window at the last frame.
+ * - 'hold': repeat the edge sample (kept for the comparison test; it halves the lag instead of removing it).
+ * An edge whose own sample is unusable is not padded: padding with null would change nothing (cameraPath skips nulls), and a lost
+ * subject must not be extrapolated. A subject at rest pads with its own value, so a still path stays one fixed value.
+ * Measured on the proof's disc in pure form (subjectReframe.test.ts, 9:16 from 1920×1080, u 0.35 → 0.65 over 3 s): worst
+ * |camera − target| over frames 80..89 of the key path: unpadded 0.1186 frame widths, 'hold' 0.0992, 'velocity' 0.0797 (check 5's bound is
+ * dead zone + 0.02 = 0.10; 'hold' passes it by 0.0008, so 'velocity' is used). Measurements against a synthetic disc; a heuristic.
+ */
+export type EdgePad = 'none' | 'hold' | 'velocity';
+export function padEdges(samples: readonly ReframeSample[], r: number, mode: EdgePad = 'velocity'): { samples: ReframeSample[]; lead: number } {
+  const n = samples.length;
+  if (!n || r <= 0 || mode === 'none') return { samples: samples.slice(), lead: 0 };
+  const ok = (s: ReframeSample | undefined): s is ReframeSample & { u: number } => !!s && s.u !== null && Number.isFinite(s.u);
+  const side = (edge: number, inward: 1 | -1): ReframeSample[] => {
+    const e = samples[edge];
+    if (!ok(e)) return [];
+    let vel = 0;
+    if (mode === 'velocity') for (let m = Math.min(r, n - 1); m >= 1; m--) { const s = samples[edge + inward * m]; if (ok(s)) { vel = (e.u - s.u) / m; break; } }
+    return Array.from({ length: r }, (_, i) => ({ u: Math.min(1, Math.max(0, e.u + vel * (i + 1))), conf: e.conf }));
+  };
+  const before = side(0, 1).reverse(), after = side(n - 1, -1);
+  return { samples: [...before, ...samples, ...after], lead: before.length };
+}
+
+/**
+ * planReframe's rule (reframe.ts) on the edge-padded samples: cameraPath over the padded list, cut back to the clip, then the same
+ * "moving?" test, RDP and key doubling. Held frames are those of the clip (padding never makes an unheld frame held or the reverse:
+ * a side is padded only when its edge sample is usable, and that sample lies in every window that reaches the padding).
+ */
+export function planAxis(i: ReframeInput, mode: EdgePad = 'velocity'): ReframeResult {
+  const r = Math.max(0, Math.round((i.smoothSeconds ?? REFRAME_DEFAULTS.smoothSeconds) * (i.rate.num / i.rate.den)));
+  const n = i.samples.length;
+  const padded = padEdges(i.samples, r, mode);
+  const full = cameraPath({ ...i, samples: padded.samples });
+  const path = full.path.subarray(padded.lead, padded.lead + n);
+  let epsilon = i.epsilon ?? REFRAME_DEFAULTS.epsilon;
+  if (!n) return { x: 0, keys: null, limit: full.limit, epsilon, heldFrames: 0 };
+  let moving = false;
+  for (let j = 1; j < n; j++) if (path[j] !== path[0]) { moving = true; break; }
+  if (!moving) return { x: path[0]!, keys: null, limit: full.limit, epsilon, heldFrames: full.heldFrames };
+  let frames = simplify(path, epsilon);
+  while (frames.length > REFRAME_DEFAULTS.maxKeys) { epsilon *= 2; frames = simplify(path, epsilon); }
+  const keys: Keyframe[] = frames.map((j) => ({ time: T.frameTime(j, i.rate), value: path[j]!, easing: 'linear' }));
+  return { x: keys[0]!.value, keys, limit: full.limit, epsilon, heldFrames: full.heldFrames };
 }
 
 const isBackdrop = (clip: MediaClip) => (clip.effects ?? []).some((e) => e.enabled && e.type === 'blur.gaussian' && typeof e.params.radius === 'number' && e.params.radius >= BACKDROP_MIN_BLUR);
@@ -156,8 +209,8 @@ export function planFormatReframe(doc: ProjectDocument, variantId: string, body:
       // a contain frame is the same picture at a smaller effective framing (reframeOps' factor; symmetric on both axes)
       const fitRatio = fit === 'cover' ? 1 : fitScale(frame.width, frame.height, size.width, size.height, 'contain') / fitScale(frame.width, frame.height, size.width, size.height, 'cover');
       const eff = framing * fitRatio;
-      const rx = planReframe({ frame, source: { width: size.width, height: size.height }, framing: eff, rate, samples: u });
-      const ry = planReframe({ frame: { width: frame.height, height: frame.width }, source: { width: size.height, height: size.width }, framing: eff, rate, samples: v });
+      const rx = planAxis({ frame, source: { width: size.width, height: size.height }, framing: eff, rate, samples: u });
+      const ry = planAxis({ frame: { width: frame.height, height: frame.width }, source: { width: size.height, height: size.width }, framing: eff, rate, samples: v });
       if (fit === 'contain' && framing === 1) warn('format_contain', clip.id);
       // the operation
       const stored = Object.hasOwn(variant.overrides, clip.id) ? variant.overrides[clip.id] : undefined;

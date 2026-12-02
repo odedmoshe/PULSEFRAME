@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  applyTransaction, cameraPath, coverLimit, createProject, fitScale, formatKeyCount, MAX_FORMAT_KEYS_TOTAL, MAX_FORMAT_PLAN_OPS, OutputTargetError, planFormatReframe, planReframe,
+  applyTransaction, cameraPath, padEdges, planAxis, sampleKeyframes, coverLimit, createProject, fitScale, formatKeyCount, MAX_FORMAT_KEYS_TOTAL, MAX_FORMAT_PLAN_OPS, OutputTargetError, planFormatReframe, planReframe,
   projectOutput, REFRAME_DEFAULTS, SUBJECT_OPS_BUILT, SubjectPlanError, SUBJECT_ROUTE_REFUSALS, trackSamples, trackSamplesV, transformAt, TRACK_UNIT,
   type Keyframe, type MediaClip, type OpCall, type ProjectDocument,
 } from './index.ts';
@@ -86,8 +86,11 @@ describe('planFormatReframe: the camera paths (C7)', () => {
     const s = trackSamplesV(w.doc, w.clipId, w.mt);
     const frame = { width: 1080, height: 1920 }, src = { width: 1920, height: 1080 };
     const u = s.map((x) => ({ u: x.u, conf: 1 })), v = s.map((x) => ({ u: x.v, conf: 1 }));
-    const rx = planReframe({ frame, source: src, framing: 1.3, rate: R, samples: u });
-    const ry = planReframe({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v });
+    // planAxis = planReframe's rule on edge-padded samples (lead decision 2026-12-02); unpadded it is planReframe exactly
+    const rx = planAxis({ frame, source: src, framing: 1.3, rate: R, samples: u });
+    const ry = planAxis({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v });
+    expect(planAxis({ frame, source: src, framing: 1.3, rate: R, samples: u }, 'none')).toEqual(planReframe({ frame, source: src, framing: 1.3, rate: R, samples: u }));
+    expect(planAxis({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v }, 'none')).toEqual(planReframe({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v }));
     expect(rx.keys && ry.keys).toBeTruthy();
     expect(keys.x).toEqual(rx.keys);
     expect(keys.y).toEqual(ry.keys);
@@ -132,6 +135,71 @@ describe('planFormatReframe: the camera paths (C7)', () => {
     expect(keys.y!.length).toBeGreaterThan(1);
     expect(keys.x).toEqual([{ time: f(0), value: 0, easing: 'linear' }]);
     expect(plan.shots[0]).toMatchObject({ xKeys: 0 });
+  });
+});
+
+/**
+ * The proof's disc in pure form (subject-proof.ts fixture A, verify C9): 1920×1080, 90 frames, the subject at u = 0.35 + 0.1·k/30 exactly,
+ * a 9:16 format. The measured error is |camera − target| per frame in frame widths (target = −(u − ½)·k), the quantity check 5 reads off
+ * the stills. Its bound is check 5's tolerance (dead zone + 0.02), never widened. Before the edge padding (lead decision 2026-12-02) the
+ * last frames lagged by more than the bound because cameraPath's ±0.25 s average is cut short at the clip's end.
+ */
+function discWorld(axis: 'x' | 'y') {
+  const [sw, sh] = axis === 'x' ? [1920, 1080] : [1080, 1920];
+  let r = tx(createProject({ id: 'prj_disc', name: 'D', width: sw, height: sh, frameRate: R }), [{ op: 'import_asset', args: { asset: videoAsset(sw, sh, 90) } }]);
+  const assetId = Object.keys(r.doc.assets)[0]!;
+  r = tx(r.doc, [{ op: 'add_clip', args: { sequenceId: r.doc.mainSequenceId, assetId, trackId: 'trk_video', start: f(0), sourceIn: f(0), duration: f(90) } }, { op: 'add_variant', args: { profileId: axis === 'x' ? 'vertical-9x16' : 'landscape-16x9' } }]);
+  const clipId = (r.results[0]!.output as { clipId: string }).clipId;
+  const variantId = (r.results[1]!.output as { variantId: string }).variantId;
+  let doc = r.doc;
+  if (axis === 'y') doc = tx(doc, [{ op: 'update_variant', args: { variantId, fit: 'cover' } }]).doc;
+  const along = (k: number) => 0.35 + (0.1 * k) / 30;
+  const pos = Array.from({ length: 90 }, (_, k) => Math.round(along(k) * TRACK_UNIT));
+  const c = tx(doc, [{ op: 'create_motion_track', args: { assetId, kind: 'point', frame: 0, x: 5000, y: 5000, name: 'disc' } }]);
+  const mt = (c.results[0]!.output as { motionTrackId: string }).motionTrackId;
+  const fixed = Array(90).fill(5000);
+  doc = tx(c.doc, [{ op: 'attach_motion_track', args: { motionTrackId: mt, from: 0, x: axis === 'x' ? pos : fixed, y: axis === 'y' ? pos : fixed, q: Array(90).fill(90), st: Array(90).fill(1), method: 'test', params: {}, createdAt: '2026-12-02T00:00:00Z' } }]).doc;
+  const plan = planFormatReframe(doc, variantId, { framing: 1 });
+  const shown = clipIn(projectOutput(tx(doc, plan.operations).doc, { variantId }), clipId);
+  const out = projectOutput(doc, { variantId }).settings;
+  const k = axis === 'x' ? (sw * fitScale(out.width, out.height, sw, sh, 'cover')) / out.width : (sh * fitScale(out.width, out.height, sw, sh, 'cover')) / out.height;
+  const err = Array.from({ length: 90 }, (_, j) => { const t = transformAt(shown, f(j)); return Math.abs((axis === 'x' ? t.x : t.y) + (along(j) - 0.5) * k); });
+  return { err, plan };
+}
+
+describe.runIf(SUBJECT_OPS_BUILT)('planFormatReframe: no extra lag at the clip\'s edges (end-of-clip camera lag, lead decision 2026-12-02)', () => {
+  for (const axis of ['x', 'y'] as const) {
+    it(`${axis}: after the first 0.5 s every frame up to the last stays within dead zone + 0.02 of the proof's disc`, () => {
+      const { err } = discWorld(axis);
+      const tol = REFRAME_DEFAULTS.deadZone + 0.02;
+      const worstTail = Math.max(...err.slice(80));
+      expect(worstTail, `worst |camera − target| over frames 80..89: ${worstTail.toFixed(4)}`).toBeLessThanOrEqual(tol);
+      expect(Math.max(...err.slice(15))).toBeLessThanOrEqual(tol);
+    });
+  }
+  it('the two paddings compared on the disc\'s camera path (frames 80..89): velocity < hold < none; the plan uses velocity', () => {
+    const along = (k: number) => 0.35 + (0.1 * k) / 30;
+    const samples = Array.from({ length: 90 }, (_, k) => ({ u: along(k), conf: 1 }));
+    const input = { frame: { width: 1080, height: 1920 }, source: { width: 1920, height: 1080 }, framing: 1, rate: R, samples };
+    const k = (1920 * fitScale(1080, 1920, 1920, 1080, 'cover')) / 1080;
+    const tail = (mode: 'none' | 'hold' | 'velocity') => {
+      const keys = planAxis(input, mode).keys!;
+      return Math.max(...Array.from({ length: 10 }, (_, i) => 80 + i).map((j) => Math.abs(sampleKeyframes(keys, f(j), { min: -100, max: 100 }) + (along(j) - 0.5) * k)));
+    };
+    const m = { none: tail('none'), hold: tail('hold'), velocity: tail('velocity') };
+    expect(m.velocity).toBeLessThan(m.hold);
+    expect(m.hold).toBeLessThan(m.none);
+    expect(m.none).toBeGreaterThan(REFRAME_DEFAULTS.deadZone + 0.02); // the lag the padding removes
+    expect(m.velocity).toBeLessThanOrEqual(REFRAME_DEFAULTS.deadZone + 0.02);
+    console.log(`edge padding, worst |camera − target| frames 80..89 (frame widths): ${JSON.stringify(Object.fromEntries(Object.entries(m).map(([a, b]) => [a, Number(b.toFixed(4))])))}`);
+  });
+  it('padEdges: an unusable edge is not padded; a subject at rest pads with its own value; values stay in 0..1', () => {
+    expect(padEdges([{ u: null, conf: 0 }, { u: 0.5, conf: 1 }, { u: null, conf: 0 }], 3)).toEqual({ samples: [{ u: null, conf: 0 }, { u: 0.5, conf: 1 }, { u: null, conf: 0 }], lead: 0 });
+    expect(padEdges([{ u: 0.4, conf: 1 }, { u: 0.4, conf: 1 }], 2)).toEqual({ samples: Array(6).fill({ u: 0.4, conf: 1 }), lead: 2 });
+    const p = padEdges([{ u: 0.02, conf: 1 }, { u: 0.5, conf: 1 }, { u: 0.98, conf: 1 }], 4);
+    expect(p.lead).toBe(4);
+    expect(p.samples.map((x) => x.u)).toEqual([0, 0, 0, 0, 0.02, 0.5, 0.98, 1, 1, 1, 1]);
+    expect(padEdges([{ u: 0.3, conf: 1 }, { u: 0.4, conf: 1 }], 2, 'hold').samples.map((x) => x.u)).toEqual([0.3, 0.3, 0.3, 0.4, 0.4, 0.4]);
   });
 });
 
