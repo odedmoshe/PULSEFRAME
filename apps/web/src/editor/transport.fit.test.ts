@@ -41,3 +41,9 @@ describe('the transport row fits its stage', () => {
     });
   }
 });
+
+describe('icon-only controls of the transport and the top bar name themselves on hover (UX_REDESIGN §3.4; visual audit 2026-12-02)', () => {
+  const tag = (file: string, marker: string) => { const src = readFileSync(new URL(file, import.meta.url), 'utf8'); const i = src.indexOf(marker); expect(i, marker).toBeGreaterThan(-1); const start = src.lastIndexOf('<button', i); return src.slice(start, src.indexOf('</button>', start)); };
+  it('play / pause', () => expect(tag('./Transport.tsx', 'className="tp-play"')).toMatch(/\btitle=/));
+  it('the assistant avatar', () => expect(tag('./Header.tsx', 'pf-top-avatar is-agent')).toMatch(/\btitle=/));
+});
