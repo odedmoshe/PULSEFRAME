@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { findClip, type MediaClip } from '../index.ts';
 import { readOtio } from './otioRead.ts';
+import { writeOtio } from './otioWrite.ts';
 import { suggestBindings } from './relink.ts';
 import { planImport } from './planImport.ts';
 import type { ApplyTimelineImportOutput } from './contract.ts';
@@ -132,5 +133,16 @@ describe('hand-written OTIO fixtures', () => {
     const out = r.results[0]!.output as unknown as ApplyTimelineImportOutput;
     expect(r.doc.sequences[out.sequenceId]!.tracks.map((t) => [t.kind, t.hidden])).toEqual([['video', false], ['video', true]]);
     expect(out.markerIds.length).toBe(3);
+  });
+
+  it('a timeline read from a foreign file writes back to the same facts (available ranges that do not start at 0 kept)', () => {
+    for (const [name, r] of [['misc_ntsc.otio', { num: 24000, den: 1001 }], ['speed_c1.otio', { num: 24, den: 1 }], ['transition_c3.otio', { num: 24, den: 1 }], ['crossfade_c2.otio', { num: 24, den: 1 }]] as const) {
+      const once = readOtio(read(name), { projectRate: r });
+      const { doc } = projectWith(r, []);
+      const twice = readOtio(writeOtio(once.timeline, doc), { projectRate: r });
+      expect(twice.timeline.tracks, name).toEqual(once.timeline.tracks);
+      expect(twice.timeline.markers, name).toEqual(once.timeline.markers);
+      expect(twice.timeline.media.map((m) => [m.name, m.availableStart, m.availableDuration]), name).toEqual(once.timeline.media.map((m) => [m.name, m.availableStart, m.availableDuration]));
+    }
   });
 });

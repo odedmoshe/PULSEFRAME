@@ -5,7 +5,7 @@
  * then the other picture tracks, then the sound tracks) → Track.1 → Gap.1 / Transition.1 / Clip.2 with
  * media_references {DEFAULT_MEDIA: ExternalReference.1} and active_media_reference_key. Markers are Marker.2 on the Stack in stack time.
  * - Record times: rate = the double nearest the project rate (24000/1001 → 23.976023976023978), value = the integer frame index.
- * - C1: source_range = {start: sourceIn, duration: the RECORD duration}; speed is a LinearTimeWarp.1 time_scalar (num/den as the
+ * - C1: source_range = {start: availableStart + sourceIn, duration: the RECORD duration}; speed is a LinearTimeWarp.1 time_scalar (num/den as the
  *   nearest double; the reader takes that text back as the exact ratio), reverse a negative scalar with start = the earliest source
  *   time shown (a convention, not tried elsewhere), freeze a FreezeFrame.1. sourceIn is written on the asset's own frame rate when it
  *   is a whole number of frames there, else the project rate, else the sample rate, else {value: ticks, rate: timescale}; a candidate
@@ -80,7 +80,7 @@ export function writeOtio(timeline: IxTimeline, doc: ProjectDocument): string {
       };
     } else refs.DEFAULT_MEDIA = { OTIO_SCHEMA: 'MissingReference.1', name: c.name, available_range: null, available_image_bounds: null, metadata: {} };
     return {
-      OTIO_SCHEMA: 'Clip.2', name: c.name, source_range: range(sourceTime(c.sourceIn, m), rec(c.duration)),
+      OTIO_SCHEMA: 'Clip.2', name: c.name, source_range: range(sourceTime(m?.availableStart ? T.add(m.availableStart, c.sourceIn) : c.sourceIn, m), rec(c.duration)),
       effects, markers: [], enabled: c.enabled, media_references: refs, active_media_reference_key: 'DEFAULT_MEDIA',
       metadata: Object.keys(pf).length ? { pulseframe: pf } : {},
     };
