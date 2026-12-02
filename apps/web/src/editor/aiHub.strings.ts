@@ -6,7 +6,7 @@ export const HUB_STRINGS = {
   he: {
     title: 'כלי AI',
     counts: (ready: number, setup: number, off: number) => [`${ready} מוכנים`, `${setup} דורשים הגדרה`, ...(off ? [`${off} לא זמינים`] : [])].join(' · '),
-    privacy: 'הכול רץ במחשב שלך; הסרטון לא נשלח החוצה',
+    privacy: 'כלים מקומיים רצים במחשב הזה; שירות ענן מופיע בשמו ומקבל רק את מה ששולחים אליו',
     jobs: 'עבודות שרצות', jobsNone: '',
     pill: {
       ready: 'מוכן במחשב הזה', running: (pct: string) => `רץ ${pct}`, runningNoPct: 'רץ',
@@ -42,7 +42,7 @@ export const HUB_STRINGS = {
   en: {
     title: 'AI tools',
     counts: (ready: number, setup: number, off: number) => [`${ready} ready`, `${setup} need setup`, ...(off ? [`${off} unavailable`] : [])].join(' · '),
-    privacy: 'Everything runs on your computer; the video is not sent out',
+    privacy: 'Local tools run on this computer; a cloud service is shown by name and receives only what you send it',
     jobs: 'Running jobs', jobsNone: '',
     pill: {
       ready: 'Ready on this computer', running: (pct: string) => `Running ${pct}`, runningNoPct: 'Running',

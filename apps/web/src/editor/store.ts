@@ -22,7 +22,7 @@ import { parsePlaySharpness, PLAY_SHARPNESS_KEY, type PlaySharpness } from '../p
 import { timelineDerivatives } from '../clipVisuals.cache.ts';
 import { failureOf, rememberJob, type ProviderFailure } from './aiTools.recheck.ts';
 import { aiApi, type ApplyMode, type RunSource } from './api.ts';
-import { addAssetArgs, dropAssetArgs } from './placement.ts';
+import { addAssetArgs, dropAssetArgs, dropStart } from './placement.ts';
 import { injectSequenceId } from './shorts.view.ts';
 import { followFactor, followOffsetAt, layerOf, ownFromResolved } from './tracking.math.ts';
 import { effectClipPlan, wholeEditOps, type EffectClipPlan, type WholeEditPick } from './commands.ts';
@@ -115,6 +115,8 @@ export interface EditorState {
   cutPending: string[];
   /** Who this browser session is, as the server says (GET /session): the owner's session is `user:…`. null until known. */
   actor: string | null;
+  /** True once the server refused this tab after its event stream dropped (a restart forgets browser sessions): the error bar says to open the editor link again. */
+  sessionLost: boolean;
   /** The latest event of each tracking job seen in this session, by job id (ADR-0015). */
   trackJobs: Record<string, JobEvent>;
   /** The latest event of each camera-stabilise job seen in this session, by job id (the block «ייצוב תמונה» reads it; no polling while the stream is open). */
@@ -326,7 +328,7 @@ const mediaKey = (doc: ProjectDocument) => Object.values(doc.assets).map((a) => 
 export class Editor {
   private state: EditorState = {
     lang: localStorage.getItem('pf.lang') === 'en' ? 'en' : 'he', doc: null, rawDoc: null, activeSequenceId: '', revision: 0, selection: [], save: 'save.saved', activity: [], exportJob: null, capJob: null, capJobs: {},
-    provider: null, providerAsking: false, providerError: null, gpu: null, error: null, errorHeadline: null, uploading: false, derivativeTick: 0, tick: 0, paletteOpen: false, pxPerSecond: 90, ghosts: [], followAgent: false, agentsPaused: false, proposals: [], approvals: [], viewVariantId: null, safeAreaOn: readSafeArea(), workspace: readWorkspace(), targets: { video: null, audio: null }, clipboard: [], cutPending: [], actor: null,
+    provider: null, providerAsking: false, providerError: null, gpu: null, error: null, errorHeadline: null, uploading: false, derivativeTick: 0, tick: 0, paletteOpen: false, pxPerSecond: 90, ghosts: [], followAgent: false, agentsPaused: false, proposals: [], approvals: [], viewVariantId: null, safeAreaOn: readSafeArea(), workspace: readWorkspace(), targets: { video: null, audio: null }, clipboard: [], cutPending: [], actor: null, sessionLost: false,
     trackJobs: {}, stabiliseJobs: {}, agentJobs: {}, sourceJobs: {}, publishJobs: {}, trackJobFor: {}, picker: null, subjectPicker: null, activeTrackId: null,
     templatesOpen: false, templatesFocus: 0, templateRun: null,
     cutClipId: null, loupe: false, inspectorTab: null, panelRequest: null, speechRequest: null, gallery: null, stageNote: null, notice: null, exportSheet: 0,
@@ -663,13 +665,28 @@ export class Editor {
     refreshProposals();
     void api.controls(projectId).then((c) => this.set({ agentsPaused: c.agentsPaused })).catch(() => {});
     es.addEventListener('job', (m) => this.onJobEvent(JSON.parse((m as MessageEvent).data)));
-    es.onerror = () => this.set({ save: 'save.offline' });
+    es.onerror = () => void this.streamLost();
     es.onopen = () => { this.set({ save: 'save.saved' }); timelineDerivatives.reconnected(projectId); }; // a derivative announced while the stream was down is looked up again
     // Listing capabilities only reads provider status; it never starts a worker.
     // A failure is kept and shown (AI tools panel) with a way to ask again; it is not taken for "no provider".
     this.set({ providerAsking: true });
     void api.capabilities().then((provider) => this.set({ provider, providerAsking: false, providerError: null }))
       .catch((e) => this.set({ provider: null, providerAsking: false, providerError: failureOf(e) }));
+  }
+  private probingSession = false;
+  /**
+   * The event stream dropped (journey audit 2026-12-02). Browser sessions live in the server's memory, so after a restart an open
+   * tab is refused (401) for ever. Ask the server who this tab is: a 401 means the session is gone, which the error bar says with
+   * the next step (open the editor link again), and the stream is closed so the tab stops asking; a server that does not answer is
+   * down, and the tab stays offline while the stream tries again by itself.
+   */
+  async streamLost(): Promise<void> {
+    this.set({ save: 'save.offline' });
+    if (this.probingSession || this.state.sessionLost) return;
+    this.probingSession = true;
+    try { await api.session(); } catch (e) {
+      if (e instanceof ApiFailure && e.status === 401) { this.es?.close(); this.set({ sessionLost: true, error: this.t('session.lost'), errorHeadline: null }); }
+    } finally { this.probingSession = false; }
   }
   /** One job event from the stream (or, for a stabilise run, from the block's fallback read while the stream is down): kept by job id for the surface that shows it. */
   onJobEvent(j: JobEvent): void {
@@ -1384,7 +1401,8 @@ export class Editor {
     // decided when this write's turn comes: the sound target is named only while it is free there (see placement.ts)
     return this.commit(() => {
       const d = this.state.doc;
-      const args = d ? dropAssetArgs(d, assetId, { start, trackId, audioTarget: this.target('audio') }) : null;
+      // the first clip of an empty film starts at 0; a picture dropped onto a taken range moves to the nearest free place there
+      const args = d ? dropAssetArgs(d, assetId, { start: dropStart(d, assetId, start, trackId), trackId, audioTarget: this.target('audio') }) : null;
       return args ? [{ op: 'add_clip', args }] : null;
     }, 'Add clip');
   }

@@ -270,7 +270,7 @@ function CatalogueDrawer({ kind }: { kind: 'effects' | 'transitions' | 'looks' }
     <Pane title={title} count={all.length} >
       <label className="pf-bw-search">
         <Search size={16} strokeWidth={1.75} aria-hidden="true" />
-        <input type="search" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.searchPlaceholder} aria-label={S.searchPlaceholder} data-testid="catalogue-search" />
+        <input type="search" dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.catSearch} aria-label={S.catSearch} data-testid="catalogue-search" />
       </label>
       {clip ? <Button size="sm" variant="secondary" icon={<Sparkles size={16} aria-hidden="true" />} onClick={gallery} aria-haspopup="dialog" data-testid="gallery-open">{S.catOpen}</Button>
         : !lane && <p className="pf-bw-lead" role="status">{S.catNeedGallery}</p>}
