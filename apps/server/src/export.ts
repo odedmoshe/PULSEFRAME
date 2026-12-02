@@ -19,6 +19,9 @@ import { AUTO_SELF_CHECK_CLEAN_EXPORTS, EXPORT_MODES, INCREMENTAL_NOT_BUILT_REAS
 import { assembleChecks, explainFindings, flagsOf, pictureExpectation, planSizeFit, SEND_API_REFUSALS, SEND_FIT, SIZE_FIT_BUILT, type ExportFinding, type PictureChecks, type SizeFitFault, type SizeFitManifest, type SizeFitOutput, type SoundChecks } from '@pulseframe/core';
 import { cropFitsPaper, printFit, STILL_EXCLUSIVE_OPTIONS, STILL_EXPORT_BUILT, STILL_TRIED_MAX_PIXELS, stillDocument, STILLS_REFUSALS, StillExportSchema, StillsRefusal, sourceTimeOfFrame, type Asset, type StillCrop, type StillOutput } from '@pulseframe/core';
 import { livingUnavailable } from '@pulseframe/core';
+import { generatedOrigins } from '@pulseframe/core';
+import { generatorById } from '@pulseframe/providers';
+import { GENERATE_EN, GENERATE_HE } from '../../../packages/i18n/src/generate.ts';
 import { GPU_EFFECT_IDS, GPU_TRANSITION_IDS, timeOriginSeconds, findEffect, lutRef, findFont, FONT_CATALOG, OutputTargetError, OUTPUT_WARNINGS, outputWarnings, projectOutput, sequenceDuration, serializeSrt, serializeVtt, type OutputTarget, type ProjectDocument } from '@pulseframe/core';
 import type { RenderHost } from '@pulseframe/renderer';
 import { LIVING_UNAVAILABLE_WHY } from '@pulseframe/engine';
@@ -285,6 +288,23 @@ export function libraryExportWarnings(doc: ProjectDocument): Blocker[] {
   }
   return out;
 }
+/** The export reminder of «יצירה» (wave 8 generate, plan check 16): one non-blocking line. */
+export const GENERATED_EXPORT_CODE = 'generated_content' as const;
+/**
+ * «יצירה» (wave 8 generate, plan check 16): a film whose main sequence plays a generated candidate (provenance.generation) gets ONE
+ * reminder line naming the services and models (core generatedOrigins) with YouTube's disclosure sentence (i18n `generate.export.line`).
+ * A warning, never a blocker: nothing is added to the film. `he` carries the Hebrew line beside the English message.
+ */
+export function generatedExportWarnings(doc: ProjectDocument): (Blocker & { he: string })[] {
+  const seq = Object.hasOwn(doc.sequences, doc.mainSequenceId) ? doc.sequences[doc.mainSequenceId] : undefined;
+  const used = new Set((seq?.tracks.flatMap((t) => t.clips) ?? []).flatMap((c) => (c.type === 'media' ? [c.assetId] : [])));
+  const assets = Object.fromEntries(Object.entries(doc.assets).filter(([id]) => used.has(id)));
+  const origins = generatedOrigins({ assets });
+  if (!origins.length) return [];
+  const services = (lang: 'he' | 'en') => origins.map((o) => `${generatorById(o.service)?.name[lang] ?? o.service} (${o.model})`).join(', ');
+  const line = (t: string, lang: 'he' | 'en') => t.replace('{services}', services(lang));
+  return [{ code: GENERATED_EXPORT_CODE, message: line(GENERATE_EN['generate.export.line'], 'en'), he: line(GENERATE_HE['generate.export.line'], 'he'), ids: origins.flatMap((o) => o.assetIds), hint: 'The export goes ahead; nothing is added to the film.' }];
+}
 /** Assets on the main sequence's clips whose provenance carries a licence mark (open mode, H1), with the licences as recorded. */
 function modelLicenceResults(doc: ProjectDocument): { assetId: string; title: string; models: string }[] {
   const seq = Object.hasOwn(doc.sequences, doc.mainSequenceId) ? doc.sequences[doc.mainSequenceId] : undefined;
@@ -498,7 +518,7 @@ export class Exporter {
     if (options.sizeFit && !SIZE_FIT_BUILT) blockers.push({ code: SEND_API_REFUSALS.sizeFitNotBuilt.code, message: SEND_API_REFUSALS.sizeFitNotBuilt.message(), ids: [], hint: SEND_API_REFUSALS.sizeFitNotBuilt.hint });
     if (options.captions.startsWith('sidecar') && !doc.sequences[doc.mainSequenceId]!.tracks.some((t) => t.kind === 'caption')) warnings.push({ code: 'no_captions', message: 'a caption file was requested but the project has no caption track; none will be written', ids: [] });
     if (options.format === 'webm-vp9-opus' && doc.settings.sampleRate !== 48000) warnings.push({ code: 'resampled_audio', message: 'Opus is encoded at 48 kHz; audio will be resampled', ids: [] });
-    warnings.push(...libraryExportWarnings(doc));
+    warnings.push(...libraryExportWarnings(doc), ...generatedExportWarnings(doc));
     const effects = [...fxUsed].map(([type, clips]) => ({ type, version: findEffect(type)?.version ?? 0, clips }));
     for (const fx of effects) if (fx.version === 0) blockers.push({ code: 'unknown_effect', message: `effect "${fx.type}" is not available in this renderer; exporting would silently drop it`, ids: [] });
     const transitions = [...trUsed].map(([type, clips]) => ({ type, clips }));
