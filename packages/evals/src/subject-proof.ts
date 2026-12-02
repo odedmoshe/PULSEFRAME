@@ -38,3 +38,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!built) { console.log(`\nproof:subject — blocked: following the subject in a format is not built in this build (${SUBJECT_PROOF_CHECKS.length} checks named)`); process.exit(2); }
   console.error('proof:subject: the checks are named but not written yet (W2, W3)'); process.exit(1);
 }
+
+/** Checks 13 and 15 (headless Chromium; W3): the runner that W2 writes calls SUBJECT_PROOF_UI.checks[13|15]() and SUBJECT_PROOF_UI.teardown(). */
+export { SUBJECT_PROOF_UI } from './subject-proof.ui.ts';

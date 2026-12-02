@@ -24,7 +24,5 @@ describe('subject test ids (wave 8 subject)', () => {
     const text = fs.readdirSync(dir).filter((n) => n.endsWith('.tsx') && !n.includes('.test.')).map((n) => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n');
     expect(Object.keys(SUBJECT_TESTIDS).filter((k) => !new RegExp(`\\bTID\\.${k}\\b`).test(text))).toEqual([]);
   });
-  it.todo('W3: in a format view the row commits ONE transaction from the plan answer; Ctrl+Z restores; plan_too_large shows subject.inParts');
-  it.todo('W3 C6: with format keys for a property, a canvas drag or an inspector slider in the format view writes ONE set_variant_keyframes with a key at the playhead (the whole list), never set_variant_override for that property; without keys it stays set_variant_override');
-  it.todo('W3 C11a: in a format view Timeline gives KeyStrip the PROJECTED clip (editor.viewDoc), still not interactive; C11b: the inspector list deletes one key and «ביטול העקיבה» clears all');
+  // the behaviour rows are real tests: follow.test.ts (the press, plan_too_large, the lists), formatKeys.store.test.ts (C6), projectedStrip.test.ts (C11a)
 });

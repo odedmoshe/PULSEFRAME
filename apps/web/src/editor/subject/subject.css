@@ -1,0 +1,16 @@
+/* «עקבו אחרי הדמות» (wave 8 subject): the row in the format view, the result list under it, the inspector list of format keys. Logical properties only (RTL). */
+.subject-row { position: relative; display: flex; align-items: center; gap: var(--pf-sp-3); min-inline-size: 0; flex-wrap: wrap; }
+.subject-row .subject-framing { display: inline-flex; align-items: center; gap: var(--pf-sp-2); font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.subject-row .subject-framing input[type='range'] { inline-size: 88px; }
+.subject-row .subject-status { font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.subject-row .subject-refused { font-size: var(--pf-fs-xs); color: var(--pf-text); }
+.subject-panel { position: absolute; inset-block-start: 100%; inset-inline-start: 0; z-index: 5; inline-size: max-content; max-inline-size: min(420px, 90vw); margin-block-start: var(--pf-sp-2); padding: var(--pf-sp-3) var(--pf-sp-4); border-radius: var(--pf-r-sm); background: var(--pf-plate); color: var(--pf-text); box-shadow: 0 0 0 1px var(--pf-line-strong); display: grid; gap: var(--pf-sp-2); font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); }
+.subject-panel p { margin: 0; }
+.subject-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pf-sp-2); max-block-size: 220px; overflow: auto; }
+.subject-panel li { display: flex; align-items: center; justify-content: space-between; gap: var(--pf-sp-3); }
+.subject-panel li > span { min-inline-size: 0; }
+.subject-keys { flex-basis: 100%; display: grid; gap: var(--pf-sp-2); font-size: var(--pf-fs-xs); }
+.subject-keys ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--pf-sp-1); max-block-size: 160px; overflow: auto; }
+.subject-keys li { display: flex; align-items: center; justify-content: space-between; gap: var(--pf-sp-3); }
+.subject-keys .subject-keys-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pf-sp-3); }
+.subject-keys .subject-keys-note { margin: 0; color: var(--pf-text-3); }
