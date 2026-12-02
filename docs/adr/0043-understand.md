@@ -119,3 +119,7 @@ stale_revision when any commit lands, background included (it re-plans; unchange
   commit as a `server:*` actor with kind 'background' to get this rule.
 - The editor's activity list/history labels could show background rows as "automatic" (web reads `kind`).
 - `mergeBackground` handles kind 'analysis' records only; a background writer of other entity kinds would need its own merge.
+
+## Amendment (2026-12-02): strict commits behind only by background commits
+
+A strict commit (`expectedRevision`) that is behind only by `kind: 'background'` commits (at most 64) is accepted when its ops, with the same idSeed, make byte-identical entity changes on the planned document (the current one with the background commits' `before` states restored) and on the current document (`backgroundSince`, `sameAsPlanned` in `apps/server/src/store.ts`). Anything that reads or writes what a background commit touched, or any non-background commit in between, stays `stale_revision`. The undo record is the diff against the current document. Shared commit path, so UI, REST and MCP agree. Tests: `apps/server/src/understand/undo.test.ts` (5 cases, 2 fail without the change).
