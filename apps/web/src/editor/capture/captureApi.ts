@@ -2,7 +2,7 @@
  * REST calls of «הקלטה» (wave 8 capture; apps/server/src/recordings/contract.ts RECORDING_ROUTES, documented in openapi.ts). Kept apart
  * from apps/web/src/api.ts. Until W1 builds the runtime every call answers 501 recording_not_built (ApiFailure). Complete (lead).
  */
-import type { RecordingAliveAnswer, RecordingCreateAnswer, RecordingCreateBody, RecordingDiscardAnswer, RecordingFinishAnswer, RecordingFinishBody, RecordingPartAnswer } from '@pulseframe/core';
+import type { RecordingAliveAnswer, RecordingAliveBody, RecordingCreateAnswer, RecordingCreateBody, RecordingDiscardAnswer, RecordingFinishAnswer, RecordingFinishBody, RecordingPartAnswer } from '@pulseframe/core';
 import { ApiFailure } from '../../api.ts';
 import type { RecordingApiPort } from './capture.contract.ts';
 
@@ -17,7 +17,7 @@ const rec = (id: string) => `/recordings/${encodeURIComponent(id)}`;
 export const captureApi: RecordingApiPort = {
   create: (projectId: string, body: RecordingCreateBody) => call<RecordingCreateAnswer>(`/projects/${encodeURIComponent(projectId)}/recordings`, json(body)),
   part: (recordingId: string, seq: number, bytes: Blob | Uint8Array) => call<RecordingPartAnswer>(`${rec(recordingId)}/parts/${seq}`, { method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body: bytes as BodyInit }),
-  alive: (recordingId: string) => call<RecordingAliveAnswer>(`${rec(recordingId)}/alive`, { method: 'POST' }),
+  alive: (recordingId: string, body?: RecordingAliveBody) => call<RecordingAliveAnswer>(`${rec(recordingId)}/alive`, body && Object.keys(body).length ? json(body) : { method: 'POST' }),
   finish: (recordingId: string, body: RecordingFinishBody) => call<RecordingFinishAnswer>(`${rec(recordingId)}/finish`, json(body)),
   discard: (recordingId: string) => call<RecordingDiscardAnswer>(rec(recordingId), { method: 'DELETE' }),
 };

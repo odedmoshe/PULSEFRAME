@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RECORDER_LIMITS, type RecorderState } from './recorder.contract.ts';
+import { RECORDER_LIMITS, type RecorderSinkBlock, type RecorderState } from './recorder.contract.ts';
 import { createRecorder, encodeWav, peakDbfs, RECORDER_BUILT, RECORDER_CONSTRAINTS } from './recorder.ts';
 
 // ---------- labelled fakes ----------
@@ -29,7 +29,7 @@ class FakeStream {
   getTracks() { return this.all as unknown as MediaStreamTrack[]; }
   getAudioTracks() { return this.all as unknown as MediaStreamTrack[]; }
 }
-class FakePort { onmessage: ((ev: MessageEvent) => void) | null = null; closed = false; close() { this.closed = true; } emit(data: unknown) { this.onmessage?.({ data } as MessageEvent); } }
+class FakePort { onmessage: ((ev: MessageEvent) => void) | null = null; closed = false; posted: unknown[] = []; close() { this.closed = true; } emit(data: unknown) { this.onmessage?.({ data } as MessageEvent); } postMessage(m: unknown) { this.posted.push(m); } }
 let lastNode: FakeWorkletNode | null = null;
 class FakeWorkletNode {
   port = new FakePort();
@@ -58,7 +58,7 @@ const saved: Record<string, unknown> = {};
 beforeEach(() => { for (const k of ['AudioWorkletNode', 'document', 'window', 'fetch']) saved[k] = g[k]; g.AudioWorkletNode = FakeWorkletNode; lastNode = null; });
 afterEach(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete g[k]; else g[k] = v; } });
 
-function rig(opts: { rate?: number; tracks?: number; maxMs?: number; deny?: string; hold?: boolean; failModule?: boolean; endOnHidden?: boolean } = {}) {
+function rig(opts: { rate?: number; tracks?: number; maxMs?: number; deny?: string; hold?: boolean; failModule?: boolean; endOnHidden?: boolean; sink?: RecorderSinkBlock[]; shared?: FakeContext } = {}) {
   const tracks = Array.from({ length: opts.tracks ?? 2 }, () => new FakeTrack());
   const stream = new FakeStream(tracks);
   const states: RecorderState[] = [];
@@ -76,8 +76,10 @@ function rig(opts: { rate?: number; tracks?: number; maxMs?: number; deny?: stri
     onState: (s) => states.push(s),
     ...(opts.maxMs ? { maxMs: opts.maxMs } : {}),
     ...(opts.endOnHidden !== undefined ? { endOnHidden: opts.endOnHidden } : {}),
+    ...(opts.sink ? { onBlock: (b: RecorderSinkBlock) => opts.sink!.push(b) } : {}),
+    ...(opts.shared ? { sharedContext: opts.shared as unknown as AudioContext } : {}),
   });
-  const block = (n = 2048, v = 1000, clipped = 0) => lastNode!.port.emit({ samples: new Int16Array(n).fill(v), peak: Math.abs(v), clipped });
+  const block = (n = 2048, v = 1000, clipped = 0, frame?: number) => lastNode!.port.emit({ samples: new Int16Array(n).fill(v), peak: Math.abs(v), clipped, ...(frame !== undefined ? { frame } : {}) });
   /** Every track stopped (once at least), ended, and every context closed. */
   const released = () => tracks.every((t) => t.readyState === 'ended' && t.stops >= 1) && contexts.every((c) => c.state === 'closed');
   return { rec, tracks, states, contexts, asked, block, released, grant: () => grant!() };
@@ -291,6 +293,166 @@ describe('the microphone is released on every path (privacy; each path its own t
   });
 });
 
+describe('wave 8 capture options (additive): onBlock and sharedContext', () => {
+  it('onBlock: every block goes to the sink with the frame of its first sample and the rate; nothing is accumulated; stop gives a zero-sample WAV marked sunk', async () => {
+    const sink: RecorderSinkBlock[] = [];
+    const r = rig({ rate: 48000, sink });
+    await r.rec.start();
+    r.block(2048, 7, 0, 960_000);
+    r.block(2048, -3, 1, 962_048);
+    r.block(2048, 1); // an older worklet that does not report the frame
+    expect(sink.map((b) => [b.samples.length, b.samples[0], b.frame, b.rate, b.peak, b.clipped])).toEqual([[2048, 7, 960_000, 48000, 7, 0], [2048, -3, 962_048, 48000, 3, 1], [2048, 1, null, 48000, 1, 0]]);
+    expect((r.states.at(-1) as Extract<RecorderState, { kind: 'recording' }>).samples).toBe(6144);
+    r.rec.stop();
+    const s = r.states.at(-1) as Extract<RecorderState, { wav: Blob }>;
+    expect([s.kind, s.samples, s.sunk, s.wav.size]).toEqual(['stopped', 6144, true, 44]);
+    expect(r.released()).toBe(true);
+  });
+  it('flush (integrator, lead after W2): with a sink, the worklet is asked for its partial block and the remainder reaches the sink before flush resolves', async () => {
+    const sink: RecorderSinkBlock[] = [];
+    const r = rig({ rate: 48000, sink });
+    await r.rec.start();
+    r.block(2048, 5, 0, 1000);
+    const done = r.rec.flush!();
+    expect(lastNode!.port.posted).toEqual([{ flush: true }]);
+    let resolved = false; void done.then(() => { resolved = true; });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+    lastNode!.port.emit({ samples: new Int16Array(700).fill(9), peak: 9, clipped: 0, frame: 3048, flushed: true });
+    await done;
+    expect(sink.map((b) => [b.samples.length, b.frame])).toEqual([[2048, 1000], [700, 3048]]);
+    r.rec.stop();
+    expect((r.states.at(-1) as Extract<RecorderState, { wav: Blob }>).samples).toBe(2748);
+    expect(r.released()).toBe(true);
+    // an empty remainder is not handed to the sink
+    const e: RecorderSinkBlock[] = [];
+    const r2 = rig({ sink: e });
+    await r2.rec.start();
+    const d2 = r2.rec.flush!();
+    lastNode!.port.emit({ samples: new Int16Array(0), peak: 0, clipped: 0, flushed: true });
+    await d2;
+    expect(e).toEqual([]);
+  });
+  it('flush resolves by itself if the worklet never answers, and is a no-op without a sink or when not recording (the story recorder is unchanged)', async () => {
+    const r = rig({ sink: [] });
+    await r.rec.start();
+    const t0 = Date.now();
+    await r.rec.flush!();
+    expect(Date.now() - t0).toBeLessThan(2000);
+    const plain = rig();
+    await plain.rec.start();
+    await plain.rec.flush!();
+    expect(lastNode!.port.posted).toEqual([]);
+    const idle = rig({ sink: [] });
+    await idle.rec.flush!();
+  });
+  it('onBlock without maxMs: no sample limit (C4) — past ten minutes of samples the take is still recording', async () => {
+    const sink: RecorderSinkBlock[] = [];
+    const r = rig({ rate: 1000, sink }); // ten minutes at 1000 Hz = 600 000 samples
+    await r.rec.start();
+    for (let i = 0; i < 300; i++) r.block(2048);
+    expect(300 * 2048).toBeGreaterThan((RECORDER_LIMITS.maxMs * 1000) / 1000);
+    expect(r.states.at(-1)!.kind).toBe('recording');
+    expect(sink.length).toBe(300);
+    r.rec.release();
+  });
+  it('onBlock with an explicit maxMs: the limit still applies and the last block is cut to the exact count', async () => {
+    const sink: RecorderSinkBlock[] = [];
+    const r = rig({ rate: 48000, maxMs: 100, sink });
+    await r.rec.start();
+    r.block(2048); r.block(2048); r.block(2048);
+    expect(sink.map((b) => b.samples.length)).toEqual([2048, 2048, 704]);
+    expect([r.states.at(-1)!.kind, (r.states.at(-1) as { sunk?: true }).sunk]).toEqual(['limit', true]);
+    expect(r.released()).toBe(true);
+  });
+  it('a block without the sink keeps the old behaviour (frame ignored, WAV of the samples)', async () => {
+    const r = rig({ rate: 48000 });
+    await r.rec.start();
+    r.block(2048, 5, 0, 123);
+    r.rec.stop();
+    const s = r.states.at(-1) as Extract<RecorderState, { wav: Blob }>;
+    expect([s.sunk, s.wav.size]).toEqual([undefined, 44 + 4096]);
+  });
+
+  // sharedContext: one test per release path — every track stopped, nodes disconnected, the player's context NEVER closed
+  const sharedRig = (opts: Parameters<typeof rig>[0] = {}) => {
+    const shared = new FakeContext(48000);
+    const r = rig({ ...opts, shared });
+    const micReleased = () => r.tracks.every((t) => t.readyState === 'ended' && t.stops >= 1);
+    return { ...r, shared, micReleased };
+  };
+  it('sharedContext: records in the given context (createContext is never called) at its rate', async () => {
+    const r = sharedRig();
+    await r.rec.start();
+    expect(r.contexts.length).toBe(0);
+    expect(r.shared.modules).toEqual(['/pf-recorder.js']);
+    expect(lastNode!.ctx).toBe(r.shared);
+    expect((r.states.at(-1) as Extract<RecorderState, { kind: 'recording' }>).rate).toBe(48000);
+    expect(r.shared.connectedToOutput).toBe(false);
+    r.rec.release();
+  });
+  it('sharedContext path 1 — stop: tracks stopped, worklet disconnected, the shared context left running', async () => {
+    const r = sharedRig({ tracks: 2 });
+    await r.rec.start();
+    r.block();
+    r.rec.stop();
+    expect([r.micReleased(), lastNode!.disconnected, lastNode!.port.closed, r.shared.closes, r.shared.state]).toEqual([true, 1, true, 0, 'running']);
+  });
+  it('sharedContext path 2 — discard: tracks stopped, the shared context left running', async () => {
+    const r = sharedRig();
+    await r.rec.start();
+    r.rec.discard();
+    expect([r.micReleased(), lastNode!.disconnected, r.shared.closes]).toEqual([true, 1, 0]);
+  });
+  it('sharedContext path 3 — release (twice): tracks stopped once, the shared context left running', async () => {
+    const r = sharedRig();
+    await r.rec.start();
+    r.rec.release(); r.rec.release();
+    expect([r.micReleased(), r.tracks.map((t) => t.stops), r.shared.closes]).toEqual([true, [1, 1], 0]);
+  });
+  it('sharedContext path 4b — pagehide: tracks stopped, the shared context left running (with endOnHidden: false, hidden does nothing)', async () => {
+    const docListeners = new Map<string, () => void>();
+    const winListeners = new Map<string, () => void>();
+    const doc = { visibilityState: 'visible', addEventListener: (t: string, f: () => void) => docListeners.set(t, f), removeEventListener: (t: string) => docListeners.delete(t) };
+    g.document = doc;
+    g.window = { addEventListener: (t: string, f: () => void) => winListeners.set(t, f), removeEventListener: (t: string) => winListeners.delete(t) };
+    const r = sharedRig({ endOnHidden: false });
+    await r.rec.start();
+    doc.visibilityState = 'hidden';
+    docListeners.get('visibilitychange')?.();
+    expect(r.tracks.every((t) => t.readyState === 'live')).toBe(true);
+    winListeners.get('pagehide')!();
+    expect([r.micReleased(), r.shared.closes, r.states.at(-1)!.kind]).toEqual([true, 0, 'stopped']);
+  });
+  it('sharedContext path 5 — the explicit limit: tracks stopped, the shared context left running', async () => {
+    const r = sharedRig({ maxMs: 50 });
+    await r.rec.start();
+    r.block(4800);
+    expect([r.states.at(-1)!.kind, r.micReleased(), r.shared.closes]).toEqual(['limit', true, 0]);
+  });
+  it('sharedContext path 6 — a track ends by itself: every other track stopped, the shared context left running', async () => {
+    const r = sharedRig({ tracks: 2 });
+    await r.rec.start();
+    r.tracks[0]!.endByItself();
+    expect([r.tracks[1]!.stops, r.micReleased(), r.shared.closes]).toEqual([1, true, 0]);
+  });
+  it('sharedContext path 7 — the worklet cannot load: tracks stopped, state unsupported, the shared context left running', async () => {
+    const shared = new FakeContext(48000);
+    shared.failModule = true;
+    const r = rig({ shared });
+    await r.rec.start();
+    expect([r.tracks.every((t) => t.readyState === 'ended'), shared.closes, kinds(r.states)]).toEqual([true, 0, ['asking', 'unsupported']]);
+  });
+  it('sharedContext path 8 — released while the browser asks: the late stream is stopped, the shared context never touched', async () => {
+    const r = sharedRig({ hold: true });
+    const started = r.rec.start();
+    r.rec.release();
+    r.grant();
+    await started;
+    expect([r.micReleased(), r.shared.closes, r.shared.modules.length]).toEqual([true, 0, 0]);
+  });
+});
+
 describe('encodeWav and the worklet', () => {
   it('encodeWav writes a 44-byte RIFF header and little-endian samples; refuses a rate that is not a whole number', () => {
     const b = encodeWav(new Int16Array([1, -1, 32767, -32768]), 48000);
@@ -321,5 +483,44 @@ describe('encodeWav and the worklet', () => {
     quantum(() => 0);
     expect(posted.length).toBe(1);
     expect(p.process([[]])).toBe(true);
+  });
+  it('pf-recorder.js posts its partial block on { flush: true } (the end of a capture take), marked flushed, with its first frame; then starts a new block', () => {
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../../../public/pf-recorder.js'), 'utf8');
+    const posted: { samples: Int16Array; frame?: number; flushed?: boolean; peak: number }[] = [];
+    let Proc: any = null;
+    class AudioWorkletProcessor { port: { postMessage: (m: any) => void; onmessage?: (e: { data: unknown }) => void } = { postMessage: (m: any) => posted.push(m) }; }
+    const scope: Record<string, unknown> = { registerProcessor: (_n: string, c: unknown) => { Proc = c; }, AudioWorkletProcessor, Int16Array, Math, Number, currentFrame: 0 };
+    vm.runInNewContext(src, scope);
+    const p = new Proc({ processorOptions: { blockSamples: 2048 } });
+    for (let q = 0; q < 3; q++) { scope.currentFrame = 800 + q * 128; p.process([[new Float32Array(128).fill(0.25)]]); }
+    p.port.onmessage!({ data: { flush: true } });
+    expect(posted.length).toBe(1);
+    expect([posted[0]!.samples.length, posted[0]!.frame, posted[0]!.flushed, posted[0]!.samples[0], posted[0]!.peak]).toEqual([384, 800, true, Math.round(0.25 * 32767), Math.round(0.25 * 32767)]);
+    p.port.onmessage!({ data: { flush: true } }); // nothing held: an empty block, no frame
+    expect([posted[1]!.samples.length, posted[1]!.frame, posted[1]!.flushed]).toEqual([0, undefined, true]);
+    p.port.onmessage!({ data: 'other' }); // anything else is ignored
+    expect(posted.length).toBe(2);
+    for (let q = 0; q < 16; q++) { scope.currentFrame = 2000 + q * 128; p.process([[new Float32Array(128)]]); }
+    expect([posted[2]!.samples.length, posted[2]!.frame, posted[2]!.flushed]).toEqual([2048, 2000, undefined]);
+  });
+  it('pf-recorder.js reports the context frame of each block\'s FIRST sample (currentFrame at the quantum that wrote index 0 plus its index; C10c)', () => {
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../../../public/pf-recorder.js'), 'utf8');
+    const posted: { samples: Int16Array; frame?: number }[] = [];
+    let Proc: any = null;
+    class AudioWorkletProcessor { port = { postMessage: (m: any) => posted.push(m) }; }
+    const scope: Record<string, unknown> = { registerProcessor: (_n: string, c: unknown) => { Proc = c; }, AudioWorkletProcessor, Int16Array, Math, Number, currentFrame: 0 };
+    vm.runInNewContext(src, scope);
+    const p = new Proc({ processorOptions: { blockSamples: 2048 } });
+    // quanta of 100 samples (not a divisor of 2048) starting at frame 5000: block 1 starts at 5000, block 2 at sample 2048 = frame 7048
+    for (let q = 0; q < 50; q++) { scope.currentFrame = 5000 + q * 100; p.process([[new Float32Array(100)]]); }
+    expect(posted.map((m) => m.frame)).toEqual([5000, 7048]);
+    // a quantum without input is skipped; the next block still carries its own first frame
+    scope.currentFrame = 20_000; p.process([[]]);
+    for (let q = 0; q < 21; q++) { scope.currentFrame = 30_000 + q * 128; p.process([[new Float32Array(128)]]); }
+    expect(posted.length).toBe(3);
+    expect(posted[2]!.frame).toBe(5000 + 2 * 2048); // block 3 began before the gap: its first sample's frame, not the frame at post time
+    // block 4 begins at post-gap sample 1144 = quantum 8, index 120 → frame 30 000 + 8·128 + 120
+    for (let q = 21; q < 25; q++) { scope.currentFrame = 30_000 + q * 128; p.process([[new Float32Array(128)]]); }
+    expect(posted.map((m) => m.frame)).toEqual([5000, 7048, 9096, 31_144]);
   });
 });

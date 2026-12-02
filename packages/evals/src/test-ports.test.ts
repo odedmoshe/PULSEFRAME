@@ -18,6 +18,7 @@ const SELF = 'packages/evals/src/test-ports.test.ts';
 export const ALLOWED_PROOFS: Record<string, string> = {
   'packages/evals/src/phase0-proof.ts': 'the restart check at the end starts the second server on the first one\'s bound port (read from its url): the proof keeps using the same base URL after the restart',
   'packages/evals/src/soak.ts': 'the restart check starts the second server on the first one\'s bound port (read from its url): the owner cookie and the origin it was issued for are used again after the restart',
+  'packages/evals/src/capture-proof.ui.ts': 'check 7 (a server restart mid-take) starts the second server on the first one\'s bound port (read from its url): the page\'s upload queue keeps sending its parts to the same base URL after the restart',
   'packages/evals/src/phone-drop-server.ts': 'the launcher that proof:phone-drop spawns as a child: it takes --port and --drop-port from its argv and passes them on; the proof passes --port 0 and a drop port it has just asked the system for (the door binds only while a code is live, and P2/P3c/P20 assert that the port refuses while none is, so the number must be known first)',
 };
 export const ALLOWED: Record<string, string> = {

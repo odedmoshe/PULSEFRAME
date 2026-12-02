@@ -1,16 +1,16 @@
 {
-  "ranAt": "2026-11-26T06:51:22.092Z",
+  "ranAt": "2026-12-02T06:16:49.450Z",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
     "cpus": 4,
     "memoryGiB": 15.7,
     "loadAtStart": [
-      1.71,
-      2.29,
-      2.37
+      12.04,
+      11.24,
+      8.55
     ]
   },
-  "freeDiskBytesAtStart": 4364627968,
+  "freeDiskBytesAtStart": 5175648256,
   "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
   "notVerifiedHere": [
     "a real phone and its pickers (iOS, Android; whether they hand over the original HEVC with its date)",
@@ -60,7 +60,7 @@
       "name": "no code: the door port refuses connections",
       "pass": true,
       "numbers": {
-        "port": 38505
+        "port": 36563
       }
     },
     {
@@ -105,7 +105,7 @@
       "pass": true,
       "numbers": {
         "qrPathEqual": true,
-        "typed": "127.0.0.1:38505",
+        "typed": "127.0.0.1:36563",
         "pinMatches": true,
         "dialogName": "dialog|ייבוא מהטלפון",
         "focusInside": true
@@ -145,8 +145,8 @@
           "state": "waiting",
           "waitingFor": "check"
         },
-        "aSavedMs": 80,
-        "allSavedMs": 109
+        "aSavedMs": 74,
+        "allSavedMs": 373
       }
     },
     {
@@ -219,10 +219,10 @@
     },
     {
       "id": "P9",
-      "name": "every API path and method of the main server, plus /mcp, the app's pages and traversal forms, answers 404 on the door with an empty body, no cookie and no CORS header (676 requests); the page holds no project id or name and no main-server token",
+      "name": "every API path and method of the main server, plus /mcp, the app's pages and traversal forms, answers 404 on the door with an empty body, no cookie and no CORS header (1016 requests); the page holds no project id or name and no main-server token",
       "pass": true,
       "numbers": {
-        "requests": 676,
+        "requests": 1016,
         "bad": [],
         "leaks": []
       }
@@ -255,17 +255,22 @@
       "numbers": {
         "states": {
           "card-hevc.mp4": [
+            "ממתין",
             "ממיר 0%",
-            "ממיר 23%",
-            "ממיר 57%",
+            "ממיר 13%",
+            "ממיר 35%",
+            "ממיר 49%",
+            "ממיר 64%",
             "ממיר 98%",
             "מוכן"
           ],
           "card2-hevc.mp4": [
             "ממתין",
             "ממיר 0%",
-            "ממיר 12%",
-            "ממיר 60%",
+            "ממיר 6%",
+            "ממיר 27%",
+            "ממיר 50%",
+            "ממיר 70%",
             "מוכן"
           ]
         },
@@ -385,7 +390,7 @@
       "name": "killed with SIGKILL during a conversion and restarted: the code is gone (its port refuses), all 20 files import exactly once (20 assets whose originals are the 20 sources), the interrupted job ran again (attempt 2), and no temporary file is left once any orphan ffmpeg has exited",
       "pass": true,
       "numbers": {
-        "killedPid": 18757,
+        "killedPid": 5501,
         "convertingSeen": true,
         "doorClosed": true,
         "jobs": 20,
@@ -393,9 +398,9 @@
         "assets": 20,
         "distinctOriginals": 20,
         "interruptedAttempt": 2,
-        "orphanFfmpegAfterKill": "18804",
+        "orphanFfmpegAfterKill": "5567",
         "leftovers": [],
-        "secondsToAllImported": 9.52
+        "secondsToAllImported": 13.593
       }
     },
     {
@@ -404,26 +409,26 @@
       "pass": true,
       "numbers": {
         "idle": {
-          "p50": 3.3,
-          "p95": 8.8,
-          "max": 26.6
+          "p50": 2.9,
+          "p95": 10.4,
+          "max": 27.7
         },
         "convertingImports": {
-          "p50": 3.5,
-          "p95": 8,
-          "max": 40.8
+          "p50": 2.9,
+          "p95": 9.1,
+          "max": 19
         },
         "during300MBUpload": {
-          "p50": 4.7,
-          "p95": 12.5,
-          "max": 19.5
+          "p50": 4.2,
+          "p95": 14,
+          "max": 38.3
         },
         "limitMs": 120,
         "upload": 201,
         "load": [
-          2.61,
-          2.16,
-          2.29
+          11.54,
+          11.26,
+          8.97
         ]
       }
     },
@@ -469,7 +474,7 @@
           "unnamed": [],
           "live": true
         },
-        "doorAnswersRead": 713,
+        "doorAnswersRead": 1053,
         "stackTraces": 0
       }
     },
@@ -496,7 +501,7 @@
     "p18Frames": "barcode frames at three positions between preview, server still and export: not run in this proof (the parity suite and proof:phase4 hold the shared compositor)",
     "pageLanguage": "the page follows navigator.language: an English-locale phone gets the English page first (review item; the owner decides whether a Hebrew household with en-US phones should get Hebrew first)"
   },
-  "seconds": 143,
+  "seconds": 163,
   "summary": {
     "passed": 31,
     "failed": [],

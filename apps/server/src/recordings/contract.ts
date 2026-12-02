@@ -34,7 +34,7 @@
  *    a RecordingConformReading (gridFit) in the import job's output; provenanceOf adds upload.recording. The voice WAV goes as-is.
  */
 import type { Context, Hono } from 'hono';
-import { RECORDING_API, RECORDING_JOB_TYPE, type RecordingAliveAnswer, type RecordingApiKey, type RecordingCreateAnswer, type RecordingCreateBody, type RecordingDiscardAnswer, type RecordingFinishAnswer, type RecordingFinishBody, type RecordingPartAnswer } from '@pulseframe/core';
+import { RECORDING_API, RECORDING_JOB_TYPE, type RecordingAliveAnswer, type RecordingAliveBody, type RecordingApiKey, type RecordingCreateAnswer, type RecordingCreateBody, type RecordingDiscardAnswer, type RecordingFinishAnswer, type RecordingFinishBody, type RecordingPartAnswer } from '@pulseframe/core';
 import type { Readable } from 'node:stream';
 import type { Principal, Scope } from '../auth.ts';
 import type { Config } from '../config.ts';
@@ -64,7 +64,7 @@ export interface PartRequest { seq: number; body: Readable; declaredBytes: numbe
 export interface RecordingsRuntime {
   create(p: Principal, projectId: string, body: RecordingCreateBody): RecordingCreateAnswer;
   putPart(p: Principal, job: JobRow, part: PartRequest): Promise<RecordingPartAnswer>;
-  alive(p: Principal, job: JobRow): RecordingAliveAnswer;
+  alive(p: Principal, job: JobRow, body?: RecordingAliveBody): RecordingAliveAnswer;
   finish(p: Principal, job: JobRow, body: RecordingFinishBody): Promise<RecordingFinishAnswer>;
   discard(p: Principal, job: JobRow): RecordingDiscardAnswer;
   /** POST /jobs/:jobId/cancel and MCP cancel_job for type 'recording' (after assertMayHandleRecording) */

@@ -1,0 +1,69 @@
+{
+  "proof": "proof:capture",
+  "date": "2026-12-02",
+  "seconds": 98,
+  "summary": "11 pass, 0 partial, 0 blocked, 1 fail (of 12); one sample each",
+  "machine": "the build container: 4 shared CPUs, headless Chromium with the fake media device flags; STAND-IN screen/microphone/camera where a row says so; nobody here sees or hears anything; not Windows",
+  "rows": [
+    {
+      "id": "1",
+      "status": "pass",
+      "sample": "files: \u001b[22m \u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[90m (21)\u001b[39m; tests: \u001b[22m \u001b[1m\u001b[32m255 passed\u001b[39m\u001b[22m\u001b[90m (255)\u001b[39m"
+    },
+    {
+      "id": "2",
+      "status": "pass",
+      "sample": "recorded file: 120 frames at 30/1, flashes on frames 30 and 75 as predicted; control (plain import): conform null, rate 30/1, 120 frames (not forced to 30/1); one sample"
+    },
+    {
+      "id": "3",
+      "status": "pass",
+      "sample": "camera video/webm;codecs=h264,opus, rate 24000/1001, duration 4.00 s for wall 4.00 s, ffmpeg libx264 veryfast (recipe conform-rec-1) crf 15, constant rate 24000/1001 (fps filter), display rotation applied, gridFit false (one sample; the fake camera is not a Windows camera)"
+    },
+    {
+      "id": "4",
+      "status": "pass",
+      "sample": "screen take: surface monitor, mime video/webm;codecs=h264,opus (recorders reported video/webm;codecs=h264,opus), duration 3.00 s, computerSound false"
+    },
+    {
+      "id": "5",
+      "status": "fail",
+      "sample": "the marks were not found as made (2 each): flashes at 2.867, 4.067 s, clicks at 4.759 s"
+    },
+    {
+      "id": "6",
+      "status": "pass",
+      "sample": "interrupted: true, kept 6.01 s of a 6 s take (limit ≥ 3 s); one sample"
+    },
+    {
+      "id": "7",
+      "status": "pass",
+      "sample": "complete: not interrupted, 11.68 s of about 11 s, one asset; the server was closed and started again in this process on the same data folder and port (not a separate OS process); the owner signed in again through the new launch link in a second tab while the take ran (sessions are in memory)"
+    },
+    {
+      "id": "10",
+      "status": "pass",
+      "sample": "denied (getUserMedia overridden to throw NotAllowedError): «הדפדפן לא קיבל רשות למצלמה. אפשר לאשר בסמל המנעול שליד הכתובת, ואז לנסות שוב.»; recording jobs 5; 0 tracks opened"
+    },
+    {
+      "id": "11",
+      "status": "pass",
+      "sample": "every track readyState ended after: stop: 3 tracks, discard: 3 tracks, countdown cancelled, voice-over stop; one sample"
+    },
+    {
+      "id": "15",
+      "status": "pass",
+      "sample": "inside the window 0,0,243, outside 255,0,4 (STAND-IN solid screen and camera, layout.pip-bottom-left); camera lane 2 directly above screen lane 1; preview equals the still at frame 20"
+    },
+    {
+      "id": "16",
+      "status": "pass",
+      "sample": "2 placed clips and the new lanes removed by ONE Ctrl+Z (3 tracks again); 2 recording assets remain"
+    },
+    {
+      "id": "17",
+      "status": "pass",
+      "sample": "palette opens the dialog with the focus on radio|capture-mode-screen|in; Enter started: the countdown shows; Esc cancelled with every track ended and no job row; no pointer used"
+    }
+  ]
+}

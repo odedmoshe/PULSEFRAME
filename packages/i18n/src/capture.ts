@@ -16,7 +16,8 @@ export const CAPTURE_HE = {
   'error.code.part_out_of_order': 'חלק של ההקלטה הגיע שלא לפי הסדר', 'error.code.part_busy': 'חלק קודם של ההקלטה עוד נשמר',
   'error.code.part_resend_differs': 'חלק של ההקלטה נשלח שוב עם תוכן אחר', 'error.code.part_too_large': 'חלק של ההקלטה גדול מדי',
   'error.code.recording_cap_reached': 'ההקלטה הגיעה לגודל המרבי שהשרת מקבל; מה שהוקלט נשמר',
-  'error.code.recording_parts_missing': 'חסרים חלקים של ההקלטה; מה שהגיע נשמר',
+  'error.code.recording_parts_missing': 'אף חלק של ההקלטה לא הגיע לשרת; שום דבר לא נשמר',
+  'error.code.recording_empty': 'בהקלטה אין קול ואין תמונה; שום דבר לא יובא',
   'capture.name': 'הקלטה', 'capture.screen': 'מסך', 'capture.camera': 'מצלמה', 'capture.screenAndCamera': 'מסך ומצלמה',
   'capture.computerSound': 'קול המחשב', 'capture.microphone': 'מיקרופון', 'capture.countdown': 'ספירה לאחור', 'capture.start': 'התחלה',
   'capture.stop': 'עצירה', 'capture.discard': 'מחיקת ההקלטה', 'capture.voiceOver': 'קריינות על הסרט',
@@ -24,10 +25,11 @@ export const CAPTURE_HE = {
   'capture.latencyStated': 'עיכוב לפי הדפדפן (לא נמדד): {ms} מ״ש',
   'capture.minutesFit': 'מקום לכ־{n} דקות הקלטה בדיסק הזה (הערכה)', 'capture.minutesUnknown': 'אי אפשר לדעת כמה מקום יש בדיסק הזה',
   'capture.recordingBar': 'מקליט {time} · נשמר {size}', 'capture.savedOnDisk': 'ההקלטה שמורה בדיסק; אפשר להמשיך לעבוד',
-  'capture.remaining': 'נותרו כ־{n} דקות (לפי הקצב עד עכשיו)',
+  'capture.remaining': 'נותרו כ־{n} דקות (לפי הקצב עד עכשיו)', 'capture.remainingShort': 'נותרה פחות מדקה (לפי הקצב עד עכשיו)',
   'capture.placed': 'הוקלט והונח בציר הזמן, מעל הסרט · ביטול',
   'capture.denied': 'הדפדפן לא קיבל רשות ל{what}. אפשר לאשר בסמל המנעול שליד הכתובת, ואז לנסות שוב.',
   'capture.busy': 'המצלמה תפוסה בתוכנה אחרת או חסומה בהגדרות הפרטיות של Windows.',
+  'capture.noDevice': 'הדפדפן לא מצא התקן של {what}. חברו התקן או בחרו אותו בהגדרות של Windows, ואז נסו שוב.',
   'capture.noComputerSound': 'קול המחשב לא נכלל: בחלון השיתוף צריך לסמן שיתוף אודיו (במסך שלם או בכרטיסייה בלבד). ההקלטה נמשכת בלי קול המחשב.',
   'capture.noCodec': 'הדפדפן הזה לא יודע להקליט וידאו. אפשר להקליט בתוכנה אחרת ולייבא את הקובץ.',
   'capture.insecure': 'ההקלטה עובדת רק בכתובת localhost או 127.0.0.1 של המחשב הזה.',
@@ -40,6 +42,7 @@ export const CAPTURE_HE = {
   'capture.transportEnded': 'ההקלטה הסתיימה כי הניגון נעצר או קפץ',
   'capture.echo': 'בלי אוזניות, קול הסרט ייכנס להקלטה',
   'capture.notBuilt': 'ההקלטה לתוך העורך עוד לא נבנתה בגרסה הזו',
+  'capture.nothingToPlay': 'אין עדיין מה לנגן: הוסיפו קטע לציר הזמן, ואז הקליטו קריינות', 'capture.noDocument': 'פתחו פרויקט קודם',
 } as const;
 
 export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
@@ -49,7 +52,8 @@ export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
   'error.code.part_out_of_order': 'A part of the recording arrived out of order', 'error.code.part_busy': 'An earlier part of the recording is still being saved',
   'error.code.part_resend_differs': 'A part of the recording was sent again with other content', 'error.code.part_too_large': 'A part of the recording is too large',
   'error.code.recording_cap_reached': 'The recording reached the largest size this server accepts; what was recorded is kept',
-  'error.code.recording_parts_missing': 'Parts of the recording are missing; what arrived is kept',
+  'error.code.recording_parts_missing': 'No part of the recording reached the server; nothing was kept',
+  'error.code.recording_empty': 'The recording holds no sound or picture; nothing was imported',
   'capture.name': 'Record', 'capture.screen': 'Screen', 'capture.camera': 'Camera', 'capture.screenAndCamera': 'Screen and camera',
   'capture.computerSound': 'Computer sound', 'capture.microphone': 'Microphone', 'capture.countdown': 'Countdown', 'capture.start': 'Start',
   'capture.stop': 'Stop', 'capture.discard': 'Discard recording', 'capture.voiceOver': 'Voice-over',
@@ -57,10 +61,11 @@ export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
   'capture.latencyStated': 'Delay as the browser states it (not measured): {ms} ms',
   'capture.minutesFit': 'Room for about {n} minutes of recording on this disk (estimate)', 'capture.minutesUnknown': 'The free space on this disk cannot be read',
   'capture.recordingBar': 'Recording {time} · saved {size}', 'capture.savedOnDisk': 'The recording is saved on disk; you can keep working',
-  'capture.remaining': 'About {n} minutes left (at the pace so far)',
+  'capture.remaining': 'About {n} minutes left (at the pace so far)', 'capture.remainingShort': 'Less than a minute left (at the pace so far)',
   'capture.placed': 'Recorded and placed on the timeline, above the film · Undo',
   'capture.denied': 'The browser was not allowed to use the {what}. Allow it from the lock icon beside the address, then try again.',
   'capture.busy': 'The camera is in use by another program or blocked in Windows privacy settings.',
+  'capture.noDevice': 'The browser found no {what} device. Connect one or choose it in the Windows settings, then try again.',
   'capture.noComputerSound': 'Computer sound was not included: tick "Share audio" in the sharing window (a whole screen or a tab only). Recording continues without computer sound.',
   'capture.noCodec': 'This browser cannot record video. Record in another program and import the file.',
   'capture.insecure': 'Recording works only at this computer\'s localhost or 127.0.0.1 address.',
@@ -73,6 +78,7 @@ export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
   'capture.transportEnded': 'The recording ended because playback stopped or jumped',
   'capture.echo': 'Without headphones, the film\'s sound will get into the recording',
   'capture.notBuilt': 'Recording into the editor is not built in this build yet',
+  'capture.nothingToPlay': 'Nothing to play yet: add a clip to the timeline, then record a voice-over', 'capture.noDocument': 'Open a project first',
 };
 
 type Say = [RegExp, (m: RegExpExecArray) => string][];
@@ -94,5 +100,6 @@ export const HE_CAPTURE: Say = [
   [/^a part is at most (\d+) bytes$/, () => 'חלק של ההקלטה גדול מדי. שלחו קטעים קצרים יותר (הדף מקליט קטעים של שתי שניות)'],
   [/^the recording reached this server's upload limit of (\d+) bytes; what was recorded up to here is kept$/, () => 'ההקלטה הגיעה לגודל המרבי שהשרת מקבל; מה שהוקלט עד כאן נשמר ומיובא. הקליטו את ההמשך כהקלטה חדשה, או הגדילו את PF_MAX_UPLOAD_BYTES'],
   [/^the disk is full; what was recorded up to here is kept$/, () => 'הדיסק התמלא; מה שהוקלט עד כאן נשמר ומיובא. פנו מקום בדיסק לפני שמקליטים שוב'],
-  [/^the page sent (\d+) parts but the server holds (\d+)$/, (m) => `הדף שלח ${m[1]} חלקים אבל בשרת יש ${m[2]}. ההקלטה נשמרה כקטועה עם החלקים שהגיעו`],
+  [/^the recording holds no sound or picture; nothing was imported$/, () => 'בהקלטה אין קול ואין תמונה, ולכן שום דבר לא יובא. בדקו שהמיקרופון, המסך או המצלמה נבחרו ומעבירים אות, והקליטו שוב'],
+  [/^the page sent (\d+) parts but none reached the server; nothing was kept$/, (m) => `הדף שלח ${m[1]} חלקים אבל אף אחד מהם לא הגיע לשרת, ולכן שום דבר לא נשמר. הקליטו שוב`],
 ];

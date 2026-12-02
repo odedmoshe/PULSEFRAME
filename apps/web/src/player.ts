@@ -969,14 +969,60 @@ export class Player {
     this.monitorCache.set(assetId, pending);
   }
   // ---- end of the perform block ----
-  // ---- «הקלטה» voice-over (wave 8 capture; editor/capture/capture.contract.ts PlayerCapturePort). LEAD STUBS: W2 builds the three
-  // methods (verify C10: prepareCapture runs ensureAudio(doc.settings.sampleRate) BEFORE the mic opens; captureClock gives the live
-  // session's context and integer origin K only after its ready; setMonitorGainDb is output only and re-applied on every new session) ----
-  /** Until W2 builds it: null (no context is prepared; the voice-over is not offered while CAPTURE_ENGINE_BUILT is false). */
-  async prepareCapture(): Promise<AudioContext | null> { return null; }
-  /** Until W2 builds it: null (no clock). */
-  captureClock(): { ctx: AudioContext; K: number; sampleRate: number } | null { return null; }
-  /** Until W2 builds it: nothing (the film plays normally). */
-  setMonitorGainDb(db: number | null): void { void db; }
+  // ---- «הקלטה» voice-over (wave 8 capture; editor/capture/capture.contract.ts PlayerCapturePort). W2 built the three methods; nothing
+  // else of the player changed (perform-mode precedent): the first call of prepareCapture or setMonitorGainDb wraps THIS player's
+  // startSound once, so every later playback session is remembered (its integer origin K, valid after its ready, verify C10a) and gets
+  // the monitor gain on its own master (openOutput makes a new master per session, C10). A player that never records is untouched. ----
+  private captureHooked = false;
+  private captureSession: SoundSession | null = null;
+  private captureClockOf: { s: SoundSession; v: { ctx: AudioContext; K: number; sampleRate: number } } | null = null;
+  private monitorDb: number | null = null;
+  private hookCapture(): void {
+    if (this.captureHooked) return;
+    this.captureHooked = true;
+    const original = this.startSound;
+    this.startSound = async (clips, sr, t0, t0Sample, gen, until) => {
+      const s = await original.call(this, clips, sr, t0, t0Sample, gen, until);
+      // the session's ready has resolved by now (startSound returns after markReady); its sound starts 0.12 s after the origin, so
+      // the gain set here is in place before anything is heard
+      if (s) { this.captureSession = s; this.applyMonitorGain(s); }
+      return s;
+    };
+  }
+  private applyMonitorGain(s: SoundSession): void {
+    const g = (s.master as GainNode | null)?.gain;
+    if (!g) return;
+    const db = this.monitorDb;
+    g.value = db === null ? 1 : db === -Infinity ? 0 : 10 ** (db / 20);
+  }
+  /**
+   * The audio device at the document's rate BEFORE the microphone opens in it (C10a: ensureAudio replaces a context at another rate,
+   * which would end a microphone already opened in the old one). The context, or null when there is no document or audio cannot start.
+   */
+  async prepareCapture(): Promise<AudioContext | null> {
+    const doc = this.doc;
+    if (!doc || this.opts.draftOnly) return null;
+    this.hookCapture();
+    const ok = await this.ensureAudio(doc.settings.sampleRate, !!doc.settings.limiter);
+    return ok && this.actx ? this.actx : null;
+  }
+  /**
+   * The live playback session's context, integer origin K (context frame K + s plays timeline sample s) and rate; null before the
+   * session's ready, when paused, shuttling, auditioning, on the monotonic clock, or when the session is not the current one (every
+   * seek, pause, loop and end of sequence starts a new session or none). The same object for the whole session.
+   */
+  captureClock(): { ctx: AudioContext; K: number; sampleRate: number } | null {
+    const s = this.captureSession;
+    if (!s || !this.actx || !this.playing || this.shuttleRate || this.auditioning || this.clock !== 'audio' || s.gen !== this.generation || s.until !== undefined || !s.master) return null;
+    if (this.captureClockOf?.s !== s) this.captureClockOf = { s, v: { ctx: this.actx, K: s.K, sampleRate: s.sr } };
+    return this.captureClockOf.v;
+  }
+  /** Output only (the session's master gain), never an edit, never exported: null = normal, -Infinity = muted, else dB. Re-applied on every new session. */
+  setMonitorGainDb(db: number | null): void {
+    this.monitorDb = db === null || Number.isNaN(db) ? null : db;
+    this.hookCapture();
+    const s = this.captureSession;
+    if (s && s.gen === this.generation) this.applyMonitorGain(s);
+  }
   // ---- end of the capture block ----
 }

@@ -25,7 +25,13 @@ export const RECORDER_LIMITS = {
 export type RecorderState =
   | { kind: 'idle' } | { kind: 'unsupported' } | { kind: 'asking' } | { kind: 'denied' } | { kind: 'no-device' }
   | { kind: 'recording'; samples: number; rate: number; peakDbfs: number | null; clipped: number; device: string | null }
-  | { kind: 'stopped' | 'limit'; samples: number; rate: number; peakDbfs: number | null; clipped: number; wav: Blob };
+  | { kind: 'stopped' | 'limit'; samples: number; rate: number; peakDbfs: number | null; clipped: number; wav: Blob; /** wave 8 capture: the samples went to ports.onBlock; `wav` is then a WAV of zero samples (nothing was kept in memory) */ sunk?: true };
+/**
+ * Wave 8 capture (verify C6, C10c): one block as the worklet posted it, handed to ports.onBlock. `frame` is the context frame of the
+ * block's FIRST sample (AudioWorkletGlobalScope currentFrame at the process() call that wrote index 0, plus that index); null when the
+ * worklet did not report it. `rate` is the context's rate. The samples array is the block's own (transferred from the worklet).
+ */
+export interface RecorderSinkBlock { samples: Int16Array; frame: number | null; rate: number; peak: number; clipped: number }
 /** What the engine needs from the browser (injected; the tests pass fakes). */
 export interface RecorderPorts {
   getUserMedia(constraints: MediaStreamConstraints): Promise<MediaStream>;
@@ -41,9 +47,27 @@ export interface RecorderPorts {
    * microphone. Default true (the story recorder's rule, path 4).
    */
   endOnHidden?: boolean;
+  /**
+   * Wave 8 capture (verify C6): a block sink. When given, every block goes here as it arrives and NOTHING is accumulated (no array of
+   * the whole take, no encodeWav copy at stop: 'stopped'/'limit' carry a zero-sample WAV and sunk: true), and there is no sample
+   * limit unless `maxMs` is passed explicitly (C4: the ten-minute cap is the story recorder's, not a capture take's).
+   */
+  onBlock?(block: RecorderSinkBlock): void;
+  /**
+   * Wave 8 capture (verify C10): record in THIS context (the player's, at the document's rate) instead of a new one; createContext is
+   * not called. Release disconnects the source and the worklet but NEVER closes this context (the player plays on it); every track of
+   * the stream is still stopped on every path.
+   */
+  sharedContext?: AudioContext;
 }
 export interface StoryRecorderHandle {
   start(): Promise<void>;
+  /**
+   * Wave 8 capture (integrator; lead after W2): with ports.onBlock, asks the worklet for its partial block (under one block of samples
+   * at the end of a take) and resolves once it reached the sink (or after 250 ms if the worklet does not answer). Without a sink, or
+   * when not recording, it resolves at once and does nothing (the story recorder is unchanged). Call it before stop().
+   */
+  flush?(): Promise<void>;
   stop(): void;
   /** Drops the take and releases the microphone (also «הקלטה מחדש» before starting again). */
   discard(): void;
