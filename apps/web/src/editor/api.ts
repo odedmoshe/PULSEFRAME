@@ -28,7 +28,7 @@ export interface CapInfo {
   title: { he: string; en: string }; description?: { he: string; en: string };
   inputs?: CapInput[]; outputs?: { name: string; role: string; mediaType: string; encoding?: string; expectFrames?: string | null }[];
   frames?: { input: string; mode: string; chunkFrames: number; multiplierParam?: string } | null; task?: 'translate' | 'voice-clean' | 'vocals-classic' | null;
-  models?: CapModel[]; missingDownloadBytes?: number; limits?: { maxFrames: number | null; maxPixels: number | null }; limitations?: string[];
+  models?: CapModel[]; missingDownloadBytes?: number; limits?: { maxFrames: number | null; maxPixels: number | null }; limitations?: string[]; /** Hebrew wording of `limitations`, one for one (null when the descriptor has none). */ limitationsHe?: string[] | null;
   qualification?: Record<string, Evidence>; blockers?: { code: string; message: string }[]; setup?: SetupState; experimental?: boolean; openReviews?: string[];
 }
 /** Where a validated result went (job.output.attachment). */

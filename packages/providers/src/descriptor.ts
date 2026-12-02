@@ -130,6 +130,8 @@ const shared = {
   egress: z.enum(['none', 'graph-defined']),
   languages: z.array(z.string()),
   limitations: z.array(z.string()),
+  /** The same limitations in Hebrew, one for one (the AI tools panel shows them in the editor's language; journey audit 2026-12-02). Optional: imported drafts have none. */
+  limitationsHe: z.array(z.string()).optional(),
   qualification: QualificationSchema,
 };
 export const ComfyDescriptorSchema = z
