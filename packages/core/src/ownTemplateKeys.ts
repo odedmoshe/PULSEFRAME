@@ -89,6 +89,7 @@ export const OWN_ADJUSTMENT_CLIP_KEYS: Record<string, KeyClass> = {
   follow: not('follow', 'follows a motion track'),
   label: STRUCTURE('free text: never copied'),
   mask: not('look_mask', 'a look\'s mask is drawn for one film'),
+  target: not('look_target', 'the lane or clip a look is limited to belongs to one film'),
 };
 export const OWN_EFFECT_INSTANCE_KEYS: Record<string, KeyClass> = {
   id: STRUCTURE('never copied'),

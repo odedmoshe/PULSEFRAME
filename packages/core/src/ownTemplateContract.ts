@@ -83,7 +83,7 @@ export const OWN_NOT_KEPT_CODES = [
   // titles
   'person_field', 'credits_card', 'title_effects', 'title_motion', 'title_transform', 'title_place', 'font_family', 'behind', 'captions', 'caption_style',
   // looks
-  'opacity_keys', 'look_mask',
+  'opacity_keys', 'look_mask', 'look_target',
   // sound
   'own_sound', 'music_file', 'recorded_music', 'element', 'sfx',
   // rhythm
