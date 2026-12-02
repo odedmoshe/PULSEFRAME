@@ -99,6 +99,8 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "packages/core/src/moves.ts", snippet: "& c.type === 'media') || (t.kind === 'text' && (c.type", class: 'placement', note: "edit end over text tracks" },
   { file: "packages/core/src/moves.ts", snippet: "|| (t.kind === 'text' && (c.type === 'text' || c.type =", class: 'wrong-placement', note: "edit end: drawn clips added" },
   { file: "packages/core/src/ops.ts", snippet: "q.tracks.findIndex((t) => t.kind === 'text' || t.kind =", class: 'n/a', note: "track order for a new adjustment track" },
+  { file: "packages/core/src/ops.ts", snippet: "if (t.kind !== 'video' && t.kind !== 'text') throw new", class: 'placement', note: "effect clip target: a title track is a target, so its drawn clips are reached as titles are" },
+  { file: "packages/core/src/ops.ts", snippet: "t.kind !== 'video' && hit.t.kind !== 'text') || hit.c.t", class: 'placement', note: "effect clip target: a drawn clip on a title track may be the one clip (engine: a placed layer)" },
   { file: "packages/core/src/ops.ts", snippet: "if (clip.type !== 'text' || !clip.an", class: 'words', note: "letter animation clamp" },
   { file: "packages/core/src/ops.ts", snippet: "if (track.kind !== 'text') throw new", class: 'words', note: "add_text on a text track" },
   { file: "packages/core/src/ops.ts", snippet: "if (track.kind !== 'text') throw new", class: 'carrier', note: "placeDrawnClip: drawn only on a text track" },
