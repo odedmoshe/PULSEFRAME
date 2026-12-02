@@ -12,6 +12,7 @@ import { chromium } from 'playwright';
 import * as T from '@pulseframe/time';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
+import { seekTo } from './seek.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/project-matrix');
@@ -159,18 +160,18 @@ async function main() {
         await ep.addInitScript(() => { (window as any).__pfAudioTap = true; });
         await ep.goto(`${s.url}/?project=${pid}`);
         await ep.waitForFunction(() => (document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null)?.dataset.frame === '0', undefined, { timeout: 30000 });
-        const pps = 90, seen: Record<number, number> = {}, wantSeen: Record<number, number> = {};
+        const seen: Record<number, number> = {}, wantSeen: Record<number, number> = {}, seekMisses: string[] = [];
         for (const target of [0, 1, 2, Math.floor(frames / 3), Math.floor(frames / 2), frames - 2, frames - 1]) {
-          // click the ruler just inside the start of the target frame (the ruler rounds to the nearest frame)
-          const xpx = ((target * c.den) / c.num) * pps + 0.5;
-          await ep.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const rr = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: rr.left + x, clientY: rr.top + 5, bubbles: true })); }, xpx);
+          // the ruler at the scale it is drawn (seek.ts): the editor fits a short film to the ruler since wave 8D, so the fixed
+          // 90 px/s this step assumed landed on other frames (stale proof step, sweep1 2026-12-02)
+          try { await seekTo(ep, target, { rate: { num: c.num, den: c.den } }); } catch (e) { seekMisses.push(String((e as Error).message).slice(0, 200)); }
           await ep.waitForFunction((t) => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null; return cv?.dataset.frame === String(t) && cv?.dataset.quality === 'full'; }, target, { timeout: 15000 }).catch(() => {});
           const shot = await ep.evaluate(() => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement; const fit = Math.min(cv.width / 640, cv.height / 360); const y = Math.round((cv.height - 360 * fit) / 2 + (360 * fit) / 12); return { w: cv.width, h: cv.height, frame: Number(cv.dataset.frame), data: Array.from(cv.getContext('2d')!.getImageData(0, y, cv.width, 1).data.filter((_, i) => i % 4 !== 3)) }; });
           const fit = Math.min(shot.w / 640, shot.h / 360);
           seen[target] = shot.frame === target ? readBarcode(Uint8Array.from(shot.data), shot.w, 3, { x: (shot.w - 640 * fit) / 2, y: 0, w: 640 * fit, h: 0 }) : -1;
           wantSeen[target] = wantFrame(target);
         }
-        rp.frames = { seen, want: wantSeen };
+        rp.frames = { seen, want: wantSeen, ...(seekMisses.length ? { seekMisses } : {}) };
         const pp: string[] = [];
         if (JSON.stringify(seen) !== JSON.stringify(wantSeen)) pp.push('picture');
         await ep.evaluate((x) => { const el = document.querySelector('[data-testid=ruler]')!; const rr = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { clientX: rr.left + x, clientY: rr.top + 5, bubbles: true })); }, 0.5);
