@@ -63,7 +63,7 @@ type Keys = Record<string, { time: T.RationalTime; value: number; easing: string
 const keysOf = (doc: ProjectDocument, variantId: string, clipId: string): Keys => ((doc.variants[variantId]?.overrides[clipId] as { keyframes?: Keys } | undefined)?.keyframes ?? {});
 const total = (k: Keys) => Object.values(k).reduce((n, l) => n + l.length, 0);
 
-/** One 90-frame clip, a hand track on its picture that moves right across the frame (the plan reads it), a 9:16 format; the editor open in the format view. */
+/** One 90-frame clip, a hand track on its picture (every frame set) that moves right across the frame (the plan reads it), a 9:16 format; the editor open in the format view. */
 async function open(c: Ctx, lang: 'he' | 'en', name: string) {
   const pid = (await call(c, 'POST', '/projects', { name, width: 320, height: 180, frameRate: R })).body.project.id as string;
   const up = await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.agent, 'x-filename': 'sea.mp4' }, body: fs.readFileSync(path.join(c.art, 'sea.mp4')) });
@@ -71,8 +71,11 @@ async function open(c: Ctx, lang: 'he' | 'en', name: string) {
   const clip = (await tx(c, pid, [{ op: 'add_clip', args: { assetId: asset, start: f(0), duration: f(90), withLinkedAudio: false } }])).results[0].output.clipId as string;
   const variant = (await tx(c, pid, [{ op: 'add_variant', args: { profileId: 'vertical-9x16' } }])).results[0].output.variantId as string;
   const mt = (await tx(c, pid, [{ op: 'create_motion_track', args: { assetId: asset, kind: 'point', frame: 0, x: 3500, y: 5000 } }])).results[0].output.motionTrackId as string;
-  await tx(c, pid, [{ op: 'edit_motion_track', args: { motionTrackId: mt, set: [0, 15, 30, 45, 60, 75, 89].map((frame, i) => ({ frame, x: 3500 + i * 500, y: 5000 })) } }]);
+  // every frame set (90 ≤ MAX_SET_SAMPLES): a sparse hand track (a few set frames, unknown between) is lost for the planner, as for the shorts
+  // planner (core lossFlags dilates unknown frames), so the plan would hold the centre and write no keys
+  await tx(c, pid, [{ op: 'edit_motion_track', args: { motionTrackId: mt, set: Array.from({ length: 90 }, (_, frame) => ({ frame, x: Math.round(3500 + (frame * 3000) / 89), y: 5000 })) } }]);
   const ctx = await c.browser.newContext({ viewport: { width: 1500, height: 1000 }, reducedMotion: 'reduce' });
+  await ctx.addInitScript('globalThis.__name = (f) => f'); // tsx/esbuild helper referenced by functions passed to page.evaluate (as a11y-audit.ts does)
   await ctx.addInitScript(({ l }) => { try { localStorage.setItem('pf.lang', l); } catch { /* storage unavailable */ } }, { l: lang });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 400)));
@@ -144,8 +147,11 @@ async function check15Lang(c: Ctx, lang: 'he' | 'en'): Promise<true | string> {
     const rows = async () => (await getDoc(c, p.pid));
     await p.page.getByTestId(ID.row).waitFor({ timeout: 8000 });
     // RTL layout: the row's first control is on the right in Hebrew, on the left in English
-    const fb = (await p.page.getByTestId(ID.follow).boundingBox())!, sb = (await p.page.getByTestId(ID.framing).boundingBox())!;
-    if (lang === 'he' ? !(fb.x > sb.x) : !(fb.x < sb.x)) return L(`the row does not start on the ${lang === 'he' ? 'right' : 'left'} (follow x ${Math.round(fb.x)}, framing x ${Math.round(sb.x)})`);
+    // (the row may wrap onto a second line in a narrow stage head, so the test is the row's own start edge, not the order of two boxes)
+    const fb = (await p.page.getByTestId(ID.follow).boundingBox())!, rb = (await p.page.getByTestId(ID.row).boundingBox())!;
+    const dir = await p.page.getByTestId(ID.row).evaluate((e) => getComputedStyle(e).direction);
+    const startGap = lang === 'he' ? (rb.x + rb.width) - (fb.x + fb.width) : fb.x - rb.x;
+    if (dir !== (lang === 'he' ? 'rtl' : 'ltr') || Math.abs(startGap) > 2) return L(`the row does not start on the ${lang === 'he' ? 'right' : 'left'} (direction ${dir}; follow ${Math.round(fb.x)}..${Math.round(fb.x + fb.width)}, row ${Math.round(rb.x)}..${Math.round(rb.x + rb.width)})`);
     const before = await rows();
     // keyboard path: Tab from the viewed format's chip to the row, Enter. The focus stays on the button afterwards.
     await p.page.getByTestId('format-badge').focus();
@@ -176,9 +182,9 @@ async function check15Lang(c: Ctx, lang: 'he' | 'en'): Promise<true | string> {
     if (!(await until(async () => sha(canonical((await rows()).doc)) === sha(canonical(before.doc))))) return L('Ctrl+Z did not return the exact document');
     await p.page.keyboard.press('Control+Shift+z');
     if (!(await until(async () => sha(canonical((await rows()).doc)) === sha(canonical(planned.doc))))) return L('redo did not bring the plan back');
-    // C6: two drags of the picture at two playhead frames; each adds one key to every keyed property and keeps the planned ones
+    // C6: two drags of the picture at two playhead frames; each adds one key to the property it moves and keeps every planned key
     await p.page.locator(`.clip[data-clip-id="${p.clip}"]`).click();
-    let prev = planned;
+    let prev = await rows(); // after undo and redo: the planned document at a later revision (each of them is a revision)
     for (const frame of [20, 50]) {
       await seekTo(p.page, frame);
       await p.page.locator(`.clip[data-clip-id="${p.clip}"]`).click();
@@ -186,11 +192,15 @@ async function check15Lang(c: Ctx, lang: 'he' | 'en'): Promise<true | string> {
       if (!(await until(async () => (await rows()).revision === prev.revision + 1))) return L(`the drag at frame ${frame} made ${(await rows()).revision - prev.revision} revisions, not one`);
       const now = await rows();
       const was = keysOf(prev.doc, p.variant, p.clip), is = keysOf(now.doc, p.variant, p.clip);
+      // the drag is horizontal: the canvas writes only the axes it changed (CanvasHandles finish), so x gets a key at the playhead and a
+      // keyed property the drag did not change keeps its list exactly; no planned key of any property is lost
       for (const [prop, list] of Object.entries(was)) {
         const got = is[prop] ?? [];
         const has = got.some((x) => frameOf(x.time) === frame);
-        if (!has) return L(`the drag at frame ${frame} wrote no ${prop} key at the playhead`);
-        if (got.length !== list.length + (list.some((x) => frameOf(x.time) === frame) ? 0 : 1)) return L(`the drag at frame ${frame} changed ${prop} from ${list.length} to ${got.length} keys, not by one`);
+        const untouched = JSON.stringify(got) === JSON.stringify(list);
+        if (prop === 'x' && !has) return L(`the drag at frame ${frame} wrote no x key at the playhead`);
+        if (!untouched && !has) return L(`the drag at frame ${frame} changed ${prop} without a key at the playhead`);
+        if (!untouched && got.length !== list.length + (list.some((x) => frameOf(x.time) === frame) ? 0 : 1)) return L(`the drag at frame ${frame} changed ${prop} from ${list.length} to ${got.length} keys, not by one`);
         for (const x of list) if (!got.some((y) => frameOf(y.time) === frameOf(x.time) && y.value === x.value) && frameOf(x.time) !== frame) return L(`the planned ${prop} key at frame ${frameOf(x.time)} did not survive the drag at frame ${frame}`);
       }
       prev = now;
@@ -219,7 +229,7 @@ const CHECKS: [string, () => Promise<true | string>][] = [['13', wrap(check13)],
 export async function runSubjectUiProof(): Promise<SubjectProofRow[]> {
   const rows: SubjectProofRow[] = [];
   try {
-    for (const [id, run] of CHECKS) { const r = await run(); rows.push({ id, status: r === true ? 'pass' : 'fail', sample: r === true ? `${id === '13' ? 'stage pixels equal the server still (0 differing bytes)' : 'he and en: one transaction, exact undo/redo, strip = format keys (read-only), two drags each added one key and kept the plan, clear in one revision, Tab+Enter, RTL'}` : r }); }
+    for (const [id, run] of CHECKS) { const r = await run(); rows.push({ id, status: r === true ? 'pass' : 'fail', sample: r === true ? `${id === '13' ? 'stage pixels equal the server still (0 differing bytes)' : 'he and en: one transaction, exact undo/redo, strip = format keys (read-only), two drags each added one x key and kept every planned key, clear in one revision, Tab+Enter, RTL'}` : r }); }
   } finally { await teardown(); }
   return rows;
 }

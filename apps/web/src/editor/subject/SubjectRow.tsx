@@ -42,6 +42,7 @@ export function SubjectRow(): ReactElement | null {
   const sel = editor.selected;
   const pickable = !!sel && sel.clip.type === 'media' && sel.track.kind === 'video';
 
+  // not `disabled` while planning: a disabled button drops the keyboard focus to the page (proof:subject check 15); follow() ignores a second press
   const follow = async () => {
     if (phase === 'planning') return;
     setPhase('planning'); setRefusal(null);
@@ -65,8 +66,10 @@ export function SubjectRow(): ReactElement | null {
   const at = (clipId: string) => { const f = findClip(doc, clipId); return f ? T.toTimecode(f.clip.start, editor.rate) : clipId; };
 
   return (
-    <div className="subject-row" role="group" aria-label={s('subject.follow')} data-testid={TID.row} data-state={phase}>
-      <button type="button" className="ghost" data-testid={TID.follow} aria-busy={phase === 'planning' || undefined} disabled={phase === 'planning'} onClick={() => void follow()}>{s('subject.follow')}</button>
+    // the row sits in the transport, which is dir="ltr" (Transport.tsx); its words and its order follow the interface language, as the
+    // ride bar and the beat word do (proof:subject check 15 found it laid out left to right in Hebrew)
+    <div className="subject-row" role="group" aria-label={s('subject.follow')} data-testid={TID.row} data-state={phase} dir={state.lang === 'he' ? 'rtl' : 'ltr'}>
+      <button type="button" className="ghost" data-testid={TID.follow} aria-busy={phase === 'planning' || undefined} aria-disabled={phase === 'planning' || undefined} onClick={() => void follow()}>{s('subject.follow')}</button>
       <button type="button" className="ghost" data-testid={TID.pick} disabled={!pickable} title={s('subject.pickOnMaster')} onClick={pick}>{s('subject.pick')}</button>
       <label className="subject-framing">
         <span>{s('subject.framingValue', { n: percent })}</span>
