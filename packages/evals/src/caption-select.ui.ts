@@ -88,8 +88,8 @@ export async function runCaptionSelectUi(check: (name: string, ok: boolean, deta
     const playhead = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
     const chosen = await second.getAttribute('data-selected');
     const header = await page.getByTestId('insp-header').textContent();
-    check('B1 a click on a cue of the transcript caption lane chooses it like a clip: the inspector names «כתובית מהתמלול» with its phrase, the cue is drawn selected, the playhead moves to the cue; the cue is filled like a clip (not dashed), with a pointer, and its tooltip says its times follow the transcript',
-      chosen === 'true' && playhead === want && /כתובית מהתמלול/.test(header ?? '') && /זה הטיול שלנו/.test(header ?? '') && look.bg !== 'rgba(0, 0, 0, 0)' && look.border !== 'dashed' && look.cursor === 'pointer' && /עוקבים אחרי התמלול/.test(tip ?? ''),
+    check('B1 a click on a cue of the transcript caption lane chooses it like a clip: the inspector names «כתובית מהתמלול» with its phrase, the cue is drawn selected, the playhead moves to the cue; the cue is filled like a clip (not dashed), with a pointer, and its tooltip says its edges retime the transcript phrase',
+      chosen === 'true' && playhead === want && /כתובית מהתמלול/.test(header ?? '') && /זה הטיול שלנו/.test(header ?? '') && look.bg !== 'rgba(0, 0, 0, 0)' && look.border !== 'dashed' && look.cursor === 'pointer' && /זמני המשפט בתמלול/.test(tip ?? ''), // INTENDED CHANGE (journey audit round 3): the cue's edges retime its phrase (retime_transcript_phrase); was «הזמנים עוקבים אחרי התמלול»
       { want, playhead, chosen, header, look, tip });
     // keyboard: Tab focus on the first cue, Enter chooses it
     const first = visibleCues.nth(0);

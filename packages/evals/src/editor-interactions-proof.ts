@@ -296,6 +296,9 @@ async function main() {
     await page.addInitScript(() => { (globalThis as { __pfToastProof?: boolean }).__pfToastProof = true; }); // the toast hook (window.__pfToast), as the a11y audit sets it
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
+    // which request a "Failed to load resource" console error was (the console line names no URL): reported with that check (diagnostic only)
+    const failedRequests: string[] = [];
+    page.on('response', (r) => { if (r.status() >= 400 && r.status() !== 409) failedRequests.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
     page.on('response', (r) => { if (r.status() === 409) void r.text().then((b) => console.log('  409:', r.request().method(), new URL(r.url()).pathname, (r.request().postData() ?? '').slice(0, 300), b.slice(0, 300))).catch(() => {}); });
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     await page.goto(`${s.ownerUrl}&project=${pid}`);
@@ -824,7 +827,7 @@ async function main() {
     const newId = new URL(page.url()).searchParams.get('project')!;
     const imported = (await call(`/projects/${newId}`)).body.project;
     check('download the project archive in the editor, import it back, and the editor opens a new project with the same content', newId !== pid && /\.pulseframe\.tar$/.test(download.suggestedFilename()) && JSON.stringify({ ...imported, id: before.id }) === JSON.stringify(before), { file: download.suggestedFilename(), bytes: fs.statSync(arcFile).size });
-    check('no uncaught errors in the page during these interactions', errors.length === 0, errors.slice(0, 4));
+    check('no uncaught errors in the page during these interactions', errors.length === 0, { errors: errors.slice(0, 4), failedRequests: failedRequests.slice(0, 8) });
     console.log('\n# removing a clip: action bar, right-click menu, clip panel');
     {
       const dp = (await call('/projects', { name: 'delete', width: 640, height: 360 })).body.project.id as string;
