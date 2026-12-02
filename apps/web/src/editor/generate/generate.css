@@ -16,7 +16,7 @@ textarea.pf-gen-input { resize: vertical; }
 .pf-gen-estimate, .pf-gen-notice, .pf-gen-job, .pf-gen-card { display: grid; gap: var(--pf-sp-2); padding: var(--pf-sp-3) var(--pf-sp-4); background: var(--pf-surface-2); border-radius: var(--pf-r-md); }
 .pf-gen-price { font-weight: var(--pf-fw-semibold); }
 .pf-gen-sent { overflow-wrap: anywhere; }
-.pf-gen-kbd { padding: 0 var(--pf-sp-2); border-radius: var(--pf-r-xs); box-shadow: inset 0 0 0 1px var(--pf-line-strong); font-size: var(--pf-fs-xs); }
+.pf-gen-kbd { padding: 0 var(--pf-sp-2); border-radius: var(--pf-r-xs); box-shadow: inset 0 0 0 1px var(--pf-line-strong); font-size: var(--pf-fs-xs); background: var(--pf-surface-4); color: var(--pf-text-2); direction: ltr; unicode-bidi: isolate; } /* own colours: inside a muted line it read 3:1 in the light theme (audit:a11y) */
 .pf-gen-job-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pf-sp-3); }
 .pf-gen-refused { display: grid; gap: var(--pf-sp-2); }
 .pf-gen-quote { display: block; white-space: pre-wrap; overflow-wrap: anywhere; quotes: none; }
