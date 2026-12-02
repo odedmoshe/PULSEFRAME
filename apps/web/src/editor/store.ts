@@ -4,6 +4,7 @@
  * no second copy of truth). Selection, playhead, language and key bindings are personal session
  * state and never enter the project document (SPEC §5).
  */
+import { ghostSfxUrl } from './sounddesign/ghostSfx.ts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import * as T from '@pulseframe/time';
 import { clipEnd, findClip, projectOutput, projectSequence, sequenceDuration, AGENT_JOB_TYPE, ENGINE_JOB_TYPE, PUBLISH_JOB_TYPE, SOURCE_JOB_TYPE, STABILISE_JOB_TYPE, TRACKING_JOB_TYPE, transformAt, type Clip, type Follow, type FollowInfo, type OpCall, type ProjectDocument, type Transform, type TrackRun, type TemplateInput, type ExportMode, type SegmentPlanView } from '@pulseframe/core';
@@ -583,9 +584,10 @@ export class Editor {
     // never dropped by a later reset (found by proof:phone-drop P15, lead run 2026-11-18).
     this.imports.subscribe(() => this.set({ imports: this.imports.snapshot(), uploading: this.imports.uploading }));
     this.pool = new MediaPool({
-      assetUrl: (assetId) => `/api/v1/projects/${projectId}/assets/${assetId}/content`,
+      // «הצעות סאונד» listening in place (wave 8 sounddesign, C11): a built-in sound only the shown ghost holds plays from /api/v1/sfx/<id>/audio
+      assetUrl: (assetId) => ghostSfxUrl(this.state.rawDoc, this.state.performGhost, assetId) ?? `/api/v1/projects/${projectId}/assets/${assetId}/content`,
       // Preview decodes the frame-identical proxy once it exists; export always uses the original.
-      previewUrl: async (assetId) => ((await api.derivatives(projectId, assetId)).derivatives.find((d) => d.kind === 'proxy')?.status === 'ready' ? `/api/v1/projects/${projectId}/assets/${assetId}/derivatives/proxy` : null),
+      previewUrl: async (assetId) => ghostSfxUrl(this.state.rawDoc, this.state.performGhost, assetId) ? null : ((await api.derivatives(projectId, assetId)).derivatives.find((d) => d.kind === 'proxy')?.status === 'ready' ? `/api/v1/projects/${projectId}/assets/${assetId}/derivatives/proxy` : null),
     });
     this.player = new Player(canvas, this.pool, () => { this.set({ tick: this.state.tick + 1 }); this.announce(projectId); this.multicamTick(); this.multicamWarm(); }, (e) => void this.previewFailed(projectId, e));
     this.player.sharpness = this.state.playSharpness;
