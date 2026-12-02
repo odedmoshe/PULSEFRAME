@@ -39,7 +39,7 @@ describe('Hebrew interface wording has no singular imperative', () => {
     expect(offending(out)).toEqual([]);
   });
   it('every *.strings.ts of the web app', () => {
-    const mods = import.meta.glob('./**/*.strings.ts', { eager: true }) as Record<string, Record<string, unknown>>;
+    const mods = (import.meta as unknown as { glob: (p: string, o: { eager: true }) => Record<string, Record<string, unknown>> }).glob('./**/*.strings.ts', { eager: true });
     expect(Object.keys(mods).length).toBeGreaterThan(40);
     const bad: string[] = [];
     for (const [file, mod] of Object.entries(mods)) { const out: string[] = []; texts(mod, out); for (const t of offending(out)) bad.push(`${file}: ${t.slice(0, 140)}`); }

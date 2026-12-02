@@ -65,7 +65,8 @@ export function lintInPage(lang: string) {
   }
 
   // (b) and (c) text
-  const userContent = '[dir=auto], bdi:not([dir=ltr]):not([dir=rtl]), pre, q, blockquote, [lang]:not([lang=he]), [data-system-detail], .pf-fp-name, .pf-fp-pair-face, input, textarea, select, option, canvas, svg, code, kbd, .clip, .clip-label, [contenteditable=true], [data-user-content]';
+  // text marked as being in another language than the interface's (a quoted licence, a name) is content, not interface wording
+  const userContent = `[dir=auto], bdi:not([dir=ltr]):not([dir=rtl]), pre, q, blockquote, [lang]:not([lang="${lang}"]):not(html), [data-system-detail], .pf-fp-name, .pf-fp-pair-face, input, textarea, select, option, canvas, svg, code, kbd, .clip, .clip-label, [contenteditable=true], [data-user-content]`;
   const words = /[A-Za-z][A-Za-z0-9+.#'’_/:-]*/g;
   const internal: [RegExp, string][] = [
     [/\bR§|§\s?\d/, 'section marker'], [/\b(?:phase|wave)\s?\d+[a-z]?\b/i, 'phase or wave number'], [/\bW[1-9]\b|\bADR-\d+/, 'work-package or ADR number'],
