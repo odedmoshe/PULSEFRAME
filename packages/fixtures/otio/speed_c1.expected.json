@@ -1,0 +1,15 @@
+{
+  "fixture": "speed_c1.otio",
+  "how": "Written by hand from the OTIO schema (Timeline.1, Stack.1, Track.1, Clip.2, LinearTimeWarp.1). Expected positions by OTIO's summing rule: an item's place in its track is the sum of source_range.duration of the items before it; a LinearTimeWarp does not change it (verify C1). 'fast' lasts 48/24 s = 2 s of record time and reads 4 s of media; 'after' therefore starts at 2 s.",
+  "projectRates": {
+    "24/1": { "clips": [
+      { "track": 0, "name": "fast", "atFrames": 0, "durationFrames": 48, "sourceIn": { "value": "0", "timescale": 1 }, "speed": { "num": 2, "den": 1 } },
+      { "track": 0, "name": "after", "atFrames": 48, "durationFrames": 24, "sourceIn": { "value": "5", "timescale": 12 } }
+    ], "maxShiftFrames": 0 },
+    "30/1": { "clips": [
+      { "track": 0, "name": "fast", "atFrames": 0, "durationFrames": 60, "sourceIn": { "value": "0", "timescale": 1 }, "speed": { "num": 2, "den": 1 } },
+      { "track": 0, "name": "after", "atFrames": 60, "durationFrames": 30, "sourceIn": { "value": "5", "timescale": 12 } }
+    ], "maxShiftFrames": 0 }
+  },
+  "sourceSpanSeconds": { "fast": 4, "after": 1 }
+}
