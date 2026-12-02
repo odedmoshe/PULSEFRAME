@@ -14,8 +14,8 @@
  * Nothing is listened to: onsets by cross-correlation with the stored bytes, levels as least-squares scales and sample peaks, all from the
  * exported WAV. The loudness target and the master limiter are absent on every proof project (checked), so the WAV is the mix as planned.
  * D6–D8 export a WAV: the export refuses to start without the web bundle (`pnpm build`), so they answer BLOCKED without it.
- * D10's rebuild half (a family film or story rebuild does not count the sounds as its own edits) is NOT written here: it answers BLOCKED
- * for that half after its other assertions pass (lead note after W1: the integrator checks the rebuild code).
+ * D10's rebuild half: a family film rebuilt through the recipe route does not count the sounds as its own edits (d10Rebuild); the story
+ * rebuild is covered by the unit test apps/server/src/soundDesignRebuild.test.ts (same server regeneration code path, pure).
  * Run alone: `tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/sounddesign-proof.server.ts` (0 pass, 1 fail, 2 blocked).
  */
 import { execFileSync } from 'node:child_process';
@@ -397,7 +397,57 @@ async function d10(): Promise<true | string> {
   evidence.D10 = { cueGone: q.kept, removedByHand: q.removedByHand.map((x) => x.key), offered: q.suggestions.map((s) => s.key), near: near.map((s) => s.key) };
   const good = q.kept.some((k) => k.clipId === gone.clipId && k.why === 'cue-gone') && (!hand || (q.removedByHand.some((x) => x.key === hand.key) && !q.suggestions.some((s) => s.key === hand.key))) && near.length === 0;
   if (!good) return fail('cue-gone, removed by hand, min gap', evidence.D10);
-  return 'BLOCKED: the rebuild half (a family-film or story rebuild does not count these sounds as its own edits) is not written in this proof; checked here: cue-gone after the anchor is removed, removed-by-hand not offered again, no new sound within minGap of an old one';
+  const rb = await d10Rebuild(w);
+  return rb === true ? true : rb;
+}
+/**
+ * D10's rebuild half: a family film made through the recipe route, every sound suggestion accepted, then the film rebuilt through
+ * POST …/recipe-runs/:runId/regenerate (another length). The rebuild must not count the sounds as its own edits: none of them (nor the
+ * effects track) among its protected clips or the film run's createdIds/slots, every sound still where and as loud as placed, the
+ * sounddesign run unchanged, the sounds whose anchor the rebuild replaced listed cue-gone, nothing new offered within minGap of them.
+ * The three pictures are synthetic ffmpeg test patterns (testsrc, smptebars, rgbtestsrc; 10 s each, made here).
+ */
+async function d10Rebuild(w: World): Promise<true | string> {
+  const pid = ok(await call(w, w.owner, 'POST', '/projects', { name: 'rebuild', width: W, height: H, frameRate: R25 }), 'project').project.id as string;
+  const ids: string[] = [];
+  for (const src of ['testsrc', 'smptebars', 'rgbtestsrc']) {
+    const file = path.join(w.base, `rebuild-${src}.mp4`);
+    if (!fs.existsSync(file)) ff(['-f', 'lavfi', '-i', `${src}=size=${W}x${H}:rate=25:duration=10`, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', file]);
+    ids.push(await upload(w, pid, file));
+  }
+  await settle(w, pid);
+  const made = await call(w, w.owner, 'POST', `/projects/${pid}/recipes/family-film/apply`, { params: { assetIds: ids, targetSeconds: 30, order: 'given', openingText: 'יום כיף' } });
+  if (made.status !== 200) return fail('family film apply', made.body);
+  const filmRun = made.body.runId as string;
+  const p = await planOf(w, w.owner, pid);
+  if (!p.plan.suggestions.length) return fail('the family film gives sound suggestions', p.plan);
+  const r = await apply(w, w.owner, pid, { expectedRevision: p.revision, keys: p.plan.suggestions.map((s) => s.key) });
+  if (r.status !== 200) return fail('accept every suggestion on the film', r.body);
+  const placed = r.body.placed as { key: string; clipId: string }[];
+  const ours = new Set([...placed.map((x) => x.clipId), r.body.trackId as string]);
+  const facts = (d: ProjectDocument) => placed.map((x) => { const f = clips(d).find(({ c }) => c.id === x.clipId); return f ? canonical({ t: f.t.id, start: f.c.start, dur: f.c.duration, gain: (f.c as { gain?: number }).gain ?? null }) : null; });
+  const before = doc(w, pid);
+  const factsBefore = facts(before), runBefore = canonical(soundDesignRunOf(before));
+  const rg = await call(w, w.owner, 'POST', `/projects/${pid}/recipe-runs/${filmRun}/regenerate`, { params: { targetSeconds: 60 } });
+  if (rg.status !== 200) return fail('family film rebuild', rg.body);
+  const after = doc(w, pid);
+  const run = after.recipeRuns[filmRun]!;
+  const q = (await planOf(w, w.owner, pid)).plan;
+  const byKey = new Map(p.plan.suggestions.map((s) => [s.key, s]));
+  const anchorGone = placed.filter((x) => !clips(after).some(({ c }) => c.id === byKey.get(x.key)!.anchorClipId));
+  const starts = placed.map((x) => T.toSeconds(clips(after).find(({ c }) => c.id === x.clipId)?.c.start ?? T.ZERO));
+  const near = q.suggestions.filter((s) => starts.some((a) => Math.abs(T.toSeconds(s.start) - a) < T.toSeconds(SOUND_DESIGN_LIMITS.minGap)));
+  const rows = {
+    placed: placed.length, replacedByRebuild: rg.body.replaced, protectedOurs: (rg.body.protected as string[]).filter((id) => ours.has(id)),
+    filmCreatedOurs: run.createdIds.filter((id) => ours.has(id)), filmSlotsOurs: (run.slots ?? []).filter((x) => ours.has(x.clipId)).map((x) => x.key),
+    soundsUnchanged: canonical(facts(after)) === canonical(factsBefore), soundRunUnchanged: canonical(soundDesignRunOf(after)) === runBefore,
+    anchorGone: anchorGone.map((x) => x.key), cueGoneListed: anchorGone.filter((x) => q.kept.some((k) => k.clipId === x.clipId && k.why === 'cue-gone')).map((x) => x.key),
+    offeredAfter: q.suggestions.length, near: near.map((s) => s.key),
+  };
+  (evidence.D10 as Record<string, unknown>).rebuild = rows;
+  const good = rows.protectedOurs.length === 0 && rows.filmCreatedOurs.length === 0 && rows.filmSlotsOurs.length === 0 && rows.soundsUnchanged && rows.soundRunUnchanged
+    && rows.anchorGone.length > 0 && rows.cueGoneListed.length === rows.anchorGone.length && rows.near.length === 0;
+  return good ? true : fail('a family-film rebuild does not count the sounds as its own edits', rows);
 }
 
 // ---------- D11 ----------
@@ -441,6 +491,17 @@ export async function closeSoundDesignProofServer(): Promise<void> {
   if (typeof w === 'string') return;
   await w.s.close();
   fs.rmSync(w.base, { recursive: true, force: true });
+}
+/**
+ * The fixture of the browser half (sounddesign-proof.ui.ts, D9 and D13): the server, a fresh copy of the film with NO sound answered
+ * (the ten booth rows cleared through the booth's own routes), and answerAllTen() writing ten LABELLED synthetic `ok` answers whose
+ * `played` is this build's hash (nobody listened). A string when the server half cannot run.
+ */
+export async function soundDesignUiFixture(): Promise<{ server: RunningServer; projectId: string; answerAllTen(): Promise<void> } | string> {
+  const w = await world(); if (typeof w === 'string') return w;
+  await answer(w, {});
+  const f = await film(w, 'ui');
+  return { server: w.s, projectId: f.pid, answerAllTen: () => answer(w, ALL_OK) };
 }
 const guard = (run: () => Promise<true | string>) => async (): Promise<true | string> => { try { return await run(); } catch (e) { return `threw: ${String((e as Error)?.stack ?? e).slice(0, 700)}`; } };
 /** By check id (the prefix of SOUND_DESIGN_PROOF_CHECKS). */

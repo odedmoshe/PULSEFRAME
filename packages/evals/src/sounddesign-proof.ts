@@ -1,5 +1,5 @@
 /**
- * proof:sounddesign — «הצעות סאונד» end to end (wave 8 sounddesign). PRE-PASS STUB: the checks are named here, in order, from
+ * proof:sounddesign — «הצעות סאונד» end to end (wave 8 sounddesign). The checks are named here, in order, from
  * sounddesign-plan.md §5 as corrected by sounddesign-verify.md (C2 D5a–c, C3, C5, C6 D7 with loudness and limiter absent, C8, C10's
  * replacement of D10, C11 D9 by content hash, start sample and gain; the agent proposal half of D11 cut) and the re-decision of
  * 2026-12-02 (open mode: an edit-grant agent applies, unheard placed with a warning; guarded: the old rules). W2 writes D1, D3–D8, D10,
@@ -54,17 +54,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const server = await import('./sounddesign-proof.server.ts');
-    let ui: Part | null = null, uiWhy = 'BLOCKED: the browser half (sounddesign-proof.ui.ts, W3) is not in this build';
-    const uiFile = new URL('./sounddesign-proof.ui.ts', import.meta.url);
-    if (fs.existsSync(uiFile)) {
-      try { ui = ((await import(uiFile.href)) as { SOUND_DESIGN_PROOF_UI?: Part }).SOUND_DESIGN_PROOF_UI ?? null; if (!ui) uiWhy = 'BLOCKED: sounddesign-proof.ui.ts exports no SOUND_DESIGN_PROOF_UI'; } catch (e) { uiWhy = `the browser half did not load: ${String(e).slice(0, 300)}`; }
-    }
+    // the browser half (W3): D9 and D13 run together, once, on the fixture the server half makes (no sound answered before it)
+    const uiMod = await import('./sounddesign-proof.ui.ts');
+    let uiRows: Promise<Record<string, true | string>> | null = null;
+    const uiEvidence: Record<string, unknown> = {};
+    const uiRun = () => (uiRows ??= (async () => {
+      const fx = await server.soundDesignUiFixture();
+      const rows = await uiMod.runSoundDesignUiProof(typeof fx === 'string' ? null : fx);
+      uiEvidence.UI = rows;
+      return Object.fromEntries(rows.map((r) => [r.id, r.status === 'pass' ? true : r.status === 'blocked' ? `BLOCKED: ${r.detail}` : r.detail]));
+    })());
+    const ui: Part = { checks: { D9: async () => (await uiRun()).D9 ?? 'no D9 row', D13: async () => (await uiRun()).D13 ?? 'no D13 row' }, evidence: uiEvidence };
     const runs: Record<string, () => Promise<true | string>> = {
       ...server.SOUND_DESIGN_PROOF_SERVER.checks,
       D2: vitestCheck('packages/core/src/soundDesignPlan.test.ts', 'D2'),
       D12: vitestCheck('packages/evals/src/sounddesign-wording.test.ts'),
-      D9: ui?.checks.D9 ?? (async () => uiWhy),
-      D13: ui?.checks.D13 ?? (async () => uiWhy),
+      D9: ui.checks.D9!,
+      D13: ui.checks.D13!,
     };
     const results: { id: string; tag: string; seconds: number; detail?: string }[] = [];
     let failed = 0, blocked = 0;
@@ -81,7 +87,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       }
     } finally { await server.closeSoundDesignProofServer(); }
     const out = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../docs/evidence/sounddesign-proof.json');
-    fs.writeFileSync(out, `${JSON.stringify({ at: new Date().toISOString(), note: 'synthetic fixtures; nobody listened or looked; one run', results, evidence: { ...server.SOUND_DESIGN_PROOF_SERVER.evidence, ...(ui?.evidence ?? {}) } }, null, 1)}\n`);
+    fs.writeFileSync(out, `${JSON.stringify({ at: new Date().toISOString(), note: 'synthetic fixtures; nobody listened or looked; one run', results, evidence: { ...server.SOUND_DESIGN_PROOF_SERVER.evidence, ...ui.evidence } }, null, 1)}\n`);
     console.log(`\nproof:sounddesign — ${results.filter((r) => r.tag === 'PASS').length} pass, ${failed} fail, ${blocked} blocked of ${results.length}`);
     process.exit(failed ? 1 : blocked ? 2 : 0);
   })();

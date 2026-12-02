@@ -1,7 +1,7 @@
 /**
  * Lead contracts of «הצעות סאונד» (wave 8 sounddesign): the exhaustive transition table (verify C8 — fails when a transition is added
  * without a class), the cue kinds and the ten sounds, the explicit alternatives (C4), the level rule (C6), the run record (C10), the
- * op's registration (internal, refusing not-built until W1), and W1's todo list named after the plan's checks.
+ * op's registration (internal; the body is built: soundDesignOps.test.ts provokes every refusal).
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';

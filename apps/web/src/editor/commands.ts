@@ -554,7 +554,7 @@ export const COMMANDS: Command[] = [
   ...OWN_TEMPLATE_COMMANDS,
   // «למדו אותי פעם אחת» (wave 8 teach): «החילו את העריכות האחרונות על…», no default key (teach/teach.commands.ts; empty until builder W3)
   ...TEACH_COMMANDS,
-  // «הצעות סאונד» (wave 8 sounddesign): opens the card in the Sound tab (sounddesign/sounddesign.commands.ts; empty until builder W3)
+  // «הצעות סאונד» (wave 8 sounddesign): `sound.suggestions` opens the card in the Sound tab (sounddesign/sounddesign.commands.ts)
   ...SOUND_DESIGN_COMMANDS,
   ...SKILLS_COMMANDS,
 ];
