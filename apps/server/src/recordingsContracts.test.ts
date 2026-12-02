@@ -2,7 +2,7 @@
  * The capture track's server contract (wave 8 `capture`; recordings/contract.ts, verify C5a and C5g): every recording route is documented,
  * classified for people and owner-only nowhere; the checks run first (scope, the project or the recording job, the body) and the runtime
  * answers 501 recording_not_built until W1; a part goes to the take's own starter only (or the owner); the generic cancel dispatches a
- * recording. W1's behaviour is todo rows named after the plan's check 1.
+ * recording. W1's behaviour: recordings.test.ts, recordingsRoutes.test.ts and the last row here.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,6 +22,7 @@ import { PEOPLE_REST_SURFACES } from './peopleSurfaces.ts';
 import { Presence } from './presence.ts';
 import { Store } from './store.ts';
 import { RECORDING_ROUTES } from './recordings/contract.ts';
+import { createRecordingsRuntime } from './recordings/runtime.ts';
 
 let dir = '', cfg: Config, store: Store, auth: Auth, app: ReturnType<typeof createApp>, mcp: ReturnType<typeof createMcp>, capabilities: Capabilities, pid = '', ownerCookie = '';
 const base = () => `http://127.0.0.1:${cfg.port}`;
@@ -110,14 +111,25 @@ describe('checks first, then the runtime (501 recording_not_built until W1)', ()
   });
 });
 
-describe('W1: the recordings runtime (plan check 1, verify C5–C7)', () => {
-  it.todo('parts in order; a resend of the last part with the same sha256 writes nothing; other bytes part_resend_differs; out of order 409 with expected');
-  it.todo('one writer per recording: a second PUT while one streams is 409 part_busy');
-  it.todo('the upload cap (guarded mode 2 GiB, scaled in the test) finishes and keeps the take; later parts 413 recording_cap_reached');
-  it.todo('a full disk (free-space stand-in) finishes the take as interrupted with what arrived: 507 disk_full; room checked every 64 MiB, not per part');
-  it.todo('finish adopts the part (no second copy: the blob is the renamed part, one read for the hash); parts/bytes mismatch keeps it interrupted with missing');
-  it.todo('the voice: raw PCM parts, the RIFF sizes patched at finish and at recovery, an odd byte count truncated');
-  it.todo('discard and cancel remove the part and import nothing; the idle limit finishes a silent take as interrupted');
-  it.todo('restart (C7): an open take stays running and later parts are accepted; adopting with the blob present creates the import once; imported waits; orphan rec_* parts removed');
-  it.todo('the import branch: screen/camera always conformed with conform-rec-1 (camera at its measured rate\'s nearest standard), recordingConformNeedBytes, durationSeconds from activeMs, gridFit in the output, provenance.upload.recording');
+describe('W1: the recordings runtime behind the same checks (plan check 1; the behaviour is recordings.test.ts and recordingsRoutes.test.ts)', () => {
+  it('with the built runtime the checks still run first: the owner opens a take (201), an agent meets not_your_recording on it, an observer 403, nobody 401', async () => {
+    const gov = new Governance(store);
+    const rt = createRecordingsRuntime({ cfg, store, gov, imports: null });
+    const exporter = new Exporter(store, null as never, () => '', path.join(dir, 'no-web-dist'));
+    const built = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), new Presence(), mcp, gov, undefined, undefined, { recordings: rt });
+    const go = async (who: Who, method: string, p: string, body?: unknown) => {
+      const r = await built.fetch(new Request(`${base()}${p}`, { method, headers: who(), ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }) }));
+      return { status: r.status, body: (await r.json()) as any };
+    };
+    try {
+      const c = await go(owner, 'POST', `/api/v1/projects/${pid}/recordings`, CREATE);
+      expect(c.status).toBe(201);
+      const rid = c.body.recordingId as string;
+      expect((await go(agent, 'PUT', `/api/v1/recordings/${rid}/parts/0`, 'abcd')).body.error.code).toBe(RECORDING_API.notYours.code);
+      expect((await go(observer, 'POST', `/api/v1/recordings/${rid}/alive`)).status).toBe(403);
+      expect((await go(nobody, 'DELETE', `/api/v1/recordings/${rid}`)).status).toBe(401);
+      expect((await go(owner, 'PUT', `/api/v1/recordings/${rid}/parts/0`, 'abcd')).body).toMatchObject({ recordingId: rid, parts: 1, partBytes: 4 });
+      expect((await go(owner, 'DELETE', `/api/v1/recordings/${rid}`)).body).toEqual({ recordingId: rid, status: 'canceled' });
+    } finally { rt.stop(); }
+  });
 });

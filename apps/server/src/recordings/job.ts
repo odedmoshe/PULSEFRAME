@@ -218,12 +218,12 @@ export class Recordings {
       const input = this.assertOpen(row);
       if (input.kind !== 'screen' && (body.surface !== undefined || body.computerSound !== undefined)) throw new ApiError(400, 'invalid_request', 'only a screen recording reports its surface and computer sound');
       if (input.kind !== 'voice' && body.voiceOver !== undefined) throw new ApiError(400, 'invalid_request', 'only a voice recording is a voice-over');
-      if (!this.deps.imports) throw new ApiError(503, 'imports_unavailable', 'the import queue is not running in this server', {}, 'The take is kept; finish it again once the server runs its import queue.');
       if (input.parts === 0) {
         this.close(job.id, 'canceled');
         if (body.parts > 0) throw recordingError('partsMissing', { recordingId: job.id, sent: body.parts, held: 0 }, body.parts, 0);
         throw new ApiError(400, 'empty_upload', 'the recording holds no bytes; nothing was imported', { recordingId: job.id }, 'Record again.');
       }
+      if (!this.deps.imports) throw new ApiError(503, 'imports_unavailable', 'the import queue is not running in this server', {}, 'The take is kept; finish it again once the server runs its import queue.');
       const missing = body.parts !== input.parts || body.bytes !== input.partBytes;
       const interrupted = missing || body.interrupted === true;
       const fin: Finish = {
