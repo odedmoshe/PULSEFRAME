@@ -84,3 +84,21 @@ describe('audience versions reach captions with their own style (D3)', () => {
     expect(findClip(r.doc, w.cue)!.clip).toMatchObject({ style: { sizeFrac: 0.03, background: null } });
   });
 });
+
+describe('freeze_frame holds a keyed channel (D4, freezeHold.ts holdChannel)', () => {
+  it('every curve: before the point unchanged, flat through the hold, after it the same curve later; exact or flagged approximate as documented', async () => {
+    const { holdChannel, sampleKeyframes, TRANSFORM_RANGE } = await import('./index.ts');
+    const R = { num: 30000, den: 1001 }, F = (k: number) => T.frameTime(k, R);
+    const exactCurves = ['linear', 'hold', 'gentle', 'sharp'] as const, near = ['ease-in', 'ease-out'] as const, approx = ['ease-in-out', 'smooth', 'bounce'] as const;
+    for (const easing of [...exactCurves, ...near, ...approx]) {
+      const close = !(approx as readonly string[]).includes(easing); // the v1 cubics are divided through their handles: flagged, within float rounding
+      const keys = [{ time: F(0), value: 0.2, easing }, { time: F(40), value: 0.9, easing: 'linear' as const }, { time: F(60), value: 0.5, easing: 'linear' as const }];
+      const r = holdChannel(keys, F(17), F(9), R, TRANSFORM_RANGE.x);
+      const v = (ks: typeof keys | typeof r.keys, k: number) => sampleKeyframes(ks, F(k), TRANSFORM_RANGE.x);
+      expect([easing, r.exact]).toEqual([easing, (exactCurves as readonly string[]).includes(easing)]);
+      for (let k = 0; k <= 17; k++) if (close) expect([easing, k, Math.abs(v(r.keys, k) - v(keys, k)) < 1e-9]).toEqual([easing, k, true]);
+      for (let k = 17; k <= 26; k++) expect([easing, k, v(r.keys, k)]).toEqual([easing, k, v(keys, 17)]);
+      for (let k = 26; k <= 80; k++) if (close) expect([easing, k, Math.abs(v(r.keys, k) - v(keys, k - 9)) < 1e-9]).toEqual([easing, k, true]);
+    }
+  });
+});

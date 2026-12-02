@@ -34,6 +34,7 @@ import { analysisEntityId, fingerprint, restoreEntities, trackOrderEntityId, tra
 import { effectParamRange, effectParamsAt, sampleKeyframes, shiftKeyframes, transformAt, TRANSFORM_RANGE } from './animation.ts';
 import { clockAt, keepPageSpan, readsClock, shiftClock } from './clipClock.ts';
 import { addTargetPart } from './adjustTarget.ts';
+import { holdClipKeys } from './freezeHold.ts';
 import { channelWords, CurveHandlesSchema, isV1Easing, KEYFRAME_REFUSALS, MAX_EFFECT_KEYS, MAX_TRANSFORM_KEYS, type CurveHandles, type Easing, type InsertSplit, type Keyframe, type KeyframeRefusalKey, type ValueRange } from './keyframe.ts';
 import { splitSegment, turnsBack } from './curves.ts';
 import { isLightChannel } from './keyframeChannels.ts';
@@ -1505,13 +1506,19 @@ defineOp({
     const affected = new Set<string>([held.id]);
     const created: string[] = [held.id];
     const relink = new Map<string, string>();
+    const approximate: { clipId: string; channels: string[] }[] = [];
     for (const track of f.seq.tracks) {
       for (const clip of [...track.clips]) {
         const end = clipEnd(clip);
         if (!T.lt(a.at, end)) continue; // entirely before the point
         affected.add(clip.id);
         if (!T.lt(clip.start, a.at)) { clip.start = T.add(clip.start, a.duration); continue; } // at or after: moves later
-        if (clip.type !== 'media') { clip.duration = T.add(clip.duration, a.duration); continue; } // titles and captions stay up through the hold
+        if (clip.type !== 'media') { // titles, drawings, effect clips and captions stay up through the hold; their keys hold there (D4)
+          const approx = holdClipKeys(clip, T.sub(a.at, clip.start), a.duration, d.settings.frameRate);
+          if (approx.length) approximate.push({ clipId: clip.id, channels: approx });
+          clip.duration = T.add(clip.duration, a.duration);
+          continue;
+        }
         // a media clip crossing the point: split, right half moves later
         const left = T.sub(a.at, clip.start);
         const right: MediaClip = structuredClone(clip);
@@ -1545,7 +1552,7 @@ defineOp({
     // Linked clips that do not both cross the point (one was trimmed on its own): the later part of the one that does is linked to nothing.
     const unlinked = dissolveLoneLinks(d, [...relink.keys(), ...relink.values()]);
     for (const id of unlinked) affected.add(id);
-    return { affectedIds: [...affected], summary: `Freeze frame at ${fmt(a.at)} for ${fmt(a.duration)}`, output: { freezeClipId: held.id, createdClipIds: created, unlinkedClipIds: unlinked } };
+    return { affectedIds: [...affected], summary: `Freeze frame at ${fmt(a.at)} for ${fmt(a.duration)}`, output: { freezeClipId: held.id, createdClipIds: created, unlinkedClipIds: unlinked, ...(approximate.length ? { approximateHolds: approximate } : {}) } };
   },
 });
 defineOp({
