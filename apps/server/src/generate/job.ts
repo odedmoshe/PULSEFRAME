@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  estimateCents, GEN_FAILURES, GEN_LIMITS, GENERATE_JOB_TYPE, generationLedgerId,
+  estimateCents, GEN_FAILURES, GEN_LIMITS, GENERATE_JOB_TYPE,
   type GenAttachment, type GenBilingual, type GenerateLimits, type GenerationJobView, type GenFailCode, type GenV1Task,
 } from '@pulseframe/core';
 import type { GenBuiltRequest, GeneratorAdapter, GeneratorDescriptor, GenParsed } from '@pulseframe/providers';
@@ -365,6 +365,4 @@ export class GenerateJobs {
     await Promise.allSettled(all.map((r) => r.done));
   }
   get isStopping() { return this.stopping; }
-  /** The ledger ids of a job (test and view helper). */
-  ledgerIds(jobId: string, requests: number): string[] { return Array.from({ length: requests }, (_, i) => generationLedgerId(jobId, i + 1)); }
 }
