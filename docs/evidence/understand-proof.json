@@ -1,5 +1,5 @@
 {
- "when": "2026-12-02T04:52:51.037Z",
+ "when": "2026-12-02T09:21:00.182Z",
  "exit": 0,
  "namedPass": 18,
  "named": 18,
@@ -8,13 +8,13 @@
    "check": "1",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 9.7
+   "seconds": 7
   },
   {
    "check": "1b",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 3
+   "seconds": 2.4
   },
   {
    "check": "2",
@@ -44,19 +44,19 @@
    "check": "6",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.1
+   "seconds": 0
   },
   {
    "check": "7",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 2.3
+   "seconds": 1
   },
   {
    "check": "8",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.3
+   "seconds": 0.6
   },
   {
    "check": "9",
@@ -92,7 +92,7 @@
    "check": "14",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 5.2
+   "seconds": 3.9
   },
   {
    "check": "15",
@@ -110,19 +110,19 @@
    "check": "17",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 6.6
+   "seconds": 4.4
   },
   {
    "check": "16b",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.7
+   "seconds": 0.3
   },
   {
    "check": "16c",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.5
+   "seconds": 0.2
   }
  ],
  "evidence": {
@@ -447,23 +447,23 @@
     "callsAfterRestart": 1,
     "ledger": [
      {
-      "id": "job_qJ4v6eSAwZ4:1",
+      "id": "job_9mD9b0Vidjk:1",
       "state": "settled"
      },
      {
-      "id": "job_qJ4v6eSAwZ4:2",
+      "id": "job_9mD9b0Vidjk:2",
       "state": "settled"
      },
      {
-      "id": "job_qJ4v6eSAwZ4:3",
+      "id": "job_9mD9b0Vidjk:3",
       "state": "settled"
      },
      {
-      "id": "job_qJ4v6eSAwZ4:4",
+      "id": "job_9mD9b0Vidjk:4",
       "state": "unknown"
      },
      {
-      "id": "job_qJ4v6eSAwZ4:5",
+      "id": "job_9mD9b0Vidjk:5",
       "state": "settled"
      }
     ]
