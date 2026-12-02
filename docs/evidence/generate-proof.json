@@ -1,15 +1,15 @@
 {
   "proof": "proof:generate",
-  "at": "2026-12-02T07:03:57.581Z",
+  "at": "2026-12-02T08:05:36.030Z",
   "host": {
     "cpus": 4,
-    "load": 6.91
+    "load": 0.87
   },
   "note": "labelled double gemini-gen only; no provider was contacted; every wire shape is from documentation or W2's reading, not verified",
   "summary": {
-    "pass": 11,
-    "fail": 2,
-    "blocked": 1,
+    "pass": 14,
+    "fail": 0,
+    "blocked": 0,
     "total": 14
   },
   "results": [
@@ -18,98 +18,98 @@
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 627
+      "ms": 450
     },
     {
       "id": "G2",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 9
+      "ms": 5
     },
     {
       "id": "G3",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 785
+      "ms": 554
     },
     {
       "id": "G4",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 138
+      "ms": 105
     },
     {
       "id": "G5",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 35
+      "ms": 39
     },
     {
       "id": "G6",
       "part": "server (W2)",
-      "result": "fail",
-      "detail": "no Hebrew wording on the refusal: {\"error\":{\"code\":\"incompatible\",\"message\":\"a generated image cannot be used to replace a sound clip\",\"details\":{\"index\":0,\"op\":\"apply_generation\",\"clipId\":\"clp_efa1460d8c0\",\"trackKind\":\"audio\",\"kind\":\"image\",\"then\":\"replace a sound clip\",\"why\":\"gen_then_kind\"},\"hint\":\"Choose a clip of the same kind (a picture for a picture clip, a sound for a sound clip), or place it instead.\"}}",
-      "ms": 252
+      "result": "pass",
+      "detail": null,
+      "ms": 176
     },
     {
       "id": "G9",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 343
+      "ms": 310
     },
     {
       "id": "G10",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 109
+      "ms": 96
     },
     {
       "id": "G11",
       "part": "server (W2)",
-      "result": "fail",
-      "detail": "a 12-cent request under a 10-cent limit: 402 {\"error\":{\"code\":\"spend_limit_reached\",\"message\":\"this request (12 cents) would pass the per-request limit of 10 cents\",\"details\":{\"limit\":\"per_request\",\"limitCents\":10,\"requestedCents\":12,\"jobId\":\"job_FsOUlxDrLwc\"},\"hint\":\"Ask for fewer candidates, or raise or clear the limit in Settings › «חיבורים» › «יצירה». Nothing was sent.\"}}",
-      "ms": 8
+      "result": "pass",
+      "detail": null,
+      "ms": 10
     },
     {
       "id": "G12",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 322
+      "ms": 206
     },
     {
       "id": "G13",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 42
+      "ms": 17
     },
     {
       "id": "G16",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 8
+      "ms": 7
     },
     {
       "id": "G17",
       "part": "browser (W3, on the labelled double)",
       "result": "pass",
       "detail": null,
-      "ms": 8933
+      "ms": 5589
     },
     {
       "id": "G18",
-      "part": "none",
-      "result": "blocked",
-      "detail": "BLOCKED: no part runs G18 in this build (W3's generate-proof.ui.ts)",
-      "ms": 0
+      "part": "audit evidence",
+      "result": "pass",
+      "detail": null,
+      "ms": 3
     }
   ],
   "evidence": {
@@ -135,7 +135,7 @@
         "priceUnknownHalf": "not run here: no priceless catalog row; W1 unit test"
       },
       "G3": {
-        "jobId": "job_joyOErQsPvc",
+        "jobId": "job_bOkMQMoxpkk",
         "requests": 2,
         "sentLine": {
           "he": "נשלח ל־Google Gemini: הטקסט בלבד",
@@ -158,10 +158,10 @@
         "revision": 1
       },
       "G5": {
-        "assetId": "ast_0046a8dcc40",
+        "assetId": "ast_0802c975310",
         "record": {
           "v": 1,
-          "jobId": "job_joyOErQsPvc",
+          "jobId": "job_bOkMQMoxpkk",
           "service": "gemini",
           "model": "gemini-3.1-flash-image",
           "task": "image",
@@ -192,10 +192,37 @@
           ],
           "providerRequestId": "double-response-1",
           "wireStatus": "documented-unverified",
-          "requestedAt": "2026-12-02T07:03:46.609Z",
-          "finishedAt": "2026-12-02T07:03:47.063Z",
+          "requestedAt": "2026-12-02T08:05:28.912Z",
+          "finishedAt": "2026-12-02T08:05:29.216Z",
           "sha256": "sha256:ece8a1fafa8a52fb44600abdf4d294d3a222aeff55d7664a7c8bf5fb34e42746"
         }
+      },
+      "G6": {
+        "replaced": {
+          "revision": 5,
+          "transactionId": "tx_GVsrDwMEmls",
+          "assetId": "ast_49708e992d0",
+          "clipId": null,
+          "trackId": null,
+          "deduplicated": false
+        },
+        "refusedEn": {
+          "error": {
+            "code": "incompatible",
+            "message": "a generated image cannot be used to replace a sound clip",
+            "details": {
+              "index": 0,
+              "op": "apply_generation",
+              "clipId": "clp_5c117c47160",
+              "trackKind": "audio",
+              "kind": "image",
+              "then": "replace a sound clip",
+              "why": "gen_then_kind"
+            },
+            "hint": "Choose a clip of the same kind (a picture for a picture clip, a sound for a sound clip), or place it instead."
+          }
+        },
+        "refusedHe": "הקובץ שנוצר לא מתאים לקליפ הזה (תמונה לקליפ תמונה, קול לקליפ קול). בחרו קליפ מאותו סוג, או מקמו אותו במקום אחר"
       },
       "G9": {
         "refused": {
@@ -204,7 +231,7 @@
         },
         "ledger": [
           {
-            "id": "job_xakJYAQARoE:gen1",
+            "id": "job_XViCOlGpRFw:gen1",
             "state": "released",
             "reservedCents": 6,
             "actualCents": null
@@ -220,7 +247,7 @@
           },
           "ledger": [
             {
-              "id": "job_KiZ9QbhMGKQ:gen1",
+              "id": "job_uLGtInAo7EQ:gen1",
               "state": "settled",
               "reservedCents": 6,
               "actualCents": 6
@@ -235,7 +262,7 @@
           },
           "ledger": [
             {
-              "id": "job_239wxqmgxIQ:gen1",
+              "id": "job_ACE5LnALxNk:gen1",
               "state": "settled",
               "reservedCents": 6,
               "actualCents": 6
@@ -250,7 +277,7 @@
           },
           "ledger": [
             {
-              "id": "job_GYyabj4XAbM:gen1",
+              "id": "job_yEF9odT3oCU:gen1",
               "state": "settled",
               "reservedCents": 6,
               "actualCents": 6
@@ -258,8 +285,19 @@
           ]
         }
       },
+      "G11": {
+        "refused": "spend_limit_reached",
+        "monthView": {
+          "spentCents": 36,
+          "heldCents": 0,
+          "limits": {
+            "perRequestCents": 10,
+            "monthlyCents": 500
+          }
+        }
+      },
       "G12": {
-        "openJob": "job_a9tXe5UfhxI",
+        "openJob": "job_MvLgWxLF4Js",
         "warning": {
           "code": "agent_generate",
           "he": "הסוכן agent:local ביקש מ־Google Gemini 1 תמונות (משוער 6 סנט). נשלח ל־Google Gemini: הטקסט בלבד. בקשה בתשלום לא מתבטלת כאן; הסכום נספר במגבלות של «יצירה».",
@@ -277,23 +315,23 @@
         "redirectFailure": "answer_unknown",
         "targetRequests": 0,
         "keysWalked": 2,
-        "bodies": 54
+        "bodies": 51
       },
       "G16": {
         "code": "generated_content",
         "severity": "warning",
         "message": "The film contains AI-generated material: Google Gemini (gemini-3.1-flash-image) · YouTube asks creators to label realistic content made this way",
         "ids": [
-          "ast_c0cf12e20e0"
+          "ast_49708e992d0"
         ]
       }
     },
     "ui": {
       "G17": {
         "doubleRequests": 2,
-        "jobId": "job_GTSxEJXQ2nA",
+        "jobId": "job_ZShfompxiu4",
         "placed": {
-          "assetId": "ast_287b5708870",
+          "assetId": "ast_07a83c0fc90",
           "clip": {
             "start": {
               "value": "0",
@@ -307,7 +345,7 @@
           "newTrack": true,
           "undone": true
         },
-        "libraryOnly": "ast_6e409357590",
+        "libraryOnly": "ast_20fa903ee70",
         "record": {
           "service": "gemini",
           "model": "gemini-3.1-flash-image",
@@ -324,6 +362,125 @@
           "wireStatus": "documented-unverified"
         }
       }
+    },
+    "audits": {
+      "a11yRanAt": "2026-12-02T07:38:17.132Z",
+      "a11yRows": [
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        }
+      ],
+      "testidsRanAt": "2026-12-02T08:05:18.502Z",
+      "generateIds": 9
     }
   }
 }

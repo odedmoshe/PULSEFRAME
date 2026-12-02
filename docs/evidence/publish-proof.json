@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-01T20:58:13.308Z",
+  "when": "2026-12-02T08:06:30.880Z",
   "exit": 0,
   "results": [
     {
@@ -19,7 +19,7 @@
       "state": "pass"
     },
     {
-      "check": "P5 server restart after the final PUT answered but before the read-back: recovery asks bytes */LEN, takes the id from the 200/201, opens no second session (the double counted one session); the session file is gone after success",
+      "check": "P5 server restart after the final PUT answered but before the read-back: the final answer's id is already in the stage JSON, so recovery opens no second session and reads that id back (the session-file path, bytes */LEN first and the id from the 200/201, is publish/youtube.test.ts P4); the session file is gone after success",
       "state": "pass"
     },
     {
@@ -57,10 +57,10 @@
   ],
   "evidence": {
     "P1": {
-      "listenerPort": 43217,
+      "listenerPort": 32817,
       "wrongStateStatus": 400,
       "keyFileMode": "600",
-      "estimate": "2026-12-08T20:57:58.849Z"
+      "estimate": "2026-12-09T08:06:17.334Z"
     },
     "P2": {
       "warnings": [
@@ -98,7 +98,7 @@
       "bytes": 16789561,
       "puts": 3,
       "statusQueries": 1,
-      "sha256": "d33ddf008301704c99733d3c52e9c028dc446829c2bb3c90d35dba7d2fa2717d"
+      "sha256": "8755751ea6dceca3cd568258a4dc3f07a07ae42b74b4a320ec98dd4684e377ea"
     },
     "P5": {
       "sessions": 1,
@@ -113,8 +113,8 @@
     "P7": {
       "result": {
         "destination": "youtube",
-        "remoteId": "dblbbf1b006",
-        "url": "https://www.youtube.com/watch?v=dblbbf1b006",
+        "remoteId": "dblbfb2fc3b",
+        "url": "https://www.youtube.com/watch?v=dblbfb2fc3b",
         "visibility": "unlisted",
         "publishAt": null,
         "thumbnail": "none",
@@ -141,7 +141,7 @@
       }
     },
     "P8": {
-      "sentPublishAt": "2026-12-03T20:58:04.865Z"
+      "sentPublishAt": "2026-12-04T08:06:23.110Z"
     },
     "P9": {
       "signedOut": "destination_signed_out",
@@ -149,12 +149,12 @@
       "needlesChecked": 10
     },
     "P10": {
-      "jobId": "job_DktRoXBP66w",
+      "jobId": "job_ej9yBI7Uhf4",
       "sessions": 1
     },
     "P11": {
-      "folder": "סרט לבדיקה 2026-12-01",
-      "second": "סרט לבדיקה 2026-12-01 (2)",
+      "folder": "סרט לבדיקה 2026-12-02",
+      "second": "סרט לבדיקה 2026-12-02 (2)",
       "files": 3
     },
     "P12": {
@@ -165,11 +165,11 @@
       "kidsIssue": "YouTube שואלת אם הסרטון מיועד לילדים. בחרו כן או לא",
       "thumbType": "image/png",
       "tabPresses": 18,
-      "href": "https://www.youtube.com/watch?v=dbl81cc3cd0",
+      "href": "https://www.youtube.com/watch?v=dbl5ec65d0b",
       "rel": "noopener noreferrer",
       "target": "_blank",
       "privacyStatus": "private",
-      "estimate": "הערכה: החיבור יפוג בערך ב־8.12.2026, 20:58:05 (כלל של Google לאפליקציה במצב Testing)"
+      "estimate": "הערכה: החיבור יפוג בערך ב־9.12.2026, 8:06:23 (כלל של Google לאפליקציה במצב Testing)"
     },
     "P13": {
       "addresses": [
