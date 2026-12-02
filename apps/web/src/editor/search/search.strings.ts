@@ -31,7 +31,7 @@ const LOCAL = {
     'footage.scanFailed': 'הסריקה נכשלה',
     'footage.forgetTitle': 'למחוק את מפתח החיפוש בתמונה?',
     'footage.forgetWhat': 'יימחק מהמחשב הזה מה שנשמר מ־{files} סרטונים לצורך החיפוש בתמונה, בערך {size}. הסרטונים עצמם, הפרויקט והחיפוש בשם ובמילים לא ייפגעו. אפשר לסרוק שוב אחר כך',
-    'footage.forgetDo': 'מחק',
+    'footage.forgetDo': 'מחיקה',
     'footage.forgetCancel': 'ביטול',
     'footage.forgetCount': 'נמחקו נתונים של {files} סרטונים',
     'footage.foundOne': 'נמצא רגע אחד',

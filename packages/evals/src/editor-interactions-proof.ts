@@ -2492,7 +2492,7 @@ async function main() {
       await pg.keyboard.press('Escape');
       await sleep(300);
       const esc = { form: await pg.getByTestId(PID.form).count(), viewer: await pg.getByTestId('source-viewer').count(), focus: await pg.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? null), commits: (await revOf()) - rev0 };
-      check('pearls: Escape in the pearl form closes the form only (the viewer stays open, the focus is on «שמור כפנינה», nothing is committed)', esc.form === 0 && esc.viewer === 1 && esc.focus === PID.save && esc.commits === 0, { marks, esc });
+      check('pearls: Escape in the pearl form closes the form only (the viewer stays open, the focus is on «שמירה כפנינה», nothing is committed)', esc.form === 0 && esc.viewer === 1 && esc.focus === PID.save && esc.commits === 0, { marks, esc });
       await pg.keyboard.press('p');
       await pg.getByTestId(PID.form).waitFor({ timeout: 5000 });
       await pg.getByTestId(PID.name).fill('הצעד הראשון');

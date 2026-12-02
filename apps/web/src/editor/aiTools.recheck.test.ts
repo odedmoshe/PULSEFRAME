@@ -115,7 +115,7 @@ describe('strings: every setup state and every publication blocker has Hebrew an
     for (const k of ['badgeCpu', 'badgeQuality', 'checkAgain', 'timeNotMeasured', 'placeAnyway', 'notTested'] as const) expect(/[֐-׿]/.test(AI_STRINGS.he[k])).toBe(true);
     expect(AI_STRINGS.he.progress.frames.replace('{done}', '120').replace('{total}', '300')).toBe('פריים 120 מתוך 300 (נמדד)');
     expect(AI_STRINGS.he.timeNotMeasured).toBe('זמן: לא נמדד עדיין');
-    expect(AI_STRINGS.he.checkAgain).toBe('בדוק שוב');
+    expect(AI_STRINGS.he.checkAgain).toBe('לבדוק שוב');
     expect(AI_STRINGS.he.badgeCpu).toBe('רץ על המעבד');
     expect(AI_STRINGS.he.placeAnyway).toBe('מקם בכל זאת');
     expect(AI_STRINGS.he.notTested).toBe('מה לא נבדק');

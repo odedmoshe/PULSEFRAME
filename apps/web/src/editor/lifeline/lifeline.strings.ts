@@ -26,9 +26,9 @@ export const LIFE_STRINGS = {
     // on this day
     onThisDayYears: 'היום לפני {n} שנים', onThisDayOneYear: 'היום לפני שנה', onThisDayHebrew: '{date} לפני {n} שנים', onThisDayOpen: 'פתיחה',
     // title fields
-    fieldAdd: 'הוסף שדה', fieldDate: 'תאריך צילום', fieldHebrewDate: 'תאריך עברי', fieldYear: 'שנה', fieldHebrewYear: 'שנה עברית', fieldEvent: 'שם האירוע',
+    fieldAdd: 'הוספת שדה', fieldDate: 'תאריך צילום', fieldHebrewDate: 'תאריך עברי', fieldYear: 'שנה', fieldHebrewYear: 'שנה עברית', fieldEvent: 'שם האירוע',
     fieldFormatLong: 'מלא', fieldFormatNumeric: 'במספרים', fieldFormatMonthYear: 'חודש ושנה', fieldFormatEnglish: 'באנגלית', fieldFormatNoYear: 'בלי שנה',
-    fieldNoData: 'אין נתון', fieldLive: 'מוצג כעת: {text}', fieldFreeze: 'קבע כטקסט רגיל', fieldFrozen: 'הכותרת נקבעה כטקסט רגיל',
+    fieldNoData: 'אין נתון', fieldLive: 'מוצג כעת: {text}', fieldFreeze: 'קביעה כטקסט רגיל', fieldFrozen: 'הכותרת נקבעה כטקסט רגיל',
     fieldVaries: 'הערך משתנה לאורך הכותרת; ייקבע הערך שמוצג כעת', fieldFixDate: 'קביעת תאריך', fieldFixSunset: 'בחירה באירוע', fieldNotAField: 'זה אינו שדה: {group}',
     // date stamp
     stampSourceLabel: 'מקור התאריך', stampSourceText: 'טקסט', stampSourceCapture: 'מתאריך הצילום', stampClock: 'שעון', stampOrderLabel: 'סדר התאריך',

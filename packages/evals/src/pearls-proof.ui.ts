@@ -166,7 +166,7 @@ const checks: Record<string, () => Promise<true | string>> = {
       out.marks = marks;
       if (marks.in !== '30' || marks.out !== '75') return `the marks are ${marks.in}–${marks.out}, expected 30–75`;
       const before = await revisionOf(pid);
-      // Escape in the form: the form closes, the viewer stays, the focus is on «שמור כפנינה», nothing is committed
+      // Escape in the form: the form closes, the viewer stays, the focus is on «שמירה כפנינה», nothing is committed
       await key(page, 'p');
       await page.getByTestId(ID.form).waitFor();
       await page.getByTestId(ID.formName).type('בדיקה');
@@ -219,7 +219,7 @@ const checks: Record<string, () => Promise<true | string>> = {
       await els.nth(2).click();
       await els.nth(5).click({ modifiers: ['Shift'] });
       const btn = page.getByTestId(ID.fromWords);
-      if (!(await btn.isEnabled())) return 'the transcript panel has no enabled «שמור כפנינה» with words 3–6 selected';
+      if (!(await btn.isEnabled())) return 'the transcript panel has no enabled «שמירה כפנינה» with words 3–6 selected';
       const before = await revisionOf(pid);
       await btn.click();
       await sleep(1200);
