@@ -7,7 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { RecentJob } from '../api.ts';
 import { InterruptedWorkView } from './InterruptedWork.tsx';
-import { INTERRUPTED_STRINGS, interruptedText, interruptedWork } from './interruptedWork.ts';
+import { INTERRUPTED_STRINGS, interruptedCount, interruptedText, interruptedWork } from './interruptedWork.ts';
+import { pagesFor } from './inspector.model.ts';
 import { jobCanRetry } from './jobError.ts';
 
 const INTERRUPTED = { code: 'interrupted', message: 'the server stopped…', he: 'השרת נעצר בזמן שהעבודה הזאת הייתה פתוחה, והיא לא הושלמה. אפשר להפעיל אותה שוב.', en: 'The server stopped while this job was open, and it was not finished. You can start it again.', retryable: true };
@@ -55,5 +56,17 @@ describe('InterruptedWorkView', () => {
     const e = view('en', [row({ id: 'a' })], INTERRUPTED_STRINGS.en.started);
     expect(e).toContain('>Again<');
     expect(e).toContain('role="status"');
+  });
+});
+
+describe('interruptedCount: the «סקירה» page is offered while interrupted work waits (browser pass finding)', () => {
+  it('notifies on change only, and a pro workspace then offers the review page', () => {
+    let calls = 0;
+    const off = interruptedCount.subscribe(() => { calls++; });
+    interruptedCount.set(2); interruptedCount.set(2); interruptedCount.set(0);
+    off();
+    expect(calls).toBe(2);
+    expect(pagesFor('pro', { custom: [], waiting: 0, flat: false })).not.toContain('review');
+    expect(pagesFor('pro', { custom: [], waiting: 0 + 1, flat: false })).toContain('review');
   });
 });

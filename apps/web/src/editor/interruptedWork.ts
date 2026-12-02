@@ -48,3 +48,16 @@ export function interruptedText(lang: 'he' | 'en', j: RecentJob): { what: string
   const s = INTERRUPTED_STRINGS[lang];
   return { what: s.type[j.type] ?? s.other, why: j.error ? jobErrorText(lang, j.error) : '' };
 }
+
+/**
+ * How many rows the list shows now, for the inspector: the «סקירה» page (where the list sits under «פעילות») is offered whenever
+ * something waits there, and a pro, motion or colour workspace offers it only then (inspector.model.ts pagesFor). Without this an
+ * interrupted download stayed on a page no tab led to (found by the follow-up round's browser pass). The proposals badge is unchanged.
+ */
+let shown = 0;
+const subs = new Set<() => void>();
+export const interruptedCount = {
+  get: (): number => shown,
+  set(n: number): void { if (n !== shown) { shown = n; for (const f of subs) f(); } },
+  subscribe(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; },
+};

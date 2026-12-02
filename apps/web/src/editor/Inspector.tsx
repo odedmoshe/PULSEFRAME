@@ -7,7 +7,7 @@
  * "All tools on one screen" (the legacy `all` panel, still chosen by `pf.inspector.tab.v1 = all`) lays every panel and every
  * tab of the object out in one scroll with every section open.
  */
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { LayoutList, ListCollapse } from 'lucide-react';
 import * as T from '@pulseframe/time';
 import { clipEnd } from '@pulseframe/core';
@@ -37,6 +37,7 @@ import { useChrome } from './chromeState.ts';
 import { Copilot } from './Copilot.tsx';
 import { VersionsButton } from './craft/VersionsButton.tsx';
 import { InterruptedWork } from './InterruptedWork.tsx';
+import { interruptedCount } from './interruptedWork.ts';
 import './inspector.css';
 import { PEARLS_UI_BUILT } from './pearls/PearlsList.tsx';
 import { ScreenTimePanel } from './pearls/ScreenTimePanel.tsx';
@@ -123,7 +124,9 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
     if (!(next as readonly InspectorPage[]).includes(page)) setPage(next[0]!);
   };
   const waiting = state.proposals.length + state.approvals.length;
-  const pages = pagesFor(state.workspace, { custom, waiting, flat });
+  // interrupted work (InterruptedWork.tsx) also offers the «סקירה» page it sits on; the badge still counts proposals and approvals only
+  const interrupted = useSyncExternalStore(interruptedCount.subscribe, interruptedCount.get, () => 0);
+  const pages = pagesFor(state.workspace, { custom, waiting: waiting + interrupted, flat });
   // The mode narrows the panels on offer. Choosing a mode shows its first panel; a panel that is no longer offered gives way to the first one.
   const lastWs = useRef(state.workspace);
   useEffect(() => {
