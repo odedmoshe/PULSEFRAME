@@ -82,7 +82,7 @@ import { deriveLessonFor } from './lessons/routes.ts';
 import { createSkillsService } from './skills/routes.ts';
 import { createInterchangeService } from './interchange/routes.ts';
 import { createGenerateService } from './generate/routes.ts';
-import type { GenerateRuntime } from './generate/contract.ts';
+import { GENERATE_JOB_TYPE, type GenerateRuntime } from './generate/contract.ts';
 import { GenerateApplyBodySchema, GenerateRequestBodySchema } from '@pulseframe/core';
 import { TimelineExportQuerySchema, TimelineImportBodySchema, TimelineImportPlanBodySchema } from '@pulseframe/core';
 
@@ -522,6 +522,7 @@ export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabili
         if (j.type === SOURCE_JOB_TYPE) return sources.cancel(principal, jobId); // a stock-source download (wave 8 sources; W2: who may cancel)
         if (j.type === UNDERSTAND_JOB_TYPE) { gov.assertMayAct(principal, j.projectId, 'job'); return understand.cancel(principal, jobId); } // «מה יש בקליפ» (wave 8 understand), as POST /jobs/:jobId/cancel
         if (j.type === RECORDING_JOB_TYPE) { assertMayHandleRecording(gov, principal, j); return (extras.recordings ?? notBuiltRecordingsRuntime).cancel(principal, j); } // «הקלטה» (wave 8 capture), as POST /jobs/:jobId/cancel
+        if (j.type === GENERATE_JOB_TYPE) return generate.cancel(principal, j.projectId, jobId); // «יצירה» (wave 8 generate), as POST /jobs/:jobId/cancel
         assertMayCancel(gov, principal, j);
         // the same dispatch as POST /jobs/:jobId/cancel (http.ts)
         if (j.type === MADE_JOB_TYPE && madeBound?.cancel) return madeBound.cancel(j.id, principal.actor);

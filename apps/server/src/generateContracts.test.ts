@@ -105,6 +105,12 @@ describe('checks first, then the runtime (501 generate_not_built until W1)', () 
     expect((await rest(owner, 'POST', `/api/v1/projects/${pid}/generate`, '{not json')).status).toBe(400);
     expect((await rest(owner, 'POST', '/api/v1/projects/prj_none/generate', BODY)).status).toBe(404);
   });
+  it('the generic cancel (POST /jobs/:jobId/cancel, MCP cancel_job) dispatches a generate.run job to the same checks (guarded agent refused; owner reaches the runtime)', async () => {
+    const j = store.createJob(pid, 'generate.run', 'user:local', {}).id;
+    expect((await rest(owner, 'POST', `/api/v1/jobs/${j}/cancel`, {})).body?.error?.code).toBe(GENERATE_API.notBuilt.code);
+    expect((await rest(agent, 'POST', `/api/v1/jobs/${j}/cancel`, {})).body?.error?.code).toBe(GENERATE_API.guarded.code);
+    expect(JSON.stringify(await rpc(agent, 'tools/call', { name: 'cancel_job', arguments: { jobId: j } }))).toContain(GENERATE_API.guarded.code);
+  });
   it('a propose-mode grant is refused up front', async () => {
     const g = gov.createGrant({ name: 'proposer', mode: 'propose', projectIds: [pid] }, OWNER_P);
     const r = await rest(bearer(() => g.token), 'POST', `/api/v1/projects/${pid}/generate`, BODY);
