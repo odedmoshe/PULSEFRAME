@@ -50,7 +50,7 @@ export interface SoundDesignRuntimeTestSeams {
 }
 
 const NOTE = `${SOUND_DESIGN_EN['sounddesign.method']} (${SOUND_DESIGN_METHOD}): a fixed table of editing rules, not listening to the film. Nothing was changed; apply chosen keys to place them as one undoable step.`;
-const NOTE_READER = `${NOTE} This credential does not see the owner's review-booth answers: which sounds are offered and placed follows those answers when the suggestions are applied.`;
+const NOTE_READER = `${NOTE} The owner's own choices of sounds apply when the suggestions are applied, so what is placed may differ from this list.`;
 
 export function createSoundDesignRuntime(deps: SoundDesignDeps, seams: SoundDesignRuntimeTestSeams = {}): SoundDesignRuntime {
   if (!SOUND_DESIGN_RUNTIME_BUILT) return notBuiltSoundDesignRuntime;
