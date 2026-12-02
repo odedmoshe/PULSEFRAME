@@ -5,7 +5,10 @@
  * total; steps, play, loop; the beat under the playhead, the frame size, and the viewer's tools (StageHeader.tsx StageTools:
  * edit/source, formats, safe area, full screen). The transport runs left to right in every language.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { sequenceList } from '@pulseframe/core';
+import { transportCollapse, type TransportGroup } from './transportFit.ts';
+import { INK_UI_BUILT } from './ink/InkMode.tsx';
 import { AudienceStageNote } from './audience/AudienceStageNote.tsx';
 import { SkipBack, SkipForward } from 'lucide-react';
 import * as T from '@pulseframe/time';
@@ -89,6 +92,25 @@ export function Transport() {
     const el = document.querySelector<HTMLElement>('.app > .stage');
     if (el && vw && vh) el.style.setProperty('--pf-ar', String(+(vw / vh).toFixed(6)));
   }, [vw, vh]);
+  // the bar is one row at every width: what does not fit goes into the «⋯» menu (transportFit.ts; round 2 V3 of the visual audit)
+  const bar = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(10000);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(([e]) => { if (e) setWidth(Math.round(e.contentRect.width)); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const doc = state.doc, raw = state.rawDoc;
+  const sel = editor.selected;
+  const seqs = raw ? sequenceList(raw) : [];
+  const hidden: ReadonlySet<TransportGroup> = transportCollapse(width, {
+    beat: !!beat, facts: !!(vw && vh), view: !!(sel && state.selection.length === 1 && sel.clip.type === 'media' && doc?.assets[sel.clip.assetId]),
+    sequences: seqs.length >= 2, shortActive: seqs.length >= 2 && !seqs.find((x) => x.id === state.activeSequenceId)?.main, ink: INK_UI_BUILT, voiceover: CAPTURE_UI_BUILT,
+    formats: 1 + Object.keys(doc?.variants ?? {}).length,
+  });
+  const on = (g: TransportGroup) => !hidden.has(g);
   return (
     <>
       <StageOverlay />
@@ -99,23 +121,23 @@ export function Transport() {
       {!(state.workspace === 'color' && wide) && <MulticamPanel />}
       {/* «הקלטה» (wave 8 capture): the dialog, countdown and bars, only once built */}
       {CAPTURE_UI_BUILT && <CaptureHost />}
-      <div className="transport pf-ds pf-force-dark" dir="ltr" role="group" aria-label={t('cmd.playPause')}>
+      <div ref={bar} className="transport pf-ds pf-force-dark" dir="ltr" role="group" aria-label={t('cmd.playPause')} data-collapsed={[...hidden].join(' ') || undefined}>
         <div className="tp-time">
           <TimecodeButton text={T.toTimecode(editor.playhead, rate)} />
-          <span className="tp-total tc" aria-label={`${S.of} ${T.toTimecode(editor.duration, rate)}`}>/ {T.toTimecode(editor.duration, rate)}</span>
+          {on('total') && <span className="tp-total tc" aria-label={`${S.of} ${T.toTimecode(editor.duration, rate)}`}>/ {T.toTimecode(editor.duration, rate)}</span>}
         </div>
         <div className="tp-keys">
-          <button className="tp-btn tp-outer tp-jump" onClick={() => run(editor, 'transport.start')} aria-label={S.toStart} title={S.toStart} data-testid="to-start"><SkipBack size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+          {on('jumps') && <button className="tp-btn tp-outer tp-jump" onClick={() => run(editor, 'transport.start')} aria-label={S.toStart} title={S.toStart} data-testid="to-start"><SkipBack size={16} strokeWidth={1.75} aria-hidden="true" /></button>}
           <button className="tp-btn" onClick={() => run(editor, 'transport.prevFrame')} aria-label={t('frame.prev')} title={t('frame.prev')}><IconPrevFrame /></button>
           <button className="tp-play" onClick={() => run(editor, 'transport.toggle')} aria-label={p?.playing ? t('pause') : t('play')} title={`${p?.playing ? t('pause') : t('play')} (Space)`} {...playControl(editor.playerReady || !!p?.playing, S.playNotReady)} data-testid="play" data-playing={p?.playing ? 'true' : 'false'}>{p?.playing ? <IconPause size={20} /> : <IconPlay size={20} />}</button>
           <button className="tp-btn" onClick={() => run(editor, 'transport.nextFrame')} aria-label={t('frame.next')} title={t('frame.next')}><IconNextFrame /></button>
-          <button className="tp-btn tp-outer tp-jump" onClick={() => run(editor, 'transport.end')} aria-label={S.toEnd} title={S.toEnd} data-testid="to-end"><SkipForward size={16} strokeWidth={1.75} aria-hidden="true" /></button>
-          <button className="tp-btn tp-outer" onClick={() => run(editor, 'transport.loop')} aria-pressed={!!p?.loop} aria-label={t('cmd.loop')} title={t('cmd.loop')} data-testid="loop"><IconLoop /></button>
-          {CAPTURE_UI_BUILT && <VoiceOverButton />}
+          {on('jumps') && <button className="tp-btn tp-outer tp-jump" onClick={() => run(editor, 'transport.end')} aria-label={S.toEnd} title={S.toEnd} data-testid="to-end"><SkipForward size={16} strokeWidth={1.75} aria-hidden="true" /></button>}
+          {on('loop') && <button className="tp-btn tp-outer" onClick={() => run(editor, 'transport.loop')} aria-pressed={!!p?.loop} aria-label={t('cmd.loop')} title={t('cmd.loop')} data-testid="loop"><IconLoop /></button>}
+          {CAPTURE_UI_BUILT && on('voiceover') && <VoiceOverButton />}
           {!!p?.shuttleRate && <span className="shuttle num" role="status" data-testid="shuttle" aria-label={`${t(p.shuttleRate < 0 ? 'cmd.shuttleBack' : 'cmd.shuttleForward')} ×${Math.abs(p.shuttleRate)}`}>{p.shuttleRate < 0 ? '◀◀' : '▶▶'} ×{Math.abs(p.shuttleRate)}</span>}
         </div>
         <div className="tp-end">
-          {beat && (
+          {beat && on('beat') && (
             <span className="tp-beat" data-testid="beat-chip" data-bar={beat.bar} data-beat={beat.beat} title={S.beatChip(beat.bar, beat.beat)}>
               <i key={beat.index} className="tp-beat-dot" data-playing={p?.playing ? 'true' : 'false'} aria-hidden="true" />
               <span className="tp-beat-word" dir={state.lang === 'he' ? 'rtl' : 'ltr'}>{S.bar}</span>
@@ -123,8 +145,8 @@ export function Transport() {
               <span className="pf-sr">{S.beatChip(beat.bar, beat.beat)}</span>
             </span>
           )}
-          {vw && vh && <span className="tp-facts num" data-testid="tp-facts" title={S.filmFacts} aria-label={`${S.filmFacts}: ${vw}×${vh} · ${T.toTimecode(editor.duration, rate)}`}>{vw}×{vh}</span>}
-          <StageTools />
+          {vw && vh && on('facts') && <span className="tp-facts num" data-testid="tp-facts" title={S.filmFacts} aria-label={`${S.filmFacts}: ${vw}×${vh} · ${T.toTimecode(editor.duration, rate)}`}>{vw}×{vh}</span>}
+          <StageTools hidden={hidden} />
         </div>
       </div>
     </>
