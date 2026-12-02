@@ -131,12 +131,13 @@ export interface AdjustLayer extends Pick<LayerLook, 'effects' | 'blend' | 'mask
    * scopedPass); where the adjust layer sits in the graph changes nothing. Absent: everything drawn before it. evaluate leaves a
    * targeted adjust layer out when no layer of the frame matches (the clip was deleted or does not play now): it draws nothing.
    */
-  only?: { trackId: string } | { clipId: string };
+  only?: { trackId: string } | { clipId: string } | { clipIds: string[] };
 }
 /** True when a targeted adjust layer acts on `layer` (a placed layer of that track, or of that clip). */
 export function adjustTargets(adj: AdjustLayer, layer: Layer): boolean {
   if (!adj.only || layer.kind === 'adjust' || layer.kind === 'caption') return false;
-  return 'trackId' in adj.only ? layer.trackId === adj.only.trackId : layer.clipId === adj.only.clipId;
+  // {clipIds}: the parts of one clip an edit divided (core StoredAdjustmentTargetSchema, D2)
+  return 'trackId' in adj.only ? layer.trackId === adj.only.trackId : 'clipIds' in adj.only ? adj.only.clipIds.includes(layer.clipId) : layer.clipId === adj.only.clipId;
 }
 /** Scratch canvas slot (look.ts `scratch`) reserved for the adjustment pass (wave-3 allocation: 14 = templates track). */
 export const ADJUST_PASS_SLOT = 14;
@@ -273,7 +274,7 @@ function adjustLayer(cx: Ctx, track: Track, clip: Extract<Clip, { type: 'adjustm
   const lk = look(cx, clip, time);
   const effects = lk.effects?.filter((e) => !isTimeEffect(e.type));
   if (!effects?.length && !lk.mask && (!lk.blend || lk.blend === 'normal')) return null;
-  return { kind: 'adjust', clipId: clip.id, trackId: track.id, opacity, ...(effects?.length ? { effects } : {}), ...(lk.blend ? { blend: lk.blend } : {}), ...(lk.mask ? { mask: lk.mask } : {}), ...(lk.local !== undefined ? { local: lk.local } : {}), ...(clip.target ? { only: { ...clip.target } } : {}) };
+  return { kind: 'adjust', clipId: clip.id, trackId: track.id, opacity, ...(effects?.length ? { effects } : {}), ...(lk.blend ? { blend: lk.blend } : {}), ...(lk.mask ? { mask: lk.mask } : {}), ...(lk.local !== undefined ? { local: lk.local } : {}), ...(clip.target ? { only: 'clipIds' in clip.target ? { clipIds: [...clip.target.clipIds] } : { ...clip.target } } : {}) };
 }
 
 /** The document and sequence one evaluation reads. */

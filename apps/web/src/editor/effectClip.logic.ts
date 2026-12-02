@@ -49,6 +49,8 @@ export interface EffectTargetView {
   clips: { id: string; track: Track; clip: Clip }[];
   /** The chosen track or clip id (mode track / clip). */
   chosen: string | null;
+  /** Present when the chosen clip was divided by an edit and the effect follows its parts: how many parts are left (D2). */
+  parts?: number;
   missing: EffectTargetMissing;
 }
 const visualLane = (t: Track) => t.kind === 'video' || t.kind === 'text';
@@ -70,9 +72,14 @@ export function effectTargetView(doc: ProjectDocument, clip: Clip): EffectTarget
     if (t && !lanes.some((l) => l.id === t.id)) lanes.push({ id: t.id, track: t });
     return { mode: 'track', lanes, clips, chosen: tg.trackId, missing: t ? null : 'lane_gone' };
   }
-  const hit = tracks.flatMap((track) => track.clips.map((c) => ({ id: c.id, track, clip: c }))).find((x) => x.id === tg.clipId);
+  // {clipIds}: the parts of one clip an edit divided (core StoredAdjustmentTargetSchema, D2); the picker shows the part that plays
+  // during the effect clip (else the first part that is left), and `parts` counts the parts that are left
+  const ids = 'clipIds' in tg ? tg.clipIds : [tg.clipId];
+  const all = tracks.flatMap((track) => track.clips.map((c) => ({ id: c.id, track, clip: c })));
+  const live = ids.map((id) => all.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x);
+  const hit = live.find((x) => during(x.clip, clip)) ?? live[0];
   if (hit && !clips.some((c) => c.id === hit.id)) clips.push(hit);
-  return { mode: 'clip', lanes, clips, chosen: tg.clipId, missing: !hit ? 'gone' : during(hit.clip, clip) ? null : 'outside' };
+  return { mode: 'clip', lanes, clips, chosen: hit?.id ?? ids[0]!, missing: !hit ? 'gone' : live.some((x) => during(x.clip, clip)) ? null : 'outside', ...(live.length > 1 ? { parts: live.length } : {}) };
 }
 
 /**

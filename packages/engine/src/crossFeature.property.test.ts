@@ -46,10 +46,10 @@ function dangling(d: ProjectDocument): string[] {
 
 /** The graph at a frame with every id of `rename` mapped back to the original, and the effect clip's target mapped too. */
 /**
- * Known seam, reported: an effect clip limited to one clip stops at a split of that clip (CAPABILITIES «Not built: following a split
- * of the target clip»). Set to false to see it fail. (A title's loop, a confetti burst and a long cue's pages go on across a cut since D1.)
+ * Formerly known seams, now asserted: an effect clip limited to one clip follows its parts (D2), and a title's loop, a confetti burst
+ * and a long cue's pages go on across a cut (D1). KNOWN.targetSplit = true would leave the targeted effect out of the comparison.
  */
-const KNOWN = { targetSplit: true };
+const KNOWN = { targetSplit: false };
 function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, target?: string) {
   const g = evaluate(d, f(k));
   if (KNOWN.targetSplit && target) g.layers = g.layers.filter((l) => !(l.kind === 'adjust' && l.only && 'clipId' in l.only && l.only.clipId === target));
@@ -69,7 +69,10 @@ function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, tar
   }
   // numbers to 1e-9: a title's exit is worked out in float seconds from the clip's start and length, which differ after a split (seen:
   // alpha 0.49999999999999745 vs 0.5000000000000004 at the same frame; reported)
-  return JSON.parse(JSON.stringify(g, (key, v) => (typeof v === 'string' && rename.has(v) ? rename.get(v) : typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)));
+  const out = JSON.parse(JSON.stringify(g, (key, v) => (typeof v === 'string' && rename.has(v) ? rename.get(v) : typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)));
+  // an effect clip limited to a clip or to its parts (D2) acts on the same pictures: compare the set of clips it names
+  for (const l of out.layers) if (l.only && !('trackId' in l.only)) l.only = { clipIds: [...new Set<string>(l.only.clipIds ?? [l.only.clipId])] };
+  return out;
 }
 
 interface Site { name: string; ops: (w: ReturnType<typeof kitchenSink>) => OpCall[] }
@@ -144,7 +147,7 @@ describe('cross-feature seams: every optional field at once', () => {
 
 /** Frames where `after` (at map(k)) does not draw what `before` drew at k, ids of clips, cues, links and effects ignored. */
 function renderDiffs(before: ProjectDocument, after: ProjectDocument, map: (k: number) => number | null, frames: number, targets: readonly string[]): string[] {
-  const strip = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' && /^(clp|cue|lnk|fx|rgn)_/.test(x) ? '#' : x)));
+  const strip = (v: unknown) => { const o = JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' && /^(clp|cue|lnk|fx|rgn)_/.test(x) ? '#' : x))); for (const l of o.layers ?? []) if (l.only?.clipIds) l.only.clipIds = [...new Set(l.only.clipIds)]; return o; };
   const out: string[] = [];
   for (let k = 0; k < frames && out.length < 8; k++) {
     const m = map(k);
@@ -237,6 +240,27 @@ describe('freeze_frame: what crosses the point and stays up through the hold (ti
     const scale = (d: ProjectDocument, k: number) => (evaluate(d, f(k)).layers.find((l) => l.kind === 'text') as { transform: { scale: number } }).transform.scale;
     expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 120))).toBeLessThan(1e-12);
     expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 105))).toBeGreaterThan(1e-3);
+  });
+});
+
+describe('an effect clip limited to one clip follows that clip when an edit divides it (D2)', () => {
+  const graphAdj = (d: ProjectDocument, k: number) => evaluate(d, f(k)).layers.some((l) => l.kind === 'adjust');
+  it('split, freeze, speed steps: the effect is on every part; deleting one part takes it off that part only; deleting all draws nothing; undo exact', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'split_clip', args: { clipId: w.pic, at: f(95) } }]);
+    const right = r.results[0]!.output!.rightClipId as string;
+    const adj = allClips(r.doc).find((c) => c.id === w.adj)!;
+    expect(adj.type === 'adjustment' && adj.target).toEqual({ clipIds: [w.pic, right] });
+    expect(undone(w.doc, r.doc)).toEqual(w.doc);
+    for (const k of [60, 94, 95, 130]) expect([k, graphAdj(r.doc, k)]).toEqual([k, true]);
+    const gone = tx(r.doc, [{ op: 'delete_clip', args: { clipId: right, includeLinked: false } }]);
+    expect([graphAdj(gone.doc, 60), graphAdj(gone.doc, 130)]).toEqual([true, false]);
+    const none = tx(gone.doc, [{ op: 'delete_clip', args: { clipId: w.pic, includeLinked: false } }]);
+    expect([graphAdj(none.doc, 60), graphAdj(none.doc, 130)]).toEqual([false, false]);
+    expect(validateProject(none.doc)).toEqual([]);
+    // the held picture of a freeze is a part too
+    const fz = tx(w.doc, [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }]);
+    for (const k of [60, 95, 110, 140]) expect([k, graphAdj(fz.doc, k)]).toEqual([k, true]);
   });
 });
 

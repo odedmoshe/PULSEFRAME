@@ -861,6 +861,17 @@ export type MulticamGroup = z.infer<typeof MulticamGroupSchema>;
  */
 export const AdjustmentTargetSchema = z.union([z.object({ trackId: Id }).strict(), z.object({ clipId: Id }).strict()]);
 export type AdjustmentTarget = z.infer<typeof AdjustmentTargetSchema>;
+/** Most parts a divided target clip can be followed into (D2). */
+export const MAX_TARGET_PARTS = 5000;
+/**
+ * What an adjustment clip STORES as its target (audit 2026-12-02, decision D2): what AdjustmentTargetSchema accepts, or {clipIds}:
+ * the parts of one target clip that an edit divided (split_clip, freeze_frame, cut_range, insert_gap, the steps of a speed ramp or
+ * curve, everything built on them), so the effect follows each part. Only those edits write it (adjustTarget.ts addTargetPart); the
+ * operations' arguments keep AdjustmentTargetSchema. An id of a part that was deleted names nothing and is skipped, as a deleted
+ * {clipId} is today.
+ */
+export const StoredAdjustmentTargetSchema = z.union([z.object({ trackId: Id }).strict(), z.object({ clipId: Id }).strict(), z.object({ clipIds: z.array(Id).min(2).max(MAX_TARGET_PARTS) }).strict()]);
+export type StoredAdjustmentTarget = z.infer<typeof StoredAdjustmentTargetSchema>;
 /**
  * Adjustment clip (ADR-0016). It has no picture of its own: its enabled effects, mask, opacity and blend act on everything
  * already drawn below it in its sequence at that time, captions included; tracks above it are not affected (track order is layer order).
@@ -869,7 +880,7 @@ export type AdjustmentTarget = z.infer<typeof AdjustmentTargetSchema>;
  * No transition, no time effect, no key.chroma, no stylize.shadow (validate.ts adjustmentRefusal).
  * The mask is in frame space (the adjustment's box is the whole frame). `target` limits it to one track or one clip.
  */
-export const AdjustmentClipSchema = z.object({ ...ClipBase, type: z.literal('adjustment'), label: z.string().max(80).optional(), mask: MaskSchema.optional(), target: AdjustmentTargetSchema.optional() }).strict();
+export const AdjustmentClipSchema = z.object({ ...ClipBase, type: z.literal('adjustment'), label: z.string().max(80).optional(), mask: MaskSchema.optional(), target: StoredAdjustmentTargetSchema.optional() }).strict();
 /**
  * A drawn overlay on a text track (wave 8 carrier, drawn.ts): a drawing or a trip map, by its `drawn.kind`. It has a title's
  * placement (transform, keyframes, effects, blend, follow) and none of its words (text, style, letter animation, live fields, role).

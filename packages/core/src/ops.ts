@@ -33,6 +33,7 @@ import { cloneDocument } from './clone.ts';
 import { analysisEntityId, fingerprint, restoreEntities, trackOrderEntityId, transcriptEntityId, type EntityState } from './entities.ts';
 import { effectParamRange, effectParamsAt, sampleKeyframes, shiftKeyframes, transformAt, TRANSFORM_RANGE } from './animation.ts';
 import { clockAt, keepPageSpan, readsClock, shiftClock } from './clipClock.ts';
+import { addTargetPart } from './adjustTarget.ts';
 import { channelWords, CurveHandlesSchema, isV1Easing, KEYFRAME_REFUSALS, MAX_EFFECT_KEYS, MAX_TRANSFORM_KEYS, type CurveHandles, type Easing, type InsertSplit, type Keyframe, type KeyframeRefusalKey, type ValueRange } from './keyframe.ts';
 import { splitSegment, turnsBack } from './curves.ts';
 import { isLightChannel } from './keyframeChannels.ts';
@@ -947,7 +948,7 @@ defineOp({
     const frames = speeds.map((sp) => Math.max(1, T.frameIndexAt(T.normalize({ value: (BigInt(part.value) * BigInt(sp.den)).toString(), timescale: part.timescale * sp.num }), rate)));
     const total = frames.reduce((n, x) => n + x, 0);
     const newEnd = T.add(lead.start, T.frameTime(total, rate));
-    const created: string[] = [];
+    const created: string[] = [], targetParts: string[] = [];
     const links = targets.length > 1 ? speeds.map(() => ctx.newId('lnk')) : null;
     const oldLinks = linkIdsOf(targets.map((t) => t.clip)); // ramped alone (includeLinked=false), the clip leaves its link group
     for (const { track, clip } of targets) {
@@ -971,6 +972,7 @@ defineOp({
         const used = toSourceSpan(p, duration);
         if (T.lt(asset.duration, T.add(sourceIn, used))) throw new OpError('out_of_bounds', 'the ramp would read past the end of the source', { clipId: clip.id });
         if (k > 0) { copyOverrides(d, clip.id, p.id); created.push(p.id); }
+        if (k > 0) targetParts.push(...addTargetPart(d, clip.id, p.id)); // D2
         parts.push(p);
         start = T.add(start, duration); sourceIn = T.add(sourceIn, used);
       }
@@ -978,7 +980,7 @@ defineOp({
       sortClips(track);
     }
     const unlinked = dissolveLoneLinks(d, oldLinks);
-    return { affectedIds: [...targets.map((t) => t.clip.id), ...created, ...unlinked], summary: `Speed ramp ${a.from}× → ${a.to}× in ${steps} steps`, output: { createdClipIds: created, steps, durationFrames: total, speeds: speeds.map((sp) => Number((sp.num / sp.den).toFixed(3))), unlinkedClipIds: unlinked } };
+    return { affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...unlinked, ...targetParts])], summary: `Speed ramp ${a.from}× → ${a.to}× in ${steps} steps`, output: { createdClipIds: created, steps, durationFrames: total, speeds: speeds.map((sp) => Number((sp.num / sp.den).toFixed(3))), unlinkedClipIds: unlinked } };
   },
 });
 
@@ -1079,7 +1081,7 @@ defineOp({
     }
     const total = plan.reduce((n, p) => n + p.frames, 0);
     const oldEnd = clipEnd(lead), newEnd = T.add(lead.start, T.frameTime(total, rate));
-    const created: string[] = [], partIds = new Set<string>();
+    const created: string[] = [], partIds = new Set<string>(), targetParts: string[] = [];
     const links = targets.length > 1 ? plan.map(() => ctx.newId('lnk')) : null;
     for (const { track, clip } of targets) {
       const asset = d.assets[clip.assetId]!;
@@ -1101,6 +1103,7 @@ defineOp({
         const used = toSourceSpan(p, p.duration);
         if (T.lt(asset.duration, T.add(sourceIn, used))) throw new OpError('out_of_bounds', 'the curve would read past the end of the source', { clipId: clip.id });
         if (k > 0) { copyOverrides(d, clip.id, p.id); created.push(p.id); }
+        if (k > 0) targetParts.push(...addTargetPart(d, clip.id, p.id)); // D2
         partIds.add(p.id);
         parts.push(p);
         start = T.add(start, p.duration); sourceIn = T.add(sourceIn, used);
@@ -1129,7 +1132,7 @@ defineOp({
     }
     const oldFrames = T.frameIndexAt(T.sub(oldEnd, lead.start), rate);
     return {
-      affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...moved, ...(leftAlone ? [leftAlone.id] : [])])],
+      affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...moved, ...(leftAlone ? [leftAlone.id] : []), ...targetParts])],
       summary: `Speed curve ${preset ? preset.id : `(${segments.length} parts)`}: ${plan.length} parts, ${fmt(T.frameTime(oldFrames, rate))} → ${fmt(T.frameTime(total, rate))}`,
       output: { partClipIds: [lead.id, ...created.slice(0, plan.length - 1)], createdClipIds: created, durationFrames: total, deltaFrames: total - oldFrames, movedClipIds: moved, unlinkedClipIds: leftAlone ? [leftAlone.id] : [], parts: plan.map((p) => ({ frames: p.frames, from: p.speed.num / p.speed.den, to: p.speedEnd ? p.speedEnd.num / p.speedEnd.den : p.speed.num / p.speed.den })) },
     };
@@ -1432,13 +1435,14 @@ defineOp({
     assertAligned(d, a.at, 'at');
     const targets = [{ track: f.track, clip: f.clip }, ...(a.includeLinked === false ? [] : linked(d, f.clip))];
     const newLink = targets.length > 1 ? ctx.newId('lnk') : null;
-    const created: string[] = [];
+    const created: string[] = [], targetParts: string[] = [];
     for (const { track, clip } of targets) {
       if (!T.lt(clip.start, a.at) || !T.lt(a.at, clipEnd(clip))) throw new OpError('out_of_bounds', 'split point must be strictly inside the clip', { clipId: clip.id, start: clip.start, end: clipEnd(clip) });
       const left = T.sub(a.at, clip.start);
       const right: Clip = structuredClone(clip);
       right.id = ctx.newId('clp');
       copyOverrides(d, clip.id, right.id);
+      targetParts.push(...addTargetPart(d, clip.id, right.id)); // D2: an effect clip limited to this clip follows the right part
       right.start = a.at;
       right.duration = T.sub(clip.duration, left);
       shiftKeyframes(right, left, d.settings.frameRate);
@@ -1460,7 +1464,7 @@ defineOp({
     }
     // the left halves keep the link they had; one that was the only clip with its link id (an older project) loses it
     const unlinked = dissolveLoneLinks(d, linkIdsOf(targets.map((t) => t.clip)));
-    return { affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...unlinked])], summary: `Split clip at ${fmt(a.at)}`, output: { rightClipId: created[0], createdClipIds: created } };
+    return { affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...unlinked, ...targetParts])], summary: `Split clip at ${fmt(a.at)}`, output: { rightClipId: created[0], createdClipIds: created } };
   },
 });
 
@@ -1513,6 +1517,7 @@ defineOp({
         const right: MediaClip = structuredClone(clip);
         right.id = ctx.newId('clp');
         copyOverrides(d, clip.id, right.id);
+        for (const id of addTargetPart(d, clip.id, right.id)) affected.add(id); // D2
         right.start = T.add(a.at, a.duration);
         right.duration = T.sub(clip.duration, left);
         shiftKeyframes(right, left, d.settings.frameRate);
@@ -1533,6 +1538,7 @@ defineOp({
       }
     }
     copyOverrides(d, src.id, held.id);
+    for (const id of addTargetPart(d, src.id, held.id)) affected.add(id); // D2: the held picture is a part of the clip too
     bakeFormatKeys(d, src.id, held.id, local); // the hold shows one picture: each format's keys become its fixed position there
     f.track.clips.push(held);
     for (const track of f.seq.tracks) sortClips(track);
@@ -4021,6 +4027,7 @@ function cutRange(d: ProjectDocument, seq: Sequence, start: T.RationalTime, end:
         if (hasLeft) {
           right.id = ctx.newId('clp');
           copyOverrides(d, clip.id, right.id);
+          changed.push(...addTargetPart(d, clip.id, right.id)); // D2
           created.push(right.id);
           if (right.type === 'media' && right.linkGroupId) {
             if (!relink.has(right.linkGroupId)) relink.set(right.linkGroupId, ctx.newId('lnk'));
@@ -4107,6 +4114,7 @@ function openGap(d: ProjectDocument, at: T.RationalTime, len: T.RationalTime, tr
       const delta = T.sub(at, clip.start);
       right.id = ctx.newId('clp');
       copyOverrides(d, clip.id, right.id);
+      changed.push(...addTargetPart(d, clip.id, right.id)); // D2: an effect clip limited to this clip follows its parts
       created.push(right.id);
       if (right.type === 'media' && right.linkGroupId) {
         if (!relink.has(right.linkGroupId)) relink.set(right.linkGroupId, ctx.newId('lnk'));

@@ -79,7 +79,7 @@ export const CLIP_FIELD_SITES: Record<'media' | 'text' | 'caption' | 'adjustment
     ...BASE,
     label: { split: 'carried', duplicate: 'carried', interchange: 'n/a' },
     mask: { split: 'carried', duplicate: 'carried', interchange: 'n/a' },
-    target: { split: 'carried', duplicate: 'carried', interchange: 'n/a', why: 'the id it names is kept as is; a split of the TARGET clip leaves the right half untargeted (CAPABILITIES: not built)' },
+    target: { split: 'carried', duplicate: 'carried', interchange: 'n/a', why: 'the ids it names are kept as they are; a division of the TARGET clip adds the new part (D2, adjustTarget.ts addTargetPart)' },
   },
   drawn: {
     ...BASE,
