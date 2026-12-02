@@ -49,6 +49,21 @@ const say = (key: keyof typeof GENERATE_HE, f: Record<string, string | number> =
 /** The Hebrew of a route refusal's fixed English (i18n HE_GENERATE), else the English. */
 const heOf = (en: string): string => { for (const [re, f] of HE_GENERATE) { const m = re.exec(en); if (m) return f(m); } return en; };
 
+/**
+ * A request the adapter will not put on the wire (W2's typed `GeminiBuildRefused`, read by its `reason` so this file does not depend on
+ * one adapter): a 4xx before any job or reservation exists — nothing was reserved, nothing sent.
+ */
+export function buildRefusal(e: unknown, f: { service: string; model: string; size: string; inputAssetId?: string | undefined }): unknown {
+  const reason = e instanceof Error ? (e as Error & { reason?: unknown }).reason : undefined;
+  const said = e instanceof Error ? e.message.slice(0, 300) : '';
+  switch (reason) {
+    case 'unknown_model': case 'task_not_supported': return generateError('unknownModel', { service: f.service, model: f.model, why: reason, said }, f.model);
+    case 'bad_size': return generateError('badSize', { size: f.size, said }, f.size);
+    case 'input_missing': case 'input_type': return generateError('inputNotImage', { assetId: f.inputAssetId ?? null, why: reason, said }, f.inputAssetId ?? '(none)');
+    case 'too_large': return new ApiError(413, 'generate_request_too_large', `the request would be larger than the service takes: ${said}`, { service: f.service, why: reason }, 'Choose a smaller picture to change. Nothing was sent and nothing was reserved.');
+    default: return e;
+  }
+}
 /** What the runtime adds for index.ts and tests (start-up recovery, shutdown, the job service). */
 export interface GenerateRuntimeImpl extends GenerateRuntime { recover(): number; stop(): Promise<void>; readonly jobs: GenerateJobs | null; readonly built: boolean }
 
@@ -59,7 +74,8 @@ export function createGenerateRuntime(deps: GenerateDeps): GenerateRuntimeImpl {
   const connectors = new ConnectorKeyStore(cfg.dataDir);
   const agentKeys = new AgentKeyStore(cfg.dataDir);
   const sharedIds = [...new Set(GENERATORS.flatMap((d) => (d.auth.kind === 'key' && d.auth.sharesAgentKey ? [d.auth.sharesAgentKey] : [])))];
-  const descriptorOf = (id: string): GeneratorDescriptor | null => generatorById(id) ?? (Object.hasOwn(adapters, id) ? adapters[id]!.descriptor : null);
+  // the adapter's own descriptor is the one a request is sent with (with the labelled double its apiHosts are the double's host); the catalog row otherwise
+  const descriptorOf = (id: string): GeneratorDescriptor | null => (Object.hasOwn(adapters, id) ? adapters[id]!.descriptor : generatorById(id));
   const adapterFor = (id: string): GeneratorAdapter | null => (Object.hasOwn(adapters, id) ? adapters[id]! : null);
   const keyFor = (d: GeneratorDescriptor) => generateKeyFor(d, connectors, agentKeys);
   const redactorFor = (key: string | null) => generateRedactor(connectors, agentKeys, sharedIds, [key]);
@@ -111,7 +127,7 @@ export function createGenerateRuntime(deps: GenerateDeps): GenerateRuntimeImpl {
       built = adapter.build({ task: body.task, model: row.id, prompt: body.prompt, candidates, size, input, clientRequestId });
     } catch (e) {
       if (e instanceof GenAdapterNotBuilt) throw generateError('notBuilt', { service: d.id, fn: e.fn });
-      throw e;
+      throw buildRefusal(e, { service: d.id, model: row.id, size, inputAssetId: body.inputAssetId });
     }
     const requests = Math.max(1, Math.floor(built.requests));
     const variant = priceVariantFor(size);

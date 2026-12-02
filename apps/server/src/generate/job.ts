@@ -286,7 +286,10 @@ export class GenerateJobs {
     const cap = GEN_LIMITS.maxOutputBytes[kind];
     let firstBad: GenFailureOut | null = null;
     if (!parsed.outputs.length) firstBad = failure('output_invalid', 'the answer carried no file');
-    for (const out of parsed.outputs) {
+    // a request asked for unitsPerRequest pictures: more are not held (said with the numbers), never a candidate nobody asked for
+    const asked = Math.max(1, plan.unitsPerRequest);
+    if (parsed.outputs.length > asked) this.patch(jobId, (o) => { o.warnings.push({ code: 'extra_outputs', request: n, asked, returned: parsed.outputs.length }); });
+    for (const out of parsed.outputs.slice(0, asked)) {
       if (signal.aborted) break;
       let bytes: Buffer | null = null;
       if (out.kind === 'inline') {
@@ -296,7 +299,14 @@ export class GenerateJobs {
         try {
           const r = await this.d.transport.fetchOutput(out.url, cap, { signal, ...(this.d.addressPolicy ? { policy: this.d.addressPolicy } : {}) });
           bytes = Buffer.from(r.bytes);
-        } catch (e) { firstBad ??= failure('output_invalid', `the returned file could not be fetched: ${red(e instanceof Error ? e.message : String(e))}`); continue; }
+        } catch (e) {
+          // W2's GenerateOutputError, read by its code: too large is output_too_large; a status or a network fault is a file not received
+          // (the request was answered and charged: its row stays settled)
+          const code = e instanceof Error ? (e as Error & { code?: unknown }).code : undefined;
+          const m = red(e instanceof Error ? e.message : String(e));
+          firstBad ??= code === 'output_too_large' ? failure('output_too_large', m) : failure('output_invalid', `the returned file could not be fetched: ${m}`);
+          continue;
+        }
       }
       const c = await checkCandidate(bytes, plan.task, { tmpDir: store.tmpDir, signal });
       if (!c.ok) { firstBad ??= failure(c.code, c.reason); continue; }
