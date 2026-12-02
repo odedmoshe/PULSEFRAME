@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { bodyLimit } from 'hono/body-limit';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { z } from 'zod';
 import * as T from '@pulseframe/time';
@@ -207,6 +208,16 @@ export function sinceOf(query: string | undefined, lastEventId: string | undefin
   return current;
 }
 
+/**
+ * The largest JSON body the server reads (32 MiB). The largest legitimate ones measured against it: a timeline import (its own
+ * limit IX_LIMITS.maxBodyBytes, 8 MiB), a transaction of 200 operations with long keyframe lists (well under 1 MiB in the fuzz
+ * suites), MCP tool calls (import content capped at 2 MiB). Four times the largest. Uploads (octet-stream, the file's own type) are not JSON.
+ */
+export const MAX_JSON_BODY_BYTES = 32 * 1024 * 1024;
+/** application/json and every +json type (application/merge-patch+json …), any parameters. */
+export const isJsonType = (ct: string | undefined): boolean => /^application\/([a-z0-9.+-]*\+)?json\s*(;|$)/i.test((ct ?? '').trim());
+export const jsonTooLarge = () => new ApiError(413, 'request_too_large', `the request body is larger than ${MAX_JSON_BODY_BYTES / 1024 / 1024} MiB; nothing was read or changed`, { maxBytes: MAX_JSON_BODY_BYTES }, 'Send it as several smaller requests (for example fewer operations per transaction).');
+
 /** Services wired by the server (index.ts) that tests may leave out: the import queue and the phone drop (ADR-0023), the render cache (ADR-0024). */
 export interface AppExtras { /** Open mode: warnings that stand now outside Capabilities (the assistant's host, the upload cap); GET /open-warnings lists them beside the job log */ standingWarnings?: () => import('./autonomy.ts').OpenWarning[]; /** The server mode (autonomy.ts); absent in unit tests that build an app by hand (then the config's mode, read-only). */ autonomy?: AutonomySettings; imports?: ImportQueue; door?: DropDoor | null; /** the phone pickup door (ADR-0035); absent = the routes answer 503 after the owner check */ pickup?: PickupDoor | null; renderCache?: RenderCacheService; /** The command bar's assistant (ADR-0027): installed adapters (none in wave 1) and the owner's endpoint. */ assistant?: AssistantDeps; /** picture search (wave 7 search track; search/runtime.ts): absent = the not-built runtime */ search?: SearchRuntime; /** the local picture-model runtime and eyes (wave 8 picmodels; picmodels/runtime.ts): absent = the not-built runtime */ pictureModels?: PictureModelsRuntime; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS, never from the environment */ musicKits?: readonly MusicKit[]; /** The render host whose identity the export uses (wave 8 booth: self-check row export-gpu); absent in test apps without one */ renderHost?: RenderHost; /** «קליפ מקוד» (wave 8 motioncode): the render runner (made/contract.ts MadeRunner; W1's runner.ts adds cancel, which the generic cancel dispatches to); absent = 501 made_not_built */ made?: MadeRunner & { cancel?: (jobId: string, actor: string) => unknown }; /** «מאגר» (wave 8 sources): the runtime (sources/contract.ts SourcesRuntime, W2); absent = 501 sources_not_built */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand): the job runtime (understand/contract.ts UnderstandRuntime, W2); absent = 501 understand_not_built */ understand?: UnderstandRuntime; /** «מנועים» (wave 8 engines): the runner (engines/contract.ts EngineRunner, W1); absent = 501 engine_not_built */ engines?: EngineRunner; /** «פרסום» (wave 8 publish): the runtime (publish/contract.ts PublishRuntime, W1); absent = 501 publish_not_built */ publish?: PublishRuntime; /** «הצעות סאונד» (wave 8 sounddesign): the runtime (soundDesign/contract.ts SoundDesignRuntime, W2); absent = 501 sounddesign_not_built */ soundDesign?: SoundDesignRuntime; /** «הקלטה» (wave 8 capture): the recordings runtime (recordings/contract.ts RecordingsRuntime, W1); absent = 501 recording_not_built */ recordings?: RecordingsRuntime; /** «יצירה» (wave 8 generate): the runtime (generate/contract.ts GenerateRuntime, W1; the same instance as createMcp's); absent = 501 generate_not_built */ generate?: GenerateRuntime }
 export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Exporter, capabilities: Capabilities, derivatives: Derivatives, presence: Presence, mcp: (req: Request) => Promise<Response>, governance?: Governance, backup?: BackupScheduler, speechService?: Speech, extras: AppExtras = {}) {
@@ -261,6 +272,15 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     await next();
     try { secure(); } catch { c.res = new Response(c.res.body, c.res); secure(); } // a Response with immutable headers is re-wrapped
   });
+
+  // JSON bodies are read whole into memory (c.req.json), so they are bounded before anything reads them: MAX_JSON_BODY_BYTES under
+  // /api/v1 and /mcp, by Content-Length at once or while a chunked body streams. Media uploads are not JSON and are not touched
+  // (whole-system audit 2026-12-02, round 2).
+  const jsonLimit = bodyLimit({ maxSize: MAX_JSON_BODY_BYTES, onError: () => { throw jsonTooLarge(); } });
+  const limitJson = async (c: Context, next: () => Promise<void>) => (isJsonType(c.req.header('content-type')) ? jsonLimit(c, next) : next());
+  app.use('/api/v1/*', limitJson);
+  app.use('/mcp', limitJson);
+  app.use('/mcp/*', limitJson);
 
   // ----- render worker routes: single-purpose token, no user credentials -----
   const session = (token: string) => {
