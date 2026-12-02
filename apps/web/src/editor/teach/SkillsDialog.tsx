@@ -9,7 +9,7 @@
  *     existing undo toast. «לא נבדק» is said whenever a look or an effect is in the skill. «מחיקה» says it cannot be undone.
  * ds Dialog (modal, Escape closes, focus kept inside), RTL from lang, focus back to the opener; no deferred focus.
  */
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { findClip } from '@pulseframe/core';
 import type { SkillSummary } from '@pulseframe/core';
 import type { Lang } from '@pulseframe/i18n';
@@ -169,6 +169,7 @@ export function SkillsDialog({ targets: initial }: { targets: string[] }) {
   const [stale, setStale] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
   const projectId = doc?.id;
   const revision = state.revision;
   const selection = useMemo(() => initial.filter((id) => !!doc && !!findClip(doc, id)), [initial, doc]);
@@ -187,6 +188,14 @@ export function SkillsDialog({ targets: initial }: { targets: string[] }) {
     void planSkill(skillsApi, lang, { projectId, skillId: skill.id, targets: want.kind === 'explicit' ? want.targets : null, revision }).then((r) => { if (live) setPlan(r); });
     return () => { live = false; };
   }, [projectId, skill?.id, skill?.available, want, revision, replan, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the list is read after the dialog opened (the ds Dialog gave the focus to its first control, the close button): when the list is drawn
+  // the first skill's radio takes it, unless the person already moved it. A layout effect, never a timer (deferredFocus.test.ts).
+  useLayoutEffect(() => {
+    if (status !== 'ready' || !body.current) return;
+    const a = document.activeElement, root = body.current.closest('[role=dialog]');
+    if (root && (a === root || a === document.body || (a instanceof HTMLElement && a.classList.contains('pf-dialog-x')))) body.current.querySelector<HTMLElement>('input[type=radio]:not([disabled])')?.focus();
+  }, [status]);
 
   if (!doc || !projectId) return null;
   const label = (id: string) => { const f = findClip(doc, id); const t = f ? clipLabel(doc, f.clip, lang).replace(/\s+/g, ' ').trim() : id; return (t.length > 40 ? `${t.slice(0, 39)}…` : t) || id; };
@@ -237,7 +246,7 @@ export function SkillsDialog({ targets: initial }: { targets: string[] }) {
         <button type="button" className="ghost" data-testid={TID.close} onClick={close}>{sk(lang, 'close')}</button>
         <button type="button" className="primary" data-testid={TID.apply} disabled={!applies} aria-busy={busy || undefined} onClick={() => void apply()}>{withBdi(n === 1 ? sk(lang, 'applyOne') : sk(lang, 'apply', { n: Math.max(n, 1) }))}</button>
       </div>}>
-      <div onKeyDown={onKey}><SkillsBody v={view} /></div>
+      <div ref={body} onKeyDown={onKey}><SkillsBody v={view} /></div>
     </Dialog>
   );
 }
