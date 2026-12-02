@@ -1,0 +1,25 @@
+/* «הצעות סאונד» (wave 8 sounddesign, builder W3): design tokens only, logical properties so the card mirrors with the page direction. */
+.pf-sd { display: grid; gap: var(--pf-sp-3); min-inline-size: 0; color: var(--pf-text); font: var(--pf-fw-regular) var(--pf-fs-sm) / var(--pf-lh-sm) var(--pf-font); }
+.pf-sd p, .pf-sd h4, .pf-sd ul { margin: 0; }
+.pf-sd ul { list-style: none; padding: 0; display: grid; gap: var(--pf-sp-2); }
+.pf-sd-h { font-weight: var(--pf-fw-semibold); }
+.pf-sd-found { font-weight: var(--pf-fw-semibold); }
+.pf-sd-note { color: var(--pf-text-2); font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); overflow-wrap: anywhere; }
+.pf-sd-warn { color: var(--pf-danger); overflow-wrap: anywhere; }
+.pf-sd-strip { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.pf-sd-tile, .pf-sd-row { padding: var(--pf-sp-3); background: var(--pf-surface-2); border-radius: var(--pf-r-md); display: grid; gap: var(--pf-sp-2); min-inline-size: 0; }
+.pf-sd-tile-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pf-sp-2); }
+.pf-sd-state[data-state="bad"] { color: var(--pf-danger); }
+.pf-sd-state { font-size: var(--pf-fs-xs); color: var(--pf-text-2); }
+.pf-sd-tick { display: inline-flex; align-items: center; gap: var(--pf-sp-3); min-block-size: 32px; }
+.pf-sd-what { overflow-wrap: anywhere; }
+.pf-sd-time { background: none; border: 0; padding: 0; color: var(--pf-text-2); cursor: pointer; text-decoration: underline; justify-self: start; }
+.pf-sd-time:focus-visible { outline: 2px solid var(--pf-focus, currentColor); outline-offset: 2px; }
+.pf-sd-badge { justify-self: start; padding: 0 var(--pf-sp-3); border-radius: var(--pf-r-sm); background: var(--pf-surface-3); font-size: var(--pf-fs-xs); }
+.pf-sd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pf-sp-2); }
+.pf-sd-level { display: inline-flex; align-items: center; gap: var(--pf-sp-2); font-size: var(--pf-fs-xs); }
+.pf-sd-replace { display: grid; gap: var(--pf-sp-2); padding: var(--pf-sp-3); background: var(--pf-surface-1); border-radius: var(--pf-r-md); }
+.pf-sd-alt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pf-sp-2); }
+.pf-sd-answer { display: grid; gap: var(--pf-sp-2); }
+.pf-sd-footer { display: grid; gap: var(--pf-sp-2); justify-items: start; }
+@media (prefers-reduced-motion: reduce) { .pf-sd * { animation: none !important; transition: none !important; } }

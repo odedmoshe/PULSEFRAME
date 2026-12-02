@@ -1,8 +1,15 @@
 /**
- * Palette command of «הצעות סאונד» (wave 8 sounddesign): `sound.suggestions` (label `cmd.soundDesign`), no default chord. EMPTY until W3
- * builds the card (the palette never lists a command that does nothing); W3 adds the one command here: it opens the Sound tab and the
- * card's section, enabled for any session that may edit (the card itself says what guarded mode allows).
+ * Palette command of «הצעות סאונד» (wave 8 sounddesign): `sound.suggestions` (label `cmd.soundDesign`), no default chord. It opens the
+ * Sound workspace and asks the card to open its section; enabled for any session that may edit (the card itself says what guarded mode
+ * allows) and only once the card is built.
  */
 import type { Command } from '../commands.ts';
+import { SOUND_DESIGN_UI_BUILT, soundDesignReveal } from './sounddesign.state.ts';
 
-export const SOUND_DESIGN_COMMANDS: Command[] = [];
+export const SOUND_DESIGN_COMMANDS: Command[] = [
+  {
+    id: 'sound.suggestions', label: 'cmd.soundDesign', group: 'edit', keys: [],
+    enabled: (e) => SOUND_DESIGN_UI_BUILT && !!e.doc,
+    run: (e) => { e.setWorkspace('sound'); soundDesignReveal.request(); },
+  },
+];
