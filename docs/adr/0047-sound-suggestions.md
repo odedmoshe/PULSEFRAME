@@ -1,4 +1,4 @@
-# ADR-00NN — «הצעות סאונד» (sound suggestions)  — DRAFT by the sounddesign integrator, 2026-12-02
+# ADR-0047 «הצעות סאונד» (sound suggestions)
 
 Status: **Accepted as built (integration, 2026-12-02; branch `wt/sd-int`).**
 decisions.md line 29 and «sounddesign — re-decided 2026-12-02» (the re-decision wins); `sounddesign-verify.md` C1–C13.
