@@ -68,6 +68,8 @@ import { peopleSuggestions } from './lifeline.ts';
 import { takeFor } from './perform.ts';
 import { ASSISTANT_JOB_TYPE, AssistantConfigBodySchema, AssistantKeyBodySchema, AssistantRequestBodySchema } from '@pulseframe/core';
 import { isOwnerSession, type AssistantDeps } from './assistant/contract.ts';
+import { cleanDataFolder, dataFolderReport, readDriveInfo, volumeOf, windowsDriveLetter } from './dataFolder.ts';
+import { AGAIN, recentJobs, RECENT_DEFAULT, RECENT_MAX } from './jobsRecent.ts';
 import { actsAsOwner, AutonomySettings, isOwnerFloor, ownerKeeps, registerAutonomyRoutes } from './autonomy.ts';
 import { assistantCancelRefusal, createAssistantHandlers, type AssistantJobControls } from './assistant/routes.ts';
 import { assertMayReadProposal, assertMayReleaseBudget, assistantJobStub, mayReadProposal, proposalsFor } from './assistant/visibility.ts';
@@ -173,6 +175,26 @@ export const EstimateBody = z.object({
 export async function startModelDownloadFor(svc: { capabilities: Capabilities; speech: Speech }, p: Principal, projectId: string, kind: 'capability' | 'speech', id: string, confirmBytes: number) {
   if (!actsAsOwner(p)) throw new ApiError(403, 'human_approval_required', 'model downloads must be started from the owner\'s own session, not by an agent credential');
   return kind === 'capability' ? svc.capabilities.startDownload(projectId, id, confirmBytes, p) : svc.speech.startDownload(projectId, id, confirmBytes, p.actor);
+}
+/**
+ * POST /jobs/:jobId/retry and MCP retry_job for every type that is neither an export nor an import (jobsRecent.ts AGAIN says
+ * which and why). A model download starts again through its own start function with the owner's rule of startModelDownloadFor;
+ * a second press answers with the job that already retried it. Any other type is refused with the next step, never re-sent.
+ * Returns null for an export (the caller's exporter.retry path).
+ */
+export async function retryOtherJob(svc: { store: Store; capabilities: Capabilities; speech?: Speech }, gov: Governance, p: Principal, old: JobRow): Promise<{ jobId: string; status: string; retryOf: string; already?: true } | null> {
+  if (old.type === 'export') return null;
+  const done = (svc.store.db.prepare("SELECT id FROM jobs WHERE json_extract(input, '$.retryOf') = ? ORDER BY created_at DESC LIMIT 1").get(old.id) as { id: string } | undefined)?.id;
+  if (old.type === 'model-download' || old.type === 'speech-model-download') {
+    gov.assertMayAct(p, old.projectId, 'job');
+    if (!actsAsOwner(p)) throw new ApiError(403, 'human_approval_required', 'model downloads must be started from the owner\'s own session, not by an agent credential', {}, 'Ask the owner to press «שוב» / Again in the editor.');
+    if (done) { const j = svc.store.getJob(done); return { jobId: j.id, status: j.status, retryOf: old.id, already: true }; }
+    if (old.type === 'speech-model-download' && !svc.speech) throw new ApiError(503, 'engine_not_configured', 'speech is not available in this server', {}, 'Start the server with speech, then press Again.');
+    const job = old.type === 'model-download' ? await svc.capabilities.retryDownload(old, p) : await svc.speech!.retryDownload(old, p.actor);
+    return { jobId: job.id, status: job.status, retryOf: old.id };
+  }
+  const why = AGAIN[old.type]?.why ?? 'this kind of job is resumed by its own recovery after a restart, or started again from where it was first started';
+  throw new ApiError(409, 'retry_not_supported', `a ${old.type} job is not started again by this route: ${why}`, { jobId: old.id, type: old.type }, 'Start a new one from the place in the editor where this one was started.');
 }
 export async function requestModelDownload(capabilities: Capabilities, gov: Governance, p: Principal, projectId: string, capabilityId: string) {
   gov.assertMayAct(p, projectId, 'propose'); // asking for something is a proposal-level act: refused while paused or in Observe mode
@@ -427,6 +449,20 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     return c.json({ mode: extras.autonomy?.mode ?? cfg.mode, standing: [...capabilities.standingWarnings(), ...(extras.standingWarnings?.() ?? [])], entries: store.openWarningLog(limit) });
   });
   app.get('/api/v1/storage', (c) => { const p = need(c, 'observe'); const rep = storageReport(store, p); const { hashes: _h, ...unref } = rep.unreferenced; return c.json({ ...rep, unreferenced: unref }); });
+  // The data folder row of Settings › storage (dataFolder.ts): path, free space, temp and export sizes, the plan of a clean, the clean
+  const AgeQuery = z.coerce.number().int().min(0).max(3650);
+  const dataFolderVolume = async () => { const letter = process.platform === 'win32' ? windowsDriveLetter(cfg.dataDir) : null; const text = letter ? await readDriveInfo(letter) : null; return volumeOf(cfg.dataDir, { driveInfo: () => text }); };
+  app.get('/api/v1/storage/data-folder', async (c) => {
+    if (!actsAsOwner(need(c, 'observe'))) throw new ApiError(403, 'owner_required', 'this action needs the project owner\'s own session', {}, 'Open the editor with the owner key.');
+    const age = AgeQuery.safeParse(c.req.query('olderThanDays') ?? 30);
+    if (!age.success) throw new ApiError(400, 'invalid_request', 'olderThanDays is a whole number of days from 0 to 3650', {}, 'Choose an age such as 7 or 30.');
+    return c.json(dataFolderReport(store, { olderThanDays: age.data, volume: await dataFolderVolume() }));
+  });
+  app.post('/api/v1/storage/data-folder/clean', async (c) => {
+    if (!actsAsOwner(need(c, 'observe'))) throw new ApiError(403, 'owner_required', 'this action needs the project owner\'s own session', {}, 'Open the editor with the owner key.');
+    const b = await body(c, z.object({ olderThanDays: AgeQuery, tmp: z.boolean(), exports: z.boolean() }).strict());
+    return c.json(cleanDataFolder(store, b));
+  });
   app.post('/api/v1/storage/gc', async (c) => { const p = need(c, 'observe'); const b = await body(c, z.object({ apply: z.boolean().optional() }).strict()); return c.json(collectGarbage(store, p, b.apply === true)); });
   app.get('/api/v1/projects/:id/archive', (c) => {
     const who = need(c, 'observe');
@@ -1045,8 +1081,18 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   // The owner confirms a reservation left 'unknown' was not charged. The owner's own session only (assistant/visibility.ts
   // assertMayReleaseBudget): any other credential is refused before the ledger is looked at, so its answer tells nothing of it.
   app.post('/api/v1/jobs/:jobId/budget/release', (c) => { const p = need(c, 'observe'); const jobId = c.req.param('jobId'); assertMayReleaseBudget(p, jobId); gov.releaseUnknown(p, jobId); return c.json({ jobId, ledger: gov.ledgerFor(jobId) }); });
-  app.post('/api/v1/jobs/:jobId/retry', (c) => { const pr = need(c, 'edit'); const old = store.getJob(c.req.param('jobId'));
-    if (old.type === IMPORT_JOB_TYPE && extras.imports) { assertMayHandleImportJob(gov, pr, old, 'retry'); const job = extras.imports.retry(old.id, pr.actor); return c.json({ jobId: job.id, status: job.status, retryOf: old.id }, 202); } gov.assertMayAct(pr, old.projectId, 'job'); assertMayTakeJobOutput(pr, old, 'retry this export'); assertMayExportStill(pr, old.input?.manifest?.options); const job = exporter.retry(c.req.param('jobId'), pr.actor); return c.json({ jobId: job.id, status: job.status, retryOf: job.input.retryOf }, 202); });
+  // Recent jobs (jobsRecent.ts): what a creator sees again after a restart, the owner's own window; nothing of a job's input or output
+  app.get('/api/v1/jobs', (c) => {
+    if (!actsAsOwner(need(c, 'observe'))) throw new ApiError(403, 'owner_required', 'this action needs the project owner\'s own session', {}, 'Open the editor with the owner key.');
+    const q = z.object({ projectId: z.string().min(1).max(100).optional(), limit: z.coerce.number().int().min(1).max(RECENT_MAX).optional(), status: z.string().max(200).optional() }).strict().safeParse(c.req.query());
+    if (!q.success) throw new ApiError(400, 'invalid_request', z.prettifyError(q.error), { issues: q.error.issues }, `limit is 1 to ${RECENT_MAX}; status is a comma-separated list such as failed,canceled.`);
+    if (q.data.projectId) store.getProject(q.data.projectId);
+    return c.json({ jobs: recentJobs(store, { projectId: q.data.projectId ?? null, limit: q.data.limit ?? RECENT_DEFAULT, status: q.data.status?.split(',').map((x) => x.trim()).filter(Boolean) }) });
+  });
+  app.post('/api/v1/jobs/:jobId/retry', async (c) => { const pr = need(c, 'edit'); const old = store.getJob(c.req.param('jobId'));
+    if (old.type === IMPORT_JOB_TYPE && extras.imports) { assertMayHandleImportJob(gov, pr, old, 'retry'); const job = extras.imports.retry(old.id, pr.actor); return c.json({ jobId: job.id, status: job.status, retryOf: old.id }, 202); }
+    const other = await retryOtherJob({ store, capabilities, speech }, gov, pr, old); if (other) return c.json(other, 202);
+    gov.assertMayAct(pr, old.projectId, 'job'); assertMayTakeJobOutput(pr, old, 'retry this export'); assertMayExportStill(pr, old.input?.manifest?.options); const job = exporter.retry(c.req.param('jobId'), pr.actor); return c.json({ jobId: job.id, status: job.status, retryOf: job.input.retryOf }, 202); });
   app.get('/api/v1/jobs/:jobId', (c) => c.json(jobViewFor(need(c, 'observe'), store.getJob(c.req.param('jobId')))));
   app.get('/api/v1/jobs/:jobId/output', (c) => {
     const who = need(c, 'observe');

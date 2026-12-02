@@ -22,10 +22,12 @@ describe('jobErrorText', () => {
     expect(jobErrorText('he', { code: 'export_failed', message: 'render page failed: page.evaluate: Target closed' })).toMatch(/הדפדפן הפנימי/);
     expect(jobErrorText('en', { code: 'zzz', message: 'something odd' })).toBe('something odd');
   });
-  it('retry is offered for exports and imports that say they can be retried', () => {
+  it('retry is offered for exports, imports and model downloads that say they can be retried', () => {
     expect(jobCanRetry({ type: 'export', status: 'failed', error: { code: 'interrupted', retryable: true } })).toBe(true);
     expect(jobCanRetry({ type: 'import', status: 'failed', error: { code: 'x', retryable: true } })).toBe(true);
-    expect(jobCanRetry({ type: 'model-download', status: 'failed', error: { code: 'interrupted', retryable: true } })).toBe(false);
+    // updated 2026-12-02 (follow-up round P1, a stale expectation, not a loosened check): the retry route now starts model downloads again
+    expect(jobCanRetry({ type: 'model-download', status: 'failed', error: { code: 'interrupted', retryable: true } })).toBe(true);
+    expect(jobCanRetry({ type: 'generate.run', status: 'failed', error: { code: 'interrupted', retryable: true } })).toBe(false);
     expect(jobCanRetry({ type: 'export', status: 'failed', error: { code: 'x', retryable: false } })).toBe(false);
   });
 });

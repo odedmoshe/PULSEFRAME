@@ -8,6 +8,7 @@ import { setSettingsOpen, useChrome } from './chromeState.ts';
 import { useEditorState } from './store.ts';
 import { BackupSettings } from './BackupSettings.tsx';
 import { RenderCacheStorage } from './RenderCacheStorage.tsx';
+import { DataFolderSettings } from './DataFolderSettings.tsx';
 import { AssistantSettings } from './commandBar/AssistantSettings.tsx';
 import { LibrarySettings } from './library/LibrarySettings.tsx';
 import { UNDERSTAND_UI_BUILT, UnderstandSettings } from './understand/ShotNotes.tsx';
@@ -58,6 +59,8 @@ export function SettingsDialog() {
         </ul>
         {/* the render cache of the fast export (ADR-0024): its size and «ניקוי» (the owner's own session) */}
         {settingsOpen && <RenderCacheStorage />}
+        {/* «תיקיית הנתונים»: path, free space, temp and export sizes, the file-system warning and a clean (server dataFolder.ts) */}
+        {settingsOpen && <DataFolderSettings />}
         {/* «גיבוי»: the folder, the schedule, the last good backup and a failure in words (server backup.ts) */}
         {settingsOpen && <BackupSettings />}
         {/* the command bar's language assistant (ADR-0027): the owner's own session only (AssistantSettings decides) */}
