@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { renameRetrySync } from './fsMove.ts';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Readable, Transform } from 'node:stream';
@@ -107,7 +108,7 @@ export class ModelStore {
     if (size !== m.bytes) throw new ApiError(502, 'model_download_incomplete', `have ${size} of ${m.bytes} bytes; retry to resume`, { presentBytes: size });
     const digest = await this.sha256(part);
     if (digest !== m.sha256) { fs.rmSync(part); throw new ApiError(502, 'model_digest_mismatch', 'downloaded bytes do not match the reviewed SHA-256; the file was discarded', { got: digest }); }
-    fs.renameSync(part, f);
+    renameRetrySync(part, f); // Windows: a scanner reads the fresh model file for a moment (fsMove.ts)
     return this.status(m);
   }
 }

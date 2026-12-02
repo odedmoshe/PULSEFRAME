@@ -16,6 +16,7 @@
 import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { renameRetrySync, replaceFileSync } from '../fsMove.ts';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -124,7 +125,7 @@ export class LibraryService {
     }
     const tmp = `${this.configFile}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify({ root }) + '\n', { mode: 0o600 });
-    fs.renameSync(tmp, this.configFile);
+    replaceFileSync(tmp, this.configFile);
     try { fs.chmodSync(this.configFile, 0o600); } catch { /* Windows */ }
     if (this.configuredRoot()) this.startBuild();
   }
@@ -379,7 +380,7 @@ export class LibraryService {
       // swap in whole: close the old one first (Windows cannot rename over an open file)
       this.db?.close();
       this.db = null;
-      fs.renameSync(tmp, this.indexFile);
+      renameRetrySync(tmp, this.indexFile);
       keep = true;
       this.lastBuildError = null;
       this.openIndex();

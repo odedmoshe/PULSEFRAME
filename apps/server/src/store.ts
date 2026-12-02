@@ -10,6 +10,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { analysisEntityId, applyTransaction, canonical, createProject, diffEntities, entityMap, migrateProject, OpError, referencedIds, sameEntity, transcriptEntityId, type EntityChange, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { moveFileSync } from './fsMove.ts';
 import { docForReader } from './peoplePrivacy.ts';
 import { privacyChanged } from './privacyPurge.ts';
 
@@ -600,8 +601,18 @@ export class Store {
   }
   putBlob(hash: string, tmpFile: string, size: number, mime: string) {
     const dest = this.blobPath(hash);
-    if (fs.existsSync(dest)) fs.rmSync(tmpFile);
-    else fs.renameSync(tmpFile, dest);
+    // content-addressed: a file already at `dest` holds these bytes. On Windows the move may be refused for a moment (a scanner
+    // holds the fresh file) or cross drives (a temp file on E:): fsMove.ts retries and copies. A refusal because a twin of the
+    // same content landed meanwhile (and is open for reading) keeps that twin when it is whole.
+    if (fs.existsSync(dest)) fs.rmSync(tmpFile, { force: true });
+    else {
+      try { moveFileSync(tmpFile, dest); } catch (e) {
+        let twin = false;
+        try { twin = fs.statSync(dest).size === size; } catch { /* not there */ }
+        if (!twin) throw e;
+        fs.rmSync(tmpFile, { force: true });
+      }
+    }
     this.db.prepare('INSERT OR IGNORE INTO blobs (hash, size, mime, created_at) VALUES (?,?,?,?)').run(hash, size, mime, now());
   }
 
