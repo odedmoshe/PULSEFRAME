@@ -142,3 +142,52 @@ describe('a background analysis commit and the owner\'s undo', () => {
     expect(s.getProject(pid).doc.analyses[assetId]).toBeUndefined();
   });
 });
+
+describe('a strict commit (expectedRevision, the command bar) planned before a background commit landed', () => {
+  const text = (n: number): OpCall => ({ op: 'add_text', args: { text: `t${n}`, start: T.frameTime(n * 30, R), duration: T.rt(1, 1) } });
+  it('an edit the analysis does not touch lands exactly as planned; Ctrl+Z and redo stay exact', () => {
+    const { s, pid, assetId } = world();
+    const planned = s.getProject(pid).revision;
+    const before = withoutAnalyses(s, pid);
+    analyse(s, pid, assetId);
+    const r = s.commit({ projectId: pid, actor: 'user:local', ops: [text(1)], expectedRevision: planned, idempotencyKey: 'k1' });
+    expect(r.committed).toBe(true);
+    expect(r.revision).toBe(planned + 2);
+    const after = s.getProject(pid).doc;
+    expect(after.analyses[assetId]?.scenes?.cuts.length).toBe(2);
+    expect(code(() => s.undo(pid, 'user:local', 'undo'))).toBe('ok');
+    expect(withoutAnalyses(s, pid)).toBe(before);
+    expect(code(() => s.undo(pid, 'user:local', 'redo'))).toBe('ok');
+    expect(s.getProject(pid).doc).toEqual(after);
+    expect(s.replay(pid).doc).toEqual(s.getProject(pid).doc);
+    // a resend with the same key is replayed, not applied twice
+    expect(s.commit({ projectId: pid, actor: 'user:local', ops: [text(1)], expectedRevision: planned, idempotencyKey: 'k1' }).replayed).toBe(true);
+  });
+  it('a background import of another file in between does not refuse an unrelated strict edit', () => {
+    const { s, pid } = world();
+    const planned = s.getProject(pid).revision;
+    s.commit({ projectId: pid, actor: 'user:local', allowInternal: true, kind: 'background', ops: [importOp('b')] });
+    expect(code(() => s.commit({ projectId: pid, actor: 'user:local', ops: [text(2)], expectedRevision: planned }))).toBe('ok');
+  });
+  it('an edit of the record the analysis wrote stays stale', () => {
+    const { s, pid, assetId } = world();
+    const planned = s.getProject(pid).revision;
+    analyse(s, pid, assetId);
+    expect(code(() => s.commit({ projectId: pid, actor: 'user:local', ops: [{ op: 'edit_analysis', args: { assetId, kind: 'beats', replace: [T.rt(1, 1)] } }], expectedRevision: planned }))).toBe('409 stale_revision');
+  });
+  it('an edit that needs what the background commit added (planned without it) stays stale', () => {
+    const { s, pid } = world();
+    const planned = s.getProject(pid).revision;
+    const b = s.commit({ projectId: pid, actor: 'user:local', allowInternal: true, kind: 'background', ops: [importOp('b')] });
+    const bId = b.results[0]!.output!.assetId as string;
+    expect(code(() => s.commit({ projectId: pid, actor: 'user:local', ops: [{ op: 'add_clip', args: { assetId: bId, start: T.ZERO, duration: T.rt(2, 1) } }], expectedRevision: planned }))).toBe('409 stale_revision');
+  });
+  it('any non-background commit in between stays stale, as before', () => {
+    const { s, pid, assetId } = world();
+    const planned = s.getProject(pid).revision;
+    analyse(s, pid, assetId);
+    s.commit({ projectId: pid, actor: 'agent:x', ops: [text(3)] });
+    expect(code(() => s.commit({ projectId: pid, actor: 'user:local', ops: [text(4)], expectedRevision: planned }))).toBe('409 stale_revision');
+    expect(code(() => s.commit({ projectId: pid, actor: 'user:local', ops: [text(4)], expectedRevision: planned + 5 }))).toBe('409 stale_revision');
+  });
+});

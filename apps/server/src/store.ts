@@ -85,6 +85,8 @@ export function revisionWithChanges(e: RevisionEvent, changes: readonly EntityCh
  */
 const commitKeyScope = new AsyncLocalStorage<{ key: string; used: boolean }>();
 export function withCommitKey<R>(key: string | undefined, fn: () => R): R { return key ? commitKeyScope.run({ key, used: false }, fn) : fn(); }
+/** The most background commits a strict commit (expectedRevision) may be behind and still be checked against its plan (Store.sameAsPlanned). */
+const STRICT_BACKGROUND_MAX = 64;
 const id = (prefix: string, bytes = 8) => `${prefix}_${randomBytes(bytes).toString('base64url').replace(/[-_]/g, 'x')}`;
 const now = () => new Date().toISOString();
 
@@ -223,9 +225,11 @@ export class Store {
           return { ...JSON.parse(prior.result), transactionId: prior.id, revision: prior.revision, committed: true, replayed: true };
         }
       }
-      // Strict mode: a stated expectedRevision must be current.
-      if (req.expectedRevision !== undefined && req.expectedRevision !== revision)
-        throw new ApiError(409, 'stale_revision', `expectedRevision ${req.expectedRevision} is not the current revision ${revision}`, { expectedRevision: req.expectedRevision, currentRevision: revision }, 'Re-read the timeline at the current revision and resubmit, or send baseRevision to allow a safe rebase.');
+      // Strict mode: a stated expectedRevision must be current — or behind only by background commits that leave this edit
+      // exactly as it was planned (strictBehindBackground below; checked once the ops are applied).
+      const staleRevision = () => new ApiError(409, 'stale_revision', `expectedRevision ${req.expectedRevision} is not the current revision ${revision}`, { expectedRevision: req.expectedRevision, currentRevision: revision }, 'Re-read the timeline at the current revision and resubmit, or send baseRevision to allow a safe rebase.');
+      const behindBackground = req.expectedRevision !== undefined && req.expectedRevision !== revision ? this.backgroundSince(req.projectId, req.expectedRevision, revision) : null;
+      if (req.expectedRevision !== undefined && req.expectedRevision !== revision && !behindBackground) throw staleRevision();
       // Rebase mode: accept a stale base only if nothing this edit reads or writes changed since the caller looked.
       const stale = req.baseRevision !== undefined && req.baseRevision < revision;
       if (req.baseRevision !== undefined && (req.baseRevision > revision || req.baseRevision < 0)) throw new ApiError(400, 'invalid_request', `baseRevision ${req.baseRevision} is ahead of the current revision ${revision}`);
@@ -254,6 +258,7 @@ export class Store {
         throw e;
       }
       const changes = diffEntities(doc, applied.doc);
+      if (behindBackground && !this.sameAsPlanned(doc, behindBackground, req, idSeed, changes)) throw staleRevision();
       if (stale) {
         const c = newer(changes.map((x) => x.id));
         if (c.length) throw conflict(c);
@@ -299,6 +304,40 @@ export class Store {
     if (result.committed && !result.replayed) this.drainOutbox();
     if (scoped && result.committed) scoped.used = true;
     return result;
+  }
+
+  /**
+   * A strict commit (expectedRevision, the command bar's ADR-0027 commit and every planner that sends it) that is behind ONLY by
+   * background commits (ADR-0023 / ADR-0043 amendment: an import that finished on its own, an automatic analysis): the stored
+   * `changes` of those commits, oldest first, when there are at most STRICT_BACKGROUND_MAX of them and none is anything else;
+   * null otherwise (the caller answers stale_revision as before).
+   */
+  private backgroundSince(projectId: string, expectedRevision: number, revision: number): EntityChange[][] | null {
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 0 || expectedRevision > revision || revision - expectedRevision > STRICT_BACKGROUND_MAX) return null;
+    const rows = this.db.prepare('SELECT kind, changes FROM transactions WHERE project_id = ? AND revision > ? ORDER BY revision').all(projectId, expectedRevision) as { kind: string; changes: string }[];
+    if (rows.length !== revision - expectedRevision || rows.some((r) => r.kind !== 'background')) return null;
+    return rows.map((r) => JSON.parse(r.changes) as EntityChange[]);
+  }
+  /**
+   * The rule that lets such a commit through: the same ops, with the same id seed, change exactly the same entities from exactly
+   * the same states to exactly the same states on the document the caller planned against (expectedRevision: the current one with
+   * the background commits' `before` states put back) as on the current one. So what was previewed is what lands, byte for byte:
+   * an edit that reads or writes anything a background commit changed differs and stays stale. Undo stays exact (the stored diff
+   * is the one against the current document, as for every commit).
+   */
+  private sameAsPlanned(doc: ProjectDocument, background: EntityChange[][], req: CommitRequest, idSeed: string, changes: EntityChange[]): boolean {
+    const first = new Map<string, unknown>();
+    for (const tx of background) for (const c of tx) if (!first.has(c.id)) first.set(c.id, c.before);
+    const touched = new Set(first.keys());
+    if (changes.some((c) => touched.has(c.id))) return false;
+    try {
+      const planned = first.size ? applyTransaction(doc, [{ op: 'restore_entities', args: { targets: [...first].map(([id, state]) => ({ id, state })) } }], { idSeed, actor: req.actor, allowInternal: true }).doc : doc;
+      const there = diffEntities(planned, applyTransaction(planned, req.ops, { idSeed, actor: req.actor, allowInternal: req.allowInternal }).doc);
+      const key = (x: EntityChange[]) => canonical([...x].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
+      return key(there) === key(changes);
+    } catch {
+      return false;
+    }
   }
 
   /** Revision at which an entity last changed (and whether that change deleted it). null = unchanged since creation. */

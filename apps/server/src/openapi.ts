@@ -49,7 +49,7 @@ export function buildOpenApi(): Record<string, unknown> {
       type: 'object', additionalProperties: false, required: ['ops'],
       properties: {
         requestId: { type: 'string', maxLength: 128 },
-        expectedRevision: { type: 'integer', minimum: 0, description: 'Strict: reject unless this is the current revision' },
+        expectedRevision: { type: 'integer', minimum: 0, description: 'Strict: reject unless this is the current revision (automatic background commits that leave this edit exactly as planned do not count)' },
         baseRevision: { type: 'integer', minimum: 0, description: 'Revision the caller last saw; the edit is rebased if nothing it depends on changed since' },
         dependsOn: { type: 'array', maxItems: 200, items: { type: 'string' } },
         idempotencyKey: idem,

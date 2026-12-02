@@ -43,6 +43,8 @@ export function tickedWords(lang: Lang, parts: readonly { key: string; kind: Les
 
 export type RowKind = 'ok' | 'unavailable' | 'op-changed';
 /** A list row's state: unavailable skills are never run; one whose step was checked again is marked, and still runs. */
+/** Whether «החלה» may run: a picked skill that is available, a dry run that planned at least one clip, and no run in flight. An unavailable skill is never run (it is picked only to be deleted). */
+export const canRun = (skill: Pick<SkillSummary, 'available'> | null, planned: { targets: number } | null, busy: boolean): boolean => !!skill && skill.available && !!planned && planned.targets > 0 && !busy;
 export const rowState = (s: Pick<SkillSummary, 'available' | 'opChanged'>): RowKind => (!s.available ? 'unavailable' : s.opChanged.length > 0 ? 'op-changed' : 'ok');
 
 /** What a run is asked for. `needClips`: the skill is saved for chosen clips and none are selected (the run would be refused). */
@@ -127,7 +129,7 @@ export function historyLabelWords(lang: Lang, label: string | null): string | nu
   const m = label ? /^Skill (skl_[A-Za-z0-9]{8,24})$/.exec(label) : null;
   return m ? `${sk(lang, 'history')} ${m[1]}` : label;
 }
-/** The history words of a skill run (Copilot receipts, the activity dialog), or null when the label is not a skill run's. */
+/** The history words of a skill run as plain text with the id, or null when the label is not a skill run's. The history views draw the name instead (SkillRunLabel.tsx). */
 export function skillRunWords(lang: Lang, label: string | null | undefined): string | null {
   return label && /^Skill skl_[A-Za-z0-9]{8,24}$/.test(label) ? historyLabelWords(lang, label) : null;
 }

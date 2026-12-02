@@ -8,7 +8,7 @@ import { api, type RevisionEvent } from '../api.ts';
 import { describeError } from './ProjectsDialog.tsx';
 import { useEditorState } from './store.ts';
 import { actorKind, actorWord } from './actorLabel.ts';
-import { skillRunWords } from './teach/skills.logic.ts';
+import { SkillRunWords, skillRunId, useSkillNames } from './teach/SkillRunLabel.tsx';
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 type Who = 'all' | 'user' | 'agent';
@@ -41,7 +41,12 @@ export function ActivityDialog({ onClose }: { onClose: () => void }) {
   };
   const isAgent = (e: RevisionEvent) => actorKind(e.actor) === 'agent';
   const shown = (events ?? []).filter((e) => who === 'all' || (who === 'agent') === isAgent(e));
-  const what = (e: RevisionEvent) => `${e.kind === 'undo' ? `${t('undo')}: ` : e.kind === 'redo' ? `${t('redo')}: ` : ''}${skillRunWords(state.lang, e.label) ?? (e.ops?.length ? e.ops.map((o) => dictionaries[state.lang][`op.${o}` as Key] ?? o).join(' · ') : e.summary)}`;
+  const skillNames = useSkillNames((events ?? []).map((e) => e.label));
+  const what = (e: RevisionEvent) => {
+    const prefix = e.kind === 'undo' ? `${t('undo')}: ` : e.kind === 'redo' ? `${t('redo')}: ` : '';
+    const sid = skillRunId(e.label);
+    return <>{prefix}{sid ? <SkillRunWords lang={state.lang} id={sid} names={skillNames} /> : e.ops?.length ? e.ops.map((o) => dictionaries[state.lang][`op.${o}` as Key] ?? o).join(' · ') : e.summary}</>;
+  };
   return (
     <div className="pf-dlg-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={dialogRef} className="pf-dlg" role="dialog" aria-modal="true" aria-label={t('activity.dialog')} data-testid="activity-dialog" onKeyDown={onKey}>
