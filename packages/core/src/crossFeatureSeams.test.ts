@@ -66,3 +66,21 @@ describe('the clip-local clock (D1, clipClock.ts)', () => {
     expect(validateProject(d).map((i) => i.code)).toEqual(['clip_clock']);
   });
 });
+
+describe('audience versions reach captions with their own style (D3)', () => {
+  it('grandparents: a cue styled small and bare is enlarged and given a background like the track style, with a row each', async () => {
+    const { kitchenSink, tx: X } = await import('./crossFeature.testFixture.ts');
+    const { findClip, projectVariant, audienceChanges } = await import('./index.ts');
+    const w = kitchenSink();
+    const trk = findClip(w.doc, w.cue)!.track.id;
+    const r = X(w.doc, [{ op: 'set_caption_cue_style', args: { trackId: trk, cueId: w.cue, style: { sizeFrac: 0.03, background: null } } }, { op: 'add_audience_version', args: { profile: 'grandparents' } }]);
+    const v = r.results[1]!.output!.variantId as string;
+    const cue = findClip(projectVariant(r.doc, v), w.cue)!.clip;
+    expect(cue.type === 'caption' && cue.style).toMatchObject({ background: '#000000B3' });
+    expect(cue.type === 'caption' && cue.style!.sizeFrac!).toBeGreaterThan(0.03);
+    const rows = audienceChanges(r.doc, v, 1).changes.filter((c) => c.clipId === w.cue);
+    expect(rows.map((c) => [c.rule, c.before])).toEqual([['caption_look', 0.03], ['caption_look', null]]);
+    // the master is untouched
+    expect(findClip(r.doc, w.cue)!.clip).toMatchObject({ style: { sizeFrac: 0.03, background: null } });
+  });
+});
