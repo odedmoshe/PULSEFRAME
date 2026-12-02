@@ -229,6 +229,8 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   // «ציור חי» and colour curves (wave 8 ink, grade; rows added by the lead at the merges): drawn by hand for one place / one picture
   add_ink: no('placement'), edit_ink: no('hand_drawn'), set_grade_curves: no('hand_drawn'),
   apply_lesson: no('replaces'),
+  // «עקבו אחרי הדמות» (wave 8 subject, verifier C10): a format's framing of one clip is not a habit to replay
+  set_variant_keyframes: no('formats'),
 };
 export const learnRow = (op: string): LearnRow | undefined => (Object.hasOwn(LEARN, op) ? LEARN[op] : undefined);
 /** Ops the deriver reads (learn 'yes'). */

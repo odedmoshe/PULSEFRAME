@@ -6,6 +6,7 @@
 import { ANIMATABLE, type ProjectDocument, type SafeArea } from './schema.ts';
 import type { AudienceChange } from './audienceContract.ts';
 import { applyAudience } from './audience.ts';
+import { FORMAT_KEY_PROPS } from './subjectContract.ts';
 
 /**
  * Starting points for common shapes. The safe-area insets are GENERIC guides for where app interfaces usually cover the picture;
@@ -36,10 +37,15 @@ export function projectVariant(doc: ProjectDocument, variantId: string, report?:
         if (ov && c.type === 'text') { if (ov.text !== undefined) c.text = ov.text; if (ov.textStyle) c.style = { ...c.style, ...ov.textStyle }; }
         if (ov && c.type === 'caption' && ov.text !== undefined) { c.text = ov.text; delete c.words; } // per-word timing described the master wording
         const o = ov?.transform;
-        if (!o) continue;
-        c.transform = { ...c.transform, ...o };
-        // An overridden property is fixed for this variant: the master's animation of that property does not apply here.
-        if (c.keyframes) { for (const p of ANIMATABLE) if (o[p] !== undefined) delete c.keyframes[p]; if (Object.keys(c.keyframes).length === 0) delete c.keyframes; }
+        if (o) {
+          c.transform = { ...c.transform, ...o };
+          // An overridden property is fixed for this variant: the master's animation of that property does not apply here.
+          if (c.keyframes) { for (const p of ANIMATABLE) if (o[p] !== undefined) delete c.keyframes[p]; if (Object.keys(c.keyframes).length === 0) delete c.keyframes; }
+        }
+        // «עקבו אחרי הדמות» (wave 8 subject, verifier C5): format keys win like master keys — they replace the master's keys of that
+        // property and the static value above (before the first key the first key holds). Absent or empty: nothing changes.
+        const fk = ov?.keyframes;
+        if (fk) for (const p of FORMAT_KEY_PROPS) { const keys = fk[p]; if (keys?.length) (c.keyframes ??= {})[p] = structuredClone(keys); }
       }
     }
   if (v.phraseText)

@@ -278,3 +278,9 @@ export * from './captureOps.ts';
 // «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange track): contract, notes, the internal op apply_timeline_import
 // (registration lead-built), and the pure readers / writers / planner (W1, W2)
 export * from './interchange/index.ts';
+// «עקבו אחרי הדמות» (wave 8 subject track, shape A): the contract, the schema field (schema.ts), the projection (variants.ts) and
+// set_variant_keyframes' registration are lead-built; the op body and copy-site helpers (subjectOps.ts) are W1's, the planner
+// (subjectReframe.ts) is W2's
+export * from './subjectContract.ts';
+export * from './subjectOps.ts';
+export * from './subjectReframe.ts';
