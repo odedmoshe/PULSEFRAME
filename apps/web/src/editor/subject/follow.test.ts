@@ -68,6 +68,19 @@ describe.runIf(SUBJECT_OPS_BUILT)('the press of «עקבו אחרי הדמות»
     expect(ed.getState().error).toBeTruthy();
     expect(sent).toHaveLength(0);
   });
+  it('plan_too_large with clips selected: the plan is asked again for the selected picture clips only and committed (the «choose fewer clips» of subject.inParts can be done)', async () => {
+    const { ed, p, tall, sent, answer } = rig();
+    ed.set({ selection: [p.picture, p.title] }); // the title is not a picture clip: left out of clipIds
+    const calls: unknown[] = [];
+    const res = await followSubject(ed, { projectId: 'prj', variantId: tall, body: { framing: 1 }, api: { planFormatReframe: async (_p: string, _v: string, body: Record<string, unknown>) => {
+      calls.push(body);
+      if (!body.clipIds) throw new ApiFailure(422, 'plan_too_large', 'the plan needs 300 operations', undefined, 'x');
+      return answer(planOps(tall, p.picture));
+    } } as never });
+    expect(calls).toEqual([{ framing: 1 }, { framing: 1, clipIds: [p.picture] }]);
+    expect(res.phase).toBe('done');
+    expect(sent).toHaveLength(1);
+  });
   it('an empty plan commits nothing and still reports', async () => {
     const { ed, tall, sent, answer } = rig();
     const res = await followSubject(ed, { projectId: 'prj', variantId: tall, body: {}, api: { planFormatReframe: async () => answer([]) } });
