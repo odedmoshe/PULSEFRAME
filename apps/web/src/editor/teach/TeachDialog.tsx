@@ -29,6 +29,7 @@ import { closeTeach } from './teach.state.ts';
 import { teachStrings } from './teach.strings.ts';
 import { TEACH_TESTIDS as TID } from './teach.testids.ts';
 import { SkillSaveEntry } from './SkillSaveEntry.tsx';
+import { tickedWords } from './skills.logic.ts';
 
 export { TEACH_UI_BUILT } from './teach.state.ts';
 
@@ -94,7 +95,7 @@ export function TeachDialog({ clipId }: { clipId: string }) {
     <Dialog open onClose={close} title={S.dialogTitle} size="md" closeLabel={S.close} testId={TID.dialog}
       footer={<div className="pf-teach-foot">
         {error && <span role="alert" className="err" data-testid={TID.error}><bdi dir="auto">{error}</bdi></span>}
-        <SkillSaveEntry clipId={clipId} />
+        <SkillSaveEntry clipId={clipId} projectId={projectId} partKeys={ticked} words={tickedWords(lang, lesson?.parts ?? [], ticked)} />
         <button type="button" className="ghost" data-testid={TID.close} onClick={close}>{S.close}</button>
         <button type="button" className="primary" data-testid={TID.apply} disabled={!applies} aria-busy={busy || undefined} onClick={() => void apply()}>{withBdi(S.apply(Math.max(n, 1)))}</button>
       </div>}>
