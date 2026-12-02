@@ -22,6 +22,7 @@ import { flashGapFrames, STORY_RUN_RECIPE_ID, type ProjectDocument } from '@puls
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { makeStoryFixtures, NARRATION_BURSTS, NARRATION_RANGES, NARRATION_SECONDS, type StoryFixtureName } from './story-fixtures.ts';
 import type { StoryProofPart } from './story-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/story-proof');
@@ -115,7 +116,7 @@ const docHash = async (e: Env, pid: string) => sha(JSON.stringify(await getDoc(e
 const revision = async (e: Env, pid: string): Promise<number> => (await must(e, `/projects/${pid}`)).revision;
 const tx = (e: Env, pid: string, ops: unknown[]) => must(e, `/projects/${pid}/transactions`, { ops });
 async function upload(e: Env, pid: string, file: string): Promise<string> {
-  const r = await fetch(`${e.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${e.s.auth.tokens.agent}`, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) });
+  const r = await fetch(`${e.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${e.s.auth.tokens.agent}`, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: e.s.url, headers: { authorization: `Bearer ${e.s.auth.tokens.agent}` } }, pid);
   const b = (await r.json()) as any;
   if (!b.assetId) throw new Error(`upload of ${path.basename(file)}: ${r.status} ${j(b)}`);
   return b.assetId as string;

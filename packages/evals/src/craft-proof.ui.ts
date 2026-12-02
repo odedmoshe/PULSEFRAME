@@ -21,6 +21,7 @@ import { startServer, type RunningServer } from '@pulseframe/server';
 import { CRAFT_TESTIDS as TID } from '../../../apps/web/src/editor/craft/craft.testids.ts';
 import { CRAFT_STRINGS } from '../../../apps/web/src/editor/craft/craft.strings.ts';
 import type { CraftProofPart } from './craft-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const R = { num: 30, den: 1 };
@@ -70,7 +71,7 @@ const docHash = async (c: Ctx, pid: string) => sha(canonical((await doc(c, pid))
 /** A project of two 60-frame video clips back to back on the main track, two Hebrew titles and a marker; the editor open on it. */
 async function open(c: Ctx, lang: 'he' | 'en', name: string): Promise<Proj> {
   const pid = (await call(c, 'POST', '/projects', { name, width: 320, height: 180, frameRate: R })).body.project.id as string;
-  const up = await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.agent, 'x-filename': 'sea.mp4' }, body: fs.readFileSync(path.join(c.art, 'sea.mp4')) });
+  const up = await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.agent, 'x-filename': 'sea.mp4' }, body: fs.readFileSync(path.join(c.art, 'sea.mp4')) }); await settleImports({ origin: c.s.url, headers: c.agent }, pid);
   const asset = ((await up.json()) as any).assetId as string;
   const a = (await tx(c, pid, [{ op: 'add_clip', args: { assetId: asset, start: f(0), duration: f(60), withLinkedAudio: false } }])).results[0].output.clipId as string;
   const trackId = findClip((await doc(c, pid)).doc, a)!.track.id;

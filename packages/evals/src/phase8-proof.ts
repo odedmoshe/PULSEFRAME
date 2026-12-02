@@ -13,6 +13,7 @@ import { chromium } from 'playwright';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import * as T from '@pulseframe/time';
 import { startServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/phase8');
@@ -65,7 +66,7 @@ async function main() {
     const raw = ff(['-i', file, '-f', 'f32le', '-ac', '2', '-ar', String(SR), '-']);
     return { job, file, pcm: new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4) };
   };
-  const upload = async (pid: string, file: string) => (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
+  const upload = async (pid: string, file: string) => { const out = (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: s.url, headers: h }, pid); return out; };
   const browser = await chromium.launch();
   try {
     const pid = (await call('/projects', { name: 'phase8', width: 640, height: 360 })).body.project.id;

@@ -46,6 +46,7 @@ import { creativeProjection, SHORTS_RANK_METHOD, type ProjectDocument } from '@p
 import { EXCLUDED_WORD, generateShortsFixture, SHORTS_FIXTURE, type ShortsFixtureTruth } from '@pulseframe/fixtures/shorts.ts';
 import { startServer } from '@pulseframe/server';
 import { readCachedFeatures } from '../../../apps/server/src/shortsFeatures.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/shorts-proof');
@@ -136,7 +137,7 @@ async function main() {
   const tx = (pid: string, ops: unknown[]) => must(`/projects/${pid}/transactions`, { ops });
   const doc = async (pid: string) => (await must(`/projects/${pid}`)).project as ProjectDocument;
   const waitJob = async (id: string, ms = 1_800_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > ms) throw new Error(`job ${id} did not finish`); await sleep(100); } };
-  const upload = async (pid: string, file: string) => (await (await fetch(`${server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
+  const upload = async (pid: string, file: string) => { const out = (await (await fetch(`${server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: server.url, headers: h }, pid); return out; };
   const candidates = async (pid: string, body: Record<string, unknown>) => {
     const r = await call(`/projects/${pid}/shorts/candidates`, body);
     if (r.status === 202) { const j = await waitJob(r.body.jobId); if (j.status !== 'succeeded') throw new Error(`candidates job ${j.status}: ${JSON.stringify(j.error)}`); return { view: j.output.result, measuredByJob: true }; }

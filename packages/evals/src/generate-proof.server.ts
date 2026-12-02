@@ -27,6 +27,7 @@ import { DOUBLE_PRIVATE_HOST, doublePolicy, GEMINI_DOUBLE_KEY, startGeminiDouble
 import { codedPng, codeOf, lyingPictures } from './doubles/generate/media.ts';
 import { client, filesContaining } from './doubles/sources/harness.ts';
 import { translateRefusal } from '../../i18n/src/index.ts';
+import { settleImports } from './settle-understand.ts';
 
 export type CheckResult = true | string;
 export type GenerateServerCheck = 'G1' | 'G2' | 'G3' | 'G4' | 'G5' | 'G6' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G16';
@@ -67,7 +68,7 @@ async function makeWorld(): Promise<World> {
   const api: World['api'] = async (...a) => { const r = await c.api(...a); bodies.push(r.raw.toString('latin1')); return r; };
   const rpc: World['rpc'] = async (...a) => { const r = await c.rpc(...a); bodies.push(JSON.stringify(r)); return r; };
   const pid = (await api('owner', 'POST', '/api/v1/projects', { name: 'gen proof' })).body.project.id as string;
-  const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'pond-still.png', connection: 'close' }, body: new Uint8Array(pics.still) });
+  const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'pond-still.png', connection: 'close' }, body: new Uint8Array(pics.still) }); await settleImports({ origin: s.url, headers: { authorization: `Bearer ${s.auth.tokens.agent}` } }, pid);
   const stillId = ((await up.json()) as { assetId: string }).assetId;
   return { s, root, dbl, target, pid, api, rpc, toolJson: c.toolJson, pics, stillId, seenAtBoot, bodies };
 }
@@ -195,7 +196,7 @@ const CHECKS: Record<GenerateServerCheck, Check> = {
     // a sound clip: a synthetic 1 s tone, uploaded and placed
     const wav = path.join(w.root, 'tone.wav');
     execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=440:d=1', wav]);
-    const up = await fetch(`${w.s.url}/api/v1/projects/${w.pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${w.s.auth.tokens.agent}`, 'x-filename': 'tone.wav', connection: 'close' }, body: new Uint8Array(fs.readFileSync(wav)) });
+    const up = await fetch(`${w.s.url}/api/v1/projects/${w.pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${w.s.auth.tokens.agent}`, 'x-filename': 'tone.wav', connection: 'close' }, body: new Uint8Array(fs.readFileSync(wav)) }); await settleImports({ origin: w.s.url, headers: { authorization: `Bearer ${w.s.auth.tokens.agent}` } }, w.pid);
     const soundId = ((await up.json()) as { assetId: string }).assetId;
     const tx = await w.api('agent', 'POST', `/api/v1/projects/${w.pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: soundId, start: { value: '5', timescale: 1 } } }] });
     const soundClip = tx.body?.results?.[0]?.output?.clipId;

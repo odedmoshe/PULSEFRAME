@@ -68,6 +68,7 @@ import { parseTime } from '../../core/src/commandBar/time.ts';
 import { BAR_DOM_IDS, COMMAND_BAR_TESTIDS as TID } from '../../../apps/web/src/editor/commandBar/commandBar.testids.ts';
 import { barText, ltr, plain } from '../../../apps/web/src/editor/commandBar/commandBar.strings.ts';
 import { auditInPage, focusAudit } from './a11y-lib.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/command-bar/proof');
@@ -229,7 +230,7 @@ async function main() {
   const agent = restOf(s.url, s.auth.tokens.agent);
   const observer = restOf(s.url, s.auth.tokens.observer);
   const owner = { actor: 'user:local', kind: 'user' as const, scopes: ['observe', 'edit'] as ('observe' | 'edit')[] };
-  const upload = async (pid: string, file: string) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': path.basename(file), connection: 'close' }, body: fs.readFileSync(file) }); const t = await r.text(); responses.push(t); return JSON.parse(t).assetId as string; };
+  const upload = async (pid: string, file: string) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': path.basename(file), connection: 'close' }, body: fs.readFileSync(file) }); const t = await r.text(); responses.push(t); await settleImports({ origin: s.url, headers: { authorization: `Bearer ${s.auth.tokens.agent}` } }, pid); return JSON.parse(t).assetId as string; };
   const txs = async (pid: string, ops: unknown[]) => { const r = await agent('POST', `/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`fixture tx ${r.status}: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body; };
   const stored = (pid: string) => s.store.getProject(pid);
   const docHash = (pid: string) => sha(stored(pid).doc);

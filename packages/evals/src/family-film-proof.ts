@@ -63,6 +63,7 @@ import * as T from '@pulseframe/time';
 import { FAMILY_FILM_FACES_NOTE, FILM_FORBIDDEN_WORDS, FILM_FORBIDDEN_WORDS_HE, flashGapFrames, followedBeats, MOMENTS_METHOD_LONG, type ProjectDocument } from '@pulseframe/core';
 import { FILM_FIXTURE, filmBarcodeValue, generateFilmFixtures, readFilmBarcode, type FilmFixtureTruth } from '@pulseframe/fixtures/film.ts';
 import { startServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/family-film-proof');
@@ -153,7 +154,7 @@ async function main() {
   const waitJob = async (id: string, ms = 900_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled', 'refused'].includes(j.status)) return j; if (Date.now() - t0 > ms) throw new Error(`job ${id} did not finish`); await sleep(100); } };
   const newProject = async (name: string) => (await must('/projects', { name, width: W, height: H, frameRate: R }, [200, 201])).project.id as string;
   const upload = async (pid: string, file: string) => {
-    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...AGENT, 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) });
+    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...AGENT, 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: s.url, headers: AGENT }, pid);
     const b = (await r.json()) as any;
     if (!b.assetId) throw new Error(`upload of ${file} failed: ${JSON.stringify(b).slice(0, 300)}`);
     return b.assetId as string;

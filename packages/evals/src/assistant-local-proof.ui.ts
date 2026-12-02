@@ -24,6 +24,7 @@ import { BEAT_SR } from '../../../apps/server/src/beats.ts';
 import { drumLoop } from '../../../apps/server/src/beats.fixtures.ts';
 import { COMMAND_BAR_TESTIDS as TID } from '../../../apps/web/src/editor/commandBar/commandBar.testids.ts';
 import type { AssistantLocalProofPart } from './assistant-local-proof.server.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, `.artifacts/assistant-local-proof-ui-${process.pid}`);
@@ -59,7 +60,7 @@ async function fixtureProject(s: RunningServer, name: string): Promise<string> {
   const auth = { authorization: `Bearer ${s.auth.tokens.agent}`, connection: 'close' };
   const made = await fetch(`${s.url}/api/v1/projects`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ name, width: 640, height: 360, frameRate: { num: 30, den: 1 } }) });
   const pid = (await made.json() as { project: { id: string } }).project.id;
-  const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...auth, 'x-filename': 'song.wav' }, body: fs.readFileSync(wav) });
+  const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...auth, 'x-filename': 'song.wav' }, body: fs.readFileSync(wav) }); await settleImports({ origin: s.url, headers: auth }, pid);
   const assetId = (await up.json() as { assetId: string }).assetId;
   const tx = await fetch(`${s.url}/api/v1/projects/${pid}/transactions`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify({ ops: [{ op: 'add_clip', args: { assetId, start: { value: '0', timescale: 30 }, withLinkedAudio: false } }] }) });
   if (tx.status !== 200) throw new Error(`the fixture clip was refused: ${tx.status}`);

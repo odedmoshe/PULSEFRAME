@@ -41,6 +41,7 @@ import { creativeProjection, type ProjectDocument } from '@pulseframe/core';
 import { flashGapFrames, flashSchedule } from '@pulseframe/engine';
 import * as T from '@pulseframe/time';
 import { startServer, type RunningServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/adjust-proof');
@@ -105,7 +106,7 @@ function client(s: RunningServer): Api {
   return {
     call,
     tx: async (pid, ops) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; },
-    upload: async (pid, file) => ((await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any).assetId as string,
+    upload: async (pid, file) => { const out = ((await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any).assetId as string; await settleImports({ origin: s.url, headers: h }, pid); return out; },
     docOf: async (pid) => (await call(`/projects/${pid}`)).body,
     newProject: async (name, width = W, height = H) => (await call('/projects', { name, width, height })).body.project.id as string,
     stillPng: async (pid, index, variant) => { const r = await call(`/projects/${pid}/frame?index=${index}${variant ? `&variant=${variant}` : ''}`); if (r.status !== 200) throw Object.assign(new Error(`still ${index} failed: ${JSON.stringify(r.body).slice(0, 300)}`), { response: r }); return r.body as Buffer; },

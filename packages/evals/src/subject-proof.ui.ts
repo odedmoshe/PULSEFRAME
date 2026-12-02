@@ -22,6 +22,7 @@ import { startServer, type RunningServer } from '@pulseframe/server';
 import { SUBJECT_TESTIDS as ID } from '../../../apps/web/src/editor/subject/subject.testids.ts';
 import { seekTo } from './seek.ts';
 import type { SubjectProofRow } from './subject-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const R = { num: 30, den: 1 };
@@ -66,7 +67,7 @@ const total = (k: Keys) => Object.values(k).reduce((n, l) => n + l.length, 0);
 /** One 90-frame clip, a hand track on its picture (every frame set) that moves right across the frame (the plan reads it), a 9:16 format; the editor open in the format view. */
 async function open(c: Ctx, lang: 'he' | 'en', name: string) {
   const pid = (await call(c, 'POST', '/projects', { name, width: 320, height: 180, frameRate: R })).body.project.id as string;
-  const up = await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.agent, 'x-filename': 'sea.mp4' }, body: fs.readFileSync(path.join(c.art, 'sea.mp4')) });
+  const up = await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.agent, 'x-filename': 'sea.mp4' }, body: fs.readFileSync(path.join(c.art, 'sea.mp4')) }); await settleImports({ origin: c.s.url, headers: c.agent }, pid);
   const asset = ((await up.json()) as any).assetId as string;
   const clip = (await tx(c, pid, [{ op: 'add_clip', args: { assetId: asset, start: f(0), duration: f(90), withLinkedAudio: false } }])).results[0].output.clipId as string;
   const variant = (await tx(c, pid, [{ op: 'add_variant', args: { profileId: 'vertical-9x16' } }])).results[0].output.variantId as string;

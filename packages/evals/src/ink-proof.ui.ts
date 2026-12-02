@@ -25,6 +25,7 @@ import { creativeProjection } from '@pulseframe/core';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { INK_TESTIDS as ID } from '../../../apps/web/src/editor/ink/ink.testids.ts';
 import { inkT } from '../../../apps/web/src/editor/ink/ink.strings.ts';
+import { settleImports } from './settle-understand.ts';
 
 export type InkUiStatus = 'pass' | 'partial' | 'blocked' | 'fail';
 export interface InkUiRow { id: 'I9' | 'I15' | 'I17'; status: InkUiStatus; detail: string }
@@ -40,7 +41,7 @@ async function api(c: Ctx, p: string, body?: unknown): Promise<any> {
 }
 async function project(c: Ctx, name: string): Promise<string> {
   const pid = (await api(c, '/projects', { name, width: 640, height: 360 })).project.id as string;
-  const up: any = await (await fetch(`${c.server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${c.server.auth.tokens.agent}`, 'x-filename': 'ink-pic.png' }, body: fs.readFileSync(c.pic) })).json();
+  const up: any = await (await fetch(`${c.server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${c.server.auth.tokens.agent}`, 'x-filename': 'ink-pic.png' }, body: fs.readFileSync(c.pic) })).json(); await settleImports({ origin: c.server.url, headers: { authorization: `Bearer ${c.server.auth.tokens.agent}` } }, pid);
   await api(c, `/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up.assetId, start: f(0), duration: f(60), withLinkedAudio: false } }] });
   return pid;
 }

@@ -25,6 +25,7 @@ import { drumLoop } from '../../../apps/server/src/beats.fixtures.ts';
 import { startServer } from '@pulseframe/server';
 import { shuttleAt8 } from './shuttle-flash.ts';
 import { openCardMenu } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/gpu-proof');
@@ -82,7 +83,7 @@ async function main() {
     return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) } as { status: number; body: any };
   };
   const tx = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body; };
-  const upload = async (pid: string, file: string) => ((await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any).assetId as string;
+  const upload = async (pid: string, file: string) => { const out = ((await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any).assetId as string; await settleImports({ origin: s.url, headers: h }, pid); return out; };
   const still = async (pid: string, index = 0) => { const r = await call(`/projects/${pid}/frame?index=${index}`); if (r.status !== 200) throw Object.assign(new Error('still failed'), { response: r }); return pngToRgb(r.body); };
   const waitJob = async (jobId: string) => { for (;;) { const j = (await call(`/jobs/${jobId}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; await sleep(200); } };
   const newProject = async (name: string, file: string) => {
@@ -615,7 +616,7 @@ async function main() {
     const lutPid = (await call('/projects', { name: 'lut', width: W, height: H })).body.project.id as string;
     const lutClip = (await tx(lutPid, [{ op: 'add_clip', args: { assetId: await upload(lutPid, ramp3File), start: T.rt(0, 1), duration: T.rt(1, 1) } }])).results[0].output.clipId as string;
     const plainLut = await still(lutPid);
-    const uploadRaw = async (name: string, bytes: Uint8Array<ArrayBuffer>, pid = lutPid) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': encodeURIComponent(name) }, body: bytes }); return { status: r.status, body: (await r.json()) as any }; };
+    const uploadRaw = async (name: string, bytes: Uint8Array<ArrayBuffer>, pid = lutPid) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': encodeURIComponent(name) }, body: bytes }); await settleImports({ origin: s.url, headers: h }, pid); return { status: r.status, body: (await r.json()) as any }; };
     /** A table of the given size and input domain from a function of the (domain-normalised) input colour. */
     const tableOf = (size: number, fn: (r: number, g: number, b: number) => [number, number, number], lo = 0, hi = 1, title = 'proof'): Lut3D => {
       const t = identityLut(size);

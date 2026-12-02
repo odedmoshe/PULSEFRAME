@@ -38,6 +38,7 @@ import { evaluate } from '@pulseframe/engine';
 import { readBarcodeChannel } from '@pulseframe/fixtures';
 import { generateMulticamFixture, type MulticamFixture } from '@pulseframe/fixtures/multicam.ts';
 import { startServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/multicam');
@@ -115,7 +116,7 @@ async function main() {
   const tx = (pid: string, ops: unknown[]) => must(`/projects/${pid}/transactions`, { ops });
   const doc = async (pid: string) => (await must(`/projects/${pid}`)).project as ProjectDocument;
   const waitJob = async (id: string, ms = 3_600_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > ms) throw new Error(`job ${id} did not finish`); await sleep(200); } };
-  const upload = async (pid: string, file: string) => (await (await fetch(`${server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
+  const upload = async (pid: string, file: string) => { const out = (await (await fetch(`${server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: server.url, headers: h }, pid); return out; };
   let exports = 0;
   const exportFile = async (pid: string, options: Record<string, unknown>, ext = 'mp4') => {
     const st = await call(`/projects/${pid}/exports`, options);

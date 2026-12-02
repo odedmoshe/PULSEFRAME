@@ -18,6 +18,7 @@ import * as T from '@pulseframe/time';
 import { INK_UNIT, inkStrokeProgress, type InkStrokeIn, type ProjectDocument } from '@pulseframe/core';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { CRAFT_TESTIDS } from '../../../apps/web/src/editor/craft/craft.testids.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const R = { num: 30, den: 1 };
@@ -185,7 +186,7 @@ async function checkI7(): Promise<true | string> {
   // a white 24×24 square on black whose centre is at (60 + 2n, 90) on frame n (overlay x = 48 + 2n, y = 78)
   const clip = path.join(c.art, 'square.mp4');
   ff(['-y', '-f', 'lavfi', '-i', `color=c=black:s=${W}x${H}:r=30:d=3`, '-f', 'lavfi', '-i', 'color=c=white:s=24x24:r=30:d=3', '-filter_complex', '[0][1]overlay=x=48+2*n:y=78:shortest=1', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-g', '30', clip]);
-  const up = await (await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.h, 'x-filename': 'square.mp4' }, body: fs.readFileSync(clip) })).json() as any;
+  const up = await (await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.h, 'x-filename': 'square.mp4' }, body: fs.readFileSync(clip) })).json() as any; await settleImports({ origin: c.s.url, headers: c.h }, pid);
   const assetId = up.assetId as string;
   if (!assetId) return `the fixture upload answered ${JSON.stringify(up).slice(0, 200)}`;
   const v = (await tx(c, pid, [{ op: 'add_clip', args: { assetId, start: f(0), withLinkedAudio: false } }])).results[0];

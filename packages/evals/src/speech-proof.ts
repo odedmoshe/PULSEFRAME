@@ -17,6 +17,7 @@ import path from 'node:path';
 import * as T from '@pulseframe/time';
 import { chromium } from 'playwright';
 import { startServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/speech-proof');
@@ -59,7 +60,7 @@ async function main() {
       const st = (await (await fetch(`${s.url}/api/v1/speech`, { headers: h })).json()) as any;
       check('Not configured: status says so and nothing is ready', st.transcription.ready === false && st.transcription.reason === 'engine_not_configured', { detail: st.transcription.detail });
       const pid = ((await (await fetch(`${s.url}/api/v1/projects`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'off' }) })).json()) as any).project.id;
-      const a = (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'a.wav' }, body: fs.readFileSync(refs[0]!.file) })).json()) as any;
+      const a = (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'a.wav' }, body: fs.readFileSync(refs[0]!.file) })).json()) as any; await settleImports({ origin: s.url, headers: h }, pid);
       const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets/${a.assetId ?? a.asset?.id}/transcribe`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{}' });
       const b = (await r.json()) as any;
       check('Not configured: transcription is refused with the reason, no job is created', r.status === 409 && b.error?.code === 'speech_not_ready', { status: r.status, code: b.error?.code, hint: b.error?.hint });
@@ -76,7 +77,7 @@ async function main() {
     const r = await fetch(`${origin}/api/v1${p}`, { method: body === undefined ? 'GET' : 'POST', headers: { ...headers, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : null } as { status: number; body: any };
   };
-  const upload = async (pid: string, file: string) => { const r = (await (await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; return (r.assetId ?? r.asset?.id) as string; };
+  const upload = async (pid: string, file: string) => { const r = (await (await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: origin, headers: agent }, pid); return (r.assetId ?? r.asset?.id) as string; };
   const waitJob = async (jobId: string, maxMs = 30 * 60_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${jobId}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > maxMs) throw new Error(`job ${jobId} still ${j.status} after ${maxMs} ms`); await sleep(500); } };
   const perClip: unknown[] = [];
   let download: unknown = null, timing: unknown = null;

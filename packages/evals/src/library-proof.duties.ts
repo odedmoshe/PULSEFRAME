@@ -24,6 +24,7 @@ import { backupDataDir } from '../../../apps/server/src/backup.ts';
 import { LIBRARY_CONFIG_FILE, LIBRARY_INDEX_FILE } from '../../../apps/server/src/library/contract.ts';
 import type { LibraryProofPart } from './library-proof.ts';
 import { FIX_ICON_AUTHOR, FIX_KEYS, makeLibraryFixture } from './library-fixtures.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const sha = (x: string | Buffer) => createHash('sha256').update(x).digest('hex');
@@ -46,7 +47,7 @@ async function world() {
   };
   const tx = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`transaction refused: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body; };
   const upload = async (pid: string, file: string) => {
-    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...who.agent, connection: 'close', 'x-filename': path.basename(file) }, body: fs.readFileSync(file) });
+    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...who.agent, connection: 'close', 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); await settleImports({ origin: s.url, headers: who.agent }, pid);
     const b = (await r.json()) as any;
     if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`);
     return b.assetId as string;
