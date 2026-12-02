@@ -19,9 +19,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { LibraryRecordSchema, SOURCE_OP, SourceRecordSchema, IMPORT_STAGE, convertingStage, importCardState, importErrorRetryable, LUT_MAX_TEXT_LENGTH, type Asset, type ImportErrorCode, type ImportJobView, type ImportRoom } from '@pulseframe/core';
+import { LibraryRecordSchema, RECORDING_API, SOURCE_OP, SourceRecordSchema, IMPORT_STAGE, convertingStage, importCardState, importErrorRetryable, LUT_MAX_TEXT_LENGTH, type Asset, type ImportErrorCode, type ImportJobView, type ImportRoom } from '@pulseframe/core';
 import { readCapture } from './captureMeta.ts';
-import { CONFORM_RECIPE, diskReserveRefuses, IMPORT_JOB_TYPE, importIdempotencyKey, importTempName, type ImportJobError, type ImportJobInput, type ImportJobOutput, type ImportQueue, type ImportQueueDeps, type LibraryJobInput, type ReceiveRequest } from './importContracts.ts';
+import { CONFORM_RECIPE, diskReserveRefuses, IMPORT_JOB_TYPE, importIdempotencyKey, importTempName, type AdoptRequest, type ImportJobError, type ImportJobInput, type ImportJobOutput, type ImportQueue, type ImportQueueDeps, type LibraryJobInput, type ReceiveRequest } from './importContracts.ts';
 import { libraryError } from './library/contract.ts';
 import { buildImportedAsset, cleanRelativePath, cleanUploadName, ConformError, conformExtension, conformRecord, conformVideo, describeMedia, NeedsConform, prepareWithoutConform, receiveOriginal, type MediaMeta } from './ingest.ts';
 import { assertStorageRoom, dataDirBytes, freeDiskBytes, UploadLedger } from './storage.ts';
@@ -503,6 +503,12 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
       if (FINISHED.has(job.status)) return Promise.resolve(job);
       if (stopped) return Promise.reject(new ApiError(503, 'shutting_down', 'the server is stopping; the import continues after it restarts'));
       return new Promise((resolve, reject) => { const list = waiters.get(jobId) ?? []; list.push({ resolve, reject }); waiters.set(jobId, list); });
+    },
+
+    adopt(req: AdoptRequest): JobRow {
+      // RECORDING BRANCH (wave 8 capture; importContracts.ts AdoptRequest, verify C6): W1 builds it
+      void req;
+      throw new ApiError(501, RECORDING_API.notBuilt.code, RECORDING_API.notBuilt.message(), {}, RECORDING_API.notBuilt.hint);
     },
 
     list(projectId: string): ImportJobView[] {

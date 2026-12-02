@@ -198,6 +198,8 @@ const PARAMS: Record<string, () => string> = {
   groupId: () => 'mcg_none',
   // saved skills (wave 8 skills): a skill id nobody saved (the routes answer before reading the store)
   skillId: () => 'skl_none0000',
+  // «הקלטה» (wave 8 capture): a recording job nobody opened (404 before anything is read) and part 0
+  rid: () => 'job_none', seq: () => '0',
   // the content library (wave 7): a catalogue key the library does not hold (the routes answer before reading anything)
   key: () => encodeURIComponent('none/none'),
   // editing craft (wave 7): a saved version the walked project does not have (the routes answer before reading a copy)

@@ -42,12 +42,13 @@ import { MADE_JOB_TYPE, MadeRenderRequestSchema } from '@pulseframe/core';
 import { createMadeService, type MadeService } from './made/routes.ts';
 import { notBuiltMadeRunner } from './made/contract.ts';
 import { findClip, livingPictures, livingSummaryLine, type ProjectDocument as LivingDoc } from '@pulseframe/core';
-import { PUBLISH_JOB_TYPE, PUBLISH_LIMITS, PublishBodySchema, PublishPlanBodySchema, PublishSettingsBodySchema, SOURCE_JOB_TYPE, SourceImportBodySchema, SourceLinkBodySchema, SourceSearchQuerySchema, SEARCHABLE_SOURCES } from '@pulseframe/core';
+import { PUBLISH_JOB_TYPE, PUBLISH_LIMITS, RECORDING_JOB_TYPE, PublishBodySchema, PublishPlanBodySchema, PublishSettingsBodySchema, SOURCE_JOB_TYPE, SourceImportBodySchema, SourceLinkBodySchema, SourceSearchQuerySchema, SEARCHABLE_SOURCES } from '@pulseframe/core';
 import { notBuiltSourcesRuntime, type SourcesRuntime } from './sources/contract.ts';
 import { notBuiltPublishRuntime, type PublishRuntime } from './publish/contract.ts';
 import { createPublishService } from './publish/routes.ts';
 import { notBuiltSoundDesignRuntime, type SoundDesignRuntime } from './soundDesign/contract.ts';
 import { createSoundDesignService } from './soundDesign/routes.ts';
+import { assertMayHandleRecording, notBuiltRecordingsRuntime, type RecordingsRuntime } from './recordings/contract.ts';
 import { ENGINE_JOB_TYPE, ENGINE_LIMITS, EngineApplyRequestSchema, EngineLinkRequestSchema, EngineRunRequestSchema, EngineViewQuerySchema } from '@pulseframe/core';
 import { createEngineService, scalePng, type EngineService } from './engines/routes.ts';
 import { notBuiltEngineRunner } from './engines/contract.ts';
@@ -83,7 +84,7 @@ import { createSkillsService } from './skills/routes.ts';
 export const SERVER_INFO = { name: 'pulseframe-studio', version: '0.0.0' };
 
 /** `derivatives` lets tracking jobs read an asset's editing proxy; without it they read the stored media. */
-export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabilities: Capabilities, presence: Presence, governance?: Governance, speech?: Speech, derivatives?: Derivatives, extras: { /** the server mode (autonomy.ts): a switch ends non-owner listen streams */ autonomy?: AutonomySettings; /** open mode: standing warnings outside Capabilities (the assistant's host, the upload cap), for get_controls */ standingWarnings?: () => OpenWarning[]; imports?: ImportQueue; renderCache?: RenderCacheService; /** picture search (wave 7 search track; search/runtime.ts); index.ts always passes the built runtime; absent (a test host) = the not-built runtime */ search?: SearchRuntime; /** «מאגר» (wave 8 sources; sources/contract.ts): index.ts passes W2's runtime; absent = the not-built runtime (501 sources_not_built) */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand; understand/contract.ts): index.ts passes W2's runtime; absent = the not-built runtime (501 understand_not_built) */ understand?: UnderstandRuntime; /** «פרסום» (wave 8 publish; publish/contract.ts): index.ts passes W1's runtime (the same instance as createApp's); absent = 501 publish_not_built */ publish?: PublishRuntime; /** «הצעות סאונד» (wave 8 sounddesign): absent = 501 sounddesign_not_built */ soundDesign?: SoundDesignRuntime } = {}) {
+export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabilities: Capabilities, presence: Presence, governance?: Governance, speech?: Speech, derivatives?: Derivatives, extras: { /** the server mode (autonomy.ts): a switch ends non-owner listen streams */ autonomy?: AutonomySettings; /** open mode: standing warnings outside Capabilities (the assistant's host, the upload cap), for get_controls */ standingWarnings?: () => OpenWarning[]; imports?: ImportQueue; renderCache?: RenderCacheService; /** picture search (wave 7 search track; search/runtime.ts); index.ts always passes the built runtime; absent (a test host) = the not-built runtime */ search?: SearchRuntime; /** «מאגר» (wave 8 sources; sources/contract.ts): index.ts passes W2's runtime; absent = the not-built runtime (501 sources_not_built) */ sources?: SourcesRuntime; /** «מה יש בקליפ» (wave 8 understand; understand/contract.ts): index.ts passes W2's runtime; absent = the not-built runtime (501 understand_not_built) */ understand?: UnderstandRuntime; /** «פרסום» (wave 8 publish; publish/contract.ts): index.ts passes W1's runtime (the same instance as createApp's); absent = 501 publish_not_built */ publish?: PublishRuntime; /** «הצעות סאונד» (wave 8 sounddesign): absent = 501 sounddesign_not_built */ soundDesign?: SoundDesignRuntime; /** «הקלטה» (wave 8 capture): cancel_job of a take being recorded; absent = 501 recording_not_built */ recordings?: RecordingsRuntime } = {}) {
   const gov = governance ?? new Governance(store);
   const search = extras.search ?? notBuiltRuntime();
   const sources = extras.sources ?? notBuiltSourcesRuntime;
@@ -491,6 +492,7 @@ export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabili
         if (j.type === PUBLISH_JOB_TYPE) return publish.cancel(principal, jobId); // a publish (wave 8 publish), as POST /jobs/:jobId/cancel
         if (j.type === SOURCE_JOB_TYPE) return sources.cancel(principal, jobId); // a stock-source download (wave 8 sources; W2: who may cancel)
         if (j.type === UNDERSTAND_JOB_TYPE) { gov.assertMayAct(principal, j.projectId, 'job'); return understand.cancel(principal, jobId); } // «מה יש בקליפ» (wave 8 understand), as POST /jobs/:jobId/cancel
+        if (j.type === RECORDING_JOB_TYPE) { assertMayHandleRecording(gov, principal, j); return (extras.recordings ?? notBuiltRecordingsRuntime).cancel(principal, j); } // «הקלטה» (wave 8 capture), as POST /jobs/:jobId/cancel
         assertMayCancel(gov, principal, j);
         // the same dispatch as POST /jobs/:jobId/cancel (http.ts)
         if (j.type === MADE_JOB_TYPE && madeBound?.cancel) return madeBound.cancel(j.id, principal.actor);
