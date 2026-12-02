@@ -4,7 +4,7 @@ import * as T from '@pulseframe/time';
 import { IX_NOTE_CODES, IX_LIMITS, type IxNote, type ProjectDocument } from '@pulseframe/core';
 import {
   detailLine, effectiveBinding, exportBlob, exportQuery, failureText, fileProblem, foundCount, groupNotes, hasCaptions, importBody, isNotBuilt, isStale, jumpFrame, keepChoices, projectFiles,
-  rateText, saveBlob, sequenceChoices, variantChoices, type MediaRow,
+  rateText, saveBlob, sequenceChoices, skippedClipCount, variantChoices, type MediaRow,
 } from './interchange.logic.ts';
 
 const R30 = { num: 30, den: 1 };
@@ -153,5 +153,12 @@ describe('words and checks', () => {
     expect(he).toMatch(/ייצאו/);
     expect(failureText('en', { status: 422, message: 'the file has no media reference m9', hint: 'Use the refs listed by the plan.' }, 'nb')).toBe('the file has no media reference m9. Use the refs listed by the plan.');
     expect(failureText('he', { status: 500, message: 'odd', hint: 'try later' }, 'nb')).toBe('odd. try later');
+  });
+});
+
+describe('skippedClipCount', () => {
+  it('counts the skipped CLIPS of the import answer: marker entries (key m<i>, a marker off the frame grid) are not clips', () => {
+    expect(skippedClipCount([{ key: 't0c3', reason: 'overlap', message: 'x' }, { key: 'm0', reason: 'not_aligned', message: 'y' }, { key: 'm12', reason: 'not_aligned', message: 'z' }])).toBe(1);
+    expect(skippedClipCount([])).toBe(0);
   });
 });

@@ -4,7 +4,7 @@
  * from, rate and time words, the Blob download of the export answer (verify C6), and the words of a refusal. No React, no fetch.
  * Every number comes from the server's answer; nothing here is a measurement and nothing calls a file good or checked (C13).
  */
-import { cleanIxName, IX_LIMITS, IX_NOTE_CODES, type IxBinding, type IxMediaRef, type IxNote, type ProjectDocument, type TimelineExportAnswer, type TimelineExportQuery, type TimelineImportBody, type TimelineImportPlanAnswer } from '@pulseframe/core';
+import { cleanIxName, IX_LIMITS, IX_NOTE_CODES, type IxBinding, type IxMediaRef, type IxNote, type ProjectDocument, type TimelineExportAnswer, type TimelineExportQuery, type TimelineImportAnswer, type TimelineImportBody, type TimelineImportPlanAnswer } from '@pulseframe/core';
 import { translateRefusal, type Lang } from '@pulseframe/i18n';
 import * as T from '@pulseframe/time';
 
@@ -97,6 +97,10 @@ export function keepChoices(choices: Choices, media: readonly MediaRow[], assetI
 /** The import call's body: only the refs the owner changed are sent (the server keeps the suggestions for the rest), with the plan's revision. */
 export function importBody(plan: Pick<TimelineImportPlanAnswer, 'revision'>, content: string, fileName: string, choices: Choices, lang: Lang): TimelineImportBody {
   return { content, fileName, ...(Object.keys(choices).length ? { bindings: choices } : {}), lang, expectedRevision: plan.revision };
+}
+/** The skipped CLIPS of an import answer: `skipped` also lists markers off the frame grid under the keys `m<i>` (core importOp). */
+export function skippedClipCount(skipped: TimelineImportAnswer['skipped']): number {
+  return skipped.filter((s) => !/^m\d+$/.test(s.key)).length;
 }
 export interface ProjectFile { id: string; name: string; kind: 'video' | 'audio' | 'image' }
 /** The project's video, sound and picture files to choose from (never a LUT), by name. */

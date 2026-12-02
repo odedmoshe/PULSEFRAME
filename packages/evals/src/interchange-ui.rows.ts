@@ -7,7 +7,8 @@
  *  I13b. File › «ייבוא ציר זמן…» with that file STRIPPED of metadata.pulseframe (a foreign-looking file): every media row says «לפי שם — לבדוק»
  *        (data-how=name); «ייבוא כרצף חדש» adds one sequence and its tab is the selected one; one Ctrl+Z (the project's) removes it again.
  *  I13c. Tab and Escape: in the import dialog Escape closes it and the focus is on the File menu button.
- * Until the runtime (server INTERCHANGE_RUNTIME_BUILT) and the dialogs (INTERCHANGE_UI_BUILT) are built a row says so and fails; it never passes around them.
+ * Until the runtime (server INTERCHANGE_RUNTIME_BUILT) and the dialogs (the File menu item in the built bundle) are there a row says so and fails;
+ * it never passes around them.
  * Each row returns true, or a sentence. Exports: runInterchangeUi() = { I13a, I13b, I13c }.
  */
 import { execFileSync } from 'node:child_process';
@@ -18,7 +19,6 @@ import { chromium, type Browser, type Page } from 'playwright';
 import * as T from '@pulseframe/time';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { INTERCHANGE_RUNTIME_BUILT } from '../../../apps/server/src/interchange/runtime.ts';
-import { INTERCHANGE_UI_BUILT } from '../../../apps/web/src/editor/interchange/InterchangeMenuItems.tsx';
 import { INTERCHANGE_TESTIDS as TID } from '../../../apps/web/src/editor/interchange/interchange.testids.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
@@ -49,7 +49,9 @@ const call = async (c: Ctx, method: string, p: string, body?: unknown) => {
   return { status: r.status, body: (r.headers.get('content-type') ?? '').includes('json') ? ((await r.json()) as any) : null };
 };
 const tx = async (c: Ctx, pid: string, ops: unknown[]) => { const r = await call(c, 'POST', `/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`transaction failed: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body; };
-const notBuilt = (): string | null => (!INTERCHANGE_UI_BUILT ? 'the dialogs (INTERCHANGE_UI_BUILT) are not built in this checkout: nothing was measured' : !INTERCHANGE_RUNTIME_BUILT ? 'the server runtime (INTERCHANGE_RUNTIME_BUILT) is not built in this checkout: the dialogs say so and nothing was measured' : null);
+// The web flag (INTERCHANGE_UI_BUILT) is not imported here: InterchangeMenuItems.tsx pulls the editor store and its CSS, which a node process
+// cannot load. Whether the BUILT bundle has the dialogs is read from the page instead: the File menu lists the item (openFromMenu).
+const notBuilt = (): string | null => (!INTERCHANGE_RUNTIME_BUILT ? 'the server runtime (INTERCHANGE_RUNTIME_BUILT) is not built in this checkout: the dialogs say so and nothing was measured' : null);
 
 /** A project with one 2 s test pattern and two clips cut from it; the editor open on it in the given language. */
 async function open(c: Ctx, lang: 'he' | 'en') {
@@ -73,6 +75,8 @@ async function open(c: Ctx, lang: 'he' | 'en') {
 const focusedId = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? '');
 async function openFromMenu(page: Page, item: string) {
   await page.getByTestId('file-menu').click();
+  await page.getByTestId(item).waitFor({ timeout: 5000 }).catch(() => undefined);
+  if ((await page.getByTestId(item).count()) !== 1) throw new Error(`the File menu has no ${item} item: the dialogs (INTERCHANGE_UI_BUILT) are not in this web bundle; nothing was measured`);
   await page.getByTestId(item).click();
 }
 /** The OTIO file with every `pulseframe` metadata key removed, as an editor that dropped it would write it. */
@@ -129,7 +133,8 @@ async function I13b(): Promise<true | string> {
     if (ids.length !== before + 1) return `the project has ${ids.length} sequences after the import, expected ${before + 1}`;
     const fresh = ids.find((id) => id !== after.mainSequenceId)!;
     await page.waitForSelector(`[role=tab][aria-selected=true][data-sequence-id="${fresh}"]`, { timeout: 8000 }).catch(() => undefined);
-    const selected = await page.locator('[role=tab][aria-selected=true]').first().getAttribute('data-sequence-id');
+    // only the sequence switcher's tabs carry data-sequence-id (the rail and the media panel have tabs of their own)
+    const selected = await page.locator('[role=tab][aria-selected=true][data-sequence-id]').first().getAttribute('data-sequence-id');
     if (selected !== fresh) return `the selected tab is ${JSON.stringify(selected)}, not the new sequence ${fresh}`;
     await page.locator('body').click({ position: { x: 2, y: 2 } }).catch(() => undefined);
     await page.keyboard.press('Control+z');

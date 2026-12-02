@@ -16,7 +16,7 @@ import { interchangeApi } from './interchangeApi.ts';
 import { INTERCHANGE_TESTIDS as TID } from './interchange.testids.ts';
 import { interchangeStrings } from './interchange.strings.ts';
 import { closeInterchange } from './interchange.state.ts';
-import { effectiveBinding, failureText, fileProblem, foundCount, groupNotes, importBody, isNotBuilt, isStale, keepChoices, projectFiles, rateText, type Choices } from './interchange.logic.ts';
+import { effectiveBinding, failureText, fileProblem, foundCount, groupNotes, importBody, isNotBuilt, isStale, keepChoices, projectFiles, rateText, skippedClipCount, type Choices } from './interchange.logic.ts';
 import { NoteGroups } from './NoteGroups.tsx';
 import './interchange.css';
 
@@ -80,7 +80,7 @@ export function ImportTimelineDialog(): ReactElement | null {
       await editor.load(projectId);
       editor.setActiveSequence(r.sequenceId);
       const name = cleanIxName(plan.summary.name || file.name.replace(/\.otio$/i, ''), IX_LIMITS.maxSequenceName);
-      editor.notify({ kind: 'undo', title: S.imported(name), body: [S.own('placed', { n: r.placed }), ...(r.missing ? [S.own('missingMarked', { n: r.missing })] : []), ...(r.skipped.length ? [S.own('skippedLine', { n: r.skipped.length })] : [])].join(' · '), undoes: r.transactionId });
+      editor.notify({ kind: 'undo', title: S.imported(name), body: [S.own('placed', { n: r.placed }), ...(r.missing ? [S.own('missingMarked', { n: r.missing })] : []), ...(skippedClipCount(r.skipped) ? [S.own('skippedLine', { n: skippedClipCount(r.skipped) })] : [])].join(' · '), undoes: r.transactionId });
       closeInterchange();
     } catch (e) {
       if (!alive.current) return;
