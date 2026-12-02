@@ -48,11 +48,26 @@ const STAND_IN = `(() => {
   const md = navigator.mediaDevices, realGum = md.getUserMedia.bind(md);
   md.getDisplayMedia = async () => window.__pfTrack(mk(() => S.screenSolid || (white ? '#ffffff' : '#000000')), 'getDisplayMedia(stand-in)');
   let ac = null, dest = null;
-  const click = () => { const b = ac.createBuffer(1, Math.round(ac.sampleRate * 0.02), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (i % 2 ? 0.9 : -0.9); const n = ac.createBufferSource(); n.buffer = b; n.connect(dest); n.start(); };
+  const click = (to) => { const b = ac.createBuffer(1, Math.round(ac.sampleRate * 0.02), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (i % 2 ? 0.9 : -0.9); const n = ac.createBufferSource(); n.buffer = b; n.connect(to || dest); n.start(); };
   md.getUserMedia = async (c) => {
     if (c && c.video) { if (S.cameraSolid) return window.__pfTrack(mk(() => S.cameraSolid), 'getUserMedia(stand-in camera)'); return window.__pfTrack(await realGum(c), 'getUserMedia'); }
     ac = ac || new AudioContext(); await ac.resume(); dest = dest || ac.createMediaStreamDestination();
     return window.__pfTrack(dest.stream, 'getUserMedia(stand-in microphone)');
+  };
+  // INSTRUMENT (reported, never gated): how long the stand-in microphone's kind of path takes — a click played into a destination of its context, heard
+  // through a fresh AudioContext's MediaStreamSource (the way the engine's microphone context hears it), polled every 2 ms; median of 3
+  S.loopbackMs = async () => {
+    ac = ac || new AudioContext(); await ac.resume(); const probe = ac.createMediaStreamDestination(); // its own destination: these clicks never reach the take
+    const c2 = new AudioContext(); await c2.resume(); const an = c2.createAnalyser(); an.fftSize = 256; c2.createMediaStreamSource(probe.stream).connect(an);
+    const buf = new Float32Array(256), got = [];
+    for (let k = 0; k < 3; k++) {
+      await new Promise((r) => setTimeout(r, 300));
+      const t0 = performance.now(); click(probe);
+      const t = await new Promise((r) => { const id = setInterval(() => { an.getFloatTimeDomainData(buf); if (buf.some((x) => Math.abs(x) > 0.5)) { clearInterval(id); r(performance.now()); } else if (performance.now() - t0 > 2000) { clearInterval(id); r(NaN); } }, 2); });
+      got.push(t - t0);
+    }
+    await c2.close();
+    return got.sort((a, b) => a - b)[1];
   };
   S.arm = (n, gap) => { for (let k = 0; k < n; k++) setTimeout(() => { white = true; if (ac && dest) click(); S.events.push(performance.now()); setTimeout(() => { white = false; }, 250); }, k * gap); };
   const start = MediaRecorder.prototype.start;
@@ -113,19 +128,20 @@ const content = async (w: World, pid: string, a: Asset): Promise<string> => {
   const r = await fetch(`${w.server.url}/api/v1/projects/${pid}/assets/${a.id}/content`, { headers: bearer(w) });
   const f = path.join(w.art, `${a.id}.${a.container.split(',')[0] === 'wav' ? 'wav' : 'bin'}`); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); return f;
 };
-/** First frame of a picture file whose mean grey is above the half level: its source time in seconds at the file's constant rate. */
-async function firstBrightSeconds(file: string, rate: { num: number; den: number }): Promise<number | null> {
+/** Every mark onset (bright run start / loud sample run start) at least 0.5 s after the previous one, in seconds of its file. */
+async function brightOnsets(file: string, rate: { num: number; den: number }): Promise<number[]> {
   const raw = await run('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'scale=16:16,format=gray', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']);
-  for (let i = 0; i + 256 <= raw.length; i += 256) { let s = 0; for (let k = 0; k < 256; k++) s += raw[i + k]!; if (s / 256 > 128) return (i / 256) * rate.den / rate.num; }
-  return null;
+  const out: number[] = [];
+  for (let i = 0; i + 256 <= raw.length; i += 256) { let s = 0; for (let k = 0; k < 256; k++) s += raw[i + k]!; const t = (i / 256) * rate.den / rate.num; if (s / 256 > 128 && (!out.length || t - out.at(-1)! > 0.5)) out.push(t); }
+  return out;
 }
-/** First sample of a 16-bit mono WAV whose magnitude passes half scale: its time in seconds. */
-function firstClickSeconds(file: string): number | null {
+function clickOnsets(file: string): number[] {
   const b = fs.readFileSync(file); let at = 12, rate = 48000, data = -1, len = 0;
   while (at + 8 <= b.length) { const id = b.toString('ascii', at, at + 4), n = b.readUInt32LE(at + 4); if (id === 'fmt ') rate = b.readUInt32LE(at + 12); if (id === 'data') { data = at + 8; len = Math.min(n, b.length - data); break; } at += 8 + n + (n & 1); }
-  if (data < 0) return null;
-  for (let i = 0; i + 2 <= len; i += 2) if (Math.abs(b.readInt16LE(data + i)) > 16000) return i / 2 / rate;
-  return null;
+  const out: number[] = [];
+  if (data < 0) return out;
+  for (let i = 0; i + 2 <= len; i += 2) { const t = i / 2 / rate; if (Math.abs(b.readInt16LE(data + i)) > 16000 && (!out.length || t - out.at(-1)! > 0.5)) out.push(t); }
+  return out;
 }
 type MediaClip = { start: { value: string; timescale: number }; sourceIn?: { value: string; timescale: number } };
 const clipsOf = (d: ProjectDocument, assetId: string) => Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips.filter((c) => c.type === 'media' && c.assetId === assetId).map((c) => ({ clip: c as unknown as MediaClip, track: t }))));
@@ -193,7 +209,7 @@ async function check4(w: World): Promise<CaptureRow> {
 }
 
 /** Screen + microphone on the stand-ins, the screen recorder started DELAY_MS late on purpose. */
-async function syncTake(w: World, delayMs: number): Promise<{ pid: string; page: Page; ctx: BrowserContext; doc: ProjectDocument; screen: Asset; voice: Asset }> {
+async function syncTake(w: World, delayMs: number): Promise<{ loopbackMs: number; pid: string; page: Page; ctx: BrowserContext; doc: ProjectDocument; screen: Asset; voice: Asset }> {
   const pid = await newProject(w, `cap-5-${delayMs}`);
   const { page, ctx } = await openEditor(w, pid, [INSTRUMENT, STAND_IN]);
   await page.evaluate((d) => { (window as unknown as { __standIn: { delayMs: number } }).__standIn.delayMs = d; }, delayMs);
@@ -202,19 +218,24 @@ async function syncTake(w: World, delayMs: number): Promise<{ pid: string; page:
   await page.locator(sel(TID.start)).click();
   await page.locator(sel(TID.bar)).waitFor({ timeout: 20000 });
   await page.waitForTimeout(delayMs + 1500); // both recorders running before the first mark
+  const loopbackMs = await page.evaluate(() => (window as unknown as { __standIn: { loopbackMs(): Promise<number> } }).__standIn.loopbackMs()).catch(() => NaN);
+  await page.waitForTimeout(300);
   await page.evaluate(() => (window as unknown as { __standIn: { arm(n: number, g: number): void } }).__standIn.arm(2, 1200));
   await page.waitForTimeout(3600);
   await page.locator(sel(TID.stop)).click();
   const doc = await waitFor('place_recording\'s clips', async () => { const d = await getDoc(w, pid); const r = recordings(d); return r.length >= 2 && r.every((a) => clipsOf(d, a.id).length) ? d : null; }, 120000);
   const rs = recordings(doc);
-  return { pid, page, ctx, doc, screen: rs.find((a) => a.provenance.upload!.recording!.kind === 'screen')!, voice: rs.find((a) => a.provenance.upload!.recording!.kind === 'voice')! };
+  return { loopbackMs, pid, page, ctx, doc, screen: rs.find((a) => a.provenance.upload!.recording!.kind === 'screen')!, voice: rs.find((a) => a.provenance.upload!.recording!.kind === 'voice')! };
 }
 async function check5(w: World): Promise<CaptureRow> {
   const t = await syncTake(w, DELAY_MS);
   try {
     const sc = clipsOf(t.doc, t.screen.id)[0]!.clip, vc = clipsOf(t.doc, t.voice.id)[0]!.clip;
-    const flash = await firstBrightSeconds(await content(w, t.pid, t.screen), t.screen.video!.frameRate), click = firstClickSeconds(await content(w, t.pid, t.voice));
-    if (flash === null || click === null) return { id: '5', status: 'fail', sample: `the mark was not found: flash ${flash}, click ${click}` };
+    // the marks are paired by their order (the proof made 2, 1.2 s apart): a file where a mark is missing or extra is a failure, never
+    // paired with the wrong mark
+    const flashes = await brightOnsets(await content(w, t.pid, t.screen), t.screen.video!.frameRate), clicks = clickOnsets(await content(w, t.pid, t.voice));
+    if (flashes.length !== 2 || clicks.length !== 2) return { id: '5', status: 'fail', sample: `the marks were not found as made (2 each): flashes at ${flashes.map((x) => x.toFixed(3)).join(', ') || 'none'} s, clicks at ${clicks.map((x) => x.toFixed(3)).join(', ') || 'none'} s` };
+    const flash = flashes[0]!, click = clicks[0]!;
     const at = (c: typeof sc, src: number) => secs(c.start) - secs(c.sourceIn ?? { value: '0', timescale: 1 }) + src;
     const placed = Math.abs(at(sc, flash) - at(vc, click));
     // the control: the same files placed with every startOffsetUs zeroed (both at the same timeline start, sourceIn 0)
@@ -222,7 +243,7 @@ async function check5(w: World): Promise<CaptureRow> {
     const off = (a: Asset) => a.provenance.upload!.recording!.startOffsetUs / 1e6;
     // INSTRUMENT readings (not gated): when the delayed start() really ran, its start event, and each audio context's stated latencies
     const inst = await t.page.evaluate(() => { const w = window as unknown as { __standIn: { realStart?: number; callStart?: number }; __pfStarts?: { kind: string; event: number }[]; __pfContexts?: AudioContext[] }; return { realStart: w.__standIn.realStart, starts: w.__pfStarts, ctx: (w.__pfContexts ?? []).map((c) => ({ sr: c.sampleRate, out: c.outputLatency, base: c.baseLatency, state: c.state })) }; }).catch(() => null);
-    const detail = `instrument: ${JSON.stringify(inst)}; flash at ${flash.toFixed(3)} s of the screen file, click at ${click.toFixed(3)} s of the voice file; recorded offsets screen ${off(t.screen).toFixed(3)} s, voice ${off(t.voice).toFixed(3)} s (the screen recorder was started ${DELAY_MS} ms late)`;
+    const detail = `instrument: the stand-in microphone's own path ≈ ${t.loopbackMs.toFixed(0)} ms (a click into its destination heard through a second context, median of 3; not corrected for, not gated); ${JSON.stringify(inst)}; flash at ${flash.toFixed(3)} s of the screen file, click at ${click.toFixed(3)} s of the voice file; recorded offsets screen ${off(t.screen).toFixed(3)} s, voice ${off(t.voice).toFixed(3)} s (the screen recorder was started ${DELAY_MS} ms late)`;
     if (zeroed < DELAY_MS / 1000 * 0.6) return { id: '5', status: 'fail', sample: `the control cannot fail: with offsets zeroed the error is only ${(zeroed * 1000).toFixed(0)} ms (the delay was ${DELAY_MS} ms); ${detail}` };
     return { id: '5', status: placed <= TOLERANCE_S ? 'pass' : 'fail', sample: `placed error ${(placed * 1000).toFixed(0)} ms (limit ±${TOLERANCE_S * 1000} ms); control with startOffsetUs zeroed: ${(zeroed * 1000).toFixed(0)} ms; ${detail}. STAND-IN screen and microphone; one sample` };
   } finally { await t.ctx.close(); }
