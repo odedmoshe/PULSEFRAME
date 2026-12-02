@@ -8,9 +8,10 @@ import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
   applyTransaction, cameraPath, coverLimit, createProject, fitScale, formatKeyCount, MAX_FORMAT_KEYS_TOTAL, MAX_FORMAT_PLAN_OPS, OutputTargetError, planFormatReframe, planReframe,
-  projectOutput, REFRAME_DEFAULTS, SubjectPlanError, SUBJECT_ROUTE_REFUSALS, trackSamples, trackSamplesV, transformAt, TRACK_UNIT,
+  projectOutput, REFRAME_DEFAULTS, SUBJECT_OPS_BUILT, SubjectPlanError, SUBJECT_ROUTE_REFUSALS, trackSamples, trackSamplesV, transformAt, TRACK_UNIT,
   type Keyframe, type MediaClip, type OpCall, type ProjectDocument,
 } from './index.ts';
+import { undone } from './gradeCurves.testFixture.ts';
 
 const R = { num: 30, den: 1 };
 const f = (k: number) => T.frameTime(k, R);
@@ -214,6 +215,17 @@ describe('planFormatReframe: what each clip gets', () => {
     expect(planFormatReframe(w.doc, w.variantId, { framing: 1, clipIds: ['clp_other'] }).operations).toEqual([]);
     const hid = tx(w.doc, [{ op: 'set_variant_override', args: { variantId: w.variantId, clipId: w.clipId, hidden: true } }]).doc;
     expect(planFormatReframe(hid, w.variantId, { framing: 1 }).operations).toEqual([]);
+  });
+});
+
+describe.runIf(SUBJECT_OPS_BUILT)('with W1\'s op body: the plan applies for real as ONE transaction, equal to the stand-in', () => {
+  it('a keyed plan and a fixed plan commit in one transaction; the document equals the stand-in\'s; one undo restores', () => {
+    for (const w of [world({ track: true }), world({ track: false })]) {
+      const plan = planFormatReframe(w.doc, w.variantId, { framing: 1.2 });
+      const real = tx(w.doc, plan.operations);
+      expect(real.doc.variants).toEqual(standInApply(w.doc, plan.operations).variants);
+      expect(undone(w.doc, real.doc)).toEqual(w.doc);
+    }
   });
 });
 
