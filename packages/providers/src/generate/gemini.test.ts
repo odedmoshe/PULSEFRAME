@@ -145,6 +145,10 @@ describe('gemini adapter: parse against the double (every answer kind)', () => {
       [{ kind: 'error', status: 429, status_code: 'quota_exceeded', message: 'double: quota' }, 'provider_no_credit'],
       [{ kind: 'error', status: 429, status_code: 'rate_limit_exceeded', message: 'double: slow down' }, 'provider_rate_limited'],
       [{ kind: 'error', status: 400, status_code: 'INVALID_ARGUMENT', message: 'double: API key not valid', reason: 'API_KEY_INVALID' }, 'provider_unauthorized'],
+      // integration: an error answer with no picture — a request the service does not take, its own trouble — labelled, never unreadable
+      [{ kind: 'error', status: 400, status_code: 'INVALID_ARGUMENT', message: 'double: bad size' }, 'bad_request'],
+      [{ kind: 'error', status: 500, status_code: 'INTERNAL', message: 'double: internal' }, 'provider_unavailable'],
+      [{ kind: 'error', status: 503, status_code: 'UNAVAILABLE', message: 'double: overloaded' }, 'provider_unavailable'],
     ];
     for (const [a, code] of cases) {
       const { parsed } = await roundTrip(a);
@@ -165,8 +169,8 @@ describe('gemini adapter: parse against the double (every answer kind)', () => {
       { kind: 'malformed', body: '{"predictions":[{"bytesBase64Encoded":"AAAA"}]}' },
       { kind: 'malformed', body: '{"candidates":[{"content":{"parts":[{"fileData":{"fileUri":"gs://x"}}]}}]}' },
       { kind: 'malformed', body: '{"candidates":[]}' },
-      { kind: 'error', status: 503, status_code: 'service_unavailable', message: 'double: overloaded' },
-      { kind: 'error', status: 400, status_code: 'invalid_request', message: 'double: bad request' },
+      // a 5xx / 400 WITHOUT the error shape (a proxy page) stays unreadable; with it, it is provider_unavailable / bad_request (above)
+      { kind: 'malformed', body: '<html>double: 503 from a proxy</html>', contentType: 'text/html', status: 503 },
     ];
     for (const a of bad) {
       const { parsed } = await roundTrip(a);

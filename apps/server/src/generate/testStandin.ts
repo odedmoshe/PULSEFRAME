@@ -32,6 +32,8 @@ export function standinAdapter(descriptor: GeneratorDescriptor = GEMINI_GENERATO
       if (status === 401 || status === 403) return { state: 'failed', code: 'provider_unauthorized', providerText: Buffer.from(body).toString('utf8') };
       if (status === 429) return { state: 'failed', code: 'provider_rate_limited' };
       if (status === 402) return { state: 'failed', code: 'provider_no_credit' };
+      if (status === 400) return { state: 'failed', code: 'bad_request', providerText: Buffer.from(body).toString('utf8') };
+      if (status === 503) return { state: 'failed', code: 'provider_unavailable', providerText: Buffer.from(body).toString('utf8') };
       let j: any;
       try { j = JSON.parse(Buffer.from(body).toString('utf8')); } catch { return { state: 'failed', code: 'answer_unreadable' }; }
       if (status === 200 && j?.refuse) return { state: 'refused', providerCode: String(j.refuse.code), providerText: String(j.refuse.text) };

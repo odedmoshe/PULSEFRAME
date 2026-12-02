@@ -159,3 +159,15 @@ describe('strings', () => {
     expect(gs('he', 'candidate', { i: 2, n: 3 })).toBe('אפשרות 2 מתוך 3');
   });
 });
+
+describe('integration rows (wave 8 generate)', () => {
+  it('the export sheet has a Hebrew and an English row for the generated_content reminder; the two new failure kinds have wording', async () => {
+    const { EXPORT_STRINGS } = await import('../exportSheet.strings.ts');
+    expect(EXPORT_STRINGS.he.issue.generated_content?.[0]).toMatch(/בינה מלאכותית/);
+    expect(EXPORT_STRINGS.en.issue.generated_content?.[0]).toMatch(/AI-generated/);
+    for (const code of ['provider_unavailable', 'bad_request'] as const) {
+      expect(failureText('he', { code, message: 'm', hint: 'h' })).toBe(dictionaries.he[`generate.fail.${code}`]);
+      expect(failureText('en', { code, message: 'm', hint: 'h' })).toBe(dictionaries.en[`generate.fail.${code}`]);
+    }
+  });
+});

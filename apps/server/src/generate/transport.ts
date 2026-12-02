@@ -12,9 +12,9 @@
  * may have been written and its answer is gone, the row stays 'unknown': header_timeout, stalled, canceled during the call, every
  * other network failure, too_many_redirects and host_not_allowed on a LATER hop (the service answered a redirect: it had the
  * request), and an answer longer than the cap.
- * LIMIT (reported to the lead): safeOpen does not expose the request object, so the request's 'finish' cannot be listened for here; a
- * cancel or a timeout that falls before the body was written is therefore counted as sent (unknown money, the safe side), never as
- * released. A finer split needs an additive `onRequestWritten` hook in connectors/fetch.ts (a shared file this builder does not own).
+ * Written or not (integration 2026-12-02): safeOpen's additive `onRequestWritten` hook says when hop 0's whole request was handed to
+ * the connection (the request's 'finish', which comes only after the connection is made). A cancel, a header timeout or a network
+ * failure BEFORE that is `sent: false` (released: nothing reached the service); after it, as above (unknown, the safe side).
  *
  * fetchOutput: an output given as a URL, through the address floor only (no key, no allowHosts), status 200 only, capped per task.
  */
@@ -42,8 +42,10 @@ export interface GenerateTransportOptions {
 function hostOf(url: string): string | null { try { return new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase(); } catch { return null; } }
 
 /** The C6 split of a downloader refusal (see the header). `firstHost` is the host of the built URL. */
-export function splitRefusal(e: unknown, firstHost: string | null): GenerateSendResult {
+export function splitRefusal(e: unknown, firstHost: string | null, written?: boolean): GenerateSendResult {
   if (!(e instanceof FetchRefusal)) return { sent: true, lost: true, reason: 'the request failed in an unexpected way after it was started' };
+  // `written === false`: hop 0's request never left (onRequestWritten did not fire) — nothing reached the service
+  if (written === false && (e.code === 'canceled' || e.code === 'header_timeout' || e.code === 'network')) return { sent: false, reason: e.message };
   switch (e.code) {
     case 'link_address_refused': case 'link_not_http': return { sent: false, reason: e.message };
     case 'host_not_allowed': return e.host !== null && e.host === firstHost ? { sent: false, reason: e.message } : { sent: true, lost: true, reason: e.message };
@@ -66,19 +68,20 @@ export function createGenerateTransport(o: GenerateTransportOptions = {}): Gener
       if (!d.apiHosts.includes(host)) return { sent: false, reason: `the adapter built a request to ${host}, which is not one of ${d.name.en}'s API hosts` };
       if (Object.keys(built.headers).some((h) => h.toLowerCase() === keyHeader.toLowerCase())) return { sent: false, reason: 'the adapter put the key header in its request; the transport alone adds it' };
       if (opts.signal.aborted) return { sent: false, reason: 'stopped before anything was sent' };
+      let written = false;
       try {
         const res = await safeOpen(built.url, {
           userAgent: USER_AGENT, method: built.method,
           headers: { ...built.headers, [keyHeader]: key },
           body: typeof built.body === 'string' ? built.body : Buffer.from(built.body.buffer, built.body.byteOffset, built.body.byteLength),
-          allowHosts: d.apiHosts, secretHeaders: [keyHeader], signal: opts.signal,
+          allowHosts: d.apiHosts, secretHeaders: [keyHeader], signal: opts.signal, onRequestWritten: () => { written = true; },
           ...(opts.policy ? { policy: opts.policy } : {}), ...timers,
         });
         let body: Buffer;
-        try { body = await readCapped(res.body, GEN_LIMITS.maxAnswerBytes); } catch (e) { return splitRefusal(e, host); }
+        try { body = await readCapped(res.body, GEN_LIMITS.maxAnswerBytes); } catch (e) { return splitRefusal(e, host, true); }
         return { sent: true, lost: false, status: res.status, headers: { ...res.headers }, body: new Uint8Array(body.buffer, body.byteOffset, body.byteLength) };
       } catch (e) {
-        return splitRefusal(e, host);
+        return splitRefusal(e, host, written);
       }
     },
 

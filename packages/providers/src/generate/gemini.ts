@@ -36,6 +36,7 @@
  *  R5 an error body `{"error":{"code":<http status>,"message":"…","status":"<code>"}}`; 429 is a lack of quota/credit
  *     (provider_no_credit) only when a code string reads `quota_exceeded` (the recorded name), else the service asks to wait
  *     (provider_rate_limited); a 400 whose details carry `reason: "API_KEY_INVALID"` is a refused key;
+ *     any other 400 with that error shape is bad_request, a 500/502/503/504 with it provider_unavailable (integration; released);
  *  R6 one picture per request: no candidate count is sent (catalog candidates.native false), so n candidates are n requests;
  *  R7 no idempotency field is documented in the repository: clientRequestId is NOT sent.
  * The usage of the answer is in tokens, not in the price unit (pictures): `units` is null and the job settles at the price table.
@@ -123,6 +124,10 @@ export function parseGeminiAnswer(status: number, body: Uint8Array): GenParsed {
     if (status === 402) return { state: 'failed', code: 'provider_no_credit', providerText: text };
     if (status === 429) return { state: 'failed', code: errorCodes(j).includes('quota_exceeded') ? 'provider_no_credit' : 'provider_rate_limited', providerText: text };
     if (status === 400 && errorCodes(j).includes('api_key_invalid')) return { state: 'failed', code: 'provider_unauthorized', providerText: text };
+    // integration 2026-12-02 (W2's report): an error ANSWER of the service with no picture — a request it does not take (400) or its own
+    // trouble (500, 502, 503, 504) — is a labelled failure, released (no picture was made; billing of such answers is a laptop check)
+    if (status === 400 && isObj(j) && isObj(j.error)) return { state: 'failed', code: 'bad_request', providerText: text };
+    if ((status === 500 || status === 502 || status === 503 || status === 504) && isObj(j) && isObj(j.error)) return { state: 'failed', code: 'provider_unavailable', providerText: text };
     return unreadable(`HTTP ${status} is not an answer this version reads`, raw);
   }
   if (!isObj(j)) return unreadable('HTTP 200 without a JSON object', raw);

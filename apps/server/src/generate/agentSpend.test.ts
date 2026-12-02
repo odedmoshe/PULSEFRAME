@@ -44,7 +44,7 @@ beforeAll(() => {
   execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=64x48', '-frames:v', '1', png], { stdio: 'ignore' });
   transport = standinTransport([{ pictures: [{ b64: fs.readFileSync(png).toString('base64'), mime: 'image/png' }] }]);
   runtime = createGenerateRuntime({ cfg, store, gov, autonomy: null, adapters: { gemini: standinAdapter() }, transport });
-  mcp = createMcp(store, auth, new Exporter(store, null as never, () => '', path.join(dir, 'no-web-dist')), new Capabilities(store, cfg), new Presence(), gov, undefined, undefined, { generate: runtime } as never);
+  mcp = createMcp(store, auth, new Exporter(store, null as never, () => '', path.join(dir, 'no-web-dist')), new Capabilities(store, cfg), new Presence(), gov, undefined, undefined, { generate: runtime });
   pid = store.createProject({ name: 'agent spend' }).doc.id;
   new ConnectorKeyStore(dir).write('generate.gemini', 'AIza-test-key-agent-spend');
   writeGenerateLimits(dir, { monthlyCents: null });

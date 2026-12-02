@@ -137,3 +137,23 @@ describe('uploads through the same floor (wave 8 publish pre-pass: the YouTube r
     expect(host.seen.slice(n).map((s) => s.path)).toEqual(['/r-manual']);
   });
 });
+
+describe('onRequestWritten (wave 8 generate, the C6 split: additive)', () => {
+  it('fires once per hop after the request was written; never when the call is stopped before the connection was made', async () => {
+    const target = host.put('/w.png', { bytes: Buffer.from('x') });
+    host.put('/w-redir', { bytes: Buffer.alloc(0), redirectTo: target });
+    const hops: number[] = [];
+    const r = await safeOpen(`${host.url}/w-redir`, { userAgent: 'u', policy, onRequestWritten: (h) => hops.push(h) });
+    r.body.resume();
+    expect([r.status, hops]).toEqual([200, [0, 1]]);
+    // a lookup that answers only after the stop: nothing was written, the refusal is `canceled`
+    const slow = async (h: string) => { await new Promise((res) => setTimeout(res, 300)); return names({ 'slow.example.invalid': [DOUBLE_HOST] })(h); };
+    const ac = new AbortController();
+    const written: number[] = [];
+    const p = refusal(safeOpen(target.replace(DOUBLE_HOST, 'slow.example.invalid'), { userAgent: 'u', policy, method: 'POST', body: 'b', signal: ac.signal, resolve: slow, onRequestWritten: (h) => written.push(h) }));
+    setTimeout(() => ac.abort(), 50);
+    expect(await p).toBe('canceled');
+    await new Promise((res) => setTimeout(res, 400));
+    expect(written).toEqual([]);
+  });
+});

@@ -130,6 +130,34 @@ describe('generate transport (C4, C6)', () => {
     expect(r).toMatchObject({ sent: true, lost: true });
   }, 30_000);
 
+  it('a cancel before the request was written is NOT sent (onRequestWritten never fired): the row is released, not unknown', async () => {
+    // a listener on the double's host that accepts the connection and never reads: a body far larger than the socket buffers is never
+    // written whole, so hop 0's request never finishes; the stop comes while the transport is still writing
+    const held: net.Socket[] = [];
+    const sink = net.createServer((s) => { held.push(s); s.pause(); s.on('error', () => {}); });
+    await new Promise<void>((r) => sink.listen(0, dbl.host, () => r()));
+    try {
+      const port = (sink.address() as net.AddressInfo).port;
+      const a = createGeminiAdapter({ baseUrl: `http://${dbl.host}:${port}` });
+      const built = { ...a.build(words()), body: JSON.stringify({ pad: 'x'.repeat(64 * 1024 * 1024) }) };
+      const ac = new AbortController();
+      const slow = createGenerateTransport({ headerTimeoutMs: 10_000 });
+      const p = slow.send(a.descriptor, built, GEMINI_DOUBLE_KEY, { signal: ac.signal, policy });
+      await new Promise((r) => setTimeout(r, 300));
+      ac.abort();
+      const r = await p; results.push({ ...r });
+      expect(r).toMatchObject({ sent: false });
+    } finally { for (const s of held) s.destroy(); await new Promise<void>((r) => sink.close(() => r())); }
+  }, 30_000);
+
+  it('the split by written: before the request was written a stop, a header timeout or a network failure is not sent; after, unknown', () => {
+    for (const c of ['canceled', 'header_timeout', 'network'] as const) {
+      expect(splitRefusal(new FetchRefusal(c, 'x (ECONNRESET)', 'h'), 'h', false).sent).toBe(false);
+      expect(splitRefusal(new FetchRefusal(c, 'x (ECONNRESET)', 'h'), 'h', true)).toMatchObject({ sent: true, lost: true });
+    }
+    for (const c of ['stalled', 'too_many_redirects'] as const) expect(splitRefusal(new FetchRefusal(c, 'x', 'h'), 'h', true)).toMatchObject({ sent: true, lost: true });
+  });
+
   it('the C6 split of each downloader refusal', () => {
     const f = (code: ConstructorParameters<typeof FetchRefusal>[0], msg = 'x', host: string | null = 'h') => splitRefusal(new FetchRefusal(code, msg, host), 'h');
     expect(f('link_address_refused').sent).toBe(false);

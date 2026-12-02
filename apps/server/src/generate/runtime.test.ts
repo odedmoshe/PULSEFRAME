@@ -96,8 +96,8 @@ beforeAll(async () => {
   adapter = standinAdapter();
   transport = standinTransport();
   runtime = createGenerateRuntime({ cfg, store, gov, autonomy: null, adapters: { gemini: adapter }, transport });
-  mcp = createMcp(store, auth, exporter, capabilities, presence, gov, undefined, undefined, { generate: runtime } as never);
-  app = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), presence, mcp, gov, undefined, undefined, { generate: runtime } as never);
+  mcp = createMcp(store, auth, exporter, capabilities, presence, gov, undefined, undefined, { generate: runtime });
+  app = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), presence, mcp, gov, undefined, undefined, { generate: runtime });
   ownerCookie = auth.issueSession(new Request(`${base()}/api/v1/session`, { headers: { origin: base(), 'x-pf-owner-key': auth.tokens.owner } })).split(';')[0]!;
   pid = store.createProject({ name: 'generate runtime', width: 640, height: 360, frameRate: { num: 25, den: 1 } }).doc.id;
   const media = path.join(dir, 'media'); fs.mkdirSync(media);
@@ -362,7 +362,7 @@ describe('refusals, failures and the C6 split (every terminal path against the l
     expect(rows(v.jobId)).toEqual([[1, 'settled', 6, 6], [2, 'settled', 6, 6]]);
   });
   it('provider_* answers release the row; an unreadable answer leaves it unknown (it may have been charged)', async () => {
-    for (const [step, code, state] of [[{ status: 401, text: 'API key not valid' }, 'provider_unauthorized', 'released'], [{ status: 429 }, 'provider_rate_limited', 'released'], [{ status: 402 }, 'provider_no_credit', 'released'], [{ status: 500, text: '<html>' }, 'answer_unreadable', 'unknown']] as const) {
+    for (const [step, code, state] of [[{ status: 401, text: 'API key not valid' }, 'provider_unauthorized', 'released'], [{ status: 429 }, 'provider_rate_limited', 'released'], [{ status: 402 }, 'provider_no_credit', 'released'], [{ status: 400, text: 'size not taken' }, 'bad_request', 'released'], [{ status: 503, text: 'overloaded' }, 'provider_unavailable', 'released'], [{ status: 500, text: '<html>' }, 'answer_unreadable', 'unknown']] as const) {
       script(step);
       const v = await settled((await rest(owner, 'POST', P(), BODY)).body.jobId);
       expect([v.state, v.failure?.code]).toEqual(['failed', code]);

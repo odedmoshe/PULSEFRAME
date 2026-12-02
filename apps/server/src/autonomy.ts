@@ -227,4 +227,7 @@ export const OPEN_GATES: readonly OpenGate[] = [
   // «יצירה» (wave 8 generate; decisions «generate» Open mode): open mode lets every stamped editing agent estimate, generate and apply within the
   // owner's limits (logged agent_generate in the open warnings); guarded keeps generating to the owner's session
   { id: 'G1', file: 'generate/routes.ts', needle: "if (!actsAsOwner(p)) throw generateError('guarded', { mode: 'guarded' });", decision: 'O' },
+  // a request's job (its money, sent line and candidates) is read, cancelled, applied and dismissed by whoever acts as the owner or the
+  // agent that made it — open mode every stamped agent acts as the owner (made's M1, engines' E2)
+  { id: 'G2', file: 'generate/runtime.ts', needle: "if (!actsAsOwner(p) && j.actor !== p.actor) throw generateError('notYours', { jobId });", decision: 'O' },
 ];

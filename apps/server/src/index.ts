@@ -12,7 +12,7 @@ import { Exporter } from './export.ts';
 import { Governance } from './governance.ts';
 import { FifoComputeLane } from './lane.ts';
 import { LocalTools } from './localtools.ts';
-import { recoverAnalysisJobs, createApp, type AppExtras } from './http.ts';
+import { recoverAnalysisJobs, createApp } from './http.ts';
 import { createMcp } from './mcp.ts';
 import { Presence } from './presence.ts';
 import { Speech } from './speech.ts';
@@ -176,10 +176,10 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const soundDesign = createSoundDesignRuntime({ store, gov: governance, dataDir: cfg.dataDir });
   // «הקלטה» (wave 8 capture; recordings/runtime.ts W1): the recording jobs, their parts and the adopt into the import queue
   const recordings = createRecordingsRuntime({ cfg, store, gov: governance, imports, ...(deps.recordingsTest ? { test: deps.recordingsTest } : {}) });
-  // «יצירה» (wave 8 generate; generate/runtime.ts W1, transport.ts and the Gemini adapter W2): ONE runtime for REST and MCP (read by cast
-  // there until the typed extras field is added at integration); the key is read per call, never kept
+  // «יצירה» (wave 8 generate; generate/runtime.ts W1, transport.ts and the Gemini adapter W2): ONE runtime for REST and MCP; the key
+  // is read per call, never kept
   const generate = createGenerateRuntime({ cfg, store, gov: governance, autonomy, adapters: deps.generateTest?.adapters ?? { gemini: createGeminiAdapter() }, transport: deps.generateTest?.transport ?? createGenerateTransport(), ...(deps.generateTest?.addressPolicy ? { addressPolicy: deps.generateTest.addressPolicy } : {}) });
-  const mcp = createMcp(store, auth, exporter, capabilities, presence, governance, speech, derivatives, { autonomy, imports, renderCache, search, standingWarnings, sources, understand, publish, soundDesign, recordings, generate } as Parameters<typeof createMcp>[8]);
+  const mcp = createMcp(store, auth, exporter, capabilities, presence, governance, speech, derivatives, { autonomy, imports, renderCache, search, standingWarnings, sources, understand, publish, soundDesign, recordings, generate });
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2): its loop calls MCP in process through serveAs (C9)
   const agentService = createAgentService({ store, gov: governance, mcp, providers: agentProviders, ...(deps.agent?.adapters ? { adapters: deps.agent.adapters } : {}),
     // Part 1 (autonomy.ts): the run's principal is stamped like any agent's, every step; the owner-or-open predicate; a switch to guarded stops open runs (C4); the owner-wide budget
@@ -197,7 +197,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
     // the download limit of a link import: the sources setting within the upload limit in effect (core sourcesMaxBytes, as sources/runtime.ts)
     linkMaxBytes: () => { const cap = uploadCapFor(cfg); return sourcesMaxBytes(cfg.sourcesMaxBytes ?? readConnectorSettings(cfg.dataDir).sources.maxDownloadBytes, Number.isFinite(cap) ? cap : null); } });
   // ---- end engines ----
-  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, standingWarnings, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines, publish, soundDesign, recordings, generate } as AppExtras);
+  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, standingWarnings, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines, publish, soundDesign, recordings, generate });
   const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port });
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const bound = (server.address() as AddressInfo).port;
