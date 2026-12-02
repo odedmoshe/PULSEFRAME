@@ -121,6 +121,7 @@ export function SkillsBody({ v }: { v: SkillsViewProps }) {
                 <>
                   <p className="pf-skill-hint" data-testid={TID.summary}>{withBdi(sk(lang, 'summary', { n: answer.targets, a: answer.applied, s: countSkipped(answer) }))}</p>
                   {answer.cap && <p className="pf-skill-hint">{sk(lang, 'warn.cap')}</p>}
+                  {answer.sequence && answer.sequence.notSearched > 0 && <p className="pf-skill-hint" data-testid={TID.notSearched}>{withBdi(sk(lang, 'notSearched', { n: answer.sequence.notSearched }))}</p>}
                   {answer.rounded > 0 && <p className="pf-skill-hint">{withBdi(sk(lang, 'rounded', { n: answer.rounded }))}</p>}
                 </>
               )}

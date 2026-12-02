@@ -6,10 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import type { SkillRunAnswer, SkillSaveAnswer, SkillSummary } from '@pulseframe/core';
 import { ApiFailure } from '../../api.ts';
-import { applySkill, deletedTitle, historyLabelWords, needsNotChecked, partWords, planSkill, rowState, runRows, saveSkill, savedTitle, selectorText, suggestedName, targetsFor, tickedWords, warningLine, type SkillsApiLike } from './skills.logic.ts';
+import { applySkill, deletedTitle, historyLabelWords, needsNotChecked, skillRunWords, partWords, planSkill, rowState, runRows, saveSkill, savedTitle, selectorText, suggestedName, targetsFor, tickedWords, warningLine, type SkillsApiLike } from './skills.logic.ts';
 
 const sum = (over: Partial<SkillSummary> = {}): SkillSummary => ({ id: 'skl_abcd1234', name: 'חם ורך', from: 'owner', selector: { by: 'chosen' }, parts: [{ key: 'look', kind: 'look', sound: false, steps: 2 }, { key: 'fades', kind: 'fades', sound: true, steps: 1 }], available: true, opChanged: [], dropped: [], ...over });
-const run = (over: Partial<SkillRunAnswer> = {}): SkillRunAnswer => ({ outcome: 'planned', revision: 7, transactionId: null, targets: 2, applied: 4, skipped: [], skippedByCode: {}, rounded: 0, opChanged: [], warnings: [], ...over });
+const run = (over: Partial<SkillRunAnswer> = {}): SkillRunAnswer => ({ outcome: 'planned', revision: 7, transactionId: null, targets: 2, applied: 2, skipped: [], skippedByCode: {}, rounded: 0, opChanged: [], warnings: [], ...over });
 
 /** LABELLED STAND-IN for skillsApi: records calls; `script` decides each answer. */
 function standIn(script: { run?: (body: unknown) => SkillRunAnswer | Error; save?: (body: unknown) => SkillSaveAnswer | Error }) {
@@ -56,6 +56,12 @@ describe('skills.logic: words and names', () => {
     expect(historyLabelWords('he', 'Lesson')).toBe('Lesson');
     expect(historyLabelWords('he', 'Skill my private name')).toBe('Skill my private name');
     expect(historyLabelWords('he', null)).toBeNull();
+    // the receipts and the activity dialog (Copilot.tsx, ActivityDialog.tsx) show these words instead of the op word «apply_lesson»
+    expect(skillRunWords('he', 'Skill skl_abcd1234')).toBe('מיומנות skl_abcd1234');
+    expect(skillRunWords('en', 'Skill skl_abcd1234')).toBe('Skill skl_abcd1234');
+    expect(skillRunWords('he', 'Lesson')).toBeNull();
+    expect(skillRunWords('he', null)).toBeNull();
+    expect(skillRunWords('he', undefined)).toBeNull();
   });
   it('a warning is worded by its code; an unknown code keeps the core text', () => {
     expect(warningLine('he', { code: 'name_taken', message: 'x' })).toMatch(/[א-ת]/);

@@ -194,3 +194,9 @@ export async function runSkillsUi(): Promise<Record<string, true | string>> {
   try { for (const [k, fn] of Object.entries(SKILLS_PROOF_UI.checks)) out[k] = await fn(); } finally { await teardown(); }
   return out;
 }
+/** Check 16 as skills-proof.ts loads it: true when U1–U3 all pass, else one sentence naming each row that did not. */
+export async function runSkillsUiCheck(): Promise<true | string> {
+  const out = await runSkillsUi();
+  const bad = Object.entries(out).filter(([, r]) => r !== true).map(([k, r]) => `${k}: ${r}`);
+  return bad.length ? bad.join(' | ') : true;
+}

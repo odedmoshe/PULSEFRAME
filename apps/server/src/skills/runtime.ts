@@ -181,8 +181,7 @@ export function createSkillsRuntime(deps: SkillsDeps): SkillsRuntime {
       const def = storedDef(e);
       if (!def) throw skillsError('unavailable', { skillId, unavailable: e.read.ok ? null : e.read.reason });
       writeSkills(dataDir, r.entries.filter((x) => x !== e).map((x) => x.raw));
-      const answer: SkillDeleteAnswer & { warnings: SkillWarningRow[] } = { skillId, deleted: true, undoable: false, export: skillExportOf(def), warnings: [skillWarning('not_undoable')] };
-      return answer;
+      return { skillId, deleted: true, undoable: false, export: skillExportOf(def), warnings: [skillWarning('not_undoable')] };
     },
 
     run(p, projectId, skillId, body: SkillRunBody): SkillRunAnswer {
@@ -210,7 +209,7 @@ export function createSkillsRuntime(deps: SkillsDeps): SkillsRuntime {
       const exclude = def.learnedFrom && def.learnedFrom.projectId === projectId ? [def.learnedFrom.clipId] : [];
       const sel = selectSkillTargets(doc, def.selector, { ...(body.targets ? { targets: body.targets } : {}), exclude, steps: stepsOf(def.parts) });
       const others = Object.keys(doc.sequences).length - 1;
-      const extra: Partial<SkillRunAnswer> & { sequence?: { searched: string; notSearched: number } } = {};
+      const extra: Partial<SkillRunAnswer> = {};
       if (sel.cap) { extra.cap = sel.cap; warnings.push(skillWarning('cap', { left: sel.cap.left })); }
       if (!body.targets?.length && def.selector.by === 'kind' && others > 0) extra.sequence = { searched: doc.mainSequenceId, notSearched: others };
       const args = skillLessonArgs(def, sel.targets, { projectId });

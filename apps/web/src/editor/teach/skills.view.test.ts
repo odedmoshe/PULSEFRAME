@@ -17,7 +17,7 @@ import { SKILLS_TESTIDS as TID } from './skills.testids.ts';
 const s1: SkillSummary = { id: 'skl_aaaaaaaa', name: 'חם ורך <b>x</b>', from: 'owner', selector: { by: 'chosen' }, parts: [{ key: 'look', kind: 'look', sound: false, steps: 2 }, { key: 'fades', kind: 'fades', sound: true, steps: 1 }], available: true, opChanged: [], dropped: [] };
 const s2: SkillSummary = { ...s1, id: 'skl_bbbbbbbb', name: 'כותרות', selector: { by: 'kind', kinds: ['title'] }, parts: [{ key: 'title', kind: 'title', sound: false, steps: 1 }], opChanged: ['title'] };
 const s3: SkillSummary = { ...s1, id: 'skl_cccccccc', name: 'ישנה', available: false, unavailable: 'unreadable' };
-const ans = (over: Partial<SkillRunAnswer> = {}): SkillRunAnswer => ({ outcome: 'planned', revision: 3, transactionId: null, targets: 2, applied: 3, skipped: [{ clipId: 'c2', part: 'fades', code: 'no_sound', message: 'm' } as never], skippedByCode: { no_sound: 1 }, rounded: 0, opChanged: [], warnings: [], ...over });
+const ans = (over: Partial<SkillRunAnswer> = {}): SkillRunAnswer => ({ outcome: 'planned', revision: 3, transactionId: null, targets: 2, applied: 2, skipped: [{ clipId: 'c2', part: 'fades', code: 'no_sound', message: 'm' } as never], skippedByCode: { no_sound: 1 }, rounded: 0, opChanged: [], warnings: [], ...over });
 const base = (over: Partial<SkillsViewProps> = {}): SkillsViewProps => ({ lang: 'he', status: 'ready', skills: [s1, s2, s3], picked: null, onPick: () => undefined, selection: [], unticked: new Set(), onTick: () => undefined, plan: null, needClips: false, stale: false, error: null, onRemove: () => undefined, labelOf: (id) => `clip ${id}`, ...over });
 const html = (v: SkillsViewProps) => renderToStaticMarkup(createElement(SkillsBody, { v }));
 const has = (h: string, id: string) => h.includes(`data-testid="${id}"`);
@@ -53,6 +53,14 @@ describe('SkillsBody', () => {
     expect(h).toContain('data-clip-id="c2" data-state="partly"');
     expect(h).toContain('data-code="no_sound"');
     expect(h).toContain('data-skill-id="skl_aaaaaaaa"');
+    // the units the server answers (core SkillRunAnswer): targets and applied are CLIPS; skipped are steps (clip × part)
+    expect(h).toContain('קליפים: <bdi>2</bdi> · קליפים שישתנו: <bdi>2</bdi> · שלבים שידולגו: <bdi>1</bdi>');
+    expect(has(h, TID.notSearched)).toBe(false);
+  });
+  it('a kind run that searched the main sequence only says how many sequences were not searched', () => {
+    const h = html(base({ picked: s1.id, plan: { kind: 'planned', answer: ans({ sequence: { searched: 'seq_main', notSearched: 2 } }) } }));
+    expect(has(h, TID.notSearched)).toBe(true);
+    expect(h).toContain('רצפים נוספים שלא נבדקו: <bdi>2</bdi>');
   });
   it('no «לא נבדק» for a skill without a look or an effect', () => {
     expect(has(html(base({ picked: s2.id, skills: [{ ...s2, opChanged: [] }] })), TID.notChecked)).toBe(false);

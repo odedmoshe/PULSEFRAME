@@ -35,7 +35,7 @@ export const SKILLS_HE = {
   'skills.loading': 'קוראים את המיומנויות השמורות…', 'skills.unreadable': 'אי אפשר לקרוא את המיומנויות עכשיו. נסו שוב בעוד רגע',
   'skills.rows': 'מה יקרה בכל קליפ', 'skills.rowApplies': 'יוחל', 'skills.rowPartly': 'חלקית', 'skills.rowSkipped': 'ידולג',
   'skills.rowSkip': 'לא יוחל · {part} · {why}', 'skills.rowSound': 'כולל קול',
-  'skills.summary': 'בדיקה מוקדמת · קליפים: {n} · שלבים שיוחלו: {a} · שלבים שידולגו: {s}',
+  'skills.summary': 'בדיקה מוקדמת · קליפים: {n} · קליפים שישתנו: {a} · שלבים שידולגו: {s}',
   'skills.moreSkips': 'מוצגות השורות הראשונות בלבד; כל הדילוגים נספרו למעלה',
   'skills.rounded': '{n} זמנים עוגלו לפריים שלם',
   'skills.stale': 'הפרויקט השתנה. התוכנית נבדקה שוב; בדקו אותה והחילו',
@@ -45,6 +45,7 @@ export const SKILLS_HE = {
   'skills.partsOf': 'שלבים', 'skills.unavailableRow': 'לא זמינה', 'skills.opChangedRow': 'שלב נבדק שוב',
   'skills.applyOne': 'החלה על קליפ אחד', 'skills.doneOne': 'הופעלה המיומנות {name} על קליפ אחד',
   'skills.noProject': 'פתחו פרויקט כדי להפעיל מיומנות',
+  'skills.notSearched': 'נבדק רק הרצף הראשי; רצפים נוספים שלא נבדקו: {n}. כדי להחיל עליהם, בחרו את הקליפים שלהם בציר הזמן ופתחו את החלון שוב',
   'skills.warn.not_undoable': 'שמירה או מחיקה של מיומנות אינה עריכה של הפרויקט, ולכן «ביטול» לא מחזיר אותה; בתשובה יש את הקובץ שלה',
 };
 export const SKILLS_EN: Record<keyof typeof SKILLS_HE, string> = {
@@ -74,7 +75,7 @@ export const SKILLS_EN: Record<keyof typeof SKILLS_HE, string> = {
   'skills.loading': 'Reading the saved skills…', 'skills.unreadable': 'The skills cannot be read right now. Try again in a moment',
   'skills.rows': 'What happens in each clip', 'skills.rowApplies': 'Will apply', 'skills.rowPartly': 'Partly', 'skills.rowSkipped': 'Will skip',
   'skills.rowSkip': 'לא יוחל · {part} · {why}', 'skills.rowSound': 'with sound',
-  'skills.summary': 'Dry run · clips: {n} · steps that apply: {a} · steps skipped: {s}',
+  'skills.summary': 'Dry run · clips: {n} · clips that change: {a} · steps skipped: {s}',
   'skills.moreSkips': 'Only the first rows are shown; every skip is counted above',
   'skills.rounded': '{n} times were rounded to a whole frame',
   'skills.stale': 'The project changed. The plan was checked again; review it and apply',
@@ -84,6 +85,7 @@ export const SKILLS_EN: Record<keyof typeof SKILLS_HE, string> = {
   'skills.partsOf': 'Steps', 'skills.unavailableRow': 'unavailable', 'skills.opChangedRow': 'a step was checked again',
   'skills.applyOne': 'Apply to 1 clip', 'skills.doneOne': 'Skill {name} applied to 1 clip',
   'skills.noProject': 'Open a project to run a skill',
+  'skills.notSearched': 'Only the main sequence was searched; other sequences not searched: {n}. To apply there, select their clips on the timeline and open this window again',
   'skills.warn.not_undoable': 'Saving or deleting a skill is not an edit of the project, so Undo does not bring it back; the answer holds its file',
 };
 

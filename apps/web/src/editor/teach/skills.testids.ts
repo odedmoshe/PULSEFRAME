@@ -17,5 +17,7 @@ export const SKILLS_TESTIDS = {
   close: 'skill-close', parts: 'skill-parts', targets: 'skill-targets', target: 'skill-target', targetTick: 'skill-target-tick', targetsKind: 'skill-targets-kind',
   needClips: 'skill-need-clips', summary: 'skill-summary', rows: 'skill-run-rows', rowLine: 'skill-run-row', rowSkip: 'skill-run-row-skip', loading: 'skill-loading', stale: 'skill-stale',
   saveWarning: 'skill-save-warning', rowMark: 'skill-row-mark',
+  // added by the integrator: version 1 searched the main sequence only (the answer's `sequence.notSearched`)
+  notSearched: 'skill-not-searched',
 } as const;
 export type SkillsTestId = (typeof SKILLS_TESTIDS)[keyof typeof SKILLS_TESTIDS];

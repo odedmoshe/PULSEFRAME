@@ -127,3 +127,7 @@ export function historyLabelWords(lang: Lang, label: string | null): string | nu
   const m = label ? /^Skill (skl_[A-Za-z0-9]{8,24})$/.exec(label) : null;
   return m ? `${sk(lang, 'history')} ${m[1]}` : label;
 }
+/** The history words of a skill run (Copilot receipts, the activity dialog), or null when the label is not a skill run's. */
+export function skillRunWords(lang: Lang, label: string | null | undefined): string | null {
+  return label && /^Skill skl_[A-Za-z0-9]{8,24}$/.test(label) ? historyLabelWords(lang, label) : null;
+}
