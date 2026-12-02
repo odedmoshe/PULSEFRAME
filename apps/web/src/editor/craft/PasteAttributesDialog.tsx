@@ -6,6 +6,7 @@
  * at the revision the rows were made from (commitExact); a project that moved says «הפרויקט השתנה — בדקו שוב» and plans again.
  * Ticks are remembered per browser.
  */
+import { groupProperties } from '@pulseframe/i18n';
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ATTRIBUTE_GROUPS, findClip, type AttributeGroup } from '@pulseframe/core';
 import { Dialog } from '../../ds/index.ts';
@@ -82,7 +83,7 @@ export function PasteAttributesDialog() {
                     <li key={g}>
                       <label htmlFor={id}>
                         <input id={id} type="checkbox" checked={!off && ticks.includes(g)} disabled={off} aria-describedby={`${id}-d`} data-testid={`craft-paste-group-${g}`} data-ok={row?.ok ?? 0} data-skipped={row?.skipped ?? 0} onChange={() => toggle(g)} />
-                        <span><strong>{groupName(lang, g)}</strong><span className="why" id={`${id}-d`}>{row?.line ?? ''}</span></span>
+                        <span><strong>{groupName(lang, g)}</strong>{groupProperties(lang, g) && <span className="what"> ({groupProperties(lang, g)})</span>}<span className="why" id={`${id}-d`}>{row?.line ?? ''}</span></span>
                       </label>
                     </li>
                   );

@@ -87,6 +87,24 @@ describe('rows and plans', () => {
     expect(planOf(doc, lesson, ['speed'], Array.from({ length: 201 }, (_, i) => `c${i}`), 'en', standIn).ok).toBe(false);
   });
   it('the details show machine values only, at most four', () => {
-    expect(detailPairs({ edge: 'start', frames: 10, off: false, a: null, b: '', c: 1, d: 2, e: 3 })).toEqual(['edge start', 'frames 10', 'off off', 'c 1']);
+    expect(detailPairs({ edge: 'start', frames: 10, off: false, a: null, b: '', c: 1, d: 2, e: 3 })).toEqual(['Edge start', 'Frames ⁨10⁩', 'Off no']);
+    expect(detailPairs({ scale: 1.25, color: '#ffcc00' }, 'he')).toEqual(['גודל ⁨1.25⁩', 'צבע ⁨#ffcc00⁩']);
+  });
+});
+
+describe('every property a learned part can show has a name (round 2 V5 of the visual audit)', () => {
+  it('the keys of every op a lesson learns (lesson.ts), one level into object arguments, are in the shared dictionary', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { getOp } = await import('@pulseframe/core');
+    const { PROPERTY_NAMES } = await import('@pulseframe/i18n');
+    const src = readFileSync(new URL('../../../../../packages/core/src/lesson.ts', import.meta.url), 'utf8');
+    const ops = [...new Set([...src.slice(src.indexOf('switch (c.op)'), src.indexOf('a learnable op this routine does not know')).matchAll(/case '([a-z_]+)'/g)].map((m) => m[1]!))];
+    expect(ops.length).toBeGreaterThan(20);
+    const shape = (s: any): Record<string, unknown> | null => { let x = s; for (let i = 0; i < 6 && x; i++) { if (x.shape) return x.shape; x = x._def?.innerType ?? x._def?.schema ?? x._zod?.def?.innerType; } return null; };
+    const keys = new Set<string>(['seconds', 'off']); // added by the lesson itself (trim and stabilise)
+    for (const op of ops) { const sh = shape((getOp(op) as any)?.args); expect(sh, op).not.toBeNull(); for (const [k, v] of Object.entries(sh!)) { keys.add(k); const inner = shape(v); if (inner) for (const k2 of Object.keys(inner)) keys.add(k2); } }
+    // ids and plumbing a lesson removes before it shows a detail (lesson.ts deletes clipId; timescale/value are a rational time's parts)
+    for (const k of ['clipId', 'timescale', 'value', 'params', 'style', 'modulator', 'stabilise', 'to']) keys.delete(k);
+    expect([...keys].filter((k) => !PROPERTY_NAMES[k])).toEqual([]);
   });
 });
