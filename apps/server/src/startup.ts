@@ -9,6 +9,12 @@
  * - A port already in use (a second start-pulseframe.cmd window, or another program on 8787) is said in words with the way out,
  *   in Hebrew and English, instead of an unhandled-rejection stack.
  */
+/**
+ * Exit code of a start-up the owner must fix first (a port in use, no permission): start-pulseframe.cmd's restart loop does not
+ * start again on it. A crash exits 1 (Node's default) and is restarted; a clean close exits 0 and is not.
+ */
+export const EXIT_START_REFUSED = 3;
+
 export function shutdownSignals(platform: NodeJS.Platform): NodeJS.Signals[] {
   return platform === 'win32' ? ['SIGINT', 'SIGHUP', 'SIGBREAK'] : ['SIGINT', 'SIGTERM', 'SIGHUP'];
 }
