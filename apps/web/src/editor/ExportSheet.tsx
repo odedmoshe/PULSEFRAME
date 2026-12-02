@@ -107,7 +107,7 @@ export function ExportSheetHost() {
   // keep the jobs this sheet started up to date (the editor's own state only follows the newest export)
   const active = s.jobs.some((j) => isActiveJob(j.status));
   useEffect(() => {
-    if (!primary || !active) return;
+    if (!primary || !active || state.sessionLost) return; // a tab the server no longer knows stops asking (the error bar says why)
     // answers are folded into the list as it is when they arrive (by id), so a file started while a poll was in flight is not dropped
     const tick = () => {
       const asked = sheet.jobs.filter((j) => isActiveJob(j.status));
@@ -118,7 +118,7 @@ export function ExportSheetHost() {
     const h = window.setInterval(tick, 600);
     tick();
     return () => window.clearInterval(h);
-  }, [primary, active]);
+  }, [primary, active, state.sessionLost]);
   // an export the sheet did not start is named from the options the server stored with it (its format, file type and size)
   const pending = s.jobs.filter((j) => j.pending).map((j) => j.id).join(' ');
   useEffect(() => {
