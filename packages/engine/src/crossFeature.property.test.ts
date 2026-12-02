@@ -227,6 +227,20 @@ describe('exact time on a long timeline (ADR-0003): no drift at 29.97 and 23.976
   }
 });
 
+describe('freeze_frame: what crosses the point and stays up through the hold (titles, drawings, captions)', () => {
+  it('frames after the hold draw what they drew before it, shifted by the hold — except the keyed animation of a title, drawing or effect clip that crosses the point (KNOWN: it runs on through the hold and is ahead after it)', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }]);
+    const crossing = new Set([w.title, w.adj]);
+    const pinned = (d: ProjectDocument) => { const c = structuredClone(d); for (const s of Object.values(c.sequences)) for (const t of s.tracks) for (const x of t.clips) if (crossing.has(x.id)) { delete x.keyframes; for (const e of x.effects ?? []) delete e.keyframes; } return c; };
+    expect(renderDiffs(pinned(w.doc), pinned(r.doc), (k) => (k < 90 ? k : k + 15), 280, [w.pic])).toEqual([]);
+    // the known seam itself, pinned so that a fix shows here: the title's scale key runs 15 frames ahead after the hold
+    const scale = (d: ProjectDocument, k: number) => (evaluate(d, f(k)).layers.find((l) => l.kind === 'text') as { transform: { scale: number } }).transform.scale;
+    expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 120))).toBeLessThan(1e-12);
+    expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 105))).toBeGreaterThan(1e-3);
+  });
+});
+
 describe('freeze_frame keeps what the frozen picture does to the layers above it', () => {
   it('a title behind the subject stays behind it through the hold (the held clip carries the subject)', () => {
     const w = kitchenSink();
