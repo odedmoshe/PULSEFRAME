@@ -119,6 +119,7 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "packages/core/src/pasteAttributes.ts", snippet: "if (t.type === 'text') for (const", class: 'words', note: "titleStyle onto a drawn target: update_text refused, pair listed (tested)" },
   { file: "packages/core/src/performFlash.ts", snippet: "lse if (made.has(c.id) && c.type === 'text') out.push({", class: 'words', note: "perform flash: titles the perform run made" },
   { file: "packages/core/src/queries.ts", snippet: "ields(c, tails) : {}) } : c.type === 'text' ? { text: c", class: 'carrier', note: "timeline(): drawn shows drawnSummary (next branch)" },
+  { file: "packages/core/src/skill.ts", snippet: "if (clip.type === 'text') return 'ti", class: 'words', note: "skill `kind` selector: title = a text clip only, a drawn clip is never a title target (skills-verify C3)" },
   { file: "packages/core/src/story.ts", snippet: "tTitle = kept.some((k) => k.kind === 'text' && k.key ==", class: 'n/a', note: "story kept slot kind" },
   { file: "packages/core/src/templatePlan.ts", snippet: ") : list.findIndex((t) => t.kind === 'text' || t.kind =", class: 'n/a', note: "track order for a new adjustment track" },
   { file: "packages/core/src/templatePlan.ts", snippet: "if (t.kind === 'video' || t.kind === 'text') for (const", class: 'placement', note: "edit end over text tracks" },

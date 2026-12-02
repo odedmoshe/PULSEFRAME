@@ -211,9 +211,10 @@ function timeline() {
   const V3 = run([{ op: 'add_clip', args: { assetId: land, trackId: 'trk_video', start: fr(180), sourceIn: fr(0), duration: fr(30), withLinkedAudio: false } }]);
   const TT = run([{ op: 'add_text', args: { text: 'כותרת', trackId: 'trk_text', start: fr(0), duration: fr(30) } }]);
   const A = run([{ op: 'add_clip', args: { assetId: aud, trackId: 'trk_audio', start: fr(300), sourceIn: fr(0), duration: fr(30) } }]);
-  return { doc, V1: V1.clipId!, V1s: V1.audioClipId!, V2: V2.clipId!, V2s: V2.audioClipId!, S: S.clipId!, V3: V3.clipId!, T: TT.clipId!, A: A.clipId! };
+  // a drawing «ציור חי» on the text track: a drawn clip, never a title target
+  const D = run([{ op: 'add_ink', args: { start: fr(60), strokes: [{ brush: 'marker', color: '#ffcc00', width: 80, at: 0, x: [1000, 1100, 1200], y: [-500, -500, -500], t: [0, 20, 40] }] } }]);
+  return { D: D.clipId!, doc, V1: V1.clipId!, V1s: V1.audioClipId!, V2: V2.clipId!, V2s: V2.audioClipId!, S: S.clipId!, V3: V3.clipId!, T: TT.clipId!, A: A.clipId! };
 }
-/** Add a drawn-like stand-in is not possible without a registered payload kind; a caption or adjustment is never a kind target either. */
 const kind = (kinds: ('video' | 'picture' | 'title' | 'sound')[], more: Partial<Extract<SkillSelector, { by: 'kind' }>> = {}): SkillSelector => ({ by: 'kind', kinds, ...more });
 
 describe('foldLinkGroups / selectSkillTargets (C3)', () => {
@@ -222,6 +223,8 @@ describe('foldLinkGroups / selectSkillTargets (C3)', () => {
     const sel = (s: SkillSelector) => selectSkillTargets(t.doc, s, { steps: 1 }).targets;
     expect(sel(kind(['video']))).toEqual([t.V1, t.V2, t.V3]);
     expect(sel(kind(['picture']))).toEqual([t.S]);
+    expect(findClip(t.doc, t.D)!.clip.type).toBe('drawn');
+    expect(findClip(t.doc, t.D)!.track.kind).toBe('text');
     expect(sel(kind(['title']))).toEqual([t.T]);
     expect(sel(kind(['sound']))).toEqual([t.A]); // the linked sounds of V1 and V2 have a picture partner
     expect(sel(kind(['video', 'picture', 'title', 'sound']))).toEqual([t.V1, t.V2, t.S, t.V3, t.T, t.A]); // track index, then start
