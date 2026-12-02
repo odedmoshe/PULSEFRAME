@@ -61,3 +61,24 @@ export function dropAssetArgs(doc: ProjectDocument, assetId: string, p: { start:
   const au = picture && a.audio ? soundTargetIfFree(doc, p.audioTarget, p.start, addedClipDuration(a, doc.settings.frameRate)) : null;
   return { assetId, start: p.start, ...(fits ? { trackId: tr!.id } : {}), ...(au ? { audioTrackId: au } : {}) };
 }
+
+/**
+ * Where a file dropped on the timeline at `start` begins (journey audit 2026-12-02). The first clip of an empty film starts at 0
+ * (the empty lane says «drag the first clip here»; a drop a few pixels in must not open the film on black). On a picture track,
+ * which never holds two clips at once, a drop whose range is taken moves to the nearest free place on that same track: the end of
+ * a clip, or just before one; otherwise it was refused outright. A sound track may hold overlapping clips (crossfades), so a drop
+ * there, beside the tracks, on a locked track or with no free place nearby stays where it was dropped.
+ */
+export function dropStart(doc: ProjectDocument, assetId: string, start: T.RationalTime, trackId: string | null): T.RationalTime {
+  const a = doc.assets[assetId];
+  if (!a || a.kind === 'lut') return start;
+  const tracks = doc.sequences[doc.mainSequenceId]?.tracks ?? [];
+  if (tracks.every((t) => t.clips.length === 0)) return T.ZERO;
+  const tr = trackId ? tracks.find((t) => t.id === trackId) : undefined;
+  if (!tr || tr.locked || tr.kind !== 'video' || !hasPicture(a)) return start;
+  const duration = addedClipDuration(a, doc.settings.frameRate);
+  if (trackFreeAt(tr, start, T.add(start, duration))) return start;
+  const candidates = tr.clips.flatMap((c) => [clipEnd(c as Clip), T.sub(c.start, duration)]).filter((s) => !T.isNegative(s) && trackFreeAt(tr, s, T.add(s, duration)));
+  const dist = (s: T.RationalTime) => { const d = T.sub(s, start); return T.isNegative(d) ? T.sub(T.ZERO, d) : d; };
+  return candidates.sort((x, y) => T.cmp(dist(x), dist(y)) || T.cmp(x, y))[0] ?? start;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, clipEnd, createProject, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
-import { addAssetArgs, addedClipDuration, dropAssetArgs, soundTargetIfFree, trackFreeAt } from './placement.ts';
+import { addAssetArgs, addedClipDuration, dropAssetArgs, dropStart, soundTargetIfFree, trackFreeAt } from './placement.ts';
 
 const R = { num: 30, den: 1 };
 const f = (n: number) => T.frameTime(n, R);
@@ -216,5 +216,54 @@ describe('dropAssetArgs: a library file dropped on the timeline', () => {
     const locked = tx(doc, [{ op: 'update_track', args: { trackId: a1, locked: true } }]).doc;
     expect(dropAssetArgs(locked, musicId, { start: f(900), trackId: a1, audioTarget: null })).toEqual({ assetId: musicId, start: f(900) });
     expect(dropAssetArgs(doc, 'ast_gone', { start: f(0), trackId: a1, audioTarget: null })).toBeNull();
+  });
+});
+
+describe('dropStart: where a dropped file starts (journey audit 2026-12-02)', () => {
+  // The finding: on a picture track a drop that overlapped the clip before it by a few frames was refused ("the range is taken by
+  // another clip on the same track"); and the first clip, dropped a few pixels into the empty timeline, started at frame 7 and the
+  // film opened on black. Now: the first clip of an empty film starts at 0, and a drop on a picture track that is taken there moves
+  // to the nearest free place on that track (the end of the clip under it, or just before the next one).
+  const empty = () => {
+    const r = tx(createProject({ id: 'prj_d', name: 'D', width: 1920, height: 1080 }), [{ op: 'import_asset', args: { asset: video } }, { op: 'import_asset', args: { asset: music } }], true);
+    const tracks = r.doc.sequences[r.doc.mainSequenceId]!.tracks;
+    return { doc: r.doc, videoId: r.results[0]!.output!.assetId as string, musicId: r.results[1]!.output!.assetId as string, v1: tracks.find((t) => t.kind === 'video')!.id, a1: tracks.find((t) => t.kind === 'audio')!.id };
+  };
+  const place = (doc: ProjectDocument, assetId: string, frame: number, trackId: string | null) => {
+    const start = dropStart(doc, assetId, f(frame), trackId);
+    const args = dropAssetArgs(doc, assetId, { start, trackId, audioTarget: null })!;
+    return { at: fi(start), doc: tx(doc, [{ op: 'add_clip', args }]).doc };
+  };
+  it('the first clip of an empty film starts at 0, wherever on the empty timeline it is dropped', () => {
+    const { doc, videoId, musicId, v1, a1 } = empty();
+    expect(place(doc, videoId, 7, v1).at).toBe(0);
+    expect(place(doc, videoId, 300, null).at).toBe(0);
+    expect(place(doc, musicId, 45, a1).at).toBe(0);
+  });
+  it('once the film has a clip, a drop on a free place stays exactly where it was dropped', () => {
+    const { doc, videoId, v1 } = project(); // a.mp4 on V1 over 0..900
+    expect(place(doc, videoId, 950, v1).at).toBe(950);
+  });
+  it('a drop on a picture track that overlaps the clip before it moves to that clip\'s end; one that overlaps the next clip moves before it', () => {
+    const { doc, videoId, v1 } = project();
+    const after = place(doc, videoId, 890, v1); // 10 frames into the end of 0..900
+    expect(after.at).toBe(900);
+    expect(stacked(after.doc)).toEqual([]);
+    // a second clip at 2000..2900; a 900-frame drop at 1150 overlaps it (1150..2050): it moves to 1100..2000, right before it
+    const two = tx(doc, [{ op: 'add_clip', args: { assetId: videoId, start: f(2000), trackId: v1 } }]).doc;
+    const before = place(two, videoId, 1150, v1);
+    expect(before.at).toBe(1100);
+    expect(stacked(before.doc)).toEqual([]);
+  });
+  it('a sound track is not moved: a sound dropped on it stays where it was dropped (it may overlap, as crossfades do)', () => {
+    const { doc, musicId, a1 } = project();
+    expect(dropStart(doc, musicId, f(300), a1)).toEqual(f(300));
+  });
+  it('a drop beside the tracks, on a locked track or of an unknown file is left as it was', () => {
+    const { doc, videoId, v1 } = project();
+    expect(dropStart(doc, videoId, f(300), null)).toEqual(f(300));
+    const locked = tx(doc, [{ op: 'update_track', args: { trackId: v1, locked: true } }]).doc;
+    expect(dropStart(locked, videoId, f(300), v1)).toEqual(f(300));
+    expect(dropStart(doc, 'ast_gone', f(300), v1)).toEqual(f(300));
   });
 });

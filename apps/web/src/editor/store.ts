@@ -22,7 +22,7 @@ import { parsePlaySharpness, PLAY_SHARPNESS_KEY, type PlaySharpness } from '../p
 import { timelineDerivatives } from '../clipVisuals.cache.ts';
 import { failureOf, rememberJob, type ProviderFailure } from './aiTools.recheck.ts';
 import { aiApi, type ApplyMode, type RunSource } from './api.ts';
-import { addAssetArgs, dropAssetArgs } from './placement.ts';
+import { addAssetArgs, dropAssetArgs, dropStart } from './placement.ts';
 import { injectSequenceId } from './shorts.view.ts';
 import { followFactor, followOffsetAt, layerOf, ownFromResolved } from './tracking.math.ts';
 import { effectClipPlan, wholeEditOps, type EffectClipPlan, type WholeEditPick } from './commands.ts';
@@ -1384,7 +1384,8 @@ export class Editor {
     // decided when this write's turn comes: the sound target is named only while it is free there (see placement.ts)
     return this.commit(() => {
       const d = this.state.doc;
-      const args = d ? dropAssetArgs(d, assetId, { start, trackId, audioTarget: this.target('audio') }) : null;
+      // the first clip of an empty film starts at 0; a picture dropped onto a taken range moves to the nearest free place there
+      const args = d ? dropAssetArgs(d, assetId, { start: dropStart(d, assetId, start, trackId), trackId, audioTarget: this.target('audio') }) : null;
       return args ? [{ op: 'add_clip', args }] : null;
     }, 'Add clip');
   }
