@@ -269,3 +269,6 @@ export * from './skillContract.ts';
 export * from './skill.ts';
 // «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): shapes, limits and words, lead-built and complete
 export * from './pickupView.ts';
+// «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange track): contract, notes, the internal op apply_timeline_import
+// (registration lead-built), and the pure readers / writers / planner (W1, W2)
+export * from './interchange/index.ts';

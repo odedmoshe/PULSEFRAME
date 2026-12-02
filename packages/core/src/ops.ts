@@ -177,7 +177,7 @@ const mustTrack = (seq: Sequence, trackId: string) => {
 export const sortClips = (t: Track) => t.clips.sort((a, b) => T.cmp(a.start, b.start) || (a.id < b.id ? -1 : 1));
 const overlaps = (t: Track, start: T.RationalTime, end: T.RationalTime, ignore: Set<string>) =>
   t.clips.find((c) => !ignore.has(c.id) && T.lt(c.start, end) && T.lt(start, clipEnd(c)));
-function assertFree(t: Track, start: T.RationalTime, end: T.RationalTime, ignore = new Set<string>()) {
+export function assertFree(t: Track, start: T.RationalTime, end: T.RationalTime, ignore = new Set<string>()) {
   if (!forbidsOverlap(t)) return;
   const hit = overlaps(t, start, end, ignore);
   if (hit) throw new OpError('overlap', `range overlaps clip ${hit.id} on track ${t.id}`, { trackId: t.id, clipId: hit.id, clipStart: hit.start, clipEnd: clipEnd(hit) }, 'Choose a free range, another track, or omit trackId to auto-place.');
@@ -3003,7 +3003,7 @@ const startsWithTimeEffect = (c: MediaClip) => { const first = c.effects?.find((
  */
 /** Re-check the transition AT THE START of `clip` (if any) against its current handles, with set_transition's codes and words. Exported for switch_angles (ADR-0020), which re-checks every touched clip and the clip after it. */
 export function checkTransitionAt(d: ProjectDocument, track: Track, clip: MediaClip): void { if (clip.transition) checkTransition(d, track, clip, clip.transition); }
-function checkTransition(d: ProjectDocument, track: Track, clip: MediaClip, tr: Transition): void {
+export function checkTransition(d: ProjectDocument, track: Track, clip: MediaClip, tr: Transition): void {
   const rate = d.settings.frameRate;
   const n = tr.frames, v = tr.velocity;
   const own = T.frameIndexAt(clip.duration, rate);
