@@ -1,17 +1,21 @@
-/** The engine finder and the commands (wave 8 capture, W3): absent engines are said (null), never faked; the two palette commands only ask the host to open. */
+/** The engine wiring and the commands (wave 8 capture): the engines are imported statically (integrator); the two palette commands only ask the host to open. */
 import { describe, expect, it } from 'vitest';
-import { loadEngines } from './capture.wire.ts';
+import { ENGINES, browserPorts } from './capture.wire.ts';
+import { createCaptureEngine } from './capture.engine.ts';
+import { createVoiceOverEngine } from './voiceOver.engine.ts';
 import { CAPTURE_COMMANDS } from './capture.commands.ts';
 import { onCaptureOpen } from './capture.open.ts';
 
-describe('loadEngines', () => {
-  it('no engine files: both null (the host then says capture.notBuilt)', () => { expect(loadEngines({})).toEqual({ createCapture: null, createVoiceOver: null }); });
-  it('finds a factory by its prefix in the file of its name, ignores other exports', () => {
-    const f = () => 1, g = () => 2;
-    const e = loadEngines({ './capture.engine.ts': { createCaptureEngine: f, CAPTURE_X: 1 }, './voiceOver.engine.ts': { helper: () => 0, createVoiceOver: g } });
-    expect(e.createCapture).toBe(f);
-    expect(e.createVoiceOver).toBe(g);
-    expect(loadEngines({ './capture.engine.ts': { notAFactory: f } }).createCapture).toBeNull();
+describe('engines', () => {
+  it('are W2\'s factories, imported statically', () => {
+    expect(ENGINES.createCapture).toBe(createCaptureEngine);
+    expect(ENGINES.createVoiceOver).toBe(createVoiceOverEngine);
+  });
+  it('browserPorts carries the proof\'s labelled bounds only when the proof set them', () => {
+    const g = globalThis as { __pfCaptureTest?: unknown };
+    expect(browserPorts(() => {}).test).toBeUndefined();
+    g.__pfCaptureTest = { timesliceMs: 500 };
+    try { expect(browserPorts(() => {}).test).toEqual({ timesliceMs: 500 }); } finally { delete g.__pfCaptureTest; }
   });
 });
 describe('palette commands', () => {

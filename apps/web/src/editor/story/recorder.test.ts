@@ -29,7 +29,7 @@ class FakeStream {
   getTracks() { return this.all as unknown as MediaStreamTrack[]; }
   getAudioTracks() { return this.all as unknown as MediaStreamTrack[]; }
 }
-class FakePort { onmessage: ((ev: MessageEvent) => void) | null = null; closed = false; close() { this.closed = true; } emit(data: unknown) { this.onmessage?.({ data } as MessageEvent); } }
+class FakePort { onmessage: ((ev: MessageEvent) => void) | null = null; closed = false; posted: unknown[] = []; close() { this.closed = true; } emit(data: unknown) { this.onmessage?.({ data } as MessageEvent); } postMessage(m: unknown) { this.posted.push(m); } }
 let lastNode: FakeWorkletNode | null = null;
 class FakeWorkletNode {
   port = new FakePort();
@@ -308,6 +308,44 @@ describe('wave 8 capture options (additive): onBlock and sharedContext', () => {
     expect([s.kind, s.samples, s.sunk, s.wav.size]).toEqual(['stopped', 6144, true, 44]);
     expect(r.released()).toBe(true);
   });
+  it('flush (integrator, lead after W2): with a sink, the worklet is asked for its partial block and the remainder reaches the sink before flush resolves', async () => {
+    const sink: RecorderSinkBlock[] = [];
+    const r = rig({ rate: 48000, sink });
+    await r.rec.start();
+    r.block(2048, 5, 0, 1000);
+    const done = r.rec.flush!();
+    expect(lastNode!.port.posted).toEqual([{ flush: true }]);
+    let resolved = false; void done.then(() => { resolved = true; });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+    lastNode!.port.emit({ samples: new Int16Array(700).fill(9), peak: 9, clipped: 0, frame: 3048, flushed: true });
+    await done;
+    expect(sink.map((b) => [b.samples.length, b.frame])).toEqual([[2048, 1000], [700, 3048]]);
+    r.rec.stop();
+    expect((r.states.at(-1) as Extract<RecorderState, { wav: Blob }>).samples).toBe(2748);
+    expect(r.released()).toBe(true);
+    // an empty remainder is not handed to the sink
+    const e: RecorderSinkBlock[] = [];
+    const r2 = rig({ sink: e });
+    await r2.rec.start();
+    const d2 = r2.rec.flush!();
+    lastNode!.port.emit({ samples: new Int16Array(0), peak: 0, clipped: 0, flushed: true });
+    await d2;
+    expect(e).toEqual([]);
+  });
+  it('flush resolves by itself if the worklet never answers, and is a no-op without a sink or when not recording (the story recorder is unchanged)', async () => {
+    const r = rig({ sink: [] });
+    await r.rec.start();
+    const t0 = Date.now();
+    await r.rec.flush!();
+    expect(Date.now() - t0).toBeLessThan(2000);
+    const plain = rig();
+    await plain.rec.start();
+    await plain.rec.flush!();
+    expect(lastNode!.port.posted).toEqual([]);
+    const idle = rig({ sink: [] });
+    await idle.rec.flush!();
+  });
   it('onBlock without maxMs: no sample limit (C4) — past ten minutes of samples the take is still recording', async () => {
     const sink: RecorderSinkBlock[] = [];
     const r = rig({ rate: 1000, sink }); // ten minutes at 1000 Hz = 600 000 samples
@@ -445,6 +483,25 @@ describe('encodeWav and the worklet', () => {
     quantum(() => 0);
     expect(posted.length).toBe(1);
     expect(p.process([[]])).toBe(true);
+  });
+  it('pf-recorder.js posts its partial block on { flush: true } (the end of a capture take), marked flushed, with its first frame; then starts a new block', () => {
+    const src = fs.readFileSync(path.resolve(import.meta.dirname, '../../../public/pf-recorder.js'), 'utf8');
+    const posted: { samples: Int16Array; frame?: number; flushed?: boolean; peak: number }[] = [];
+    let Proc: any = null;
+    class AudioWorkletProcessor { port: { postMessage: (m: any) => void; onmessage?: (e: { data: unknown }) => void } = { postMessage: (m: any) => posted.push(m) }; }
+    const scope: Record<string, unknown> = { registerProcessor: (_n: string, c: unknown) => { Proc = c; }, AudioWorkletProcessor, Int16Array, Math, Number, currentFrame: 0 };
+    vm.runInNewContext(src, scope);
+    const p = new Proc({ processorOptions: { blockSamples: 2048 } });
+    for (let q = 0; q < 3; q++) { scope.currentFrame = 800 + q * 128; p.process([[new Float32Array(128).fill(0.25)]]); }
+    p.port.onmessage!({ data: { flush: true } });
+    expect(posted.length).toBe(1);
+    expect([posted[0]!.samples.length, posted[0]!.frame, posted[0]!.flushed, posted[0]!.samples[0], posted[0]!.peak]).toEqual([384, 800, true, Math.round(0.25 * 32767), Math.round(0.25 * 32767)]);
+    p.port.onmessage!({ data: { flush: true } }); // nothing held: an empty block, no frame
+    expect([posted[1]!.samples.length, posted[1]!.frame, posted[1]!.flushed]).toEqual([0, undefined, true]);
+    p.port.onmessage!({ data: 'other' }); // anything else is ignored
+    expect(posted.length).toBe(2);
+    for (let q = 0; q < 16; q++) { scope.currentFrame = 2000 + q * 128; p.process([[new Float32Array(128)]]); }
+    expect([posted[2]!.samples.length, posted[2]!.frame, posted[2]!.flushed]).toEqual([2048, 2000, undefined]);
   });
   it('pf-recorder.js reports the context frame of each block\'s FIRST sample (currentFrame at the quantum that wrote index 0 plus its index; C10c)', () => {
     const src = fs.readFileSync(path.resolve(import.meta.dirname, '../../../public/pf-recorder.js'), 'utf8');

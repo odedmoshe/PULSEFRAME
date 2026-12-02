@@ -235,7 +235,7 @@ export class Recordings {
       if (input.kind !== 'voice' && body.voiceOver !== undefined) throw new ApiError(400, 'invalid_request', 'only a voice recording is a voice-over');
       if (input.parts === 0) {
         this.close(job.id, 'canceled');
-        if (body.parts > 0) throw recordingError('partsMissing', { recordingId: job.id, sent: body.parts, held: 0 }, body.parts, 0);
+        if (body.parts > 0) throw recordingError('partsMissing', { recordingId: job.id, sent: body.parts, held: 0 }, body.parts);
         throw recordingError('empty', { recordingId: job.id, kind: input.kind });
       }
       if (!this.deps.imports) throw new ApiError(503, 'imports_unavailable', 'the import queue is not running in this server', {}, 'The take is kept; finish it again once the server runs its import queue.');

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { RECORDING_API, RECORDING_CONFORM_RECIPE, RECORDING_JOB_TYPE, RECORDING_LIMITS, recordingConformNeedBytes, type Asset, type RecordingConformReading, type RecordingCreateBody, type RecordingJobInput } from '@pulseframe/core';
+import { dictionaries } from '../../../packages/i18n/src/index.ts';
 import type { Principal } from './auth.ts';
 import { loadConfig, type Config } from './config.ts';
 import { Governance } from './governance.ts';
@@ -229,6 +230,14 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
       const { recordingId: id2 } = w.rt.create(owner, w.pid, SCREEN);
       expect(await errOf(w.rt.finish(owner, job(w, id2), { parts: 3, bytes: 300, activeMs: 1, startOffsetUs: 0 }))).toBe(`409 ${RECORDING_API.partsMissing.code}`);
       expect(job(w, id2).status).toBe('canceled');
+      // the server held NO part: the refusal says nothing was kept, in both languages (lead, after W1: the hint must be true)
+      const { recordingId: id2b } = w.rt.create(owner, w.pid, SCREEN);
+      let lost: ApiError | null = null;
+      try { await w.rt.finish(owner, job(w, id2b), { parts: 3, bytes: 300, activeMs: 1, startOffsetUs: 0 }); } catch (e) { lost = e as ApiError; }
+      expect(lost?.message).toMatch(/nothing was kept/);
+      expect(`${lost?.message} ${lost?.hint}`).not.toMatch(/kept as interrupted|what arrived is kept/);
+      expect(dictionaries.he['error.code.recording_parts_missing']).not.toMatch(/מה שהגיע נשמר/);
+      expect(dictionaries.en['error.code.recording_parts_missing']).not.toMatch(/is kept/);
       const { recordingId: id3 } = w.rt.create(owner, w.pid, SCREEN);
       expect(await errOf(w.rt.finish(owner, job(w, id3), { parts: 0, bytes: 0, activeMs: 1, startOffsetUs: 0 }))).toBe(`400 ${RECORDING_API.empty.code}`);
       const { recordingId: v0 } = w.rt.create(owner, w.pid, VOICE);

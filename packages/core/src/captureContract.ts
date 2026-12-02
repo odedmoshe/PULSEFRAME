@@ -163,7 +163,8 @@ export const RECORDING_API = {
   diskFull: { status: 507, code: 'disk_full', message: () => 'the disk is full; what was recorded up to here is kept', hint: 'The take was finished and is being imported. Free space on the disk before recording again.' },
   /** additive (lead, after W2): a take finished with no part at all — nothing is imported */
   empty: { status: 400, code: 'recording_empty', message: () => 'the recording holds no sound or picture; nothing was imported', hint: 'Check that the microphone, screen or camera was picked and delivering, then record again.' },
-  partsMissing: { status: 409, code: 'recording_parts_missing', message: (sent: number, held: number) => `the page sent ${sent} parts but the server holds ${held}`, hint: 'The take was kept as interrupted with the parts that arrived.' },
+  /** finish named parts but the server holds NONE (with ≥ 1 part held a mismatch is not refused: the take is kept as interrupted, `missing`) */
+  partsMissing: { status: 409, code: 'recording_parts_missing', message: (sent: number) => `the page sent ${sent} parts but none reached the server; nothing was kept`, hint: 'Record the take again.' },
 } as const;
 export type RecordingApiKey = keyof typeof RECORDING_API;
 

@@ -62,6 +62,12 @@ export interface RecorderPorts {
 }
 export interface StoryRecorderHandle {
   start(): Promise<void>;
+  /**
+   * Wave 8 capture (integrator; lead after W2): with ports.onBlock, asks the worklet for its partial block (under one block of samples
+   * at the end of a take) and resolves once it reached the sink (or after 250 ms if the worklet does not answer). Without a sink, or
+   * when not recording, it resolves at once and does nothing (the story recorder is unchanged). Call it before stop().
+   */
+  flush?(): Promise<void>;
   stop(): void;
   /** Drops the take and releases the microphone (also «הקלטה מחדש» before starting again). */
   discard(): void;

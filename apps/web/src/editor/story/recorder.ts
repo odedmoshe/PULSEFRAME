@@ -65,6 +65,8 @@ export function createRecorder(ports: RecorderPorts): StoryRecorderHandle {
   let blocks: Int16Array[] = [];
   let samples = 0, peak = 0, clipped = 0, rate = 0, device: string | null = null;
   let recording = false;
+  /** resolves a pending flush() when the worklet's flushed remainder arrived */
+  let flushed: (() => void) | null = null;
   const sink = ports.onBlock;
   /** With a sink there is no limit unless one is passed (C4); without one, the story recorder's ten minutes. */
   const limitMs = sink && ports.maxMs === undefined ? null : Math.max(1, Math.floor(ports.maxMs ?? RECORDER_LIMITS.maxMs));
@@ -111,7 +113,7 @@ export function createRecorder(ports: RecorderPorts): StoryRecorderHandle {
     const block = data.samples.length > room ? data.samples.slice(0, Math.max(0, room)) : data.samples;
     if (sink) {
       const out: RecorderSinkBlock = { samples: block, frame: typeof data.frame === 'number' && Number.isFinite(data.frame) ? data.frame : null, rate, peak: data.peak, clipped: data.clipped };
-      sink(out); // no accumulation (C6)
+      if (block.length) sink(out); // no accumulation (C6); an empty flushed remainder is not a block
     } else blocks.push(block);
     samples += block.length;
     peak = Math.max(peak, data.peak);
@@ -165,7 +167,7 @@ export function createRecorder(ports: RecorderPorts): StoryRecorderHandle {
         l.source = source;
         const node = new AudioWorkletNode(ctx, RECORDER_PROCESSOR, { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers', processorOptions: { blockSamples: RECORDER_LIMITS.blockSamples } });
         l.node = node;
-        node.port.onmessage = (ev: MessageEvent) => onBlock(myGen, ev.data);
+        node.port.onmessage = (ev: MessageEvent) => { onBlock(myGen, ev.data); if ((ev.data as { flushed?: unknown } | null)?.flushed === true) flushed?.(); };
         source.connect(node); // never connected to the output: nothing is played back
         device = stream.getAudioTracks()[0]?.label || null;
         recording = true;
@@ -176,6 +178,17 @@ export function createRecorder(ports: RecorderPorts): StoryRecorderHandle {
         recording = false;
         ports.onState({ kind: 'unsupported' });
       }
+    },
+    flush() {
+      const l = live;
+      if (!sink || !recording || !l?.node) return Promise.resolve();
+      const node = l.node;
+      return new Promise<void>((resolve) => {
+        const done = () => { if (flushed === done) flushed = null; clearTimeout(timer); resolve(); };
+        const timer = setTimeout(done, 250);
+        flushed = done;
+        try { node.port.postMessage({ flush: true }); } catch { done(); }
+      });
     },
     stop() { end(); }, // path 1 (before recording began: a late answer must not open the microphone)
     discard() { // path 2

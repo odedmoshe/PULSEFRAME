@@ -14,6 +14,16 @@ registerProcessor('pf-recorder', class extends AudioWorkletProcessor {
     this.size = Math.max(2048, Math.floor(Number(asked) || 2048));
     this.buf = new Int16Array(this.size);
     this.n = 0; this.peak = 0; this.clipped = 0; this.first = null;
+    // { flush: true } (wave 8 capture, the end of a take): the partial block is posted at once, marked flushed (empty when nothing is
+    // held, then with no frame), so the last fraction of a block is not lost at stop. The story recorder never sends it.
+    this.port.onmessage = (e) => {
+      if (!e || !e.data || e.data.flush !== true) return;
+      const samples = this.buf.slice(0, this.n);
+      const msg = { samples, peak: this.peak, clipped: this.clipped, flushed: true };
+      if (this.n > 0 && this.first !== null) msg.frame = this.first;
+      this.port.postMessage(msg, [samples.buffer]);
+      this.n = 0; this.peak = 0; this.clipped = 0;
+    };
   }
   process(inputs) {
     const ch = inputs[0] && inputs[0][0];

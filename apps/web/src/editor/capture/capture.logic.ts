@@ -9,8 +9,8 @@
 import { dictionaries, type Key } from '@pulseframe/i18n';
 import * as T from '@pulseframe/time';
 import {
-  CAPTURE_LANE_NAMES, RECORDING_LIMITS, recordingMinutesThatFit, takesPlacement,
-  type ImportJobView, type ImportRoom, type PlaceRecordingArgs, type PlaceRecordingTake, type ProjectDocument, type RecordingKind, type RecordingRecord, type TakeTiming, type TakesPlacement,
+  CAPTURE_LANE_NAMES, RECORDING_LIMITS, recordingMinutesThatFit, takesPlacement, voiceOverFromAnchor,
+  type ImportJobView, type ImportRoom, type PlaceRecordingArgs, type PlaceRecordingTake, type ProjectDocument, type RecordingKind, type RecordingRecord, type TakeTiming, type TakesPlacement, type VoiceOverPlacement,
 } from '@pulseframe/core';
 import type { CaptureMode, CaptureOptions, CaptureProblem, CaptureState } from './capture.contract.ts';
 
@@ -50,6 +50,7 @@ export function problemText(p: CaptureProblem, say: (k: Key) => string, lang: La
   switch (p.kind) {
     case 'denied': return say('capture.denied').replace('{what}', lang === 'en' ? say(p.what === 'screen' ? 'capture.screen' : p.what === 'camera' ? 'capture.camera' : 'capture.microphone').toLowerCase() : say(p.what === 'screen' ? 'capture.screen' : p.what === 'camera' ? 'capture.camera' : 'capture.microphone'));
     case 'busy': return say('capture.busy');
+    case 'no-device': { const w = say(p.what === 'screen' ? 'capture.screen' : p.what === 'camera' ? 'capture.camera' : 'capture.microphone'); return say('capture.noDevice').replace('{what}', lang === 'en' ? w.toLowerCase() : w); }
     case 'no-codec': return say('capture.noCodec');
     case 'insecure': return say('capture.insecure');
     case 'no-api': return say('capture.noApi');
@@ -131,13 +132,6 @@ export const needsReload = (jobIds: readonly string[], seen: ReadonlyMap<string,
   jobIds.some((id) => { const j = seen.get(id); return !!j && j.state === 'ready' && !!j.assetId && !doc.assets[j.assetId]; });
 
 // ------------------------------------------------------------------------------------------------------------------ placement
-/** A voice-over's place from the exact anchor the record holds (core capturePlace voiceOverPlacement's rule): start = the first frame boundary at or after max(0, anchor); sourceIn = start − anchor. */
-export function voiceFromAnchor(anchor: T.RationalTime, rate: T.Rate): { start: T.RationalTime; sourceIn: T.RationalTime } {
-  if (T.isNegative(anchor)) return { start: T.ZERO, sourceIn: T.sub(T.ZERO, anchor) };
-  const f = T.frameIndexAt(anchor, rate), floor = T.frameTime(f, rate);
-  const start = T.eq(floor, anchor) ? floor : T.frameTime(f + 1, rate);
-  return { start, sourceIn: T.sub(start, anchor) };
-}
 export interface PlaceDeps { takesPlacement(takes: readonly TakeTiming[], at: number, rate: T.Rate): TakesPlacement }
 export const CORE_PLACE: PlaceDeps = { takesPlacement };
 /** The layout of one screen with one camera: the window sits in the corner the language ends at. */
@@ -145,17 +139,19 @@ export const layoutFor = (lang: Lang): 'layout.pip-bottom-left' | 'layout.pip-bo
 export interface PlacePlan { args: PlaceRecordingArgs; skipped: { assetId: string; why: string }[] }
 /**
  * The `place_recording` call of a finished session, or null when no take can be placed. A voice-over (a take with `voiceOver`) lands where
- * its anchor says, ignoring the playhead; every other session starts at `at` (the playhead frame recorded at start) and is aligned by the
+ * its anchor says (core voiceOverFromAnchor, or the engine's done.placement of that same anchor), ignoring the playhead; every other session starts at `at` (the playhead frame recorded at start) and is aligned by the
  * takes' start offsets (takesPlacement). Screen + camera together get the layout of the UI language; lane names in the UI language.
  */
-export function placeArgs(takes: readonly SessionTake[], at: number, rate: T.Rate, lang: Lang, deps: PlaceDeps = CORE_PLACE): PlacePlan | null {
+export function placeArgs(takes: readonly SessionTake[], at: number, rate: T.Rate, lang: Lang, deps: PlaceDeps = CORE_PLACE, voicePlacement: VoiceOverPlacement | null = null): PlacePlan | null {
   if (!takes.length) return null;
   const placed: PlaceRecordingTake[] = [];
   const skipped: PlacePlan['skipped'] = [];
   const voiceOver = takes.filter((t) => t.kind === 'voice' && t.voiceOver);
   const rest = takes.filter((t) => !(t.kind === 'voice' && t.voiceOver));
   for (const v of voiceOver) {
-    const { start, sourceIn } = voiceFromAnchor(v.voiceOver!.anchor, rate);
+    // the engine's own placement of this take (done.placement) when it is the take's anchor; else the same core rule from the record
+    const anchor = v.voiceOver!.anchor;
+    const { start, sourceIn } = voicePlacement && T.eq(voicePlacement.anchor, anchor) ? voicePlacement : voiceOverFromAnchor(anchor, rate);
     placed.push({ assetId: v.assetId, role: 'voice', start, sourceIn });
   }
   if (rest.length) {

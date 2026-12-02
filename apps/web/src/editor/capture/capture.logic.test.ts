@@ -8,9 +8,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { dictionaries, type Key } from '@pulseframe/i18n';
 import * as T from '@pulseframe/time';
-import { createProject, RECORDING_LIMITS, type ImportJobView, type ProjectDocument, type TakeTiming } from '@pulseframe/core';
+import { createProject, RECORDING_LIMITS, voiceOverFromAnchor, voiceOverPlacement, type ImportJobView, type ProjectDocument, type TakeTiming } from '@pulseframe/core';
 import {
-  barWarnings, choiceBitsPerSecond, defaultChoices, defaultScreenRate, formatBytes, formatClock, interruptedText, layoutFor, minutesFitText, needsReload, placeArgs, problemText, sessionOutcome, takeKinds, toOptions, voiceFromAnchor,
+  barWarnings, choiceBitsPerSecond, defaultChoices, defaultScreenRate, formatBytes, formatClock, interruptedText, layoutFor, minutesFitText, needsReload, placeArgs, problemText, sessionOutcome, takeKinds, toOptions,
   type PlaceDeps, type SessionTake,
 } from './capture.logic.ts';
 
@@ -61,10 +61,12 @@ describe('minutes that fit', () => {
 
 describe('words', () => {
   it('every problem has a sentence in both languages; the denied one names what, lower case in English', () => {
-    const ps = [{ kind: 'denied', what: 'screen' }, { kind: 'denied', what: 'camera' }, { kind: 'denied', what: 'microphone' }, { kind: 'busy' }, { kind: 'no-codec' }, { kind: 'insecure' }, { kind: 'no-api' }, { kind: 'no-computer-sound' }, { kind: 'backlog-warn' }, { kind: 'backlog-stop' }, { kind: 'cap-reached' }, { kind: 'disk-full' }] as const;
+    const ps = [{ kind: 'denied', what: 'screen' }, { kind: 'denied', what: 'camera' }, { kind: 'denied', what: 'microphone' }, { kind: 'busy' }, { kind: 'no-codec' }, { kind: 'insecure' }, { kind: 'no-api' }, { kind: 'no-computer-sound' }, { kind: 'backlog-warn' }, { kind: 'backlog-stop' }, { kind: 'cap-reached' }, { kind: 'disk-full' }, { kind: 'no-device', what: 'camera' }, { kind: 'no-device', what: 'microphone' }, { kind: 'no-device', what: 'screen' }] as const;
     for (const lang of ['he', 'en'] as const) for (const p of ps) { const s = problemText(p, say(lang), lang); expect(s.length).toBeGreaterThan(10); expect(s).not.toContain('{'); }
     expect(problemText({ kind: 'denied', what: 'microphone' }, say('en'), 'en')).toBe('The browser was not allowed to use the microphone. Allow it from the lock icon beside the address, then try again.');
     expect(problemText({ kind: 'denied', what: 'camera' }, say('he'), 'he')).toContain('למצלמה');
+    expect(problemText({ kind: 'no-device', what: 'microphone' }, say('he'), 'he')).toBe(dictionaries.he['capture.noDevice'].replace('{what}', 'מיקרופון'));
+    expect(problemText({ kind: 'no-device', what: 'camera' }, say('en'), 'en')).toContain('no camera');
   });
   it('a route code uses its error.code line, an unknown one its own message', () => {
     expect(problemText({ kind: 'server', code: 'recording_closed', message: 'x' }, say('he'), 'he')).toBe(dictionaries.he['error.code.recording_closed']);
@@ -85,6 +87,7 @@ describe('words', () => {
   });
 });
 
+const voiceFromAnchor = voiceOverFromAnchor; // W3's duplicate was dropped (integrator): its property test now runs on the core rule
 describe('a voice-over lands where its anchor says', () => {
   it('start is a frame boundary at or after max(0, anchor); sourceIn is never negative; start − sourceIn is the anchor exactly (property)', () => {
     fc.assert(fc.property(fc.integer({ min: -480_000, max: 48_000 * 3600 }), fc.constantFrom({ num: 30, den: 1 }, { num: 30000, den: 1001 }, { num: 25, den: 1 }, { num: 60, den: 1 }), (samples, rate) => {
@@ -96,6 +99,22 @@ describe('a voice-over lands where its anchor says', () => {
       if (!T.isNegative(anchor)) { expect(T.eq(T.sub(start, sourceIn), anchor)).toBe(true); expect(T.lt(sourceIn, T.frameTime(1, rate))).toBe(true); }
       else { expect(T.isZero(start)).toBe(true); expect(T.eq(sourceIn, T.sub(T.ZERO, anchor))).toBe(true); }
     }), { numRuns: 300 });
+  });
+  it('the engine\'s placement (voiceOverPlacement from m0, K, latency) is the core rule applied to its anchor (property)', () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 2 ** 40 }), fc.integer({ min: -(2 ** 40), max: 2 ** 40 }), fc.integer({ min: 0, max: 96_000 }), fc.constantFrom(R30, { num: 30000, den: 1001 }, { num: 25, den: 1 }), (m0, K, latencySamples, rate) => {
+      const p = voiceOverPlacement({ m0, K, latencySamples, sampleRate: 48_000 }, rate);
+      expect(voiceOverFromAnchor(p.anchor, rate)).toEqual(p);
+    }), { numRuns: 300 });
+  });
+  it('placeArgs uses done.placement for the take of that anchor, and the record\'s anchor otherwise (the same rule)', () => {
+    const anchor = T.rt(48_000 * 3 + 7, 48_000);
+    const v = take('aV', 'voice', 0, { voiceOver: { anchor, sampleRate: 48_000, latencySamples: 0, latencySource: 'stated' } });
+    const viaRecord = placeArgs([v], 0, R30, 'he', STAND_IN_PLACE)!.args.takes[0]!;
+    const viaDone = placeArgs([v], 0, R30, 'he', STAND_IN_PLACE, voiceOverFromAnchor(anchor, R30))!.args.takes[0]!;
+    expect(viaDone).toEqual(viaRecord);
+    // a placement of ANOTHER anchor (another take) is not used for this one
+    const other = placeArgs([v], 0, R30, 'he', STAND_IN_PLACE, voiceOverFromAnchor(T.rt(0, 1), R30))!.args.takes[0]!;
+    expect(other).toEqual(viaRecord);
   });
   it('an anchor exactly on a frame starts there with sourceIn 0', () => {
     const r = voiceFromAnchor(T.frameTime(90, R30), R30);

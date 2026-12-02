@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { Camera, Monitor, MonitorPlay } from 'lucide-react';
 import type { Key } from '@pulseframe/i18n';
-import type { ImportJobView } from '@pulseframe/core';
+import type { ImportJobView, VoiceOverPlacement } from '@pulseframe/core';
 import { Button, Dialog, Seg, Switch, rovingNext, rovingTabStop, useDir } from '../../ds/index.ts';
 import { isolate } from '../../ds/util.tsx';
 import { useEditorState } from '../store.ts';
@@ -26,7 +26,7 @@ import { CAPTURE_MODES, VOICE_OVER_BITS, choiceBitsPerSecond, defaultChoices, in
 import { captureStrings } from './capture.strings.ts';
 import { CAPTURE_TESTIDS as TID } from './capture.testids.ts';
 import { onCaptureOpen, type CaptureOpenKind } from './capture.open.ts';
-import { browserPorts, loadEngines, type VoiceOverHandleLike, type VoiceOverStateLike } from './capture.wire.ts';
+import { ENGINES, browserPorts, type VoiceOverHandle, type VoiceOverState } from './capture.wire.ts';
 import { captureApi } from './captureApi.ts';
 import { RecordingBar } from './RecordingBar.tsx';
 import './capture.css';
@@ -35,8 +35,8 @@ export { CAPTURE_UI_BUILT } from './capture.built.ts';
 /** The ImportMenu item's id (ImportHosts.tsx puts it on «הקלטה…»); listed here with the other ids the interface owns. */
 export const CAPTURE_MENU_ITEM_ID: string = TID.menuItem;
 
-type Handle = CaptureHandle | VoiceOverHandleLike;
-interface Pending { jobIds: string[]; at: number; lang: Lang; voiceOver: boolean; interruptedAtMs: number | null; transportEnded: boolean }
+type Handle = CaptureHandle | VoiceOverHandle;
+interface Pending { jobIds: string[]; at: number; lang: Lang; voiceOver: boolean; interruptedAtMs: number | null; transportEnded: boolean; placement: VoiceOverPlacement | null }
 type After = { kind: 'none' } | { kind: 'stopping' } | { kind: 'waiting'; done: number; total: number } | { kind: 'placing' } | { kind: 'note'; text: string; tone: 'info' | 'warn' };
 
 const ICON: Record<CaptureMode, ReactElement> = {
@@ -48,7 +48,7 @@ export function CaptureHost(): ReactElement | null {
   const { editor, state, t } = useEditorState();
   const lang: Lang = state.lang;
   const S = captureStrings(lang);
-  const engines = useMemo(() => loadEngines(), []);
+  const engines = ENGINES;
   const [open, setOpen] = useState<CaptureOpenKind | null>(null);
   const [choices, setChoices] = useState<DialogChoices>(() => defaultChoices(state.doc?.settings.frameRate ?? { num: 30, den: 1 }));
   const [cap, setCap] = useState<CaptureState>({ kind: 'idle' });
@@ -61,6 +61,8 @@ export function CaptureHost(): ReactElement | null {
   const atRef = useRef(0);
   const elapsedRef = useRef(0);
   const endedByRef = useRef<string>('stop');
+  /** the voice-over engine's own placement of its take (done.placement; lead: one rule, core voiceOverPlacement) */
+  const voPlacementRef = useRef<VoiceOverPlacement | null>(null);
   const pending = useRef<Pending | null>(null);
   const seen = useRef(new Map<string, ImportJobView>());
   const reloaded = useRef(new Set<number>());
@@ -79,9 +81,9 @@ export function CaptureHost(): ReactElement | null {
   }), [editor]);
 
   /** The voice-over engine's own states, shown through the same bar and dialog (W2's VoiceOverState → CaptureState). */
-  const onVoState = useCallback((v: VoiceOverStateLike) => {
+  const onVoState = useCallback((v: VoiceOverState) => {
     if (v.kind === 'recording') { setFilmMuted(v.film === 'muted'); setLatencyLine(say('capture.latencyStated').replace('{ms}', String(v.latencyMs))); }
-    if (v.kind === 'done') { endedByRef.current = v.endedBy; onCapState({ kind: 'done', session: v.session, importJobIds: v.importJobId ? [v.importJobId] : [], interrupted: v.interrupted }); return; }
+    if (v.kind === 'done') { endedByRef.current = v.endedBy; voPlacementRef.current = v.placement; onCapState({ kind: 'done', session: v.session, importJobIds: v.importJobId ? [v.importJobId] : [], interrupted: v.interrupted }); return; }
     const m: CaptureState = v.kind === 'idle' ? { kind: 'idle' } : v.kind === 'preparing' ? { kind: 'asking' } : v.kind === 'ready' ? { kind: 'ready', previews: { camera: null } } : v.kind === 'countdown' ? { kind: 'countdown', left: v.left }
       : v.kind === 'recording' ? { kind: 'recording', elapsedMs: v.elapsedMs, savedBytes: v.savedBytes, backlogBytes: v.backlogBytes, warnings: v.warnings } : v.kind === 'finishing' ? { kind: 'finishing', takes: [] } : { kind: 'failed', problem: v.problem };
     onCapState(m);
@@ -101,7 +103,7 @@ export function CaptureHost(): ReactElement | null {
     if (!jobIds.length) { release(); setOpen(null); setAfter({ kind: 'note', text: S.nothingToPlace, tone: 'warn' }); return; }
     adopted.current.add(key);
     const voiceOver = kindRef.current === 'voice-over';
-    pending.current = { jobIds, at: atRef.current, lang, voiceOver, interruptedAtMs: interrupted ? elapsedRef.current : null, transportEnded: endedBy === 'transport' };
+    pending.current = { jobIds, at: atRef.current, lang, voiceOver, interruptedAtMs: interrupted ? elapsedRef.current : null, transportEnded: endedBy === 'transport', placement: voiceOver ? voPlacementRef.current : null };
     placing.current = false; seen.current.clear(); reloaded.current.clear();
     release(); setOpen(null);
     setAfter({ kind: 'waiting', done: 0, total: jobIds.length });
@@ -111,13 +113,11 @@ export function CaptureHost(): ReactElement | null {
   async function begin(): Promise<void> {
     const kind = kindRef.current;
     setProblem(null);
-    const make = kind === 'record' ? engines.createCapture : engines.createVoiceOver;
-    if (!make) { setProblem(say('capture.notBuilt')); return; }
     if (!editor.getState().doc) return;
-    atRef.current = editor.frame; endedByRef.current = 'stop'; pending.current = null; elapsedRef.current = 0; previewRef.current = null;
+    atRef.current = editor.frame; endedByRef.current = 'stop'; voPlacementRef.current = null; pending.current = null; elapsedRef.current = 0; previewRef.current = null;
     try {
       if (kind === 'record') {
-        const h = engines.createCapture!(browserPorts(onCapState), { projectId: editor.getState().doc!.id });
+        const h = engines.createCapture(browserPorts(onCapState), { projectId: editor.getState().doc!.id });
         handleRef.current = h;
         await h.prepare(toOptions(choices));
         await h.start();
@@ -125,7 +125,7 @@ export function CaptureHost(): ReactElement | null {
         const player = editor.player;
         if (!player) { setProblem(say('capture.notBuilt')); return; }
         const bp = browserPorts(onCapState);
-        const h = engines.createVoiceOver!({ player, play: () => player.play(), pause: () => player.pause(), frameRate: () => editor.getState().doc!.settings.frameRate, getUserMedia: bp.getUserMedia, api: captureApi, projectId: editor.getState().doc!.id, now: bp.now, onState: onVoState, ...(bp.test ? { test: bp.test } : {}) });
+        const h = engines.createVoiceOver({ player, play: () => player.play(), pause: () => player.pause(), frameRate: () => editor.getState().doc!.settings.frameRate, getUserMedia: bp.getUserMedia, api: captureApi, projectId: editor.getState().doc!.id, now: bp.now, onState: onVoState, ...(bp.test ? { test: bp.test } : {}) });
         handleRef.current = h;
         await h.prepare();
         h.setFilm(filmMuted ? 'muted' : 'normal');
@@ -141,7 +141,7 @@ export function CaptureHost(): ReactElement | null {
     const h = handleRef.current;
     if (!h || pending.current) return;
     endedByRef.current = 'stop'; setAfter({ kind: 'stopping' });
-    try { const r = await h.stop(); if (r && 'importJobIds' in r) adopt(r.importJobIds, false); else if (r && r.importJobId) adopt([r.importJobId], r.interrupted, 'stop'); else if (r === null) adopt([], false); }
+    try { const r = await h.stop(); if (r && 'importJobIds' in r) adopt(r.importJobIds, false); else if (r && r.importJobId) { voPlacementRef.current = r.placement; adopt([r.importJobId], r.interrupted, 'stop'); } else if (r === null) adopt([], false); }
     catch { release(); setAfter({ kind: 'note', text: S.importFailed, tone: 'warn' }); }
     if (kindRef.current === 'voice-over' && editor.player?.playing) editor.player.pause();
   }, [editor, release, S.importFailed]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -180,7 +180,7 @@ export function CaptureHost(): ReactElement | null {
     pending.current = null;
     setAfter({ kind: 'placing' });
     void (async () => {
-      const plan = placeArgs(out.takes, p.at, doc.settings.frameRate, p.lang);
+      const plan = placeArgs(out.takes, p.at, doc.settings.frameRate, p.lang, undefined, p.placement);
       const failedNote = out.failed || out.missingRecord ? S.importFailed : '';
       if (!plan) { setAfter({ kind: 'note', text: [S.nothingToPlace, failedNote].filter(Boolean).join('. '), tone: 'warn' }); return; }
       let r = null;
@@ -207,7 +207,7 @@ export function CaptureHost(): ReactElement | null {
       {phase === 'countdown' && <Countdown lang={lang} left={cap.kind === 'countdown' ? cap.left : 0} preview={previewRef.current} />}
       {phase === 'recording' && cap.kind === 'recording' && (
         <RecordingBar lang={lang} say={say} variant={kindRef.current === 'voice-over' ? 'voice-over' : 'record'} rec={cap} stopping={after.kind === 'stopping'} onStop={() => void stop()} onDiscard={() => void discard()}
-          filmMuted={filmMuted} onFilmMuted={(m) => { setFilmMuted(m); try { (handleRef.current as VoiceOverHandleLike | null)?.setFilm?.(m ? 'muted' : 'normal'); } catch { /* the engine applies it per session */ } }}
+          filmMuted={filmMuted} onFilmMuted={(m) => { setFilmMuted(m); try { (handleRef.current as VoiceOverHandle | null)?.setFilm?.(m ? 'muted' : 'normal'); } catch { /* the engine applies it per session */ } }}
           latencyLine={latencyLine} echoLine={kindRef.current === 'voice-over' ? say('capture.echo') : null} />
       )}
       {phase === 'finishing' && <div className="pf-cap-after" role="status" data-state="stopping">{S.stopping}</div>}

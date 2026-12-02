@@ -34,6 +34,8 @@ class FakeMic implements StoryRecorderHandle {
   constructor(public p: RecorderPorts, private deny?: string) {}
   async start() { this.p.onState({ kind: 'asking' }); if (this.deny) { this.p.onState({ kind: this.deny as 'denied' }); return; } this.p.onState({ kind: 'recording', samples: 0, rate: SR, peakDbfs: null, clipped: 0, device: 'Fake microphone' }); }
   block(frame: number | null, n = 2048) { this.p.onBlock!({ samples: new Int16Array(n).fill(2), frame, rate: SR, peak: 2, clipped: 0 }); }
+  remainder = 0; flushes = 0;
+  async flush() { this.flushes++; if (this.remainder && this.track.readyState === 'live') this.block(null, this.remainder); }
   stop() { this.track.stop(); this.p.onState({ kind: 'stopped', samples: 0, rate: SR, peakDbfs: null, clipped: 0, wav: new Blob(), sunk: true } as RecorderState); }
   discard() { this.track.stop(); }
   release() { this.track.stop(); }
@@ -119,6 +121,25 @@ describe('the voice-over engine (C10)', () => {
     expect(last(r.states)).toBe(done);
   });
 
+  it('stop flushes the partial block at the end of the take before the microphone stops and playback pauses (lead, after W2); a transport change does not', async () => {
+    const r = rig({ K: -500_000 });
+    await r.eng.prepare();
+    await r.eng.start();
+    r.mics[0]!.block(600_000);
+    r.mics[0]!.remainder = 512;
+    await r.eng.stop();
+    expect(r.mics[0]!.flushes).toBe(1);
+    expect(r.f.finishes[0]!.bytes).toBe((2048 + 512) * 2);
+    const t = rig({ K: -500_000 });
+    await t.eng.prepare();
+    await t.eng.start();
+    t.mics[0]!.block(600_000);
+    t.mics[0]!.remainder = 512;
+    t.player.pause();
+    await vi.waitFor(() => expect(last(t.states).kind).toBe('done'));
+    expect(t.mics[0]!.flushes).toBe(0);
+    expect(t.f.finishes[0]!.bytes).toBe(2048 * 2);
+  });
   it('the film normal or muted on the output only: set before play, switched during the take, back to normal at the end', async () => {
     const r = rig();
     await r.eng.prepare();
@@ -216,6 +237,9 @@ describe('the voice-over engine (C10)', () => {
     await b.eng.prepare();
     expect(last(b.states)).toEqual({ kind: 'failed', problem: { kind: 'denied', what: 'microphone' } });
     expect(b.mics[0]!.track.readyState).toBe('ended');
+    const nd = rig({ denyMic: 'no-device' });
+    await nd.eng.prepare();
+    expect(last(nd.states)).toEqual({ kind: 'failed', problem: { kind: 'no-device', what: 'microphone' } });
     const c = rig({ place: { voiceOverPlacement: () => { throw new CaptureNotBuilt('voiceOverPlacement'); }, statedLatencySamples: () => { throw new CaptureNotBuilt('statedLatencySamples'); } } });
     await c.eng.prepare();
     expect(last(c.states)).toMatchObject({ kind: 'failed', problem: { kind: 'server', code: 'capture_not_built' } });

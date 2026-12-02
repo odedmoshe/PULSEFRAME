@@ -25,7 +25,7 @@ const opSentences = [
 const apiSentences = [
   RECORDING_API.notBuilt.message(), RECORDING_API.notARecording.message('job_a'), RECORDING_API.notYours.message(), RECORDING_API.closed.message('succeeded'),
   RECORDING_API.outOfOrder.message(3), RECORDING_API.busy.message(), RECORDING_API.resendDiffers.message(2), RECORDING_API.partTooLarge.message(33554432),
-  RECORDING_API.capReached.message(2147483648), RECORDING_API.diskFull.message(), RECORDING_API.partsMissing.message(9, 7), RECORDING_API.empty.message(),
+  RECORDING_API.capReached.message(2147483648), RECORDING_API.diskFull.message(), RECORDING_API.partsMissing.message(9), RECORDING_API.empty.message(),
 ];
 
 describe('capture refusals in Hebrew', () => {
@@ -107,7 +107,7 @@ describe('capture refusals in Hebrew', () => {
       await catchIt('empty', () => rt.finish(user, store.getJob(rt.create(user, pid, { kind: 'voice', session: 'rec_wording0001', mime: 'audio/wav', name: 'v.wav', pcm: { sampleRate: 48000, channels: 1 } }).recordingId), { parts: 0, bytes: 0, activeMs: 1, startOffsetUs: 0 }));
     } finally { rt.stop(); store.close(); fs.rmSync(dir, { recursive: true, force: true }); }
     expect([...got.keys()].sort()).toEqual(Object.keys(RECORDING_API).sort());
-    const canon: Record<string, string> = { notBuilt: RECORDING_API.notBuilt.message(), notARecording: RECORDING_API.notARecording.message('job_a'), notYours: RECORDING_API.notYours.message(), closed: RECORDING_API.closed.message('canceled'), outOfOrder: RECORDING_API.outOfOrder.message(1), busy: RECORDING_API.busy.message(), resendDiffers: RECORDING_API.resendDiffers.message(0), partTooLarge: RECORDING_API.partTooLarge.message(1), capReached: RECORDING_API.capReached.message(100), diskFull: RECORDING_API.diskFull.message(), empty: RECORDING_API.empty.message(), partsMissing: RECORDING_API.partsMissing.message(2, 0) };
+    const canon: Record<string, string> = { notBuilt: RECORDING_API.notBuilt.message(), notARecording: RECORDING_API.notARecording.message('job_a'), notYours: RECORDING_API.notYours.message(), closed: RECORDING_API.closed.message('canceled'), outOfOrder: RECORDING_API.outOfOrder.message(1), busy: RECORDING_API.busy.message(), resendDiffers: RECORDING_API.resendDiffers.message(0), partTooLarge: RECORDING_API.partTooLarge.message(1), capReached: RECORDING_API.capReached.message(100), diskFull: RECORDING_API.diskFull.message(), empty: RECORDING_API.empty.message(), partsMissing: RECORDING_API.partsMissing.message(2) };
     for (const [k, i] of got) expect(i, k).toBe(patternOf(canon[k]!));
   });
 });

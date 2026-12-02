@@ -60,7 +60,10 @@ class FakeMic implements StoryRecorderHandle {
     this.p.onState({ kind: 'recording', samples: 0, rate: 48000, peakDbfs: null, clipped: 0, device: 'Fake microphone' });
   }
   block(frame: number | null, n = 2048, v = 3) { this.p.onBlock!({ samples: new Int16Array(n).fill(v), frame, rate: 48000, peak: v, clipped: 0 }); }
-  stop() { this.stops++; this.track.stop(); this.p.onState({ kind: 'stopped', samples: 0, rate: 48000, peakDbfs: null, clipped: 0, wav: new Blob(), sunk: true } as RecorderState); }
+  /** the worklet's partial block at the end of a take (samples; 0 = none) and the order of flush/stop */
+  remainder = 0; log: string[] = [];
+  async flush() { this.log.push('flush'); if (this.remainder && this.track.readyState === 'live') this.block(null, this.remainder); }
+  stop() { this.log.push('stop'); this.stops++; this.track.stop(); this.p.onState({ kind: 'stopped', samples: 0, rate: 48000, peakDbfs: null, clipped: 0, wav: new Blob(), sunk: true } as RecorderState); }
   discard() { this.track.stop(); }
   release() { this.releases++; this.track.stop(); }
   tracks() { return this.track.readyState === 'live' ? [this.track as unknown as MediaStreamTrack] : []; }
@@ -200,6 +203,17 @@ describe('the capture engine', () => {
     r.mics[0]!.block(5000);
     await r.eng.stop();
     expect(r.f.finishes.voice!.bytes).toBe(4096); // one block after start, not the one before
+  });
+  it('the partial block at the end of the voice take is flushed before the microphone stops (lead, after W2)', async () => {
+    const r = rig();
+    await r.eng.prepare(opts({ mode: 'screen' }));
+    await r.eng.start();
+    r.mics[0]!.block(5000);
+    r.mics[0]!.remainder = 700;
+    await r.eng.stop();
+    expect(r.mics[0]!.log).toEqual(['flush', 'stop']);
+    expect(r.f.finishes.voice!.bytes).toBe((2048 + 700) * 2);
+    expect(r.released()).toBe(true);
   });
 
   it('startOffsetUs from the start events and the voice\'s first-sample time, rounded ONCE to µs', async () => {
@@ -392,6 +406,17 @@ describe('the capture engine', () => {
     await denied.eng.prepare(opts());
     expect(denied.states.at(-1)).toEqual({ kind: 'failed', problem: { kind: 'denied', what: 'screen' } });
     expect([mediaProblem({ name: 'NotReadableError' }, 'camera'), mediaProblem(new TypeError('x'), 'screen')]).toEqual([{ kind: 'busy' }, { kind: 'no-api' }]);
+  });
+  it('no device (lead, after W2): a missing camera or microphone is no-device with what, not busy', async () => {
+    expect([mediaProblem({ name: 'NotFoundError' }, 'camera'), mediaProblem({ name: 'OverconstrainedError' }, 'screen')]).toEqual([{ kind: 'no-device', what: 'camera' }, { kind: 'no-device', what: 'screen' }]);
+    const cam = rig({ denyCamera: 'NotFoundError' });
+    await cam.eng.prepare(opts());
+    expect(cam.states.at(-1)).toEqual({ kind: 'failed', problem: { kind: 'no-device', what: 'camera' } });
+    expect(cam.screenVideo.readyState).toBe('ended'); // the screen granted before it is released
+    const mic = rig({ denyMic: 'no-device' });
+    await mic.eng.prepare(opts({ mode: 'screen' }));
+    expect(mic.states.at(-1)).toEqual({ kind: 'failed', problem: { kind: 'no-device', what: 'microphone' } });
+    expect(mic.released()).toBe(true);
   });
 
   it('the backlog stop (test bounds through ports.test) stops recording and keeps the take', async () => {

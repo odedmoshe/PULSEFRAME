@@ -76,7 +76,14 @@ export function voiceOverPlacement(clock: VoiceOverClock, rate: T.Rate): VoiceOv
   wholeAtLeast(clock.sampleRate, 1, 'voiceOverPlacement: sampleRate');
   // a = m0 − R − K in integers (BigInt: no rounding however large the frame counters grow)
   const a = BigInt(clock.m0) - BigInt(clock.latencySamples) - BigInt(clock.K);
-  const anchor = T.rt(a, clock.sampleRate);
+  return voiceOverFromAnchor(T.rt(a, clock.sampleRate), rate);
+}
+/**
+ * The one placement rule of a voice-over, from its exact anchor (what the record keeps): start = the first frame boundary at or after
+ * max(0, anchor); sourceIn = start − anchor (≥ 0). voiceOverPlacement ends here, and the editor places a finished take with it.
+ */
+export function voiceOverFromAnchor(anchor: T.RationalTime, rate: T.Rate): VoiceOverPlacement {
+  checkRate(rate, 'voiceOverFromAnchor');
   const start = T.isNegative(anchor) ? T.ZERO : ceilFrame(anchor, rate);
   return { anchor, start, sourceIn: T.sub(start, anchor) };
 }

@@ -16,28 +16,14 @@
  */
 import { statedLatencySamples as coreStatedLatency, voiceOverPlacement as coreVoiceOverPlacement, type VoiceOverPlacement } from '@pulseframe/core';
 import type * as T from '@pulseframe/time';
-import { RECORDING_LIMITS, type RecordingFinishBody } from '@pulseframe/core';
+import { RECORDING_LIMITS } from '@pulseframe/core';
 import { createRecorder as createStoryRecorder } from '../story/recorder.ts';
 import type { RecorderPorts, RecorderSinkBlock, RecorderState, StoryRecorderHandle } from '../story/recorder.contract.ts';
-import type { CapturePorts, CaptureProblem, PlayerCapturePort, RecordingApiPort } from './capture.contract.ts';
+import type { CapturePorts, CaptureProblem, PlayerCapturePort, RecordingApiPort, VoiceOverEnd, VoiceOverFilm, VoiceOverHandle, VoiceOverRecord, VoiceOverState } from './capture.contract.ts';
 import { newSessionId, pcmBytes } from './capture.engine.ts';
 import { createUploader, type Uploader, type UploaderEvent } from './uploader.ts';
 
-export type VoiceOverFilm = 'normal' | 'muted';
-/** Why the take ended: the stop button, a transport change, the page going away, the microphone ending by itself, the queue or server. */
-export type VoiceOverEnd = 'stop' | 'transport' | 'page' | 'released' | 'microphone' | 'backlog-stop' | 'cap-reached' | 'disk-full' | 'failed';
-export type VoiceOverRecord = NonNullable<RecordingFinishBody['voiceOver']>;
-export type VoiceOverState =
-  | { kind: 'idle' }
-  | { kind: 'preparing' }
-  /** latency: the browser's stated figures now (labelled «לפי הדפדפן», not measured); the take uses the figures when it begins */
-  | { kind: 'ready'; latencySamples: number; latencyMs: number; sampleRate: number }
-  | { kind: 'countdown'; left: number }
-  | { kind: 'recording'; elapsedMs: number; savedBytes: number; backlogBytes: number; warnings: CaptureProblem[]; latencySamples: number; latencyMs: number; film: VoiceOverFilm }
-  | { kind: 'finishing'; endedBy: VoiceOverEnd }
-  /** importJobId null: nothing was recorded (no block after playback began) or the server refused the finish */
-  | { kind: 'done'; session: string; importJobId: string | null; voiceOver: VoiceOverRecord | null; placement: VoiceOverPlacement | null; endedBy: VoiceOverEnd; interrupted: boolean }
-  | { kind: 'failed'; problem: CaptureProblem };
+export type { VoiceOverFilm, VoiceOverEnd, VoiceOverRecord, VoiceOverState, VoiceOverHandle } from './capture.contract.ts';
 
 export interface VoiceOverPorts {
   player: PlayerCapturePort;
@@ -65,20 +51,6 @@ export interface VoiceOverPorts {
   /** how long play() may take to reach the session's ready (ms; default 5000) */
   clockWaitMs?: number;
   test?: CapturePorts['test'];
-}
-export interface VoiceOverHandle {
-  prepare(): Promise<void>;
-  start(): Promise<void>;
-  /** the film during the take: normal or muted (output only) */
-  setFilm(f: VoiceOverFilm): void;
-  cancelCountdown(): void;
-  /** stop and keep: playback stops, the queue drains, finish */
-  stop(): Promise<Extract<VoiceOverState, { kind: 'done' }> | null>;
-  /** the take dropped on the server; the microphone released */
-  discard(): Promise<void>;
-  /** dialog closed / unmount: a running take is kept (finished, interrupted); idempotent */
-  release(): void;
-  tracks(): readonly MediaStreamTrack[];
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -178,6 +150,9 @@ export function createVoiceOverEngine(ports: VoiceOverPorts): VoiceOverHandle {
     ending = (async () => {
       const stopAt = ports.now();
       emit({ kind: 'finishing', endedBy });
+      // the worklet's partial block reaches the take before the microphone stops (lead, after W2); not after a transport change (the
+      // film moved on: those samples are not against it) and on no other end (release, pagehide, the queue: the microphone goes at once)
+      if (mic?.flush && endedBy === 'stop') { try { await mic.flush(); } catch { /* released meanwhile */ } }
       armed = false;
       if (mic) { micStopping = true; try { mic.stop(); } catch { /* released */ } }
       releaseMic();
@@ -241,7 +216,7 @@ export function createVoiceOverEngine(ports: VoiceOverPorts): VoiceOverHandle {
       await m.start();
       if (myGen !== gen) { m.release(); return; }
       const ms = micState as RecorderState;
-      if (ms.kind !== 'recording') { fail(ms.kind === 'denied' ? { kind: 'denied', what: 'microphone' } : ms.kind === 'no-device' ? { kind: 'busy' } : { kind: 'no-api' }); return; }
+      if (ms.kind !== 'recording') { fail(ms.kind === 'denied' ? { kind: 'denied', what: 'microphone' } : ms.kind === 'no-device' ? { kind: 'no-device', what: 'microphone' } : { kind: 'no-api' }); return; }
       let l = 0;
       try { l = stated(); } catch (e) { fail({ kind: 'server', code: 'capture_not_built', message: String((e as Error)?.message ?? e).slice(0, 200) }); return; }
       emit({ kind: 'ready', latencySamples: l, latencyMs: msOf(l), sampleRate: c.sampleRate });

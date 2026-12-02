@@ -73,7 +73,8 @@ export function cameraConstraints(o: Pick<CaptureOptions, 'rate'>): MediaStreamC
 export function mediaProblem(e: unknown, what: 'screen' | 'camera' | 'microphone'): CaptureProblem {
   const name = (e as { name?: string })?.name ?? '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return { kind: 'denied', what };
-  if (name === 'NotReadableError' || name === 'AbortError' || name === 'NotFoundError' || name === 'OverconstrainedError') return { kind: 'busy' };
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return { kind: 'no-device', what };
+  if (name === 'NotReadableError' || name === 'AbortError') return { kind: 'busy' };
   if (name === 'TypeError' || e instanceof TypeError) return { kind: 'no-api' };
   return { kind: 'server', code: name || 'media_error', message: String((e as Error)?.message ?? e).slice(0, 200) };
 }
@@ -241,6 +242,9 @@ export function createCaptureEngine(ports: CapturePorts, setup: CaptureEngineSet
       const surfaceRaw = (screenTrack?.getSettings?.() as { displaySurface?: string } | undefined)?.displaySurface;
       const surface = (RECORDING_SURFACES as readonly string[]).includes(surfaceRaw ?? '') ? (surfaceRaw as (typeof RECORDING_SURFACES)[number]) : undefined;
       const computerSound = !!opts?.computerSound && computerSoundDelivered;
+      // the worklet's partial block (under one block) reaches the take before the microphone stops (bounded wait, lead after W2)
+      // only on the stop button: every other end (release, pagehide, Stop sharing, the queue) releases the microphone at once
+      if (!interrupted && mic?.flush) { try { await mic.flush(); } catch { /* released meanwhile */ } }
       if (mic) { micStopping = true; try { mic.stop(); } catch { /* released */ } }
       releaseAll(); // privacy first: every track stops now; the recorders deliver their last chunk from what they hold
       await Promise.race([Promise.all(takes.map((t) => t.stopped)), new Promise((r) => setTimeout(r, 5000))]);
@@ -301,7 +305,7 @@ export function createCaptureEngine(ports: CapturePorts, setup: CaptureEngineSet
           await m.start();
           if (myGen !== gen) { m.release(); return; }
           const ms = micState as RecorderState;
-          if (ms.kind !== 'recording') { fail(ms.kind === 'denied' ? { kind: 'denied', what: 'microphone' } : ms.kind === 'no-device' ? { kind: 'busy' } : { kind: 'no-api' }); return; }
+          if (ms.kind !== 'recording') { fail(ms.kind === 'denied' ? { kind: 'denied', what: 'microphone' } : ms.kind === 'no-device' ? { kind: 'no-device', what: 'microphone' } : { kind: 'no-api' }); return; }
         }
         // "Stop sharing" or a camera that went away: before start it cancels; while recording it stops and keeps
         for (const t of [...(display?.getVideoTracks() ?? []), ...(camera?.getVideoTracks() ?? [])]) {

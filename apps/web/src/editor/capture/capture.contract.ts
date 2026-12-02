@@ -23,7 +23,7 @@
  *    first block; latency = statedLatencySamples(...) labelled «לפי הדפדפן»; the film normal or muted on the output only, re-applied per
  *    playback session; the story engine's sharedContext never closes the player's context.
  */
-import type { RecordingKind } from '@pulseframe/core';
+import type { RecordingFinishBody, RecordingKind, VoiceOverPlacement } from '@pulseframe/core';
 
 /** True once W2 has built the engines (the interface mounts only then; the proof reads it). */
 export const CAPTURE_ENGINE_BUILT: boolean = true;
@@ -44,7 +44,9 @@ export interface CaptureOptions {
 }
 /** Why a capture could not start or stopped early — each has a sentence in i18n capture.ts (capture.*). */
 export type CaptureProblem =
-  | { kind: 'denied'; what: 'screen' | 'camera' | 'microphone' } | { kind: 'busy' } | { kind: 'no-codec' } | { kind: 'insecure' } | { kind: 'no-api' }
+  | { kind: 'denied'; what: 'screen' | 'camera' | 'microphone' } | { kind: 'busy' }
+  /** the browser found no such device (NotFoundError / OverconstrainedError; the microphone engine's 'no-device'): lead, after W2 */
+  | { kind: 'no-device'; what: 'screen' | 'camera' | 'microphone' } | { kind: 'no-codec' } | { kind: 'insecure' } | { kind: 'no-api' }
   | { kind: 'no-computer-sound' } | { kind: 'backlog-warn' } | { kind: 'backlog-stop' } | { kind: 'cap-reached' } | { kind: 'disk-full' } | { kind: 'server'; code: string; message: string };
 export type CaptureState =
   | { kind: 'idle' }
@@ -104,4 +106,37 @@ export interface PlayerCapturePort {
   captureClock(): { ctx: AudioContext; K: number; sampleRate: number } | null;
   /** output only, never an edit, never exported; null = normal; re-applied by the player on every new session */
   setMonitorGainDb(db: number | null): void;
+}
+
+// ------------------------------------------------------------------------------------------------ voice-over (W2's states, moved here by the integrator)
+export type VoiceOverFilm = 'normal' | 'muted';
+/** Why the take ended: the stop button, a transport change, the page going away, the microphone ending by itself, the queue or server. */
+export type VoiceOverEnd = 'stop' | 'transport' | 'page' | 'released' | 'microphone' | 'backlog-stop' | 'cap-reached' | 'disk-full' | 'failed';
+export type VoiceOverRecord = NonNullable<RecordingFinishBody['voiceOver']>;
+export type VoiceOverState =
+  | { kind: 'idle' }
+  | { kind: 'preparing' }
+  /** latency: the browser's stated figures now (labelled «לפי הדפדפן», not measured); the take uses the figures when it begins */
+  | { kind: 'ready'; latencySamples: number; latencyMs: number; sampleRate: number }
+  | { kind: 'countdown'; left: number }
+  | { kind: 'recording'; elapsedMs: number; savedBytes: number; backlogBytes: number; warnings: CaptureProblem[]; latencySamples: number; latencyMs: number; film: VoiceOverFilm }
+  | { kind: 'finishing'; endedBy: VoiceOverEnd }
+  /** importJobId null: nothing was recorded (no block after playback began) or the server refused the finish */
+  | { kind: 'done'; session: string; importJobId: string | null; voiceOver: VoiceOverRecord | null; placement: VoiceOverPlacement | null; endedBy: VoiceOverEnd; interrupted: boolean }
+  | { kind: 'failed'; problem: CaptureProblem };
+
+
+export interface VoiceOverHandle {
+  prepare(): Promise<void>;
+  start(): Promise<void>;
+  /** the film during the take: normal or muted (output only) */
+  setFilm(f: VoiceOverFilm): void;
+  cancelCountdown(): void;
+  /** stop and keep: playback stops, the queue drains, finish */
+  stop(): Promise<Extract<VoiceOverState, { kind: 'done' }> | null>;
+  /** the take dropped on the server; the microphone released */
+  discard(): Promise<void>;
+  /** dialog closed / unmount: a running take is kept (finished, interrupted); idempotent */
+  release(): void;
+  tracks(): readonly MediaStreamTrack[];
 }
