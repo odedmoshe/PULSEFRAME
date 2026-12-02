@@ -1,8 +1,7 @@
 /**
  * Lead contracts of «הצעות סאונד» on the server (wave 8 sounddesign): the ten sounds exist in SFX with the pinned seconds and category
  * (D1), the booth registers them as used by sound suggestions (verify C13), the heard rule (C3: restart, another ffmpeg line, a missing
- * `played`, `skip`), and the server runtime (W2) through the real routes. While W1's planner and op body are not in this branch, a LABELLED
- * stand-in (soundDesign/standins.fixtures.ts) takes their place; once they are, the same tests run on the real parts.
+ * `played`, `skip`), and the server runtime (W2) through the real routes, on W1's real planner and op body.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -26,7 +25,6 @@ import { Presence } from './presence.ts';
 import { Store } from './store.ts';
 import { heardOf, SOUND_DESIGN_MCP_TOOLS, SOUND_DESIGN_RECORD_JOB_TYPE, SOUND_DESIGN_ROUTES } from './soundDesign/contract.ts';
 import { createSoundDesignRuntime, type SoundDesignRuntimeTestSeams } from './soundDesign/runtime.ts';
-import { installStandInOp, opStandInNeeded, planStandInNeeded, standInPlanner } from './soundDesign/standins.fixtures.ts';
 import { boothRegistry } from './booth/registry.ts';
 import { putAnswer, writeOwnerReview } from './booth/store.ts';
 import { createSynth, makeSfx, SynthFailure } from './sfx.ts';
@@ -79,7 +77,8 @@ describe('the heard rule (C3, re-decided)', () => {
   });
 });
 
-let restoreOp: (() => void) | null = null, gov: Governance, seams: SoundDesignRuntimeTestSeams = {};
+let gov: Governance;
+const seams: SoundDesignRuntimeTestSeams = {};
 let dir = '', cfg: Config, store: Store, auth: Auth, app: ReturnType<typeof createApp>, mcp: ReturnType<typeof createMcp>, capabilities: Capabilities, pid = '', ownerCookie = '';
 const base = () => `http://127.0.0.1:${cfg.port}`;
 type Who = () => Record<string, string>;
@@ -109,16 +108,13 @@ beforeAll(() => {
   const presence = new Presence();
   gov = new Governance(store);
   auth.resolveGrant = (token) => gov.principalForToken(token);
-  // LABELLED stand-ins only while W1's parts are not merged (standins.fixtures.ts)
-  seams = planStandInNeeded() ? { planner: standInPlanner } : {};
-  if (opStandInNeeded()) restoreOp = installStandInOp();
   const soundDesign = createSoundDesignRuntime({ store, gov, dataDir: dir }, seams);
   mcp = createMcp(store, auth, exporter, capabilities, presence, gov, undefined, undefined, { soundDesign });
   app = createApp(cfg, store, auth, exporter, capabilities, new Derivatives(store), presence, mcp, gov, undefined, undefined, { soundDesign });
   ownerCookie = auth.issueSession(new Request(`${base()}/api/v1/session`, { headers: { origin: base(), 'x-pf-owner-key': auth.tokens.owner } })).split(';')[0]!;
   pid = store.createProject({ name: 'sound design contract' }).doc.id;
 });
-afterAll(async () => { restoreOp?.(); await mcp.close(); await capabilities.stop(); store.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+afterAll(async () => { await mcp.close(); await capabilities.stop(); store.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 
 describe('the sounddesign routes are registered, documented and classified', () => {
   it('every route is in OpenAPI and the people-surface table, none owner-only; the MCP tools are classified', () => {
@@ -246,6 +242,17 @@ describe('W2: sounds, plan, apply', () => {
       expect(p.mode).toBe('open');
       expect(p.plan.droppedBad).toBeTypeOf('number');
       for (const x of p.plan.suggestions) { expect(x.sfxId).not.toBe('sfx.thud'); expect(x.reasons).toContain('unheard'); }
+    });
+  });
+  it('plan route, open mode, a read-only credential (not stamped, does not act as the owner): suggestions are listed but never called unheard (it is not told the booth state either way)', async () => {
+    const id = film('observer-open');
+    await allOk();
+    await inOpen(async () => {
+      const p = await planOf(observer, id);
+      expect(p.mode).toBe('open');
+      expect(p.plan.suggestions.length).toBeGreaterThan(0);
+      expect(JSON.stringify(p), 'the owner heard every sound: "unheard" would be untrue').not.toContain('unheard');
+      expect(p.plan).not.toHaveProperty('droppedBad');
     });
   });
 
@@ -384,7 +391,7 @@ describe('W2: sounds, plan, apply', () => {
     const id = film('duck');
     // the speech-source decision is the planner's (W1, C5); here the server's half: what it passes to the op
     const speech = { sources: [] as string[] };
-    const planner = seams.planner ?? (await import('@pulseframe/core')).planSoundSuggestions;
+    const planner = (await import('@pulseframe/core')).planSoundSuggestions;
     const sent: unknown[] = [];
     const spyGov = new Proxy(gov, { get: (t, k) => (k === 'commitAs' ? (p: never, req: { ops: { args: unknown }[] }) => { sent.push(req.ops[0]!.args); return t.commitAs(p, req as never); } : (t as never)[k]) });
     const rt2 = createSoundDesignRuntime({ store, gov: spyGov, dataDir: dir }, { ...seams, planner: (d, i) => ({ ...planner(d, i), speechSources: speech.sources }) });
@@ -399,22 +406,17 @@ describe('W2: sounds, plan, apply', () => {
     const pl2 = await rt2.plan(me, id, undefined, ctx);
     await rt2.apply(me, id, { expectedRevision: pl2.revision, keys: [pl2.plan.suggestions[0]!.key] }, ctx);
     expect(sent.at(-1)).toMatchObject({ track: { trackId: expect.any(String) }, duck: null });
-    // a fresh film whose plan names a source: created track with duck on exactly those tracks (op body: W1 / stand-in)
+    // a fresh film whose plan names a source: created track with duck on exactly those tracks
     const id2 = film('duck-2');
     const pl3 = await rt2.plan(me, id2, undefined, ctx);
     const keys = [pl3.plan.suggestions[0]!.key];
-    try { await rt2.apply(me, id2, { expectedRevision: pl3.revision, keys }, ctx); } catch { /* the stand-in op places no ducking; the real op checks the source track */ }
+    // trk_speech is a forced name not in this film: the real op refuses it through set_ducking's own check (nothing committed)
+    await expect(rt2.apply(me, id2, { expectedRevision: pl3.revision, keys }, ctx)).rejects.toThrow();
     expect(sent.at(-1)).toMatchObject({ track: { create: true }, duck: { sourceTrackIds: ['trk_speech'] } });
   });
 
-  // The server half of «הציעו שוב» is W2's; the op's half (skip `served` for args.again keys whose recorded clip is gone) is one line in
-  // W1's op body that is NOT merged yet: until it is, this test places through the LABELLED stand-in op (standins.fixtures.ts), which
-  // honours args.again exactly as the contract comment says. INTEGRATOR: once the op honours it, drop the stand-in here.
+  // «הציעו שוב» through the real op: its `served` check skips exactly the args.again keys whose recorded clip is gone
   it('«הציעו שוב» (again: true): a sound removed by hand is listed removedByHand, unknown without the flag, placed again with it, and recorded on the same run', async () => {
-    const restore = opStandInNeeded() ? null : installStandInOp();
-    try { await againCase(); } finally { restore?.(); }
-  });
-  async function againCase() {
     await allOk();
     const id = film('again');
     const p = await planOf(owner, id);
@@ -434,7 +436,7 @@ describe('W2: sounds, plan, apply', () => {
     expect(run.params.cues[s.key]!.clipId).toBe(again.body.placed[0].clipId);
     // a key whose clip is still live is not "again": it stays served
     expect((await apply(owner, id, { expectedRevision: again.body.revision, keys: [s.key], again: true })).body.error.code).toBe(SOUND_DESIGN_API.unknownSuggestion.code);
-  }
+  });
 
   it('D11 open: an edit-grant agent applies over MCP as one undoable step logged as itself', async () => {
     await allOk();

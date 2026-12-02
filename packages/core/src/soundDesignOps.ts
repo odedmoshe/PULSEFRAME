@@ -68,7 +68,7 @@ defineOp({
     for (const p of a.placements) {
       if (keys.has(p.key)) throw soundDesignRefusal('duplicateKey', { key: p.key }, p.key);
       keys.add(p.key);
-      if (runOf && Object.hasOwn(runOf.params.cues, p.key)) throw soundDesignRefusal('served', { key: p.key }, p.key);
+      if (runOf && Object.hasOwn(runOf.params.cues, p.key) && !(a.again?.includes(p.key) && !findClip(d, runOf.params.cues[p.key]!.clipId))) throw soundDesignRefusal('served', { key: p.key }, p.key);
       const src = bySfx.get(p.sfxId);
       if (!src) throw soundDesignRefusal('assetMissing', { key: p.key, sfxId: p.sfxId }, p.sfxId);
       if (p.gain > soundGainCap(src.peakDbfs)) throw soundDesignRefusal('tooLoud', { key: p.key, gain: p.gain, cap: soundGainCap(src.peakDbfs) }, p.key);

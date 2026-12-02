@@ -1,11 +1,12 @@
 /** The pure logic of the «הצעות סאונד» card. The plan and the sounds below are a LABELLED STAND-IN for the server (W2 builds the routes); the ghost is also built through the real op once it is built. */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { SOUND_DESIGN_OPS_BUILT, createProject, type OpCall, type SoundDesignSoundRow, type SoundPlan, type SoundSuggestion } from '@pulseframe/core';
+import { SOUND_DESIGN_OPS_BUILT, SOUND_DESIGN_SFX_IDS, applyTransaction, createProject, planSoundSuggestions, soundLevel, soundStart, type OpCall, type SoundDesignSoundRow, type SoundPlan, type SoundSuggestion } from '@pulseframe/core';
 import {
-  applyBody, againBody, buildGhost, buildRows, emptyChoices, frameOf, isBad, LISTEN_MS, listenFrom, needsAnswer, noTranscriptLine, readNotHere, replaceChoices, startFor, stripVisible,
+  applyBody, againBody, buildGhost, ghostAsset, buildRows, emptyChoices, frameOf, isBad, LISTEN_MS, listenFrom, needsAnswer, noTranscriptLine, readNotHere, replaceChoices, stripVisible,
   tickedCount, timecodeOf, writeNotHere,
 } from './sounddesign.logic.ts';
+import { soundClips } from './sounddesign.selftest.ts';
 
 const R30 = { num: 30, den: 1 };
 const sug = (key: string, at: number, over: Partial<SoundSuggestion> = {}): SoundSuggestion => ({
@@ -30,8 +31,8 @@ describe('time', () => {
     expect(LISTEN_MS).toBe(4000);
   });
   it('a replaced sound starts at cueAt − its own peak, floored to the frame, clamped at 0', () => {
-    expect(T.toSeconds(startFor('sfx.whoosh-short', T.rt(5, 1), R30))).toBeCloseTo(4.8333, 3); // 5 − 0.15 → frame 145
-    expect(startFor('sfx.whoosh-low', T.rt(1, 10), R30)).toEqual(T.ZERO);
+    expect(T.toSeconds(soundStart('sfx.whoosh-short', T.rt(5, 1), R30))).toBeCloseTo(4.8333, 3); // 5 − 0.15 → frame 145
+    expect(soundStart('sfx.whoosh-low', T.rt(1, 10), R30)).toEqual(T.ZERO);
   });
 });
 
@@ -116,7 +117,7 @@ describe('the ghost for listening in place', () => {
     buildGhost(doc, p, r, sounds('ok'), 'en', (d, ops) => { seen.push(ops); return d; });
     const a = seen[0]![0]!.args as { placements: { start: unknown; sfxId: string }[]; track: { name: string } };
     expect(a.placements[0]!.sfxId).toBe('sfx.whoosh-low');
-    expect(a.placements[0]!.start).toEqual(startFor('sfx.whoosh-low', T.rt(3, 1), R30));
+    expect(a.placements[0]!.start).toEqual(soundStart('sfx.whoosh-low', T.rt(3, 1), R30));
     expect(a.track.name).toBe('Sound effects');
   });
   it('says so, never builds a ghost, when the server could not make the sound or the op refuses', () => {
@@ -130,5 +131,26 @@ describe('the ghost for listening in place', () => {
     // the plan's anchor clip does not exist in this bare project: the op refuses and the card says so instead of fabricating a ghost
     expect(g.ok === false || Object.keys(g.doc.assets).length > 0).toBe(true);
     expect(JSON.stringify(doc)).toBe(before);
+  });  it.runIf(SOUND_DESIGN_OPS_BUILT)('(real op, real anchor) the ghost places what a committed apply of the same row places: same bytes, start sample and gain (ids differ, C11)', () => {
+    let d = createProject({ id: 'prj_sdg', name: 'SDG', width: 640, height: 360 });
+    d = applyTransaction(d, [{ op: 'add_text', args: { text: 'title', start: T.rt(3, 1), duration: T.rt(1, 1) } }], { idSeed: 'g0_', actor: 'test' }).doc;
+    const real = planSoundSuggestions(d, { heard: Object.fromEntries(SOUND_DESIGN_SFX_IDS.map((id) => [id, 'ok'])), peaks: {}, unheardAllowed: false, ownerView: true });
+    expect(real.suggestions).toHaveLength(1);
+    const s0 = real.suggestions[0]!;
+    const rows = [snd(s0.sfxId, 'ok')];
+    const r = buildRows(real, rows, 'open', emptyChoices(), new Set())[0]!;
+    const before = JSON.stringify(d);
+    const g = buildGhost(d, real, r, rows, 'he');
+    expect(g.ok, JSON.stringify(g)).toBe(true);
+    expect(JSON.stringify(d)).toBe(before);
+    // the committed apply as the server would send it for this row (another id seed)
+    const committed = applyTransaction(d, [{ op: 'apply_sound_suggestions', args: {
+      sequenceId: real.sequenceId, assets: [{ sfxId: s0.sfxId, asset: ghostAsset(rows[0]!)!, peakDbfs: -6 }], track: { create: true, name: 'אפקטים קוליים' }, duck: null,
+      placements: [{ key: s0.key, kind: s0.kind, anchorClipId: s0.anchorClipId, cueAt: s0.cueAt, sfxId: s0.sfxId, start: s0.start, gain: soundLevel(s0.sfxId, -6).gain }], steps: ['x'],
+    } }], { idSeed: 'commit_', actor: 'user:local', allowInternal: true }).doc;
+    const ghostFacts = soundClips((g as { doc: typeof d }).doc);
+    expect(ghostFacts).toHaveLength(1);
+    expect(ghostFacts).toEqual(soundClips(committed));
+    expect(ghostFacts[0]!.at).toBe(Math.round(T.toSeconds(s0.start) * 48000));
   });
 });

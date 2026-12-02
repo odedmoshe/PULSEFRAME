@@ -114,7 +114,10 @@ export function createSoundDesignRuntime(deps: SoundDesignDeps, seams: SoundDesi
       const { doc, revision } = store.getProject(projectId);
       const seq = sequenceOf(doc, sequenceId);
       const m = await measureAll(ctx.ownerView);
-      const plan = runPlanner(doc, { sequenceId: seq, ...(ctx.ownerView ? { heard: m.heard } : {}), peaks: m.peaks, unheardAllowed: ctx.unheardAllowed, ownerView: ctx.ownerView });
+      const planned = runPlanner(doc, { sequenceId: seq, ...(ctx.ownerView ? { heard: m.heard } : {}), peaks: m.peaks, unheardAllowed: ctx.unheardAllowed, ownerView: ctx.ownerView });
+      // a reader that does not act as the owner is planned without the booth (every sound "unheard" to the planner): it is not told the
+      // booth state either way, so the word is taken off its rows instead of claiming sounds the owner may have heard are unheard
+      const plan = ctx.ownerView ? planned : { ...planned, suggestions: planned.suggestions.map((x) => ({ ...x, reasons: x.reasons.filter((r) => r !== 'unheard') })) };
       return { revision, mode: ctx.mode, plan, note: ctx.ownerView ? NOTE : ctx.unheardAllowed ? NOTE_READER : NOTE_GUARDED_READER };
     },
 

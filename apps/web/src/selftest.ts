@@ -16,6 +16,7 @@ import './editor/pearls/pearls.selftest.ts'; // marked ranges (wave 7): window._
 import './editor/stabilise/stabilise.selftest.ts'; // stabilisation (wave 7): window.__pfSteadyHash, core steadyPose in this browser, for proof:stabilise S7 (W3)
 import './editor/search/search.selftest.ts'; // footage search (wave 7): window.__pfFootageSearch, core searchFootage in this browser, for proof:search S3
 import './editor/grade/gradeCurves.selftest.ts'; // colour curves (wave 8 grade): window.__pfGradeCurveHash, core gradeCurveTables in this browser, for proof:grade G1 (W1)
+import './editor/sounddesign/sounddesign.selftest.ts'; // sound suggestions (wave 8 sounddesign): window.__pfSoundDesign, core planSoundSuggestions and the ghost in this browser, for proof:sounddesign D9
 
 /**
  * Sound-effect kernels in this browser (ADR-0010 D6): window.__pfFxRun(type, params) runs one kernel over the fixed fixture

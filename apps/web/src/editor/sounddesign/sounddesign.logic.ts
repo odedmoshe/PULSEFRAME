@@ -6,18 +6,11 @@
 import * as T from '@pulseframe/time';
 import {
   ApplySoundSuggestionsArgsSchema, CUE_ALTERNATIVES, SOUND_DESIGN_LIMITS, SOUND_DESIGN_OP, SOUND_DESIGN_TRACK_NAME, TRANSITIONS, applyTransaction, findClip,
-  isSoundDesignSfx, soundDesignSound, soundLevel,
+  isSoundDesignSfx, soundLevel, soundStart,
   type OpCall, type ProjectDocument, type SoundDesignApplyBody, type SoundDesignLevelStep, type SoundDesignSfxId, type SoundDesignSoundRow,
   type SoundPlan, type SoundSuggestion,
 } from '@pulseframe/core';
 import type { Lang } from '@pulseframe/i18n';
-
-/**
- * The apply body plus the optional flag the lead's decision of 2026-12-02 gives «הציעו שוב»: `again: true` asks the server to plan with
- * the keys the owner removed by hand allowed again. The core contract (SoundDesignApplyBodySchema, strict) and the api client do not
- * carry it yet; W2 owns the server side. This is the one typed addition the card builds against (see the report).
- */
-export type ApplyBodyWithAgain = SoundDesignApplyBody & { again?: true };
 
 export type Mode = 'open' | 'guarded';
 
@@ -31,11 +24,6 @@ export function timecodeOf(at: T.RationalTime, rate: T.Rate): string {
 }
 /** The frame a click on a row seeks to. */
 export const frameOf = (at: T.RationalTime, rate: T.Rate): number => Math.max(0, T.frameIndexAt(at, rate));
-/** Where a sound of `sfxId` whose peak marks `cueAt` starts: floor to the frame grid, clamped at 0 (the planner's rule, one rounding). */
-export function startFor(sfxId: SoundDesignSfxId, cueAt: T.RationalTime, rate: T.Rate): T.RationalTime {
-  const s = T.frameTime(T.frameIndexAt(T.sub(cueAt, soundDesignSound(sfxId).peakAt), rate), rate);
-  return T.isNegative(s) ? T.ZERO : s;
-}
 /** Listening in place plays from cueAt − 2 s (not before 0) for 4 s. */
 export function listenFrom(cueAt: T.RationalTime, rate: T.Rate): number {
   const from = T.sub(cueAt, SOUND_DESIGN_LIMITS.listenBefore);
@@ -100,8 +88,8 @@ export function applyBody(plan: SoundPlan, revision: number, rows: readonly Row[
     ...(Object.keys(replace).length ? { replace } : {}), ...(Object.keys(levelStep).length ? { levelStep } : {}),
   };
 }
-/** «הציעו שוב» for one removed key: the same apply, `again: true`, that key alone. */
-export const againBody = (revision: number, key: string, sequenceId: string | undefined): ApplyBodyWithAgain => ({ expectedRevision: revision, ...(sequenceId ? { sequenceId } : {}), keys: [key], again: true });
+/** «הציעו שוב» for one removed key: the same apply, `again: true` (SoundDesignApplyBodySchema), that key alone. */
+export const againBody = (revision: number, key: string, sequenceId: string | undefined): SoundDesignApplyBody => ({ expectedRevision: revision, ...(sequenceId ? { sequenceId } : {}), keys: [key], again: true });
 
 // ------------------------------------------------------------------------------------------------------------------ the ghost
 const GHOST_ACTOR = 'user:local';
@@ -134,7 +122,7 @@ export function buildGhost(doc: ProjectDocument, plan: SoundPlan, row: Row, soun
     duck: null,
     placements: [{
       key: row.s.key, kind: row.s.kind, anchorClipId: row.s.anchorClipId, cueAt: row.s.cueAt, sfxId: row.sfxId,
-      start: row.sfxId === row.s.sfxId ? row.s.start : startFor(row.sfxId, row.s.cueAt, rate), gain: soundLevel(row.sfxId, srow.peakDbfs, row.step).gain,
+      start: row.sfxId === row.s.sfxId ? row.s.start : soundStart(row.sfxId, row.s.cueAt, rate), gain: soundLevel(row.sfxId, srow.peakDbfs, row.step).gain,
     }],
     steps: [],
   };

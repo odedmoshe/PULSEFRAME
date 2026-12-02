@@ -186,7 +186,7 @@ export function SoundDesignCard(): ReactElement | null {
     if (!projectId || !view) return;
     setBusy(true);
     try {
-      await (soundDesignApi.apply as (id: string, body: unknown) => Promise<unknown>)(projectId, againBody(view.revision, key, sequenceId));
+      await soundDesignApi.apply(projectId, againBody(view.revision, key, sequenceId));
       await editor.load(projectId);
     } catch (e) { setMessage(S('offerAgainFailed', { why: sayFailure(lang, e) })); refresh(); } finally { setBusy(false); void what; }
   };

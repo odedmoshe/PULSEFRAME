@@ -5,7 +5,7 @@
  *    start sample then hash (ids are left out: the ghost and a committed apply use different id seeds, verify C11);
  *  - ghostClips(doc, plan, key, sounds, lang): the same list for the ghost document the card builds for that row.
  * Until the planner and the op are built these throw SoundDesignNotBuilt / a refusal, so the proof reports the check as blocked.
- * IMPORT LINE for apps/web/src/selftest.ts (a frozen shared file; the integrator adds it): import './editor/sounddesign/sounddesign.selftest.ts';
+ * Imported by apps/web/src/selftest.ts.
  */
 import { audioPlan } from '@pulseframe/engine';
 import { isSoundDesignSfx, planSoundSuggestions, type ProjectDocument, type SoundDesignSoundRow, type SoundPlan, type SoundPlanInput } from '@pulseframe/core';
