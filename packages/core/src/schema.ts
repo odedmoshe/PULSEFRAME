@@ -819,14 +819,23 @@ export type MulticamSpeaker = z.infer<typeof MulticamSpeakerSchema>;
 export type MulticamGroup = z.infer<typeof MulticamGroupSchema>;
 
 /**
+ * What an adjustment clip acts on (optional, additive; no version bump). Absent: everything drawn below it (ADR-0016, the
+ * default and the behaviour of every older document). {trackId}: only the pictures and titles of that one picture or title
+ * track; {clipId}: only that one picture or title clip. The effect then runs on that layer alone, in its own place in the
+ * layer order, within the adjustment's time span (engine evaluate.ts `only`, compositor2d.ts scopedPass). A target that names
+ * nothing (the clip was deleted, or does not play in the span, or the track was removed) is valid: the effect draws nothing.
+ */
+export const AdjustmentTargetSchema = z.union([z.object({ trackId: Id }).strict(), z.object({ clipId: Id }).strict()]);
+export type AdjustmentTarget = z.infer<typeof AdjustmentTargetSchema>;
+/**
  * Adjustment clip (ADR-0016). It has no picture of its own: its enabled effects, mask, opacity and blend act on everything
  * already drawn below it in its sequence at that time, captions included; tracks above it are not affected (track order is layer order).
  * It lives only on tracks of kind 'adjustment'.
  * Transform: only opacity is used; x=0, y=0, scale=1, rotation=0. Keyframes: opacity only.
  * No transition, no time effect, no key.chroma, no stylize.shadow (validate.ts adjustmentRefusal).
- * The mask is in frame space (the adjustment's box is the whole frame).
+ * The mask is in frame space (the adjustment's box is the whole frame). `target` limits it to one track or one clip.
  */
-export const AdjustmentClipSchema = z.object({ ...ClipBase, type: z.literal('adjustment'), label: z.string().max(80).optional(), mask: MaskSchema.optional() }).strict();
+export const AdjustmentClipSchema = z.object({ ...ClipBase, type: z.literal('adjustment'), label: z.string().max(80).optional(), mask: MaskSchema.optional(), target: AdjustmentTargetSchema.optional() }).strict();
 /**
  * A drawn overlay on a text track (wave 8 carrier, drawn.ts): a drawing or a trip map, by its `drawn.kind`. It has a title's
  * placement (transform, keyframes, effects, blend, follow) and none of its words (text, style, letter animation, live fields, role).

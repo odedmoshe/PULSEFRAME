@@ -8,7 +8,7 @@
 import * as T from '@pulseframe/time';
 import { contentTransform, expm, hasTextLook, LIVING_EFFECT, livingUnavailable, type Clip } from '@pulseframe/core';
 import { gpuTransition, isGpuTransition, LIVING_UNAVAILABLE_WHY, lutIdOf, takeUnavailable, type DepthStrip, type LutStrip } from './gpu.ts';
-import { ADJUST_PASS_SLOT, type AdjustLayer, type DrawnLayer, type ImageLayer, type PictureLayer, type PlacedLayer, type RenderGraph, type TextLayer, type VideoLayer } from './evaluate.ts';
+import { ADJUST_PASS_SLOT, adjustTargets, type AdjustLayer, type DrawnLayer, type ImageLayer, type PictureLayer, type PlacedLayer, type RenderGraph, type TextLayer, type VideoLayer } from './evaluate.ts';
 import { drawnPainter, drawnUnready, noPainterId, prepareDrawn } from './drawnPainters.ts';
 import { visualOrder, wordDir, wrapWords, type CaptionLayer } from './captions.ts';
 import { textAtRest, unitPose } from './textAnimation.ts';
@@ -442,8 +442,30 @@ function keepOwnRectangle(buf: Buf, g: RenderGraph, layer: VideoLayer) {
  * 153 over all 256×256 pairs; proof:adjust check 2 holds the 0.5 case on real stills).
  */
 async function adjustPass(ctx: Ctx2D, g: RenderGraph, layer: AdjustLayer, tables: Pick<LookEnv, 'luts' | 'lutReasons'>) {
+  await adjustOnto(ctx, ctx.canvas, g, layer, tables);
+}
+/**
+ * Scratch slot holding ONE layer's picture while the effect clips limited to it run (wave-6 allocation: 17). The layer's own
+ * buffer is slot 1 or 2, which the effects of the pass write into (applyEffects ping-pongs 2 and 1), so it is copied here first.
+ */
+export const SCOPED_LAYER_SLOT = 17;
+/**
+ * The effect clips limited to one track or clip (AdjustLayer.only) that act on this layer, in graph order: each runs exactly as
+ * adjustPass does, with the layer's own finished buffer (after its effects and mask, before its transition and blend) in place of
+ * the frame so far; the result is then composited like the layer itself, in its own place in the layer order. Pixels the layer
+ * does not cover stay transparent unless an effect spreads it (a blur widens its edges). Opaque pixels mix exactly as in the
+ * whole-frame pass, so a per-pixel effect limited to an opaque full-frame picture equals the same effect on that clip alone.
+ */
+async function scopedPass(buf: Buf, g: RenderGraph, adjs: readonly AdjustLayer[], tables: Pick<LookEnv, 'luts' | 'lutReasons'>): Promise<Buf> {
+  const own = scratch(SCOPED_LAYER_SLOT, g.width, g.height);
+  own.ctx.drawImage(buf.canvas, 0, 0);
+  for (const a of adjs) await adjustOnto(own.ctx, own.canvas, g, a, tables);
+  return own;
+}
+/** The adjustment pass onto `dest`: `src` (the frame so far, or one layer's buffer) copied, adjusted, composited back onto `dest`. */
+async function adjustOnto(ctx: Ctx2D, src: CanvasImageSource, g: RenderGraph, layer: AdjustLayer, tables: Pick<LookEnv, 'luts' | 'lutReasons'>) {
   const snap = scratch(ADJUST_PASS_SLOT, g.width, g.height);
-  snap.ctx.drawImage(ctx.canvas, 0, 0);
+  snap.ctx.drawImage(src, 0, 0);
   const box: LayerBox = { cx: g.width / 2, cy: g.height / 2, w: g.width, h: g.height, rotation: 0, scale: 1 };
   const env: LookEnv = { width: g.width, height: g.height, frameIndex: g.frameIndex, seconds: T.toSeconds(g.time), local: layer.local ?? 0, box, beat: g.beat ?? null, ...tables };
   let buf: Buf = snap;
@@ -605,7 +627,9 @@ async function drawPinned(ctx: Ctx2D, g: RenderGraph, frames: FrameProvider, opt
   let outgoing: Buf | null = null;
   for (const [i, layer] of g.layers.entries()) {
     if (layer.kind === 'caption') { drawCaption(ctx, g, layer); continue; }
-    if (layer.kind === 'adjust') { await adjustPass(ctx, g, layer, { luts, lutReasons }); continue; }
+    // an effect clip limited to one track or clip runs on those layers' own buffers (scopedPass), not on the frame
+    if (layer.kind === 'adjust') { if (!layer.only) await adjustPass(ctx, g, layer, { luts, lutReasons }); continue; }
+    const scoped = g.layers.filter((a): a is AdjustLayer => a.kind === 'adjust' && adjustTargets(a, layer));
     const img = unpictured(layer) ? null : images[i];
     if (!unpictured(layer) && !img) { missing.push(layer.clipId); const why = frames.refusal?.(layer); if (why) missingReasons[layer.clipId] = why; continue; }
     const { w, h } = placedSize(g, layer);
@@ -615,7 +639,7 @@ async function drawPinned(ctx: Ctx2D, g: RenderGraph, frames: FrameProvider, opt
     // with globalAlpha. A title keeps its globalAlpha: its stroke shows through its fill, which a fade of the whole would change.
     // A drawn overlay (wave 8) takes the picture path: drawn opaque, faded once, so its overlapping shapes never darken at crossings.
     const faded = layer.kind !== 'text' && layer.transform.opacity < 1;
-    const hasLook = !!(faded || colourFix || regions?.length || layer.time || layer.effects?.length || layer.mask || layer.transition || (layer.blend && layer.blend !== 'normal'));
+    const hasLook = !!(scoped.length || faded || colourFix || regions?.length || layer.time || layer.effects?.length || layer.mask || layer.transition || (layer.blend && layer.blend !== 'normal'));
     if (!hasLook) { placeLayer(ctx, g, layer, img ?? null, textNote); continue; } // fast path: identical to drawing without the look system
     const t = layer.transform;
     const box: LayerBox = { cx: g.width / 2 + t.x * g.width, cy: g.height / 2 + t.y * g.height, w, h, rotation: t.rotation, scale: t.scale };
@@ -670,6 +694,7 @@ async function drawPinned(ctx: Ctx2D, g: RenderGraph, frames: FrameProvider, opt
     }
     if (layer.effects?.length) buf = await applyEffects(buf, layer.effects, env);
     if (layer.mask) applyMask(buf, layer.mask, env);
+    if (scoped.length) buf = await scopedPass(buf, g, scoped, { luts, lutReasons });
     if (layer.transition?.role === 'out') {
       // Keep the outgoing picture aside; its incoming partner composites both.
       const keep = scratch(7, g.width, g.height);
