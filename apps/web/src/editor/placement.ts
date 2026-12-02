@@ -118,3 +118,19 @@ export function soundDropTrack(doc: ProjectDocument, trackId: string, start: T.R
   free.sort((x, y) => Math.abs(x.i - here) - Math.abs(y.i - here) || x.i - y.i);
   return free[0]?.t;
 }
+
+/**
+ * The format a project made without a format choice takes from the first video placed on its empty timeline (journey audit
+ * 2026-12-02, round 2): set_project_format with the video's upright size (even, as encoders need) and its frame rate, committed in
+ * the same transaction as the clip, so one undo restores both. null when the project's format was chosen (no settings.formatPending:
+ * every project made before the flag existed too), when anything is on the timeline, or for sound and still pictures.
+ */
+export function adoptFormatOps(doc: ProjectDocument, assetId: string): { op: 'set_project_format'; args: { width: number; height: number; frameRate: T.Rate } } | null {
+  if (!doc.settings.formatPending) return null;
+  const v = doc.assets[assetId]?.video;
+  if (!v || doc.assets[assetId]!.kind !== 'video') return null;
+  if (Object.values(doc.sequences).some((q) => q.tracks.some((t) => t.clips.length > 0))) return null;
+  const side = Math.abs(v.rotation ?? 0) % 180 === 90;
+  const even = (x: number) => Math.min(8192, Math.max(16, Math.floor(x / 2) * 2));
+  return { op: 'set_project_format', args: { width: even(side ? v.height : v.width), height: even(side ? v.width : v.height), frameRate: { num: v.frameRate.num, den: v.frameRate.den } } };
+}

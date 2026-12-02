@@ -6,7 +6,7 @@ import { z } from 'zod';
 import * as T from '@pulseframe/time';
 import { DRAWN_NOT_TEXT, drawnName, DrawnPayloadSchema, type DrawnPayload } from './drawn.ts';
 import {
-  ANIMATABLE, AssetSchema, EASINGS, DEFAULT_TEXT_ANIMATION, DEFAULT_TEXT_STYLE, DEFAULT_TRANSFORM, TextAnimationSchema, RationalTimeSchema as RT, TextStyleSchema, TransformSchema,
+  ANIMATABLE, AssetSchema, RateSchema, EASINGS, DEFAULT_TEXT_ANIMATION, DEFAULT_TEXT_STYLE, DEFAULT_TRANSFORM, TextAnimationSchema, RationalTimeSchema as RT, TextStyleSchema, TransformSchema,
   normaliseTextStyle, TEXT_LOOK_FIELDS, timelineBehaviour,
   CaptionStyleSchema, DEFAULT_CAPTION_STYLE, RunRangeSchema, SafeAreaSchema, MARKER_COLORS, VariantTranslationSchema,
   AdjustmentTargetSchema, type AdjustmentTarget, type AdjustmentClip, type Asset, type DrawnClip, type Transform, type CaptionStyle, type CaptionClip, type Clip, type MediaClip, type ProjectDocument, type Marker, type Sequence, type Track, type Transcript, type Variant,
@@ -434,14 +434,18 @@ defineOp({
   name: 'set_project_format',
   version: 1,
   description: 'Change the master frame of the project: its size (even numbers; clips keep their relative position and scale, so the layout follows), the background colour, and whether pictures fill the frame (cover) or fit inside it (contain). Linked formats keep their own size. The frame rate cannot be changed after material is on the timeline.',
-  args: z.object({ width: z.number().int().min(16).max(8192).optional(), height: z.number().int().min(16).max(8192).optional(), background: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), fit: z.enum(['contain', 'cover']).optional() }).strict(),
+  args: z.object({ width: z.number().int().min(16).max(8192).optional(), height: z.number().int().min(16).max(8192).optional(), background: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), frameRate: RateSchema.optional().describe('Only while nothing is on the timeline (the editor sets it from the first video of a project made without a format choice).'), fit: z.enum(['contain', 'cover']).optional() }).strict(),
   apply(d, a) {
-    if (a.width === undefined && a.height === undefined && a.background === undefined && a.fit === undefined) throw new OpError('invalid_args', 'nothing to change: give width, height, background or fit');
+    if (a.width === undefined && a.height === undefined && a.background === undefined && a.fit === undefined && a.frameRate === undefined) throw new OpError('invalid_args', 'nothing to change: give width, height, background, fit or frameRate');
+    if (a.frameRate && (a.frameRate.num !== d.settings.frameRate.num || a.frameRate.den !== d.settings.frameRate.den) && Object.values(d.sequences).some((q) => q.tracks.some((t) => t.clips.length > 0)))
+      throw new OpError('incompatible', 'the frame rate can only change while the timeline is empty', { frameRate: d.settings.frameRate }, 'Make a new project at the frame rate you want, or keep this one.');
     const width = a.width ?? d.settings.width, height = a.height ?? d.settings.height;
     if (width % 2 || height % 2) throw new OpError('invalid_args', 'width and height must be even (video encoders require it)', { width, height });
     d.settings.width = width; d.settings.height = height;
     if (a.background !== undefined) d.settings.background = a.background;
     if (a.fit !== undefined) { if (a.fit === 'contain') delete d.settings.fit; else d.settings.fit = a.fit; }
+    if (a.frameRate) d.settings.frameRate = { num: a.frameRate.num, den: a.frameRate.den };
+    delete d.settings.formatPending; // a format is now set: chosen, or taken from the first video
     return { affectedIds: [d.id], summary: `Project frame ${width}×${height}, background ${d.settings.background}, ${d.settings.fit ?? 'contain'}` };
   },
 });

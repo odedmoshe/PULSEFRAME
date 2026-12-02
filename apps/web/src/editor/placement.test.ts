@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, clipEnd, createProject, deleteOps, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
-import { addAssetArgs, addedClipDuration, dropAssetArgs, dropStart, soundTargetIfFree, trackFreeAt } from './placement.ts';
+import { addAssetArgs, addedClipDuration, adoptFormatOps, dropAssetArgs, dropStart, soundTargetIfFree, trackFreeAt } from './placement.ts';
 
 const R = { num: 30, den: 1 };
 const f = (n: number) => T.frameTime(n, R);
@@ -313,5 +313,32 @@ describe('soundDropTrack: a sound dropped on a sound track that is taken there (
     // the old rule stacked the music on A1 under the dialogue, and the same Delete was refused
     const stackedOld = tx(two, [{ op: 'add_clip', args: { assetId: musicId, start: f(0), trackId: a1 } }]).doc;
     expect(() => tx(stackedOld, deleteOps(stackedOld, [first.id], true)!.ops)).toThrow(/closing the gap/);
+  });
+});
+
+describe('adoptFormatOps: the first video gives a project made without a format its shape and rate (journey audit round 2)', () => {
+  const fresh = (pending: boolean, rotation = 0) => {
+    const v = { ...video, video: { ...video.video, frameRate: { num: 25, den: 1 }, rotation } };
+    const r = tx(createProject({ id: 'prj_f', name: 'F', ...(pending ? { formatPending: true } : {}) }), [{ op: 'import_asset', args: { asset: v } }, { op: 'import_asset', args: { asset: music } }], true);
+    return { doc: r.doc, videoId: r.results[0]!.output!.assetId as string, musicId: r.results[1]!.output!.assetId as string };
+  };
+  it('a video on the empty timeline of a pending project: its size and frame rate, in the same transaction as the clip', () => {
+    const { doc, videoId } = fresh(true);
+    const op = adoptFormatOps(doc, videoId)!;
+    expect(op).toEqual({ op: 'set_project_format', args: { width: 1920, height: 1080, frameRate: { num: 25, den: 1 } } });
+    const after = tx(doc, [op, { op: 'add_clip', args: { assetId: videoId, start: f(0) } }]).doc;
+    expect(after.settings).toMatchObject({ width: 1920, height: 1080, frameRate: { num: 25, den: 1 } });
+    expect(after.settings.formatPending).toBeUndefined();
+  });
+  it('a phone video recorded on its side takes the upright shape', () => {
+    const { doc, videoId } = fresh(true, 90);
+    expect(adoptFormatOps(doc, videoId)!.args).toMatchObject({ width: 1080, height: 1920 });
+  });
+  it('nothing when the format was chosen (no flag: old projects too), the timeline is not empty, or the file is sound or a still', () => {
+    expect(adoptFormatOps(fresh(false).doc, fresh(false).videoId)).toBeNull();
+    const { doc, videoId, musicId } = fresh(true);
+    expect(adoptFormatOps(doc, musicId)).toBeNull();
+    const busy = tx(doc, [{ op: 'add_clip', args: { assetId: musicId, start: f(0) } }]).doc;
+    expect(adoptFormatOps(busy, videoId)).toBeNull();
   });
 });
