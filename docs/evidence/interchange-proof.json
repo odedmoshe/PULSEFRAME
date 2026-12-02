@@ -1,91 +1,91 @@
 {
  "proof": "interchange",
- "when": "2026-12-02T05:34:44.852Z",
+ "when": "2026-12-02T20:01:54.385Z",
  "cpus": 4,
  "note": "one sample of each check; every check is a measurement; nobody has looked at a frame; no file was opened in DaVinci Resolve or Premiere (not checked yet); fixtures are synthetic or hand-written and the synthetic ones are deleted",
  "results": [
   {
    "id": "I1",
    "status": "PASS",
-   "seconds": 1.5,
-   "load1": 1.11,
+   "seconds": 8.6,
+   "load1": 20.99,
    "note": null
   },
   {
    "id": "I2",
    "status": "PASS",
-   "seconds": 0,
-   "load1": 1.11,
+   "seconds": 0.2,
+   "load1": 20.85,
    "note": null
   },
   {
    "id": "I3",
    "status": "PASS",
-   "seconds": 0,
-   "load1": 1.11,
+   "seconds": 0.2,
+   "load1": 20.85,
    "note": null
   },
   {
    "id": "I4",
    "status": "PASS",
-   "seconds": 8.4,
-   "load1": 1.11,
+   "seconds": 29.1,
+   "load1": 20.85,
    "note": null
   },
   {
    "id": "I5",
    "status": "PASS",
-   "seconds": 0,
-   "load1": 1.09,
+   "seconds": 0.1,
+   "load1": 21.25,
    "note": null
   },
   {
    "id": "I6",
    "status": "PASS",
-   "seconds": 0,
-   "load1": 1.09,
+   "seconds": 0.1,
+   "load1": 20.99,
    "note": null
   },
   {
    "id": "I7",
    "status": "PASS",
-   "seconds": 0.3,
-   "load1": 1.09,
+   "seconds": 1.8,
+   "load1": 20.99,
    "note": null
   },
   {
    "id": "I8",
    "status": "PASS",
    "seconds": 0,
-   "load1": 1.09,
+   "load1": 20.99,
    "note": null
   },
   {
    "id": "I9",
    "status": "PASS",
-   "seconds": 0.1,
-   "load1": 1.09,
+   "seconds": 0.8,
+   "load1": 20.99,
    "note": null
   },
   {
    "id": "I10",
    "status": "PASS",
-   "seconds": 0.1,
-   "load1": 1.09,
+   "seconds": 0.4,
+   "load1": 20.99,
    "note": null
   },
   {
    "id": "I11",
    "status": "PASS",
-   "seconds": 0,
-   "load1": 1.09,
+   "seconds": 0.1,
+   "load1": 20.99,
    "note": null
   },
   {
    "id": "I12",
    "status": "PASS",
-   "seconds": 0.2,
-   "load1": 1.09,
+   "seconds": 1.4,
+   "load1": 20.99,
    "note": null
   },
   {
@@ -345,9 +345,9 @@
    }
   },
   "i6": {
-   "before": "84cece249233a60fb007fdc2f82e8267425485505b2bdc1746c325ba927a986d",
-   "imported": "62268c9bb81029ba1140aad3527eda6efb2064045615258880e237acb389e434",
-   "afterUndo": "84cece249233a60fb007fdc2f82e8267425485505b2bdc1746c325ba927a986d",
+   "before": "e8344282d07a66e3f979f624e3fe49aaa7db7d6423839c85d970284aa833a598",
+   "imported": "c86ede13e269866a72f2fa35c90093fc7f5abe897da5275d5cff914d442e7ab9",
+   "afterUndo": "e8344282d07a66e3f979f624e3fe49aaa7db7d6423839c85d970284aa833a598",
    "undoStatus": 200
   },
   "i7": {
@@ -569,7 +569,7 @@
    "mcpPlanRevision": 33,
    "mcpImport": {
     "placed": 11,
-    "sequenceId": "seq_d30026fcbb0"
+    "sequenceId": "seq_b94df97c480"
    },
    "sameSeq": true,
    "observer": [

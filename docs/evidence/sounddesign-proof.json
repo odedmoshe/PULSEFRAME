@@ -1,36 +1,36 @@
 {
- "at": "2026-12-02T09:23:12.226Z",
+ "at": "2026-12-02T20:01:05.734Z",
  "note": "synthetic fixtures; nobody listened or looked; one run",
  "results": [
   {
    "id": "D1",
    "tag": "PASS",
-   "seconds": 2.5
+   "seconds": 9.1
   },
   {
    "id": "D2",
    "tag": "PASS",
-   "seconds": 1.4
+   "seconds": 7
   },
   {
    "id": "D3",
    "tag": "PASS",
-   "seconds": 2.8
+   "seconds": 7.2
   },
   {
    "id": "D4",
    "tag": "PASS",
-   "seconds": 0.7
+   "seconds": 2.3
   },
   {
    "id": "D5",
    "tag": "PASS",
-   "seconds": 1.3
+   "seconds": 4.5
   },
   {
    "id": "D6",
    "tag": "PASS",
-   "seconds": 1.6
+   "seconds": 4.3
   },
   {
    "id": "D7",
@@ -45,22 +45,22 @@
   {
    "id": "D9",
    "tag": "PASS",
-   "seconds": 5.6
+   "seconds": 18.5
   },
   {
    "id": "D10",
    "tag": "PASS",
-   "seconds": 1.9
+   "seconds": 4.2
   },
   {
    "id": "D11",
    "tag": "PASS",
-   "seconds": 0.7
+   "seconds": 2.8
   },
   {
    "id": "D12",
    "tag": "PASS",
-   "seconds": 1.7
+   "seconds": 5.2
   },
   {
    "id": "D13",
@@ -321,8 +321,8 @@
     "badOffered": 0,
     "placed": [
      {
-      "key": "title:clp_94b3ae72580",
-      "clipId": "clp_5cc01977d02",
+      "key": "title:clp_ee00a720fd0",
+      "clipId": "clp_3ebf4289ea2",
       "sfxId": "sfx.thud",
       "gain": 0.4147,
       "heard": false
@@ -373,35 +373,35 @@
    "note": "onset = best lag of the normalised cross-correlation with the stored bytes (±3 searched); silence outside every placed sound ±2 samples",
    "rows": [
     {
-     "key": "title:clp_5bfda0ef580",
+     "key": "title:clp_3f809e40290",
      "sfxId": "sfx.thud",
      "startSample": 48000,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "transition-move:clp_f9ef78e6a51",
+     "key": "transition-move:clp_73b06b87921",
      "sfxId": "sfx.whoosh-short",
      "startSample": 288000,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "transition-flash:clp_5b9a724e431",
+     "key": "transition-flash:clp_78196885661",
      "sfxId": "sfx.shutter",
      "startSample": 581760,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "title:clp_e0e68c63ac0",
+     "key": "title:clp_74c55890950",
      "sfxId": "sfx.thud",
      "startSample": 960000,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "ending:clp_c75921011f0",
+     "key": "ending:clp_f0a6d4c5e60",
      "sfxId": "sfx.chime",
      "startSample": 1584000,
      "lag": 0,
@@ -419,27 +419,27 @@
    "ceilingDbfs": -10,
    "rows": [
     {
-     "key": "title:clp_5bfda0ef580",
+     "key": "title:clp_3f809e40290",
      "sfxId": "sfx.thud",
      "peakDbfs": -12.001001994948961
     },
     {
-     "key": "transition-move:clp_f9ef78e6a51",
+     "key": "transition-move:clp_73b06b87921",
      "sfxId": "sfx.whoosh-short",
      "peakDbfs": -14.000100374307355
     },
     {
-     "key": "transition-flash:clp_5b9a724e431",
+     "key": "transition-flash:clp_78196885661",
      "sfxId": "sfx.shutter",
      "peakDbfs": -11.999946665424783
     },
     {
-     "key": "title:clp_e0e68c63ac0",
+     "key": "title:clp_74c55890950",
      "sfxId": "sfx.thud",
      "peakDbfs": -21.999515337009644
     },
     {
-     "key": "ending:clp_c75921011f0",
+     "key": "ending:clp_f0a6d4c5e60",
      "sfxId": "sfx.chime",
      "peakDbfs": -15.998959793328682
     }
@@ -449,7 +449,7 @@
    "note": "scale = least-squares gain of the exported sound against stored bytes × stored gain; under the typed phrase expected −10 dB (±0.5), outside 0 (±0.5); sounds across a ramp edge are not judged",
    "duck": {
     "sourceTrackIds": [
-     "trk_b267b5493f0"
+     "trk_c6b6db38450"
     ],
     "reductionDb": 10,
     "attackMs": 50,
@@ -457,39 +457,39 @@
    },
    "sources": {
     "sources": [
-     "trk_b267b5493f0"
+     "trk_c6b6db38450"
     ],
     "leftOut": [
      {
-      "trackId": "trk_4077b490aa0",
+      "trackId": "trk_f9ec0c67270",
       "name": "mixed"
      }
     ],
-    "speechTrack": "trk_b267b5493f0",
+    "speechTrack": "trk_c6b6db38450",
     "cameraTrack": "trk_audio",
-    "mixedTrack": "trk_4077b490aa0"
+    "mixedTrack": "trk_f9ec0c67270"
    },
    "under": [
     [
-     "title:clp_e0e68c63ac0",
+     "title:clp_74c55890950",
      -10
     ]
    ],
    "outside": [
     [
-     "title:clp_5bfda0ef580",
+     "title:clp_3f809e40290",
      0
     ],
     [
-     "transition-move:clp_f9ef78e6a51",
+     "transition-move:clp_73b06b87921",
      0
     ],
     [
-     "transition-flash:clp_5b9a724e431",
+     "transition-flash:clp_78196885661",
      0
     ],
     [
-     "ending:clp_c75921011f0",
+     "ending:clp_f0a6d4c5e60",
      0
     ]
    ],
@@ -498,13 +498,13 @@
   "D10": {
    "cueGone": [
     {
-     "clipId": "clp_c789765fba6",
-     "key": "transition-move:clp_8d2fafcdd21",
+     "clipId": "clp_013ec072b66",
+     "key": "transition-move:clp_767ceba6c41",
      "why": "cue-gone"
     }
    ],
    "removedByHand": [
-    "title:clp_8086f163cd0"
+    "title:clp_71b10622740"
    ],
    "offered": [],
    "near": [],
@@ -517,12 +517,12 @@
     "soundsUnchanged": true,
     "soundRunUnchanged": true,
     "anchorGone": [
-     "title:clp_bc047a24bd3",
-     "ending:clp_bc047a24bd4"
+     "title:clp_37c8c0ab383",
+     "ending:clp_37c8c0ab384"
     ],
     "cueGoneListed": [
-     "title:clp_bc047a24bd3",
-     "ending:clp_bc047a24bd4"
+     "title:clp_37c8c0ab383",
+     "ending:clp_37c8c0ab384"
     ],
     "offeredAfter": 0,
     "near": []

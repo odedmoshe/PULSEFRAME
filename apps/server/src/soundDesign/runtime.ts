@@ -123,7 +123,9 @@ export function createSoundDesignRuntime(deps: SoundDesignDeps, seams: SoundDesi
 
     async apply(p: Principal, projectId: string, body: SoundDesignApplyBody, ctx: SoundDesignCallCtx): Promise<SoundDesignApplyAnswer> {
       const { doc, revision } = store.getProject(projectId);
-      if (revision !== body.expectedRevision) throw soundDesignError('staleRevision', { expectedRevision: body.expectedRevision, revision }, body.expectedRevision, revision);
+      // behind only by background commits (an automatic analysis, a finished import) goes ahead as Store.commit accepts it (ADR-0043
+      // amendment); the commit below is checked against expectedRevision by the store itself
+      if (!store.strictMayProceed(projectId, body.expectedRevision)) throw soundDesignError('staleRevision', { expectedRevision: body.expectedRevision, revision }, body.expectedRevision, revision);
       const seq = sequenceOf(doc, body.sequenceId);
       const keys = [...new Set(body.keys)];
       if (!keys.length) throw soundDesignError('nothingChosen');

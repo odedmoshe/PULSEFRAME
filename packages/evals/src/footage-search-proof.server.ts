@@ -165,7 +165,9 @@ const checks: Record<string, () => Promise<true | string>> = {
         for (const q of ['תוויתסוד', 'אלף', 'colours', 'זקכשאילתה']) {
           const r = await search(h, who, pid, q);
           if (r.status !== 200) return `${name}: ${r.status}`;
-          if (Object.keys(r.body).sort().join() !== 'exact,heuristic,note,picture,pictureState' || r.body.pictureState !== 'owner_only' || r.body.picture.length) return `${name}: answer shape ${Object.keys(r.body)}`;
+          // wave 8 understand (W1, search/answer.ts) added the «לפי מה שתואר» section to every answer: notes + notesState, the same for every
+          // credential; the label/person/query byte test below covers it too
+          if (Object.keys(r.body).sort().join() !== 'exact,heuristic,note,notes,notesState,picture,pictureState' || r.body.pictureState !== 'owner_only' || r.body.picture.length) return `${name}: answer shape ${Object.keys(r.body)}`;
           for (const m of r.body.exact) if (Object.keys(m).sort().join() !== 'assetId,end,sources,start' || m.sources.some((s: string) => !['name', 'date', 'event', 'transcript'].includes(s))) return `${name}: moment ${JSON.stringify(m)}`;
           if (/תוויתסוד|אלף|זקכשאילתה/.test(r.text)) return `${name}: the label, the person or the query is in the answer`;
           if (q !== 'colours' && r.body.exact.length) return `${name} found something for «${q === 'זקכשאילתה' ? 'the planted query' : q}»`;
@@ -195,7 +197,8 @@ const checks: Record<string, () => Promise<true | string>> = {
         if (r.status !== 403 || r.body.error.code !== 'owner_required') return `${m} ${p}: ${r.status} ${r.body?.error?.code}`;
       }
     const tools: { name: string }[] = (await h.rpc(h.owner, 'tools/list', {})).result.tools;
-    const searchy = tools.map((t) => t.name).filter((n) => /footage|search_index|scan|similar|like_this/.test(n));
+    // understand_footage (wave 8, ADR-0043) runs the footage analysis; it searches nothing, so it is not a search tool
+    const searchy = tools.map((t) => t.name).filter((n) => n !== 'understand_footage' && /footage|search_index|scan|similar|like_this/.test(n));
     if (searchy.join() !== 'find_in_footage') return `MCP search tools: ${searchy}`;
     evidence.S5 = { ownerRoutesRefused: 12, mcpSearchTools: searchy };
     return true;

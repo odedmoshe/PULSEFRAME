@@ -1,5 +1,5 @@
 {
- "when": "2026-11-26T07:48:18.723Z",
+ "when": "2026-12-02T20:27:52.655Z",
  "exit": 0,
  "checksPassed": 19,
  "checks": 19,
@@ -8,13 +8,13 @@
    "check": "S1",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.5
+   "seconds": 1.4
   },
   {
    "check": "S1",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 2.9
+   "seconds": 10.4
   },
   {
    "check": "S2",
@@ -26,55 +26,55 @@
    "check": "S3",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.1
   },
   {
    "check": "S3",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 0.3
+   "seconds": 1.8
   },
   {
    "check": "S3",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 0.1
+   "seconds": 0.4
   },
   {
    "check": "S4",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.3
   },
   {
    "check": "S5",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.1
+   "seconds": 0.8
   },
   {
    "check": "S6",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.3
+   "seconds": 1.8
   },
   {
    "check": "S7",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.7
+   "seconds": 1.7
   },
   {
    "check": "S8",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 2.6
+   "seconds": 3.8
   },
   {
    "check": "S8",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 10
+   "seconds": 18.8
   },
   {
    "check": "S9",
@@ -86,49 +86,49 @@
    "check": "S9",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 0.4
+   "seconds": 1.7
   },
   {
    "check": "S10",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 4.7
+   "seconds": 11.1
   },
   {
    "check": "S11",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.5
+   "seconds": 3.5
   },
   {
    "check": "S12",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.2
+   "seconds": 0.7
   },
   {
    "check": "S13",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.2
+   "seconds": 0.9
   },
   {
    "check": "S14",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 3.5
+   "seconds": 3.2
   },
   {
    "check": "S15",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.9
+   "seconds": 1.5
   },
   {
    "check": "S16",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.4
+   "seconds": 1.9
   },
   {
    "check": "S17",
@@ -140,13 +140,13 @@
    "check": "S18",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 0.8
+   "seconds": 1.8
   },
   {
    "check": "U1",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 14.3
+   "seconds": 25.5
   }
  ],
  "evidence": {
@@ -249,8 +249,8 @@
     "sample": "one sample on a shared 4-CPU machine, not gated",
     "vectors": 200000,
     "dim": 768,
-    "dotMs": 301.8,
-    "top200Ms": 58.4,
+    "dotMs": 690.1,
+    "top200Ms": 160.3,
     "best": 911833
    }
   },
@@ -313,7 +313,7 @@
    },
    "S8": {
     "canceledAfterBatches": 1,
-    "exportMs": 1500,
+    "exportMs": 1504,
     "batchesAfterExport": 1
    },
    "S11": {
@@ -365,9 +365,9 @@
    },
    "S15": {
     "scanLabels": [
-     "local.search.picture scan prj_IFEqnBTwMaA"
+     "local.search.picture scan prj_LUuhWpJ84Lw"
     ],
-    "toolMs": 364,
+    "toolMs": 375,
     "queryDuringScan": "busy"
    },
    "S16": {
@@ -385,7 +385,7 @@
     },
     "found": [
      {
-      "asset": "ast_2e2a07d2600",
+      "asset": "ast_516e442c1e0",
       "start": "",
       "end": "",
       "sources": "name",
@@ -414,7 +414,7 @@
      "start": "9/10",
      "end": "13/10",
      "sources": "transcript",
-     "asset": "ast_7d62adfe5a0"
+     "asset": "ast_a03bc061140"
     },
     "placed": {
      "commits": 1,
@@ -435,8 +435,8 @@
    },
    "U1": {
     "he1280.layout": {
-     "scrollW": 228,
-     "clientW": 228,
+     "scrollW": 224,
+     "clientW": 224,
      "overlap": false,
      "outside": false,
      "buttons": 3
@@ -448,8 +448,8 @@
     "he1280.insert": 1,
     "he1280.live": "נמצא רגע אחד",
     "he1440.layout": {
-     "scrollW": 260,
-     "clientW": 260,
+     "scrollW": 256,
+     "clientW": 256,
      "overlap": false,
      "outside": false,
      "buttons": 3
@@ -461,8 +461,8 @@
     "he1440.insert": 1,
     "he1440.live": "נמצא רגע אחד",
     "en1280.layout": {
-     "scrollW": 228,
-     "clientW": 228,
+     "scrollW": 224,
+     "clientW": 224,
      "overlap": false,
      "outside": false,
      "buttons": 3
@@ -470,8 +470,8 @@
     "en1280.insert": 1,
     "en1280.live": "One moment found",
     "en1440.layout": {
-     "scrollW": 260,
-     "clientW": 260,
+     "scrollW": 256,
+     "clientW": 256,
      "overlap": false,
      "outside": false,
      "buttons": 3
@@ -490,7 +490,7 @@
    },
    "S8": {
     "route": "server-software-canvas2d",
-    "exportSeconds": 0.734,
+    "exportSeconds": 4.208,
     "exportStatus": "succeeded",
     "exportBytes": 3111,
     "batches": 6,

@@ -315,6 +315,15 @@ export class Store {
    * `changes` of those commits, oldest first, when there are at most STRICT_BACKGROUND_MAX of them and none is anything else;
    * null otherwise (the caller answers stale_revision as before).
    */
+  /**
+   * For a planner that checks expectedRevision itself before doing slow work (making a file): whether `expectedRevision` is current or
+   * behind ONLY by background commits, i.e. whether Store.commit's strict mode could still accept a commit against it (the commit
+   * itself then checks the edit is exactly as planned). False means stale_revision now.
+   */
+  strictMayProceed(projectId: string, expectedRevision: number): boolean {
+    const { revision } = this.getProject(projectId);
+    return expectedRevision === revision || this.backgroundSince(projectId, expectedRevision, revision) !== null;
+  }
   private backgroundSince(projectId: string, expectedRevision: number, revision: number): EntityChange[][] | null {
     if (!Number.isInteger(expectedRevision) || expectedRevision < 0 || expectedRevision > revision || revision - expectedRevision > STRICT_BACKGROUND_MAX) return null;
     const rows = this.db.prepare('SELECT kind, changes FROM transactions WHERE project_id = ? AND revision > ? ORDER BY revision').all(projectId, expectedRevision) as { kind: string; changes: string }[];

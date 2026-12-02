@@ -1,5 +1,5 @@
 {
- "when": "2026-11-26T07:48:18.722Z",
+ "when": "2026-12-02T20:27:52.614Z",
  "web": true,
  "pageErrors": [],
  "evidence": {
@@ -12,7 +12,7 @@
    },
    "found": [
     {
-     "asset": "ast_2e2a07d2600",
+     "asset": "ast_516e442c1e0",
      "start": "",
      "end": "",
      "sources": "name",
@@ -41,7 +41,7 @@
     "start": "9/10",
     "end": "13/10",
     "sources": "transcript",
-    "asset": "ast_7d62adfe5a0"
+    "asset": "ast_a03bc061140"
    },
    "placed": {
     "commits": 1,
@@ -62,8 +62,8 @@
   },
   "U1": {
    "he1280.layout": {
-    "scrollW": 228,
-    "clientW": 228,
+    "scrollW": 224,
+    "clientW": 224,
     "overlap": false,
     "outside": false,
     "buttons": 3
@@ -75,8 +75,8 @@
    "he1280.insert": 1,
    "he1280.live": "נמצא רגע אחד",
    "he1440.layout": {
-    "scrollW": 260,
-    "clientW": 260,
+    "scrollW": 256,
+    "clientW": 256,
     "overlap": false,
     "outside": false,
     "buttons": 3
@@ -88,8 +88,8 @@
    "he1440.insert": 1,
    "he1440.live": "נמצא רגע אחד",
    "en1280.layout": {
-    "scrollW": 228,
-    "clientW": 228,
+    "scrollW": 224,
+    "clientW": 224,
     "overlap": false,
     "outside": false,
     "buttons": 3
@@ -97,8 +97,8 @@
    "en1280.insert": 1,
    "en1280.live": "One moment found",
    "en1440.layout": {
-    "scrollW": 260,
-    "clientW": 260,
+    "scrollW": 256,
+    "clientW": 256,
     "overlap": false,
     "outside": false,
     "buttons": 3

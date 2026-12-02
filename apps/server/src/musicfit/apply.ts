@@ -30,7 +30,9 @@ const blockingError = (p: Prepared['plan']) => {
 export async function applyMusicFit(store: Store, gov: Governance, principal: Principal, projectId: string, req: MusicFitApplyRequest, signal?: AbortSignal): Promise<MusicFitApplyResult> {
   mayApplyMusicFit(gov, principal, projectId);
   const p = store.getProject(projectId);
-  if (p.revision !== req.expectedRevision) throw staleRevision(req.expectedRevision, p.revision);
+  // behind only by background commits (an automatic scene-cut run, an import that finished on its own) goes ahead as Store.commit
+  // would accept it (ADR-0043 amendment); commit (1) below is checked against expectedRevision by the store itself
+  if (!store.strictMayProceed(projectId, req.expectedRevision)) throw staleRevision(req.expectedRevision, p.revision);
   const { expectedRevision, ...planReq } = req;
   const prepared = await prepareMusicFit(store, projectId, p.doc, p.revision, planReq, signal, { ownerSession: readsKeptWords(principal) });
   if (prepared.plan.blocking.length) throw blockingError(prepared.plan);
