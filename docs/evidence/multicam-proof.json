@@ -2,7 +2,7 @@
   "proof": "multicam",
   "adr": "ADR-0020",
   "status": "pass",
-  "generatedAt": "2026-11-26T07:06:38.903Z",
+  "generatedAt": "2026-12-02T07:16:21.203Z",
   "machine": {
     "platform": "linux",
     "cpus": 4,
@@ -188,9 +188,9 @@
       "name": "document bytes, commit p95, GET project p95 at 1000 segments (recorded)",
       "value": {
         "segments": 1001,
-        "documentBytes": 412272,
-        "commitP95Ms": 44.41,
-        "getProjectP95Ms": 30.23
+        "documentBytes": 412560,
+        "commitP95Ms": 67.81,
+        "getProjectP95Ms": 20.76
       },
       "budget": "recorded",
       "pass": true
@@ -199,8 +199,8 @@
       "id": "M5",
       "name": "undo of a 1000-cut switch gives an equal creativeProjection",
       "value": {
-        "switchMs": 81.02,
-        "undoMs": 143.43
+        "switchMs": 130.78,
+        "undoMs": 81.46
       },
       "budget": "equal",
       "pass": true
@@ -245,7 +245,7 @@
       "id": "M6",
       "name": "planning time for a 60-minute program (recorded)",
       "value": {
-        "ms": 339.54,
+        "ms": 395.15,
         "ops": 1
       },
       "budget": "recorded",
@@ -255,11 +255,11 @@
       "id": "M3",
       "name": "envelope + sync of 3 × 10 min on this CPU (a miss is reported)",
       "value": {
-        "wallSeconds": 13.2,
+        "wallSeconds": 14.47,
         "timingsMs": {
-          "envelope": 5777,
-          "coarse": 608,
-          "fine": 6712
+          "envelope": 6893,
+          "coarse": 412,
+          "fine": 7082
         },
         "verdicts": [
           "reference",
@@ -314,12 +314,12 @@
         }
       ],
       "turns": 21,
-      "generateSeconds": 46
+      "generateSeconds": 55.83
     },
     "dryRunTimingsMs": {
-      "envelope": 3688,
-      "coarse": 319,
-      "fine": 6171
+      "envelope": 3767,
+      "coarse": 299,
+      "fine": 5909
     },
     "m4": {
       "segments": 81,
@@ -332,13 +332,13 @@
     },
     "m8": {
       "segments": 1001,
-      "documentBytes": 412272,
-      "commitP95Ms": 44.41,
-      "getProjectP95Ms": 30.23
+      "documentBytes": 412560,
+      "commitP95Ms": 67.81,
+      "getProjectP95Ms": 20.76
     },
     "m5": {
-      "switchMs": 81.02,
-      "undoMs": 143.43,
+      "switchMs": 130.78,
+      "undoMs": 81.46,
       "segments": 1001
     },
     "dialogueSync": [
@@ -369,16 +369,16 @@
       "shots": 24,
       "shortestShot": 2,
       "segments": 24,
-      "planning60minMs": 339.54,
+      "planning60minMs": 395.15,
       "planning60minOps": 1
     },
     "m3": {
       "threeTimesTenMinutes": {
-        "wallSeconds": 13.2,
+        "wallSeconds": 14.47,
         "timingsMs": {
-          "envelope": 5777,
-          "coarse": 608,
-          "fine": 6712
+          "envelope": 6893,
+          "coarse": 412,
+          "fine": 7082
         },
         "verdicts": [
           "reference",
