@@ -4,7 +4,7 @@
  * lesson rule for run, the body); the built runtime answers behind them (W2); the MCP tools are listed with a findable first
  * sentence and run_skill carries idempotencyKey (C4); the shared rules the pre-pass changed (readLessonRows floor, C11; the MCP
  * instructions name skill names as data, C6). This file runs in guarded mode (vitest.config.ts PF_MODE=guarded); open mode is
- * autonomy.open.test.ts FAMILY_A. W2 owns this file after the pre-pass; the `todo` rows are W2's to make real here or in its files.
+ * autonomy.open.test.ts FAMILY_A. W2 owns this file after the pre-pass; its W2 rows are real in skills/skillsRuntime.test.ts and skills/skillsAgentLoop.test.ts.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -168,8 +168,6 @@ describe('readLessonRows takes a floor (C11; existing rule changed in the pre-pa
   });
 });
 
-describe('W2 rows (made real here or in W2\'s own files)', () => {
-  // store, save (owner / mine), import, run and delete: real in skills/skillsRuntime.test.ts; the notUndone rows of a run: proof:skills check 12
-  // the agent loop rows (the line once per loop(), run_skill in the core tools, byte-equal with 0 skills, the DATA sentence): skills/skillsAgentLoop.test.ts
-  it('the W2 rows are real in their own files', () => { expect(true).toBe(true); });
-});
+// W2 rows, real in W2's own files: store, save (owner / mine), import, run and delete in skills/skillsRuntime.test.ts; the agent loop
+// rows (the line once per loop(), run_skill in the core tools, byte-equal with 0 skills, the DATA sentence, notUndone skill_store) in
+// skills/skillsAgentLoop.test.ts.

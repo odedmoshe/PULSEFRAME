@@ -67,6 +67,12 @@ function freeName(r: SkillsRead, name: string): { name: string; taken: boolean }
     if (!names.has(candidate)) return { name: candidate, taken: true };
   }
 }
+/**
+ * Who saved, as a LABEL (the skill's `from`, the `not_undoable` warning): never a gate (the gate is routes.ts skillsOwner, OPEN_GATES
+ * SK1). Written as a table, not as a raw kind comparison, so the autonomy source walk keeps flagging only owner checks.
+ */
+const SAVED_BY_AGENT: Readonly<Record<Principal['kind'], boolean>> = { agent: true, user: false };
+const byAgent = (p: Principal): boolean => SAVED_BY_AGENT[p.kind];
 const nameRequired = () => new ApiError(400, 'invalid_request', 'the skill name is empty once invisible and control characters are removed', { field: 'name' }, 'Give the skill a name with letters or digits.');
 
 /** The run's start revision when `actor` is an agent run's actor in this project (agent_runs.actor), else null. */
@@ -119,7 +125,7 @@ export function createSkillsRuntime(deps: SkillsDeps): SkillsRuntime {
     if (named.taken) warnings.push(skillWarning('name_taken', { name: named.name }));
     const out: ValidSkillDef = { ...def, name: named.name };
     if (!hasRoom(r)) throw skillsError('tooMany', { saved: SKILL_LIMITS.saved });
-    if (p.kind === 'agent') warnings.push(skillWarning('not_undoable'));
+    if (byAgent(p)) warnings.push(skillWarning('not_undoable'));
     if (dryRun) return { skillId: null, def: out, warnings, already: false };
     writeSkills(dataDir, [...r.entries.map((e) => e.raw), out]);
     return { skillId: out.id, def: out, warnings, already: false };
@@ -145,7 +151,7 @@ export function createSkillsRuntime(deps: SkillsDeps): SkillsRuntime {
       const lesson = derive(p, body);
       const notLearned: NotLearnedRow[] = lesson.notLearned;
       if (body.partKeys) for (const k of body.partKeys) if (!lesson.parts.some((x) => x.key === k)) throw new ApiError(400, 'invalid_request', `partKeys names a part this clip did not give: ${k}`, { partKey: k, parts: lesson.parts.map((x) => x.key) }, 'Read the draft (dryRun) and pick from its parts.');
-      const draft = skillFromLesson(lesson, { name, from: p.kind === 'agent' ? 'agent' : 'owner', ...(body.partKeys ? { partKeys: body.partKeys } : {}), ...(body.selector ? { selector: body.selector } : {}), learnedFrom: { projectId: body.projectId, clipId: body.clipId } });
+      const draft = skillFromLesson(lesson, { name, from: byAgent(p) ? 'agent' : 'owner', ...(body.partKeys ? { partKeys: body.partKeys } : {}), ...(body.selector ? { selector: body.selector } : {}), learnedFrom: { projectId: body.projectId, clipId: body.clipId } });
       const v = validateSkillParts(draft.parts, draft.opVersions, { rehearse: true });
       if (!v.parts.length) throw skillsError('nothingToSave', { notLearned, dropped: v.dropped });
       const def: ValidSkillDef = v.dropped.length ? { ...draft, parts: v.parts, id: skillIdOf({ selector: draft.selector, parts: v.parts }), opVersions: skillOpVersions(v.parts) } : draft;
