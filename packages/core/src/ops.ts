@@ -1234,7 +1234,8 @@ defineOp({
     f.clip.start = a.start;
     for (const o of others) { o.clip.start = T.add(o.clip.start, delta); sortClips(o.track); }
     sortClips(target);
-    return { affectedIds: [...moving], summary: `Moved clip to ${fmt(a.start)}` };
+    const output = withHandleWarnings(d, moving, undefined);
+    return { affectedIds: [...moving], summary: `Moved clip to ${fmt(a.start)}`, ...(output ? { output } : {}) };
   },
 });
 
@@ -1294,7 +1295,8 @@ defineOp({
         sortClips(track);
       }
     }
-    return { affectedIds: targets.map((t) => t.clip.id), summary: `Trimmed ${a.edge} of clip to ${fmt(a.to)}` };
+    const output = withHandleWarnings(d, targets.map((t) => t.clip.id), undefined);
+    return { affectedIds: targets.map((t) => t.clip.id), summary: `Trimmed ${a.edge} of clip to ${fmt(a.to)}`, ...(output ? { output } : {}) };
   },
 });
 
@@ -1321,7 +1323,7 @@ defineOp({
         throw new OpError('out_of_bounds', 'the source has no material that far', { clipId: clip.id, maxEarlier: room.earlier, maxLater: room.later }, 'Slip by at most maxEarlier backwards or maxLater forwards.');
       clip.sourceIn = sourceIn;
     }
-    return { affectedIds: targets.map((t) => t.clip.id), summary: `Slipped clip by ${fmt(a.by)}`, output: { sourceIn: (f.clip as Extract<Clip, { type: 'media' }>).sourceIn } };
+    return { affectedIds: targets.map((t) => t.clip.id), summary: `Slipped clip by ${fmt(a.by)}`, output: withHandleWarnings(d, targets.map((t) => t.clip.id), { sourceIn: (f.clip as Extract<Clip, { type: 'media' }>).sourceIn }) };
   },
 });
 
@@ -1576,7 +1578,8 @@ defineOp({
     }
     for (const { clip } of items.values()) clip.start = T.add(clip.start, a.delta);
     for (const track of new Set([...items.values()].map((i) => i.track))) sortClips(track);
-    return { affectedIds: [...moving], summary: `Moved ${moving.size} clip(s) by ${fmt(a.delta)}` };
+    const output = withHandleWarnings(d, moving, undefined);
+    return { affectedIds: [...moving], summary: `Moved ${moving.size} clip(s) by ${fmt(a.delta)}`, ...(output ? { output } : {}) };
   },
 });
 defineOp({
@@ -1691,7 +1694,7 @@ defineOp({
     return {
       affectedIds: [...new Set([...deletedClipIds, ...movedClipIds, ...unlinked])],
       summary: `Deleted ${deletedClipIds.length} clip(s) and closed the gap${movedClipIds.length ? `; ${movedClipIds.length} clip(s) moved earlier` : ''}${unlinked.length ? `; ${unlinked.length} clip(s) no longer linked` : ''}`,
-      output: { deletedClipIds, movedClipIds, unlinkedClipIds: unlinked, closed },
+      output: withHandleWarnings(d, movedClipIds, { deletedClipIds, movedClipIds, unlinkedClipIds: unlinked, closed }),
     };
   },
 });
@@ -3080,6 +3083,40 @@ export function checkTransition(d: ProjectDocument, track: Track, clip: MediaCli
   const options = transitionDef(tr.type)?.options ?? [];
   for (const option of ['color', 'seed'] as const) if (tr[option] !== undefined && !options.includes(option)) throw new OpError('incompatible', `the ${tr.type} transition has no ${option} option`, { option, type: tr.type, options: [...options] }, 'list_catalog → transitions[].options lists the options of each type.');
 }
+/**
+ * Warn, never refuse (audit 2026-12-02, decision D5): an edit that moves, slips or trims clips (slip_clip, move_clip, move_clips,
+ * trim_clip, ripple_trim, ripple_delete_clips, close_gaps) may leave a transition with less unused source after the previous clip
+ * than it needs; the evaluator then holds the previous clip's last picture for the rest of it. set_transition refuses that state;
+ * these edits succeed and their output carries one row per such transition in `warnings` (the channel replace_clip_media's
+ * format_keys_kept uses). Only transitions whose clip or previous clip the edit touched are checked.
+ */
+export const TRANSITION_HANDLE_WARNING = {
+  code: 'transition_short_handle',
+  he: 'למעבר אין מספיק חומר אחרי סוף הקליפ שלפניו, ולכן התמונה של הקליפ הקודם קופאת בחלק מהמעבר. קצרו את המעבר או הזיזו את החיתוך.',
+  en: 'The transition has less unused source after the previous clip than it needs, so that clip\'s last picture holds still for part of it. Shorten the transition or move the cut.',
+} as const;
+export interface TransitionHandleWarningRow { code: typeof TRANSITION_HANDLE_WARNING.code; clipId: string; previousClipId: string; needFrames: number; haveFrames: number }
+export function transitionHandleWarnings(d: ProjectDocument, touched: Iterable<string>): TransitionHandleWarningRow[] {
+  const ids = new Set(touched), out: TransitionHandleWarningRow[] = [];
+  for (const seq of Object.values(d.sequences)) for (const track of seq.tracks) {
+    if (track.kind !== 'video') continue;
+    for (const clip of track.clips) {
+      if (clip.type !== 'media' || !clip.transition) continue;
+      const { prev, haveOut } = transitionSource(d, track, clip);
+      if (!prev || haveOut === null || (!ids.has(clip.id) && !ids.has(prev.id))) continue;
+      const tr = clip.transition, need = tr.velocity ? velocityNeeds(tr.frames, tr.velocity).outFrames : tr.frames;
+      if (haveOut < need) out.push({ code: TRANSITION_HANDLE_WARNING.code, clipId: clip.id, previousClipId: prev.id, needFrames: need, haveFrames: Math.max(0, haveOut) });
+    }
+  }
+  return out;
+}
+/** `output` with the D5 rows of the touched clips added to its `warnings` (none: unchanged). */
+export function withHandleWarnings(d: ProjectDocument, touched: Iterable<string>, output: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  const rows = transitionHandleWarnings(d, touched);
+  if (!rows.length) return output;
+  const had = Array.isArray(output?.warnings) ? (output!.warnings as unknown[]) : [];
+  return { ...output, warnings: [...had, ...rows] };
+}
 const transitionTarget = (d: ProjectDocument, clipId: string): { clip: MediaClip; track: Track } => {
   const { clip, track } = pictureClip(d, clipId);
   refuseAdjustment(clip, 'given a transition', 'Fade the adjustment in or out with its opacity instead (apply_motion_preset motion.in.fade or motion.out.fade).');
@@ -4196,7 +4233,7 @@ defineOp({
     const affected = new Set<string>();
     for (const g of gaps.reverse()) { const c = cutRange(d, seq, g.start, g.end, seq.tracks, true, ctx); for (const id of [...c.changed, ...c.markersMoved, ...c.markersRemoved, ...c.unlinked]) affected.add(id); }
     const total = gaps.reduce((n, g) => T.add(n, T.sub(g.end, g.start)), T.ZERO);
-    return { affectedIds: [...affected], summary: `Closed ${gaps.length} gap(s), ${fmt(total)} in all`, output: { gaps: gaps.reverse(), removed: total } };
+    return { affectedIds: [...affected], summary: `Closed ${gaps.length} gap(s), ${fmt(total)} in all`, output: withHandleWarnings(d, affected, { gaps: gaps.reverse(), removed: total }) };
   },
 });
 

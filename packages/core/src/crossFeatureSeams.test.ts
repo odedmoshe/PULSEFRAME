@@ -102,3 +102,17 @@ describe('freeze_frame holds a keyed channel (D4, freezeHold.ts holdChannel)', (
     }
   });
 });
+
+describe('a transition left without enough handle: warn, never refuse (D5)', () => {
+  it('slip, trim and move of the previous clip succeed and their output names the transition; an edit that leaves it whole says nothing', async () => {
+    const { kitchenSink, f: F, tx: X } = await import('./crossFeature.testFixture.ts');
+    const { TRANSITION_HANDLE_WARNING } = await import('./index.ts');
+    const w = kitchenSink(); // pre (0–30, source 0–30 of a 600-frame file) then pic with a 10-frame dissolve
+    const warned = (ops: Parameters<typeof X>[1]) => { const r = X(w.doc, ops); expect(validateProject(r.doc)).toEqual([]); return (r.results.at(-1)!.output?.warnings ?? []) as { code: string; clipId: string; needFrames: number; haveFrames: number }[]; };
+    expect(warned([{ op: 'slip_clip', args: { clipId: w.pre, by: F(565) } }])).toEqual([{ code: TRANSITION_HANDLE_WARNING.code, clipId: w.pic, previousClipId: w.pre, needFrames: 10, haveFrames: 5 }]);
+    expect(warned([{ op: 'slip_clip', args: { clipId: w.pre, by: F(100) } }])).toEqual([]);
+    expect(warned([{ op: 'move_clip', args: { clipId: w.pre, start: F(0) } }, { op: 'trim_clip', args: { clipId: w.pre, edge: 'start', to: F(1) } }])).toEqual([]);
+    expect(TRANSITION_HANDLE_WARNING.he).toMatch(/קצרו את המעבר או הזיזו את החיתוך/);
+    expect(TRANSITION_HANDLE_WARNING.en).toMatch(/Shorten the transition or move the cut/);
+  });
+});
