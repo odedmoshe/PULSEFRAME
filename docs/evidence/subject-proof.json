@@ -1,8 +1,8 @@
 {
   "proof": "proof:subject",
   "date": "2026-12-02",
-  "seconds": 149,
-  "summary": "11 pass, 2 fail, 0 blocked, 0 pending, 1 reported (of 14); one sample each",
+  "seconds": 96,
+  "summary": "13 pass, 0 fail, 0 blocked, 0 pending, 1 reported (of 14); one sample each",
   "machine": "the build container: 4 shared CPUs, no hardware GPU, headless Chromium; nobody here has looked at the framing",
   "checks": [
     "1 set_variant_keyframes sets, clears (per property and keys null) and one undo restores exactly; the master document and the other formats are byte-unchanged",
@@ -69,7 +69,7 @@
     {
       "id": "12",
       "status": "pass",
-      "sample": "{\"got\":{\"planned\":[[\"set_variant_keyframes\",\"clp_bbaf88eee60\"],[\"set_variant_override\",\"clp_6f26d8267b1\"],[\"set_variant_override\",\"clp_6f26d8267b2\"]],\"shots\":[[\"clp_bbaf88eee60\",\"track\",\"mtk_d587f575aa0\"],[\"clp_6f26d8267b1\",\"centre\",null],[\"clp_6f26d8267b2\",\"centre\",null]],\"warnings\":[[\"rotated_skipped\",\"clp_6f26d8267b0\"],[\"clip_centred\",\"clp_6f26d8267b1\"],[\"still_centred\",\"clp_6f26d8267b2\"],[\"follow_skipped\",\"clp_6f26d8267b3\"]],\"revision\":12},\"nothingCommitted\":true}"
+      "sample": "{\"got\":{\"planned\":[[\"set_variant_keyframes\",\"clp_22eb8ee0560\"],[\"set_variant_override\",\"clp_c97bf68da91\"],[\"set_variant_override\",\"clp_c97bf68da92\"]],\"shots\":[[\"clp_22eb8ee0560\",\"track\",\"mtk_ae4a4326c70\"],[\"clp_c97bf68da91\",\"centre\",null],[\"clp_c97bf68da92\",\"centre\",null]],\"warnings\":[[\"rotated_skipped\",\"clp_c97bf68da90\"],[\"clip_centred\",\"clp_c97bf68da91\"],[\"still_centred\",\"clp_c97bf68da92\"],[\"follow_skipped\",\"clp_c97bf68da93\"]],\"revision\":11},\"nothingCommitted\":true}"
     },
     {
       "id": "16",
@@ -79,17 +79,17 @@
     {
       "id": "T",
       "status": "reported",
-      "sample": "{\"flat\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":6,\"firstUnusableFrame\":6,\"worstErrorPx\":539.8,\"worstUsableErrorPx\":3.1,\"plan\":{\"shots\":[{\"clipId\":\"clp_4a52e4703d0\",\"source\":\"track\",\"motionTrackId\":\"mtk_b2e518b0760\",\"xKeys\":0,\"yKeys\":0,\"heldFrames\":90}],\"warnings\":[\"track_mostly_lost\"]}},\"textured\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":90,\"firstUnusableFrame\":null,\"worstErrorPx\":2.2,\"worstUsableErrorPx\":2.2,\"plan\":{\"shots\":[{\"clipId\":\"clp_50e0ca44040\",\"source\":\"track\",\"motionTrackId\":\"mtk_70bdc1c7b00\",\"xKeys\":80,\"yKeys\":0,\"heldFrames\":0}],\"warnings\":[]}}}"
+      "sample": "{\"flat\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":6,\"firstUnusableFrame\":6,\"worstErrorPx\":539.8,\"worstUsableErrorPx\":3.1,\"plan\":{\"shots\":[{\"clipId\":\"clp_fb0e5777520\",\"source\":\"track\",\"motionTrackId\":\"mtk_f0078831fe0\",\"xKeys\":0,\"yKeys\":0,\"heldFrames\":90}],\"warnings\":[\"track_mostly_lost\"]}},\"textured\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":90,\"firstUnusableFrame\":null,\"worstErrorPx\":2.2,\"worstUsableErrorPx\":2.2,\"plan\":{\"shots\":[{\"clipId\":\"clp_4bddd1e87b0\",\"source\":\"track\",\"motionTrackId\":\"mtk_e4a95a2ad10\",\"xKeys\":80,\"yKeys\":0,\"heldFrames\":0}],\"warnings\":[]}}}"
     },
     {
       "id": "13",
-      "status": "fail",
-      "sample": "threw: page.evaluate: ReferenceError: __name is not defined\n    at eval (eval at evaluate (:311:30), <anonymous>:1:79)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)\n    at check13 (/home/user/PULSEFRAME/.artifacts/wt/subj-int/packages/evals/src/subject-proof.ui.ts:97:32)\n    at async <anonymous> (/home/user/PULSEFRAME/.artifacts/wt/subj-int/packages/evals/src/subject-proof.ui.ts:212:103)\n    at async Module.runSubjectUiProof (/home/user/PULSEFRAM"
+      "status": "pass",
+      "sample": "stage pixels equal the server still (0 differing bytes)"
     },
     {
       "id": "15",
-      "status": "fail",
-      "sample": "he: the row does not start on the right (follow x 969, framing x 1069)"
+      "status": "pass",
+      "sample": "he and en: one transaction, exact undo/redo, strip = format keys (read-only), two drags each added one x key and kept every planned key, clear in one revision, Tab+Enter, RTL"
     }
   ],
   "measurements": {
@@ -111,9 +111,9 @@
       ],
       "shots": [
         {
-          "clipId": "clp_20810d00150",
+          "clipId": "clp_e56949faf30",
           "source": "track",
-          "motionTrackId": "mtk_d2d538704e0",
+          "motionTrackId": "mtk_2bf34f1a6e0",
           "xKeys": 79,
           "yKeys": 0,
           "heldFrames": 0
@@ -134,9 +134,9 @@
         "plan": {
           "shots": [
             {
-              "clipId": "clp_4a52e4703d0",
+              "clipId": "clp_fb0e5777520",
               "source": "track",
-              "motionTrackId": "mtk_b2e518b0760",
+              "motionTrackId": "mtk_f0078831fe0",
               "xKeys": 0,
               "yKeys": 0,
               "heldFrames": 90
@@ -158,9 +158,9 @@
         "plan": {
           "shots": [
             {
-              "clipId": "clp_50e0ca44040",
+              "clipId": "clp_4bddd1e87b0",
               "source": "track",
-              "motionTrackId": "mtk_70bdc1c7b00",
+              "motionTrackId": "mtk_e4a95a2ad10",
               "xKeys": 80,
               "yKeys": 0,
               "heldFrames": 0
