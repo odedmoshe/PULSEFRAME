@@ -701,9 +701,10 @@ async function main() {
     console.log('\n# move a track');
     const mvB = await getDoc();
     const orderOf = (d: ProjectDocument) => d.sequences.seq_main!.tracks.map((tr) => tr.id);
-    // the timeline rows, top to bottom (UX_REDESIGN §4.7): titles, captions, the picture stack as drawn (adjustment and video
-    // tracks, front-most first), then sound in list order. The project lists picture tracks bottom-most first.
-    const laneRows = (d: ProjectDocument) => { const tr = d.sequences.seq_main!.tracks; const back = (k: string[]) => tr.filter((t) => k.includes(t.kind)).reverse().map((t) => t.id); return [...back(['text']), ...back(['caption']), ...back(['adjustment', 'video']), ...tr.filter((t) => t.kind === 'audio').map((t) => t.id)]; };
+    // the timeline rows, top to bottom: every drawn track (picture, title, caption, adjustment) in layer order, front-most first
+    // (lane order is the layer order, owner 2026-12-01; interactions.math.ts laneOrder), then sound in list order. The project
+    // lists drawn tracks bottom-most first.
+    const laneRows = (d: ProjectDocument) => { const tr = d.sequences.seq_main!.tracks; return [...tr.filter((t) => t.kind !== 'audio').reverse().map((t) => t.id), ...tr.filter((t) => t.kind === 'audio').map((t) => t.id)]; };
     const shownOrder = async () => page.locator('.track').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.trackId));
     await page.waitForFunction((want) => JSON.stringify([...document.querySelectorAll('.track')].map((e) => (e as HTMLElement).dataset.trackId)) === want, JSON.stringify(laneRows(mvB.project)), { timeout: 8000 }).catch(() => {});
     const shownBefore = await shownOrder();
@@ -726,7 +727,7 @@ async function main() {
     let mvU = await getDoc();
     for (let i = 0; i < 50 && mvU.revision === mvA.revision; i++) { await new Promise((r) => setTimeout(r, 100)); mvU = await getDoc(); }
     const b0 = orderOf(mvB.project);
-    check('"move track up" from the palette (its exact name, so Enter runs that command, not the command bar\'s unknown answer) swaps the selected clip\'s track with the one above it in the list, the timeline rows before and after are exactly the lane order of that list (titles, captions, picture stack front-most first, sound in list order), and Ctrl+Z restores the order', upCmd === 'track.moveUp' && upActive === 'pf-palette-opt-track-moveUp' && JSON.stringify(orderOf(mvA.project)) === JSON.stringify([b0[1], b0[0], ...b0.slice(2)]) && JSON.stringify(shownBefore) === JSON.stringify(laneRows(mvB.project)) && JSON.stringify(shownAfter) === JSON.stringify(laneRows(mvA.project)) && JSON.stringify(orderOf(mvU.project)) === JSON.stringify(b0), { upCmd, upActive, before: b0.length, moved: orderOf(mvA.project)[1] === b0[0], shownMatches: JSON.stringify(shownAfter) === JSON.stringify(laneRows(mvA.project)), restored: JSON.stringify(orderOf(mvU.project)) === JSON.stringify(b0), kinds: mvB.project.sequences.seq_main!.tracks.map((t) => t.kind), shownBefore, shownAfter, rowsBefore: laneRows(mvB.project) });
+    check('"move track up" from the palette (its exact name, so Enter runs that command, not the command bar\'s unknown answer) swaps the selected clip\'s track with the one above it in the list, the timeline rows before and after are exactly the lane order of that list (drawn tracks front-most first, i.e. the list reversed; sound in list order), and Ctrl+Z restores the order', upCmd === 'track.moveUp' && upActive === 'pf-palette-opt-track-moveUp' && JSON.stringify(orderOf(mvA.project)) === JSON.stringify([b0[1], b0[0], ...b0.slice(2)]) && JSON.stringify(shownBefore) === JSON.stringify(laneRows(mvB.project)) && JSON.stringify(shownAfter) === JSON.stringify(laneRows(mvA.project)) && JSON.stringify(orderOf(mvU.project)) === JSON.stringify(b0), { upCmd, upActive, before: b0.length, moved: orderOf(mvA.project)[1] === b0[0], shownMatches: JSON.stringify(shownAfter) === JSON.stringify(laneRows(mvA.project)), restored: JSON.stringify(orderOf(mvU.project)) === JSON.stringify(b0), kinds: mvB.project.sequences.seq_main!.tracks.map((t) => t.kind), shownBefore, shownAfter, rowsBefore: laneRows(mvB.project) });
 
     console.log('\n# full history dialog');
     await fetch(`${s.url}/api/v1/projects/${pid}/transactions`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ ops: [{ op: 'add_marker', args: { time: T.frameTime(7, R), label: 'from an agent' } }] }) }); // one edit by an agent, so the filter has something to show
