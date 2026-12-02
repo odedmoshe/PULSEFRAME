@@ -70,7 +70,7 @@ describe('following a track (divided by the region track\'s k)', () => {
   it('rebasing keeps the shape where it is on the shown frame, and the size by the k ratio', () => {
     const f = followFrame(region(2000), 7, 30)!;
     const s = { shape: 'ellipse' as const, x: 0.1, y: 0.2, width: 0.2, height: 0.4, feather: 0 };
-    const to = rebaseSubject(s, null, f, 'm') as Extract<SubjectInput, { shape: 'ellipse' }>;
+    const to = rebaseSubject(s, null, f, 'm') as SubjectInput;
     const shown = fromStored([to.x!, to.y!], f);
     near(shown[0], 0.1, 1e-5); near(shown[1], 0.2, 1e-5); near(to.width!, 0.1, 1e-5);
     expect(to.motionTrackId).toBe('m');
