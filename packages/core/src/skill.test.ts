@@ -175,15 +175,16 @@ describe('the rehearsal (plan §4.3 step 4, risk 5)', () => {
     });
     expect(skipped).toEqual(['set_clip_stabilise:incompatible']);
   });
-  it('fails only on invalid_args / forbidden_op / unknown_op; a skip that depends on the target passes', () => {
+  it('fails only on invalid_args / forbidden_op / unknown_op / not_found; a skip that depends on the target passes', () => {
     // stabilise needs the file's measured motion: a target fact, so the rehearsal passes although the plan skips it
     const plan = planApplyLesson(rehearsalDocument(), { sourceClipId: 'skl_x', parts: [partFor('set_clip_stabilise')], targets: [rehearsalIds().video] });
     expect(plan.skipped.map((s) => s.code)).not.toContain('invalid_args');
     expect(rehearseSkillPart(part('g', 'gain', [{ op: 'set_clip_gain', args: { clipId: sound, gain: 99 } }]))).toMatchObject({ ok: false, opCode: 'invalid_args' });
     expect(rehearseSkillPart(part('t', 'transition', [{ op: 'set_transition', args: { clipId: clip, type: 'no-such-transition' } }]))).toMatchObject({ ok: false, opCode: 'invalid_args' });
     expect(rehearseSkillPart(part('x', 'look', [{ op: 'add_clip', args: { clipId: clip } }]))).toMatchObject({ ok: false, opCode: 'forbidden_op' });
-    // a look id the catalogue does not hold is refused not_found by the op: NOT a rehearsal failure (the brief's three codes)
-    expect(rehearseSkillPart(part('l', 'look', [{ op: 'apply_look', args: { clipId: clip, lookId: 'no-such-look' } }]))).toEqual({ ok: true });
+    // a look id the catalogue does not hold is refused not_found by the op: a rehearsal failure (lead, after W1: every target of the
+    // rehearsal document exists, so not_found can only mean a catalogue id this build does not hold; proof check 9h)
+    expect(rehearseSkillPart(part('l', 'look', [{ op: 'apply_look', args: { clipId: clip, lookId: 'no-such-look' } }]))).toMatchObject({ ok: false, opCode: 'not_found' });
     // title parts rehearse on the title, so a title preset is not refused for want of words
     expect(rehearseSkillPart(partFor('apply_text_preset'))).toEqual({ ok: true });
   });

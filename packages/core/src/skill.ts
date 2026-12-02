@@ -9,7 +9,7 @@
  *   opChanged when the rehearsal passes, dropped `rehearsal` when it fails. `rehearse: true` rehearses every part (save and import).
  * - The rehearsal runs planApplyLesson on a small synthetic document (rehearsalDocument: metadata only, no files) over the clip the part
  *   fits (a title part: the title; every other part: the video clip with its linked sound). It fails only on invalid_args,
- *   forbidden_op and unknown_op: a skip that depends on the target (no_sound, needs_analysis, incompatible, …) is a pass.
+ *   forbidden_op, unknown_op and not_found (a catalogue id this build does not hold): a skip that depends on the target (no_sound, needs_analysis, incompatible, …) is a pass.
  * - Targets (C3): one clip per link group. A linked picture/sound pair is ONE target, the picture clip; its sound is reached through
  *   the part's `sound` slot, so relative steps (trims, fades) never run twice. The same fold applies to explicit targets (the editor
  *   can select both halves). The `kind` selector reads document facts only (asset kind, clip type, track kind, link partners, the
@@ -50,8 +50,11 @@ const isObj = (x: unknown): x is Obj => !!x && typeof x === 'object' && !Array.i
 const seg = (k: string | number): string => (typeof k === 'number' ? `[${k}]` : /^[A-Za-z0-9_$-]{1,64}$/.test(k) ? `.${k}` : '.*');
 const pathOf = (ks: readonly PropertyKey[]): string => ks.map((k) => seg(typeof k === 'number' ? k : String(k))).join('').replace(/^\./, '');
 const keyOf = (part: unknown): string | null => (isObj(part) && BindName.safeParse(part.key).success ? (part.key as string) : null);
-/** The REHEARSAL fails only on these (plan risk 5): every other refusal depends on the target. */
-const REHEARSAL_FAILS: readonly string[] = ['invalid_args', 'forbidden_op', 'unknown_op'];
+/**
+ * The REHEARSAL fails only on these (plan risk 5): every other refusal depends on the target. `not_found` joined them (lead, after W1):
+ * on the rehearsal document every target exists, so it can only mean an id the catalogue does not hold (a look, a preset, a font).
+ */
+const REHEARSAL_FAILS: readonly string[] = ['invalid_args', 'forbidden_op', 'unknown_op', 'not_found'];
 
 /** The first string leaf (or key) longer than SKILL_LIMITS.stringChars, as a path; null when there is none. */
 function tooLongAt(x: unknown, at: (string | number)[]): string | null {
