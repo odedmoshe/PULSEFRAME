@@ -1,6 +1,8 @@
 /** Settings (rail, bottom) and the status centre (status-bar pips): language, theme, and what still needs setting up, said plainly. */
 import { useState } from 'react';
-import { Dialog, Seg } from '../ds/index.ts';
+import { Button, Dialog, Seg } from '../ds/index.ts';
+import { api } from '../api.ts';
+import { signOut } from './signOut.ts';
 import { CHROME_STRINGS } from './chrome.strings.ts';
 import { setSettingsOpen, useChrome } from './chromeState.ts';
 import { useEditorState } from './store.ts';
@@ -37,6 +39,7 @@ export function SettingsDialog() {
   const S = CHROME_STRINGS[state.lang];
   const [theme, setTheme] = useState<'dark' | 'light'>(readTheme);
   const rows = capRows(state.gpu, state.provider, S);
+  const [signOutErr, setSignOutErr] = useState<string | null>(null);
   return (
     <Dialog open={settingsOpen} onClose={() => setSettingsOpen(false)} title={S.settingsTitle} closeLabel={S.settingsClose} size="md" testId="settings-dialog">
       <div className="pf-set">
@@ -68,6 +71,9 @@ export function SettingsDialog() {
         {settingsOpen && ENGINES_UI_BUILT && <EnginesPanel />}
         {/* «מה יש בקליפ» (wave 8 understand): auto, stretch length, the describing model; mounted only once built (W3) */}
         {settingsOpen && UNDERSTAND_UI_BUILT && <UnderstandSettings />}
+        {/* sign this browser out (journey audit round 3): DELETE /api/v1/session, then the «open the owner link» screen */}
+        <div className="pf-set-row" data-testid="settings-sign-out"><span>{S.signOut}<small className="pf-set-note" id="pf-set-sign-out-why">{S.signOutWhy}</small>{signOutErr && <small className="pf-set-note danger" role="alert">{signOutErr}</small>}</span>
+          <Button size="sm" variant="secondary" aria-describedby="pf-set-sign-out-why" data-testid="sign-out" onClick={() => void signOut({ endSession: () => api.endSession(), reload: () => location.replace(location.pathname + location.search.replace(/([?&])key=[^&]*&?/, '$1')) }, state.lang).then(setSignOutErr)}>{S.signOut}</Button></div>
       </div>
     </Dialog>
   );

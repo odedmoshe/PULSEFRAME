@@ -135,6 +135,8 @@ export const api = {
     }
   },
   session: () => call<{ actor: string }>('/session', { headers: ownerKeyHeader() }),
+  /** Sign this browser out (DELETE /session: the durable session ends and its cookie is cleared). */
+  endSession: () => call<{ ended: boolean }>('/session', { method: 'DELETE' }),
   listProjects: () => call<{ projects: { id: string; name: string; revision: number }[] }>('/projects'),
   duplicateProject: (id: string) => call<{ project: { id: string; name: string }; revision: number }>(`/projects/${encodeURIComponent(id)}/duplicate`, json({})),
   createProject: (name: string) => call<{ project: ProjectDocument; revision: number }>('/projects', json({ name })),
