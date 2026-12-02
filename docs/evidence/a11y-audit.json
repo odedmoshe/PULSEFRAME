@@ -1,7 +1,7 @@
 {
-  "ranAt": "2026-12-02T00:56:04.891Z",
+  "ranAt": "2026-12-02T03:07:34.173Z",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
     "browser": "153.0.8010.12"
   },
   "scope": "Automated heuristic audit of the editor with all Inspector panels shown and one clip selected, in the dark theme (every state) and the light theme (the main states), in Hebrew and English. Not a WCAG conformance claim; no screen-reader or user testing.",
@@ -163,7 +163,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_814bdc5e420]",
+          "focusAfterClose": "button[data-testid=more-ast_ae71e973100]",
           "focusReturned": true
         },
         {
@@ -827,7 +827,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 496,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1145,7 +1145,7 @@
         },
         {
           "state": "story-bar",
-          "controls": 358,
+          "controls": 359,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1350,7 +1350,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 482,
+          "controls": 483,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1360,14 +1360,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 482,
+          "controls": 483,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_e00a3fcd580"
+          "source": "clp_cef67ac20e0"
         },
         {
           "state": "toast-in-teach",
@@ -1378,6 +1378,37 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "skill-empty",
+          "controls": 325,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 326,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 478,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -2041,7 +2072,7 @@
         },
         {
           "state": "send-tile",
-          "controls": 384,
+          "controls": 383,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2196,7 +2227,7 @@
         },
         {
           "state": "projects-dialog",
-          "controls": 725,
+          "controls": 727,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2210,7 +2241,7 @@
         },
         {
           "state": "project-delete-confirmation",
-          "controls": 729,
+          "controls": 731,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2294,7 +2325,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_814bdc5e420]",
+          "focusAfterClose": "button[data-testid=more-ast_ae71e973100]",
           "focusReturned": true
         },
         {
@@ -3481,7 +3512,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 482,
+          "controls": 483,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3491,14 +3522,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 482,
+          "controls": 483,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_2863f7cd9d0"
+          "source": "clp_5e8eb538b00"
         },
         {
           "state": "toast-in-teach",
@@ -3509,6 +3540,37 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "skill-empty",
+          "controls": 325,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 326,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 478,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -4807,7 +4869,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 504,
+          "controls": 505,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4817,14 +4879,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 504,
+          "controls": 505,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_31d4116cba0"
+          "source": "clp_f71fe2a28d0"
         },
         {
           "state": "toast-in-teach",
@@ -4835,6 +4897,37 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "skill-empty",
+          "controls": 347,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 348,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 500,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -5871,7 +5964,7 @@
         },
         {
           "state": "teach-dialog",
-          "controls": 504,
+          "controls": 505,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5881,14 +5974,14 @@
         },
         {
           "state": "teach-rows",
-          "controls": 504,
+          "controls": 505,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_204608c5a30"
+          "source": "clp_8489b2e99b0"
         },
         {
           "state": "toast-in-teach",
@@ -5899,6 +5992,37 @@
           "noFocusRing": [],
           "shown": true,
           "undo": 1
+        },
+        {
+          "state": "skill-empty",
+          "controls": 347,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "listStatus": 200
+        },
+        {
+          "state": "skill-list",
+          "controls": 348,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1,
+          "saveStatus": 200
+        },
+        {
+          "state": "skill-dialog",
+          "controls": 500,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rows": 1
         },
         {
           "state": "agent-tab",
@@ -6402,25 +6526,25 @@
     {
       "theme": "dark",
       "uiLanguage": "he",
-      "states": 185,
+      "states": 188,
       "findings": 0
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
-      "states": 185,
+      "states": 188,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "he",
-      "states": 91,
+      "states": 94,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "en",
-      "states": 91,
+      "states": 94,
       "findings": 0
     }
   ],
