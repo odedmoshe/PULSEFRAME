@@ -107,7 +107,14 @@ import { pacingStrings } from '../../../apps/web/src/editor/pacing.strings.ts';
 import { IMPORTED_REVIEW_CLEARED } from '../../../apps/server/src/archive.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
-const art = path.join(root, '.artifacts/a11y');
+const art = path.join(root, process.env.PF_A11Y_ART ?? '.artifacts/a11y');
+/**
+ * Other windows and a subset of the languages for a look at one size (visual audit round 2 V9: Hebrew at 1366×768): PF_A11Y_VIEWPORT=1366x768,
+ * PF_A11Y_LANGS=he, and PF_A11Y_EVIDENCE for where the report goes (left out: docs/evidence/a11y-audit.json, the 1440×900 run of both
+ * languages that the evidence file records). Defaults unchanged.
+ */
+const [VW, VH] = (process.env.PF_A11Y_VIEWPORT ?? '1440x900').split('x').map(Number) as [number, number];
+const LANGS = (process.env.PF_A11Y_LANGS ?? 'he,en').split(',') as ('he' | 'en')[];
 const f = (n: number) => T.frameTime(n, { num: 30, den: 1 });
 
 
@@ -421,8 +428,8 @@ async function main() {
     const revArchiveRes = await fetch(`${s.url}/api/v1/projects/${revPid}/archive`, { headers: h });
     if (!revArchiveRes.ok) throw new Error(`the review-marks archive was refused: ${revArchiveRes.status} ${(await revArchiveRes.text()).slice(0, 200)}`);
     const revArchive = Buffer.from(await revArchiveRes.arrayBuffer());
-    for (const lang of ['he', 'en'] as const) {
-      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
+    for (const lang of LANGS) {
+      const page = await (await browser.newContext({ viewport: { width: VW, height: VH }, reducedMotion: 'reduce' })).newPage();
       await page.addInitScript((l) => { try { localStorage.setItem('pf.inspector.tab.v1', 'all'); localStorage.setItem('pf.lang', l); } catch { /* storage unavailable */ } }, lang);
       await page.addInitScript('globalThis.__name = (f) => f'); // tsx/esbuild helper referenced by functions passed to page.evaluate
       await page.addInitScript(() => { (globalThis as { __pfPerformProof?: boolean }).__pfPerformProof = true; (globalThis as { __pfToastProof?: boolean }).__pfToastProof = true; }); // perform mode's test hook (injectTaps), as proof:perform sets it; the toast hook (window.__pfToast)
@@ -1349,8 +1356,8 @@ async function main() {
     const missHash = ((await (await fetch(`${s.url}/api/v1/projects/${missPid}`, { headers: h })).json()) as any).project.assets[missUp.assetId].contentHash as string;
     fs.rmSync(path.join(art, 'data', 'blobs', missHash.replace(/^sha256:/, '')));
     console.log(`[a11y] planted on purpose: the stored file of asset ${missUp.assetId} (project a11y-missing) is removed; the server's next "[media] ... missing_media" line is that state, not a broken fixture`);
-    for (const lang of ['he', 'en'] as const) {
-      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
+    for (const lang of LANGS) {
+      const page = await (await browser.newContext({ viewport: { width: VW, height: VH }, reducedMotion: 'reduce' })).newPage();
       await page.addInitScript((l) => { try { localStorage.setItem('pf.inspector.tab.v1', 'all'); localStorage.setItem('pf.lang', l); localStorage.setItem('pf.theme', 'light'); } catch { /* storage unavailable */ } }, lang);
       await page.addInitScript('globalThis.__name = (f) => f');
       await page.addInitScript(() => { (globalThis as { __pfPerformProof?: boolean }).__pfPerformProof = true; (globalThis as { __pfToastProof?: boolean }).__pfToastProof = true; });
@@ -1653,7 +1660,8 @@ async function main() {
   report.findingsByRun = report.runs.map((r: any) => ({ theme: r.theme, uiLanguage: r.uiLanguage, states: (r.states ?? []).length, findings: runFindings(r) }));
   for (const r of report.findingsByRun) console.log(`  ${r.theme} ${r.uiLanguage}: ${r.findings} finding(s) over the resting page and ${r.states} states`);
   report.result = report.findings === 0 ? 'NO FINDINGS (heuristic)' : 'FINDINGS';
-  fs.writeFileSync(path.join(root, 'docs/evidence/a11y-audit.json'), JSON.stringify(report, null, 2) + '\n');
+  report.viewport = `${VW}x${VH}`; report.languages = LANGS;
+  fs.writeFileSync(process.env.PF_A11Y_EVIDENCE ?? path.join(root, 'docs/evidence/a11y-audit.json'), JSON.stringify(report, null, 2) + '\n');
   console.log(`a11y audit: ${report.result}, ${report.findings} finding(s) (${lintTotal} from the visual lint). Evidence: docs/evidence/a11y-audit.json`);
   for (const r of report.runs) for (const st of r.states ?? []) if (stateFindings(st)) console.log(`  [${r.uiLanguage} ${r.theme}] state ${st.state}:`, JSON.stringify({ unnamed: st.unnamed.slice(0, 6), lowContrast: st.lowContrast.slice(0, 6), tabIssues: st.tabIssues.slice(0, 6), noFocusRing: st.noFocusRing.slice(0, 6), startsInside: st.startsInside, leftDialog: st.tabStepsThatLeftTheDialog, closed: st.closed, focusReturned: st.focusReturned, shown: st.shown, formatSelected: st.formatSelected }));
   for (const r of report.runs) { console.log(`  [${r.uiLanguage} ${r.theme}] unnamed:`, r.unnamed.slice(0, 12)); console.log(`  [${r.uiLanguage} ${r.theme}] low contrast:`, r.lowContrast.slice(0, 12)); console.log(`  [${r.uiLanguage} ${r.theme}] no focus ring:`, r.focus.missing.slice(0, 12)); }
