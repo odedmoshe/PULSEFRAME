@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T09:14:13.533Z",
+  "ranAt": "2026-12-02T12:29:25.928Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
@@ -384,9 +384,9 @@
       "detail": {
         "sh0": "",
         "sh1": "▶▶ ×2",
-        "fwd2": 2,
+        "fwd2": 1.99,
         "sh2": "◀◀ ×1",
-        "back1": -1.01,
+        "back1": -0.99,
         "sh3": "◀◀ ×2",
         "sh4": "",
         "still": true,
@@ -400,7 +400,7 @@
       "ok": true,
       "detail": {
         "keptPlaying": true,
-        "playSpeed": 0.99,
+        "playSpeed": 1.01,
         "keptShuttle": "▶▶ ×2",
         "shuttleSpeed": 2.01,
         "staysPaused": true
@@ -430,30 +430,30 @@
         "cleared0": 0,
         "boxShown": 1,
         "during": [
-          "clp_ff14b4ac110",
-          "clp_ff14b4ac111"
+          "clp_41b87321c90",
+          "clp_41b87321c91"
         ],
         "afterAB": [
-          "clp_ff14b4ac110",
-          "clp_ff14b4ac111"
+          "clp_41b87321c90",
+          "clp_41b87321c91"
         ],
         "afterAdd": [
-          "clp_ff14b4ac110",
-          "clp_ff14b4ac111",
-          "clp_ff14b4ac112"
+          "clp_41b87321c90",
+          "clp_41b87321c91",
+          "clp_41b87321c92"
         ],
         "midEscape": [
-          "clp_ff14b4ac111"
+          "clp_41b87321c91"
         ],
         "afterEscape": [
-          "clp_ff14b4ac110",
-          "clp_ff14b4ac111",
-          "clp_ff14b4ac112"
+          "clp_41b87321c90",
+          "clp_41b87321c91",
+          "clp_41b87321c92"
         ],
         "afterEscapeUp": [
-          "clp_ff14b4ac110",
-          "clp_ff14b4ac111",
-          "clp_ff14b4ac112"
+          "clp_41b87321c90",
+          "clp_41b87321c91",
+          "clp_41b87321c92"
         ]
       }
     },
@@ -615,7 +615,7 @@
           1
         ],
         "role": "progressbar",
-        "valueText": "עוקב קדימה 17/1799",
+        "valueText": "עוקב קדימה 15/1799",
         "jobStatus": "canceled",
         "samples": 1
       }
@@ -1061,18 +1061,18 @@
       "detail": {
         "template": "tpl.travel-montage",
         "order0": [
-          "ast_e8b83e34b60",
-          "ast_d120f241cf0",
-          "ast_e12556fb3f0",
-          "ast_f27b10b88c0",
-          "ast_14620082510"
+          "ast_d089c0ce7b0",
+          "ast_d6c3b19db50",
+          "ast_304d24678c0",
+          "ast_da9fae561c0",
+          "ast_71901dfd0e0"
         ],
         "order1": [
-          "ast_e8b83e34b60",
-          "ast_f27b10b88c0",
-          "ast_d120f241cf0",
-          "ast_e12556fb3f0",
-          "ast_14620082510"
+          "ast_d089c0ce7b0",
+          "ast_da9fae561c0",
+          "ast_d6c3b19db50",
+          "ast_304d24678c0",
+          "ast_71901dfd0e0"
         ],
         "videoOut": true,
         "musicChosen": true,
@@ -1096,7 +1096,7 @@
             "sampleRate": 22050,
             "hop": 256
           },
-          "createdAt": "2026-12-02T09:08:55.378Z",
+          "createdAt": "2026-12-02T12:24:09.372Z",
           "createdBy": "agent:local",
           "edited": false,
           "bpm": 120.19,
@@ -1291,7 +1291,7 @@
       "ok": true,
       "detail": {
         "slots": 11,
-        "victim": "clp_67c79495400",
+        "victim": "clp_6025ceb0200",
         "deleted": true,
         "offered": {
           "count": 1,
@@ -1364,7 +1364,7 @@
         "statusText": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "want": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "statusRole": "status",
-        "describedBy": "_r_47_",
+        "describedBy": "_r_49_",
         "announced": 1,
         "onVelocity": "transition-velocity",
         "opt3": {
@@ -1416,8 +1416,8 @@
         "dialog": true,
         "planOps": 4,
         "newIds": [
-          "seq_d90c54ddae0",
-          "seq_d90c54ddae7"
+          "seq_76efc23fa10",
+          "seq_76efc23fa17"
         ],
         "revisions": 1,
         "transactions": [
@@ -1427,7 +1427,7 @@
         ],
         "focused": {
           "id": "sequence-tab",
-          "seq": "seq_d90c54ddae0",
+          "seq": "seq_76efc23fa10",
           "selected": "true"
         }
       }
@@ -1458,9 +1458,9 @@
         },
         "forward": {
           "id": "sequence-tab",
-          "seq": "seq_d90c54ddae0"
+          "seq": "seq_76efc23fa10"
         },
-        "secondTab": "seq_d90c54ddae0",
+        "secondTab": "seq_76efc23fa10",
         "byArrow": {
           "id": "sequence-tab-main",
           "seq": "seq_main"
@@ -1765,7 +1765,7 @@
       "detail": {
         "marked": true,
         "he": {
-          "id": "prj_f2xrqIDCgKw",
+          "id": "prj_ajSBP8FANaQ",
           "count": 1,
           "title": "הארכיון יובא",
           "body": "סימון «נבדק» של תרגום לא עובר בייבוא ארכיון: הוא ניתן במחשב אחר או בידי מישהו אחר. התרגום «English» מסומן שוב «תרגום מכונה · לא נבדק», והנוסח שלו נשמר. אפשר לעבור עליו בלוח «תמלול» ולבחור «סמן כנבדק».",
@@ -1775,7 +1775,7 @@
           "badge": 1
         },
         "en": {
-          "id": "prj_niIOlcu6lpQ",
+          "id": "prj_Kjm9fSoHrLY",
           "count": 1,
           "title": "The archive was imported",
           "body": "A translation's \"Reviewed\" mark does not carry over in an archive import: it was given on another computer or by someone else. The translation «English» needs review again; its wording is kept. Go through it in the \"Transcript\" panel and choose \"Mark as reviewed\".",
@@ -1881,7 +1881,6 @@
       "ok": true,
       "detail": {
         "seen": [
-          "בודק את הקובץ",
           "מתאים לגודל היעד 1/2",
           "מתאים לגודל היעד 2/2",
           "בודק את גודל הקובץ"
@@ -1963,11 +1962,11 @@
       "detail": {
         "planRows": [
           {
-            "id": "clp_e609f94b960",
+            "id": "clp_ddea1c71e00",
             "text": "send-quiet.wav · +9.1 dB"
           },
           {
-            "id": "clp_2fc6fc6a230",
+            "id": "clp_03b8936dcb0",
             "text": "send-loud.wav · −9.1 dB"
           }
         ],
@@ -1980,11 +1979,11 @@
       "detail": {
         "resRows": [
           {
-            "id": "clp_e609f94b960",
+            "id": "clp_ddea1c71e00",
             "by": ""
           },
           {
-            "id": "clp_2fc6fc6a230",
+            "id": "clp_03b8936dcb0",
             "by": ""
           }
         ],
@@ -2110,7 +2109,7 @@
       "ok": true,
       "detail": {
         "empty": 1,
-        "row": "גרסה לבדיקה 2.12.2026, 9:13 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
+        "row": "גרסה לבדיקה 2.12.2026, 12:28 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
       }
     },
     {
@@ -2199,14 +2198,14 @@
       "ok": true,
       "detail": {
         "first": [
-          "ast_65573afcf20",
-          "ast_accb3698d70",
-          "ast_d602ba1aba0"
+          "ast_da1f2eec4f0",
+          "ast_5f4612fd400",
+          "ast_ed3cbf09f80"
         ],
         "moved": [
-          "ast_accb3698d70",
-          "ast_65573afcf20",
-          "ast_d602ba1aba0"
+          "ast_5f4612fd400",
+          "ast_da1f2eec4f0",
+          "ast_ed3cbf09f80"
         ]
       }
     },
@@ -2378,7 +2377,7 @@
       "ok": true,
       "detail": {
         "status": 200,
-        "body": "{\"revision\":2,\"runId\":\"run_07746bc4493\",\"createdIds\":[\"clp_07746bc4490\",\"trk_video\",\"clp_07746bc4491\",\"clp_07746bc4492\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_07746bc4490\",\"accept\":\"v"
+        "body": "{\"revision\":2,\"runId\":\"run_f76891d28b3\",\"createdIds\":[\"clp_f76891d28b0\",\"trk_video\",\"clp_f76891d28b1\",\"clp_f76891d28b2\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_f76891d28b0\",\"accept\":\"v"
       }
     },
     {
@@ -2393,7 +2392,7 @@
       "ok": true,
       "detail": {
         "n": 1,
-        "asset": "ast_8b4b31b65a0",
+        "asset": "ast_b78f3a83960",
         "start": "1/2",
         "end": "1/1",
         "sources": "transcript"
@@ -2679,7 +2678,7 @@
         ],
         "kept": [
           [
-            "trk_bea23b11305",
+            "trk_75b9adc4285",
             "#FFCC00"
           ]
         ],
@@ -2694,7 +2693,7 @@
       "detail": {
         "tracks": 1,
         "output": {
-          "trackId": "trk_bea23b11305",
+          "trackId": "trk_75b9adc4285",
           "reused": true
         }
       }
@@ -2770,7 +2769,7 @@
         ],
         "track": "#00FF88",
         "cueStyles": {
-          "seg_bea23b11304": {
+          "seg_75b9adc4284": {
             "color": "#FF3366"
           }
         },
