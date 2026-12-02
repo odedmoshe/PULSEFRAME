@@ -53,6 +53,10 @@ export interface Proposal { id: string; actor: string; label: string | null; sum
 /** A row of GET /jobs (server jobsRecent.ts RecentJob): nothing of the job's input or output. */
 export interface RecentJob { id: string; projectId: string; projectName: string | null; type: string; status: string; stage: string | null; attempt: number; createdAt: string; updatedAt: string;
   error: { code: string; message: string; he?: string; en?: string; hint?: string; retryable?: boolean; dismissed?: boolean } | null; again: boolean; retriedBy: string | null }
+/** GET /storage/data-folder (server dataFolder.ts DataFolderReport). */
+export interface DataFolderReport { path: string; freeBytes: number | null; volume: { how: 'statfs' | 'windows-driveinfo' | 'unc' | 'none'; fileSystem: string | null; verdict: 'ok' | 'warn' | 'unknown'; reason?: 'no_journal' | 'network' | 'memory' | 'removable' };
+  tmp: { bytes: number }; exports: { files: number; bytes: number };
+  plan: { olderThanDays: number; tmpMinAgeMs: number; tmp: { names: string[]; bytes: number }; exports: { names: string[]; bytes: number } } }
 export interface JobEvent { id: string; type: string; status: string; stage: string | null; output: any; error: any }
 /** `range` in the chosen output's own frames; `measured`: the numbers behind the issue (wave 8 qc rules carry them, older codes may not). */
 export interface PreflightIssue { code: string; severity: 'blocker' | 'warning' | 'note'; message: string; ids: string[]; range?: { startFrame: number; endFrame: number }; measured?: Record<string, number>; fix?: { label: string; ops: OpCall[] } }
@@ -115,6 +119,9 @@ export const api = {
   backup: () => call<BackupStatus>('/backup'),
   backupNow: () => call<BackupStatus>('/backup', json({})),
   setBackupSettings: (b: { dir?: string | null; schedule?: 'off' | 'daily' | 'weekly'; keep?: number }) => call<BackupStatus>('/backup/settings', { ...json(b), method: 'PUT' }),
+  /** the data folder row of Settings › storage (server dataFolder.ts; owner's window) */
+  dataFolder: (olderThanDays: number) => call<DataFolderReport>(`/storage/data-folder?olderThanDays=${olderThanDays}`),
+  cleanDataFolder: (b: { olderThanDays: number; tmp: boolean; exports: boolean }) => call<{ removed: { tmp: string[]; exports: string[] }; freedBytes: number; freeBytes: number | null }>('/storage/data-folder/clean', json(b)),
   storageGc: (apply: boolean) => call<GcResult>('/storage/gc', json(apply ? { apply: true } : {})),
   // render cache (ADR-0024): the owner's size row and «ניקוי מטמון הרינדור»; the routes are mounted by the lead's wiring (renderCacheRoutes.ts)
   renderCache: () => call<RenderCacheStatus>('/storage/render-cache'),

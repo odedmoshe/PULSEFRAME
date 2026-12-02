@@ -14,6 +14,7 @@ import { VOICE_CLEAN_STRINGS } from './voiceClean.strings.ts';
 import { FOOTAGE_LOCAL_STRINGS } from './search/search.strings.ts';
 import { LIFE_STRINGS } from './lifeline/lifeline.strings.ts';
 import { INTERRUPTED_STRINGS } from './interruptedWork.ts';
+import { DATA_FOLDER_STRINGS } from './dataFolder.strings.ts';
 
 const SINGULAR = /(^|[\s«(])(בחר|לחץ|הוסף|מחק|שמור|פתח|סגור|התחל|השתמש|ערבב|כסה|מדוד|גרור|הקלד|נסה|בטל|הסר|צור|בדוק|הפעל|עצור|הזן|העלה|חזור|הורד|שלח|הגדר|הצג|הכנס|נקה|סרוק|קבע|מצא)(?=[\s.,:;»)]|$)/;
 const texts = (v: unknown, out: string[] = []): string[] => {
@@ -26,7 +27,7 @@ const texts = (v: unknown, out: string[] = []): string[] => {
 
 describe('no singular imperative in these surfaces (Hebrew)', () => {
   const tables: [string, unknown][] = [
-    ['shorts', SHORTS_STRINGS.he], ['colour match', COLOUR_MATCH_STRINGS.he], ['AI tools', AI_STRINGS.he], ['voice clean', VOICE_CLEAN_STRINGS.he], ['footage search', FOOTAGE_LOCAL_STRINGS.he], ['life line', LIFE_STRINGS.he], ['interrupted work', INTERRUPTED_STRINGS.he],
+    ['shorts', SHORTS_STRINGS.he], ['colour match', COLOUR_MATCH_STRINGS.he], ['AI tools', AI_STRINGS.he], ['voice clean', VOICE_CLEAN_STRINGS.he], ['footage search', FOOTAGE_LOCAL_STRINGS.he], ['life line', LIFE_STRINGS.he], ['interrupted work', INTERRUPTED_STRINGS.he], ['data folder', DATA_FOLDER_STRINGS.he],
     ['pearls and footage (i18n)', Object.fromEntries(Object.entries(dictionaries.he).filter(([k]) => /^(pearl|footage)\./.test(k)))],
   ];
   for (const [name, table] of tables) it(name, () => { for (const t of texts(table)) expect(t, `${name}: ${t}`).not.toMatch(SINGULAR); });

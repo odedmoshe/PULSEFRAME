@@ -74,6 +74,8 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'GET /api/v1/music/:styleId/audio': ['no-document'],
   'GET /api/v1/storage': ['no-document'],
   'POST /api/v1/storage/gc': ['no-document'],
+  'GET /api/v1/storage/data-folder': ['owner-only', 'no-document'],
+  'POST /api/v1/storage/data-folder/clean': ['owner-only', 'no-document'],
   'GET /api/v1/backup': ['no-document'],
   'POST /api/v1/backup': ['owner-only'],
   'PUT /api/v1/backup/settings': ['owner-only'],

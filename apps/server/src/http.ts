@@ -68,6 +68,7 @@ import { peopleSuggestions } from './lifeline.ts';
 import { takeFor } from './perform.ts';
 import { ASSISTANT_JOB_TYPE, AssistantConfigBodySchema, AssistantKeyBodySchema, AssistantRequestBodySchema } from '@pulseframe/core';
 import { isOwnerSession, type AssistantDeps } from './assistant/contract.ts';
+import { cleanDataFolder, dataFolderReport, readDriveInfo, volumeOf, windowsDriveLetter } from './dataFolder.ts';
 import { AGAIN, recentJobs, RECENT_DEFAULT, RECENT_MAX } from './jobsRecent.ts';
 import { actsAsOwner, AutonomySettings, isOwnerFloor, ownerKeeps, registerAutonomyRoutes } from './autonomy.ts';
 import { assistantCancelRefusal, createAssistantHandlers, type AssistantJobControls } from './assistant/routes.ts';
@@ -448,6 +449,20 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     return c.json({ mode: extras.autonomy?.mode ?? cfg.mode, standing: [...capabilities.standingWarnings(), ...(extras.standingWarnings?.() ?? [])], entries: store.openWarningLog(limit) });
   });
   app.get('/api/v1/storage', (c) => { const p = need(c, 'observe'); const rep = storageReport(store, p); const { hashes: _h, ...unref } = rep.unreferenced; return c.json({ ...rep, unreferenced: unref }); });
+  // The data folder row of Settings › storage (dataFolder.ts): path, free space, temp and export sizes, the plan of a clean, the clean
+  const AgeQuery = z.coerce.number().int().min(0).max(3650);
+  const dataFolderVolume = async () => { const letter = process.platform === 'win32' ? windowsDriveLetter(cfg.dataDir) : null; const text = letter ? await readDriveInfo(letter) : null; return volumeOf(cfg.dataDir, { driveInfo: () => text }); };
+  app.get('/api/v1/storage/data-folder', async (c) => {
+    if (!actsAsOwner(need(c, 'observe'))) throw new ApiError(403, 'owner_required', 'this action needs the project owner\'s own session', {}, 'Open the editor with the owner key.');
+    const age = AgeQuery.safeParse(c.req.query('olderThanDays') ?? 30);
+    if (!age.success) throw new ApiError(400, 'invalid_request', 'olderThanDays is a whole number of days from 0 to 3650', {}, 'Choose an age such as 7 or 30.');
+    return c.json(dataFolderReport(store, { olderThanDays: age.data, volume: await dataFolderVolume() }));
+  });
+  app.post('/api/v1/storage/data-folder/clean', async (c) => {
+    if (!actsAsOwner(need(c, 'observe'))) throw new ApiError(403, 'owner_required', 'this action needs the project owner\'s own session', {}, 'Open the editor with the owner key.');
+    const b = await body(c, z.object({ olderThanDays: AgeQuery, tmp: z.boolean(), exports: z.boolean() }).strict());
+    return c.json(cleanDataFolder(store, b));
+  });
   app.post('/api/v1/storage/gc', async (c) => { const p = need(c, 'observe'); const b = await body(c, z.object({ apply: z.boolean().optional() }).strict()); return c.json(collectGarbage(store, p, b.apply === true)); });
   app.get('/api/v1/projects/:id/archive', (c) => {
     const who = need(c, 'observe');
