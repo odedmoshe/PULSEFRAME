@@ -1,0 +1,69 @@
+{
+  "proof": "proof:capture",
+  "date": "2026-12-02",
+  "seconds": 253,
+  "summary": "1 pass, 0 partial, 1 blocked, 10 fail (of 12); one sample each",
+  "machine": "the build container: 4 shared CPUs, headless Chromium with the fake media device flags; STAND-IN screen/microphone/camera where a row says so; nobody here sees or hears anything; not Windows",
+  "rows": [
+    {
+      "id": "1",
+      "status": "pass",
+      "sample": "files: \u001b[22m \u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[90m (21)\u001b[39m; tests: \u001b[22m \u001b[1m\u001b[32m253 passed\u001b[39m\u001b[22m\u001b[90m (253)\u001b[39m"
+    },
+    {
+      "id": "2",
+      "status": "fail",
+      "sample": "import job_PjNGKhl4Wr4 did not finish"
+    },
+    {
+      "id": "3",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "4",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "5",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "6",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "7",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "10",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "11",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "15",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+    },
+    {
+      "id": "16",
+      "status": "blocked",
+      "sample": "not run"
+    },
+    {
+      "id": "17",
+      "status": "fail",
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:374:41))"
+    }
+  ]
+}

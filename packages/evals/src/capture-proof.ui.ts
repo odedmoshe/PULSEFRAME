@@ -85,7 +85,11 @@ async function openEditor(w: World, pid: string, scripts: string[]): Promise<{ p
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
   return { page, ctx };
 }
-const openDialog = async (p: Page, kind: 'record' | 'voice-over' = 'record') => { await p.evaluate((k) => globalThis.dispatchEvent(new CustomEvent('pf-capture-open', { detail: k })), kind); await p.locator(sel(TID.dialog)).waitFor({ timeout: 8000 }); };
+/** The open event, asked again until the dialog shows: the host ignores it until the document has loaded (the timecode shows earlier). */
+const openDialog = async (p: Page, kind: 'record' | 'voice-over' = 'record') => {
+  for (let i = 0; i < 40 && !(await p.locator(sel(TID.dialog)).count()); i++) { await p.evaluate((k) => globalThis.dispatchEvent(new CustomEvent('pf-capture-open', { detail: k })), kind); await p.waitForTimeout(250); }
+  await p.locator(sel(TID.dialog)).waitFor({ timeout: 8000 });
+};
 const choose = async (p: Page, o: { mode: 'screen' | 'camera' | 'screen-camera'; mic?: boolean; sound?: boolean; countdown?: boolean }) => {
   await p.locator(sel(TID.mode(o.mode))).click();
   const sw = async (id: string, want: boolean) => { const el = p.locator(sel(id)); if ((await el.getAttribute('aria-checked')) !== String(want)) await el.click(); };
@@ -149,11 +153,12 @@ async function check3(w: World): Promise<CaptureRow> {
     if (!a.conform?.method?.includes('conform-rec-1')) why.push(`conform.method is ${a.conform?.method}, not conform-rec-1`);
     if (!std) why.push(`the rate ${fr?.num}/${fr?.den} is not a standard constant rate`);
     if (Math.abs(dur - wallMs / 1000) > 0.5) why.push(`duration ${dur.toFixed(2)} s vs wall ${(wallMs / 1000).toFixed(2)} s differ by more than 0.5 s`);
-    const job = (await (await fetch(`${w.server.url}/api/v1/projects/${pid}/imports`, { headers: bearer(w) })).json()) as { imports: { assetId: string | null; jobId: string }[] };
-    const jobId = job.imports.find((j) => j.assetId === a.id)?.jobId;
-    const out = jobId ? ((await (await fetch(`${w.server.url}/api/v1/jobs/${jobId}`, { headers: bearer(w) })).json()) as { output?: { recording?: { gridFit?: unknown } } }).output : undefined;
-    const grid = out?.recording?.gridFit;
-    if (jobId && !out?.recording) why.push('the import job output carries no gridFit reading (or the import card already left the list)');
+    // the import job from the job table (a ready card leaves the list after a few seconds)
+    const jobId = ((w.server.store as unknown as { db: { prepare(s: string): { all(): { id: string; output: string | null }[] } } }).db.prepare("SELECT id, output FROM jobs WHERE type = 'import'").all()).find((j) => { try { return JSON.parse(j.output ?? 'null')?.assetId === a.id; } catch { return false; } })?.id;
+    const out = jobId ? ((await (await fetch(`${w.server.url}/api/v1/jobs/${jobId}`, { headers: bearer(w) })).json()) as { output?: { recordingConform?: { gridFit?: unknown } } }).output : undefined;
+    const grid = out?.recordingConform?.gridFit;
+    if (!jobId) why.push('no import job names this asset');
+    else if (!out?.recordingConform) why.push('the import job output carries no gridFit reading');
     return { id: '3', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `camera ${rec.mime}, rate ${fr!.num}/${fr!.den}, duration ${dur.toFixed(2)} s for wall ${(wallMs / 1000).toFixed(2)} s, ${a.conform!.method}, gridFit ${String(grid)} (one sample; the fake camera is not a Windows camera)` };
   } finally { await ctx.close(); void page; }
 }

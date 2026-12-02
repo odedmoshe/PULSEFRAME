@@ -54,7 +54,11 @@ async function freshEditor(ctx: CaptureA11yCtx, opts: { countdownSeconds?: numbe
   }, opts.countdownSeconds ?? null);
   return pid;
 }
-const openDialog = async (page: Page, kind: 'record' | 'voice-over' = 'record') => { await page.evaluate((k) => globalThis.dispatchEvent(new CustomEvent('pf-capture-open', { detail: k })), kind); await page.locator(sel(TID.dialog)).waitFor({ timeout: 8000 }); await page.waitForTimeout(200); };
+/** The open event, asked again until the dialog shows (the host ignores it until the document has loaded). */
+const openDialog = async (page: Page, kind: 'record' | 'voice-over' = 'record') => {
+  for (let i = 0; i < 40 && !(await page.locator(sel(TID.dialog)).count()); i++) { await page.evaluate((k) => globalThis.dispatchEvent(new CustomEvent('pf-capture-open', { detail: k })), kind); await page.waitForTimeout(250); }
+  await page.locator(sel(TID.dialog)).waitFor({ timeout: 8000 }); await page.waitForTimeout(200);
+};
 const choose = async (page: Page, o: { mode: 'screen' | 'camera' | 'screen-camera'; mic: boolean; countdown: boolean }) => {
   await page.locator(sel(TID.mode(o.mode))).click();
   const sw = async (id: string, want: boolean) => { const el = page.locator(sel(id)); if ((await el.getAttribute('aria-checked')) !== String(want)) await el.click(); };
