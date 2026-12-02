@@ -33,7 +33,7 @@ export function BehindSection({ clip }: { clip: TextClip | DrawnClip }) {
   const names = behindClipIds(graph, view, live.id);
   const topmost = view.topmost;
 
-  const open = () => { if (topmost) editor.openSubjectPicker(topmost.layer.clipId, 'ellipse', [live.id]); };
+  const open = () => { if (topmost) editor.openSubjectPicker(topmost.layer.clipId, 'polygon', [live.id]); };
   const toggle = () => {
     // behind with no subject marked below: the one two-op commit of the drawing mode (a plain toggle would change nothing on the picture)
     if (!on && view.states.includes('no-subject') && topmost) { open(); return; }

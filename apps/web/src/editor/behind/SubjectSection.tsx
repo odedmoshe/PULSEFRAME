@@ -95,7 +95,7 @@ export function SubjectSection({ clip }: { clip: MediaClip }) {
         </>
       )}
       <div className="row">
-        <button type="button" className="ghost" disabled={locked} data-testid={ID.subjectRedraw} onClick={() => draw(s?.shape ?? 'ellipse')}>{s ? S.redraw : S.mark}</button>
+        <button type="button" className="ghost" disabled={locked} data-testid={ID.subjectRedraw} onClick={() => draw(s?.shape ?? 'polygon')}>{s ? S.redraw : S.mark}</button>
         {s && <button type="button" className="ghost danger" disabled={locked} data-testid={ID.subjectRemove} onClick={() => void send(null, 'Remove the subject')}>{S.remove}</button>}
       </div>
       {msg && <p className="bh-error" role="alert">{msg}</p>}
