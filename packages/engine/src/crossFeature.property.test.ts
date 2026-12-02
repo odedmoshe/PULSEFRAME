@@ -282,6 +282,27 @@ describe('a title\'s exit is worked out exactly to the frame (D6)', () => {
   });
 });
 
+describe('a transition between two clips used whole makes room for itself (D7)', () => {
+  it('with makeRoom no frame of the transition holds a picture; outside the transition every frame draws as before, shifted by the trim; undo exact', () => {
+    let r = tx(createProject({ id: 'prj_room', name: 'room', width: 1280, height: 720, frameRate: R }), [{ op: 'import_asset', args: { asset: video('5') } }, { op: 'import_asset', args: { asset: video('6') } }], true);
+    const [A, B] = r.results.map((x) => x.output!.assetId as string) as [string, string];
+    r = tx(r.doc, [{ op: 'add_clip', args: { assetId: A, start: f(0) } }, { op: 'add_clip', args: { assetId: B, start: f(600) } }]);
+    const a = r.results[0]!.output!.clipId as string, b = r.results[1]!.output!.clipId as string;
+    const plain = tx(r.doc, [{ op: 'set_transition', args: { clipId: b, type: 'dissolve', frames: 12 } }]);
+    expect(plain.results[0]!.output!.warnings).toHaveLength(1); // without makeRoom: set, with the warning (the dissolve holds A's last picture)
+    const room = tx(r.doc, [{ op: 'set_transition', args: { clipId: b, type: 'dissolve', frames: 12, makeRoom: true } }]);
+    expect(room.results[0]!.output!.madeRoom).toEqual([{ clipId: a, edge: 'end', frames: 12 }]);
+    expect(room.results[0]!.output!.warnings).toBeUndefined();
+    expect(validateProject(room.doc)).toEqual([]);
+    expect(undone(r.doc, room.doc)).toEqual(r.doc);
+    // the transition window is 588–599: the outgoing picture shows a new source frame on every frame (none held)
+    const shown: number[] = [];
+    for (let k = 588; k < 600; k++) { const out = evaluate(room.doc, f(k)).layers.find((l) => l.kind === 'video' && (l as { transition?: { role: string } }).transition?.role === 'out') as { sourceFrameIndex: number } | undefined; shown.push(out!.sourceFrameIndex); }
+    expect(shown).toEqual(Array.from({ length: 12 }, (_, i) => 588 + i));
+    expect(renderDiffs(r.doc, room.doc, (k) => (k < 588 ? k : k < 612 ? null : k - 12), 900, [])).toEqual([]);
+  });
+});
+
 describe('freeze_frame keeps what the frozen picture does to the layers above it', () => {
   it('a title behind the subject stays behind it through the hold (the held clip carries the subject)', () => {
     const w = kitchenSink();

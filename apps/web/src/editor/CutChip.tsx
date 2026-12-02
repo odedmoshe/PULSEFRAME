@@ -42,7 +42,7 @@ export function useSelectedCut(): string | null {
   return state.cutClipId;
 }
 
-/** The length given to a transition added from the "+": half a second, or as much as the spare video allows. */
+/** The length given to a transition added from the "+": half a second (it makes room for itself, D7), or, given `spare`, at most that. */
 export function defaultTransitionFrames(rate: T.Rate, spare: number | null): number {
   const half = Math.max(1, Math.round(rate.num / rate.den / 2));
   return spare === null ? half : Math.max(1, Math.min(half, spare));
@@ -97,7 +97,8 @@ export const CutChip = memo(function CutChip({ editor, lang, clip, before, befor
   const [dragFrames, setDragFrames] = useState<number | null>(null);
   const session = useRef<{ pointerId: number; x0: number; frames0: number } | null>(null);
   const pxPerFrame = (pps * rate.den) / rate.num;
-  const maxFrames = Math.max(1, Math.min(150, T.frameIndexAt(clip.duration, rate), spare === null ? 150 : Math.max(1, spare)));
+  // a longer transition makes room for itself (D7): the clip's own length is the limit, not the spare video now
+  const maxFrames = Math.max(1, Math.min(150, T.frameIndexAt(clip.duration, rate)));
   const frames = dragFrames ?? tr?.frames ?? 0;
   const short = !!tr && spare !== null && spare < tr.frames;
   const tcAt = T.toTimecode(clip.start, rate);
@@ -135,8 +136,9 @@ export const CutChip = memo(function CutChip({ editor, lang, clip, before, befor
   };
 
   const add = () => {
-    if (locked || spare === 0) return;
-    void editor.commit([{ op: 'set_transition', args: { clipId: clip.id, type: DEFAULT_TRANSITION, frames: defaultTransitionFrames(rate, spare) } }], 'Add transition').then((r) => { if (r) select(); });
+    if (locked) return;
+    // the editor's set_transition makes room for itself (D7, transitionRoom.ts): the default length, whatever the handle is now
+    void editor.commit([{ op: 'set_transition', args: { clipId: clip.id, type: DEFAULT_TRANSITION, frames: defaultTransitionFrames(rate, null) } }], 'Add transition').then((r) => { if (r) select(); });
   };
 
   const lenText = s.seconds(secondsText(frames, rate));
@@ -158,8 +160,8 @@ export const CutChip = memo(function CutChip({ editor, lang, clip, before, befor
           </button>
         </Tooltip>
       ) : !tr && before && ((roomAdd && !nearSelected) || dropping) ? (
-        <Tooltip label={spare === 0 ? s.cutNoHandles : s.cutAdd} reason={spare === 0}>
-          <button type="button" className="cut-add" data-testid="cut-add" aria-disabled={spare === 0 || locked ? true : undefined} aria-label={`${s.cutAddAt(beforeName, afterName)} · ${tcAt}`}
+        <Tooltip label={s.cutAdd}>
+          <button type="button" className="cut-add" data-testid="cut-add" aria-disabled={locked ? true : undefined} aria-label={`${s.cutAddAt(beforeName, afterName)} · ${tcAt}`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); add(); }}>
             <IconCutPlus size={14} />
           </button>

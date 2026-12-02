@@ -5,6 +5,7 @@
  * state and never enter the project document (SPEC §5).
  */
 import { ghostSfxUrl } from './sounddesign/ghostSfx.ts';
+import { transitionRoomNotice, withMakeRoom } from './transitionRoom.ts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import * as T from '@pulseframe/time';
 import { clipEnd, findClip, projectOutput, projectSequence, sequenceDuration, AGENT_JOB_TYPE, ENGINE_JOB_TYPE, PUBLISH_JOB_TYPE, SOURCE_JOB_TYPE, STABILISE_JOB_TYPE, TRACKING_JOB_TYPE, transformAt, type Clip, type Follow, type FollowInfo, type OpCall, type ProjectDocument, type Transform, type TrackRun, type TemplateInput, type ExportMode, type SegmentPlanView } from '@pulseframe/core';
@@ -1013,12 +1014,15 @@ export class Editor {
     if (!made?.length) return null;
     // an operation that names a sequence and omits it works on the one shown (derived from the registered schemas)
     const raw = this.state.rawDoc;
-    const ops = raw ? made.map((c) => injectSequenceId(c, this.state.activeSequenceId, raw.mainSequenceId)) : made;
+    // a transition the editor adds makes room for itself (D7: transitionRoom.ts)
+    const ops = withMakeRoom(raw ? made.map((c) => injectSequenceId(c, this.state.activeSequenceId, raw.mainSequenceId)) : made);
     this.set({ save: 'save.saving', error: null });
     try {
       const r = await api.commit(doc.id, revision, ops, label, dependsOn);
       await this.reach(doc.id, r.revision);
       this.set({ save: 'save.saved' });
+      const room = transitionRoomNotice(r.results, this.state.lang, r.transactionId);
+      if (room) this.notify(room);
       return r;
     } catch (e) {
       if (e instanceof ApiFailure && (e.code === 'stale_revision' || e.code === 'conflict')) {

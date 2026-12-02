@@ -3048,7 +3048,12 @@ const startsWithTimeEffect = (c: MediaClip) => { const first = c.effects?.find((
  */
 /** Re-check the transition AT THE START of `clip` (if any) against its current handles, with set_transition's codes and words. Exported for switch_angles (ADR-0020), which re-checks every touched clip and the clip after it. */
 export function checkTransitionAt(d: ProjectDocument, track: Track, clip: MediaClip): void { if (clip.transition) checkTransition(d, track, clip, clip.transition); }
-export function checkTransition(d: ProjectDocument, track: Track, clip: MediaClip, tr: Transition): void {
+/**
+ * `shortHandle` 'warn' (set_transition, audit 2026-12-02 D7): a previous clip with too little unused source after its end, or a clip
+ * with too little before its start for a velocity ramp, is not a refusal; the caller adds the transition_short_handle warning
+ * (transitionHandleWarnings) or makes room first (makeRoom). 'refuse' (default): the codes and words set_transition always had.
+ */
+export function checkTransition(d: ProjectDocument, track: Track, clip: MediaClip, tr: Transition, shortHandle: 'refuse' | 'warn' = 'refuse'): void {
   const rate = d.settings.frameRate;
   const n = tr.frames, v = tr.velocity;
   const own = T.frameIndexAt(clip.duration, rate);
@@ -3066,7 +3071,7 @@ export function checkTransition(d: ProjectDocument, track: Track, clip: MediaCli
     if (!video(clip) && !(prev && video(prev))) throw new OpError('incompatible', 'a velocity ramp needs a video on at least one side of the transition', { clipId: clip.id }, 'Still pictures have no motion to speed up.');
   }
   const maxVelocity = maxVelocityFor(n, haveOut, haveHead);
-  if (prev && haveOut !== null) {
+  if (prev && haveOut !== null && shortHandle === 'refuse') {
     const need = v ? velocityNeeds(n, v).outFrames : n;
     if (haveOut < need) {
       if (!v) throw new OpError('out_of_bounds', `the previous clip has only ${haveOut} unused source frames after its end; the transition needs ${n}`, { maxFrames: haveOut, previousClipId: prev.id, maxVelocity }, haveOut > 0 ? 'Use at most maxFrames, or trim the end of the previous clip to free more source.' : 'Trim the end of the previous clip to free source frames for the transition.');
@@ -3075,7 +3080,7 @@ export function checkTransition(d: ProjectDocument, track: Track, clip: MediaCli
       throw new OpError('out_of_bounds', `the previous clip has only ${haveOut} unused source frames after its end; the transition at velocity ×${v} needs ${need}`, { maxFrames, previousClipId: prev.id, maxVelocity, needOutFrames: need, haveOutFrames: haveOut }, maxVelocity > 1 ? 'Use at most maxVelocity, a shorter transition (maxFrames), or trim the end of the previous clip to free more source.' : 'Remove the velocity, or trim the end of the previous clip to free more source.');
     }
   }
-  if (v && haveHead !== null) {
+  if (v && haveHead !== null && shortHandle === 'refuse') {
     const need = velocityNeeds(n, v);
     if (haveHead < need.headFrames) throw new OpError('out_of_bounds', `the clip has only ${haveHead} source frames before its start; the transition at velocity ×${v} needs ${need.headFrames}`, { maxVelocity, needOutFrames: need.outFrames, needHeadFrames: need.headFrames, haveOutFrames: haveOut, haveHeadFrames: haveHead }, maxVelocity > 1 ? 'Use at most maxVelocity, or trim the start of the clip to free source before it.' : 'Remove the velocity, or trim the start of the clip to free source before it.');
   }
@@ -3095,17 +3100,22 @@ export const TRANSITION_HANDLE_WARNING = {
   he: 'למעבר אין מספיק חומר אחרי סוף הקליפ שלפניו, ולכן התמונה של הקליפ הקודם קופאת בחלק מהמעבר. קצרו את המעבר או הזיזו את החיתוך.',
   en: 'The transition has less unused source after the previous clip than it needs, so that clip\'s last picture holds still for part of it. Shorten the transition or move the cut.',
 } as const;
-export interface TransitionHandleWarningRow { code: typeof TRANSITION_HANDLE_WARNING.code; clipId: string; previousClipId: string; needFrames: number; haveFrames: number }
+export interface TransitionHandleWarningRow {
+  code: typeof TRANSITION_HANDLE_WARNING.code; clipId: string; previousClipId: string | null; needFrames: number; haveFrames: number;
+  /** 'head': a velocity ramp needs source BEFORE the clip's own start (absent: after the previous clip's end) */
+  side?: 'head';
+}
 export function transitionHandleWarnings(d: ProjectDocument, touched: Iterable<string>): TransitionHandleWarningRow[] {
   const ids = new Set(touched), out: TransitionHandleWarningRow[] = [];
   for (const seq of Object.values(d.sequences)) for (const track of seq.tracks) {
     if (track.kind !== 'video') continue;
     for (const clip of track.clips) {
       if (clip.type !== 'media' || !clip.transition) continue;
-      const { prev, haveOut } = transitionSource(d, track, clip);
-      if (!prev || haveOut === null || (!ids.has(clip.id) && !ids.has(prev.id))) continue;
-      const tr = clip.transition, need = tr.velocity ? velocityNeeds(tr.frames, tr.velocity).outFrames : tr.frames;
-      if (haveOut < need) out.push({ code: TRANSITION_HANDLE_WARNING.code, clipId: clip.id, previousClipId: prev.id, needFrames: need, haveFrames: Math.max(0, haveOut) });
+      const { prev, haveOut, haveHead } = transitionSource(d, track, clip);
+      if (!ids.has(clip.id) && !(prev && ids.has(prev.id))) continue;
+      const tr = clip.transition, need = tr.velocity ? velocityNeeds(tr.frames, tr.velocity) : { outFrames: tr.frames, headFrames: 0 };
+      if (prev && haveOut !== null && haveOut < need.outFrames) out.push({ code: TRANSITION_HANDLE_WARNING.code, clipId: clip.id, previousClipId: prev.id, needFrames: need.outFrames, haveFrames: Math.max(0, haveOut) });
+      if (tr.velocity && haveHead !== null && haveHead < need.headFrames) out.push({ code: TRANSITION_HANDLE_WARNING.code, clipId: clip.id, previousClipId: prev?.id ?? null, needFrames: need.headFrames, haveFrames: Math.max(0, haveHead), side: 'head' });
     }
   }
   return out;
@@ -3127,8 +3137,9 @@ defineOp({
   name: 'set_transition',
   version: 1,
   description: 'Put a transition at the START of a picture clip (type=null removes it). It plays over the clip\'s first frames while the previous clip on the same track keeps playing underneath, which needs that many unused source frames after the previous clip\'s out point. With no previous clip the transition reveals the clip over the layers below. Sound is not crossfaded. Changing the type keeps the beat lock and the velocity (set_transition_options), and keeps the colour and seed only where the new type has them.',
-  args: z.object({ clipId: z.string(), type: z.enum(TRANSITION_IDS).nullable(), frames: z.number().int().min(1).max(150).optional() }).strict(),
-  apply(d, a) {
+  args: z.object({ clipId: z.string(), type: z.enum(TRANSITION_IDS).nullable(), frames: z.number().int().min(1).max(150).optional(),
+    makeRoom: z.boolean().optional().describe('When the previous clip has too little unused source after its end (or, with a velocity ramp, this clip too little before its start): true = trim the end of the previous clip (and the start of this one) by the missing frames and close up the track, as ripple_trim does, so the transition has real pictures; left out or false = the transition is set anyway and a warning says that a picture holds still for part of it') }).strict(),
+  apply(d, a, ctx) {
     const { clip, track } = transitionTarget(d, a.clipId);
     if (a.type === null) { delete clip.transition; return { affectedIds: [clip.id], summary: 'Removed transition' }; }
     const frames = a.frames ?? 15;
@@ -3138,9 +3149,25 @@ defineOp({
     if (old?.velocity) next.velocity = old.velocity;
     if (old?.color !== undefined && options.includes('color')) next.color = old.color;
     if (old?.seed !== undefined && options.includes('seed')) next.seed = old.seed;
-    checkTransition(d, track, clip, next);
+    checkTransition(d, track, clip, next, 'warn');
     clip.transition = next;
-    return { affectedIds: [clip.id], summary: `Transition ${a.type} (${frames} frames)`, output: { previousClipId: previousAdjacent(track, clip)?.id ?? null } };
+    // D7: make room by trimming the previous clip's end (and this clip's start) by the missing frames, rippled like ripple_trim
+    const madeRoom: { clipId: string; edge: 'start' | 'end'; frames: number }[] = [], affected = new Set<string>([clip.id]);
+    if (a.makeRoom) for (let round = 0; round < 3; round++) {
+      const rows = transitionHandleWarnings(d, [clip.id]);
+      if (!rows.length) break;
+      for (const row of rows) {
+        const m = row.needFrames - row.haveFrames;
+        const target = row.side === 'head' ? findClip(d, clip.id)!.clip : row.previousClipId ? findClip(d, row.previousClipId)!.clip : null;
+        if (!target || T.frameIndexAt(target.duration, d.settings.frameRate) <= m) continue; // nothing left to trim: the warning stays
+        const step = T.frameTime(m, d.settings.frameRate);
+        const r = sameOp('ripple_trim').apply(d, row.side === 'head' ? { clipId: target.id, edge: 'start', to: T.add(target.start, step) } : { clipId: target.id, edge: 'end', to: T.sub(clipEnd(target), step) }, ctx);
+        for (const id of r.affectedIds) affected.add(id);
+        madeRoom.push({ clipId: target.id, edge: row.side === 'head' ? 'start' : 'end', frames: m });
+      }
+    }
+    const output = withHandleWarnings(d, [clip.id], { previousClipId: previousAdjacent(track, clip)?.id ?? null, ...(madeRoom.length ? { madeRoom } : {}) });
+    return { affectedIds: [...affected], summary: `Transition ${a.type} (${frames} frames)${madeRoom.length ? `; trimmed ${madeRoom.map((x) => `${x.frames} frame(s) off the ${x.edge} of ${x.clipId}`).join(', ')}` : ''}`, output };
   },
 });
 defineOp({
