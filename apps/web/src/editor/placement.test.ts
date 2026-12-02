@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { applyTransaction, clipEnd, createProject, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { applyTransaction, clipEnd, createProject, deleteOps, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { addAssetArgs, addedClipDuration, dropAssetArgs, dropStart, soundTargetIfFree, trackFreeAt } from './placement.ts';
 
 const R = { num: 30, den: 1 };
@@ -171,10 +171,14 @@ describe('dropAssetArgs: a library file dropped on the timeline', () => {
     expect(after.args).toEqual({ assetId: videoId, start: f(900), trackId: upper, audioTrackId: a1 });
     expect(sound(after.doc)).toEqual(['A1: a.mp4[0..900) a.mp4[900..1800)']);
   });
-  it('a sound-only file stays on the sound track it was dropped on (the user named that track); on a picture track or beside the tracks it is placed automatically', () => {
+  it('a sound-only file stays on the sound track it was dropped on where that track is free (the user named that track); on a picture track or beside the tracks it is placed automatically', () => {
     const { doc, musicId, v1, a1 } = project();
     expect(dropAssetArgs(doc, musicId, { start: f(900), trackId: a1, audioTarget: null })).toEqual({ assetId: musicId, start: f(900), trackId: a1 });
-    expect(dropAssetArgs(doc, musicId, { start: f(0), trackId: a1, audioTarget: a1 })).toEqual({ assetId: musicId, start: f(0), trackId: a1 });
+    // INTENDED BEHAVIOUR CHANGE (journey audit 2026-12-02, round 2): dropped over the whole of the dialogue on A1 it no longer stacks
+    // there (the dialogue's clip was hidden under it and ripple delete was refused); with no other sound track it names none, so
+    // add_clip puts it on a new one. Before: { assetId, start: f(0), trackId: a1 }.
+    expect(dropAssetArgs(doc, musicId, { start: f(0), trackId: a1, audioTarget: a1 })).toEqual({ assetId: musicId, start: f(0) });
+    expect(sound(drop(doc, musicId, 0, a1, a1).doc)).toEqual(['A1: a.mp4[0..900)', 'A2: music.mp3[0..900)']);
     expect(dropAssetArgs(doc, musicId, { start: f(0), trackId: v1, audioTarget: a1 })).toEqual({ assetId: musicId, start: f(0) });
     expect(sound(drop(doc, musicId, 0, null, a1).doc)).toEqual(['A1: a.mp4[0..900)', 'A2: music.mp3[0..900)']);
   });
@@ -195,7 +199,9 @@ describe('dropAssetArgs: a library file dropped on the timeline', () => {
     const apply = (args: Record<string, unknown>) => { try { return tx(d, [{ op: 'add_clip', args }]).doc; } catch { return null; } }; // null: refused (a picture on an occupied picture track)
     const changed: string[] = [];
     let same = 0, unstacked = 0;
-    for (const assetId of [videoId, musicId]) for (const frame of [0, 300, 899, 900, 1500]) for (const trackId of [null, v1, v2, a1, a2, a3, 'trk_gone']) for (const audioTarget of [null, a1, a2]) { // the editor never hands over a locked or missing target
+    // sound-only files follow soundDropTrack since round 2 of the journey audit (tested below); this reference covers picture files
+    void musicId;
+    for (const assetId of [videoId]) for (const frame of [0, 300, 899, 900, 1500]) for (const trackId of [null, v1, v2, a1, a2, a3, 'trk_gone']) for (const audioTarget of [null, a1, a2]) { // the editor never hands over a locked or missing target
       const old = before(assetId, frame, trackId, audioTarget), now = dropAssetArgs(d, assetId, { start: f(frame), trackId, audioTarget });
       if (JSON.stringify(now) === JSON.stringify(old)) { same++; continue; }
       changed.push(`${d.assets[assetId]!.name}@${frame} target ${audioTarget === a1 ? 'A1' : 'other'}`);
@@ -206,9 +212,9 @@ describe('dropAssetArgs: a library file dropped on the timeline', () => {
       expect(was === null).toBe(is === null); // what was refused is still refused
       if (was && is) { expect(stacked(was).length).toBeGreaterThan(0); expect(stacked(is)).toEqual([]); unstacked++; }
     }
-    // the video over 0..900 of A1 (frames 0, 300, 899), on each of the 7 drop places, with A1 as target: 21 of 210 cases
+    // the video over 0..900 of A1 (frames 0, 300, 899), on each of the 7 drop places, with A1 as target: 21 of 105 cases (picture files only)
     expect([...new Set(changed)]).toEqual(['a.mp4@0 target A1', 'a.mp4@300 target A1', 'a.mp4@899 target A1']);
-    expect([changed.length, same]).toEqual([21, 189]);
+    expect([changed.length, same]).toEqual([21, 84]);
     expect(unstacked).toBe(18); // the other 3 are drops on the occupied V1, refused before and now
   });
   it('a locked track is not named; an unknown file places nothing', () => {
@@ -265,5 +271,47 @@ describe('dropStart: where a dropped file starts (journey audit 2026-12-02)', ()
     const locked = tx(doc, [{ op: 'update_track', args: { trackId: v1, locked: true } }]).doc;
     expect(dropStart(locked, videoId, f(300), v1)).toEqual(f(300));
     expect(dropStart(doc, 'ast_gone', f(300), v1)).toEqual(f(300));
+  });
+});
+
+describe('soundDropTrack: a sound dropped on a sound track that is taken there (journey audit 2026-12-02, round 2)', () => {
+  const drop = (doc: ProjectDocument, assetId: string, frame: number, trackId: string | null, audioTarget: string | null) => {
+    const args = dropAssetArgs(doc, assetId, { start: f(frame), trackId, audioTarget });
+    return { args, doc: args ? tx(doc, [{ op: 'add_clip', args }]).doc : doc };
+  };
+  const twoSoundTracks = () => {
+    const { doc, musicId, videoId, a1 } = project(); // A1: a.mp4 sound over 0..900
+    const r = tx(doc, [{ op: 'add_track', args: { kind: 'audio' } }]);
+    return { doc: r.doc, musicId, videoId, a1, a2: r.results[0]!.output!.trackId as string };
+  };
+  it('over the edge of a clip by at most 150 frames it stays (a crossfade): starting inside the end, or ending inside the start', () => {
+    const { doc, musicId, a1 } = project();
+    const into = drop(doc, musicId, 900 - 150, a1, null);
+    expect(into.args).toEqual({ assetId: musicId, start: f(750), trackId: a1 });
+    expect(sound(into.doc)).toEqual(['A1: a.mp4[0..900) music.mp3[750..1650)']);
+  });
+  it('an overlap longer than that, or one that covers a clip, goes to the nearest free sound track', () => {
+    const { doc, musicId, a1, a2 } = twoSoundTracks();
+    expect(drop(doc, musicId, 900 - 151, a1, null).args).toEqual({ assetId: musicId, start: f(749), trackId: a2 });
+    expect(drop(doc, musicId, 0, a1, null).args).toEqual({ assetId: musicId, start: f(0), trackId: a2 });
+    expect(stacked(drop(doc, musicId, 0, a1, null).doc)).toEqual([]);
+  });
+  it('with no free sound track the drop names none, and add_clip makes one', () => {
+    const { doc, musicId, a1 } = project();
+    const r = drop(doc, musicId, 300, a1, null);
+    expect(r.args).toEqual({ assetId: musicId, start: f(300) });
+    expect(sound(r.doc)).toEqual(['A1: a.mp4[0..900)', 'A2: music.mp3[300..1200)']);
+  });
+  it('ripple delete of the picture clip is not refused after such a drop (the journey\'s sequence)', () => {
+    const { doc, musicId, videoId, a1 } = project();
+    const two = tx(doc, [{ op: 'add_clip', args: { assetId: videoId, start: f(900) } }]).doc;
+    const withMusic = drop(two, musicId, 0, a1, null).doc;
+    const first = withMusic.sequences[withMusic.mainSequenceId]!.tracks.find((t) => t.kind === 'video')!.clips[0]!;
+    const plan = deleteOps(withMusic, [first.id], true)!; // what Delete commits (commands.ts deleteSelected, ripple on)
+    const after = tx(withMusic, plan.ops).doc;
+    expect(after.sequences[after.mainSequenceId]!.tracks.find((t) => t.kind === 'video')!.clips.map((c) => fi(c.start))).toEqual([0]); // the second clip closed the gap
+    // the old rule stacked the music on A1 under the dialogue, and the same Delete was refused
+    const stackedOld = tx(two, [{ op: 'add_clip', args: { assetId: musicId, start: f(0), trackId: a1 } }]).doc;
+    expect(() => tx(stackedOld, deleteOps(stackedOld, [first.id], true)!.ops)).toThrow(/closing the gap/);
   });
 });
