@@ -43,6 +43,7 @@ import type { ChannelRef, KeyClipboard, KeyRef } from '@pulseframe/core';
 import type { StoryChip, StoryExclusion, StoryParams, StoryPick, StoryPlanView } from '@pulseframe/core';
 import type { StoryChoices } from './story/story.logic.ts';
 import { pruneKeySel } from './keyStrip.math.ts';
+import { formatWriteOps } from './subject/formatKeys.ts';
 import { nextFromEvent, type LiveChange } from './sync.ts';
 import { gradePreviewDoc, type GradePreview } from './grade/gradePreview.ts';
 
@@ -1427,7 +1428,13 @@ export class Editor {
     if (!variantId) return this.setTransformAtPlayhead(clip, values, label);
     const transform: Record<string, number> = {};
     for (const [p, raw] of Object.entries(values)) transform[p] = Math.round((raw as number) * 1e4) / 1e4;
-    return Object.keys(transform).length ? this.commit([{ op: 'set_variant_override', args: { variantId, clipId: clip.id, transform } }], label) : Promise.resolve(null);
+    if (!Object.keys(transform).length) return Promise.resolve(null);
+    // C6 (wave 8 subject): a property the format keys gets a KEY at the playhead (the whole list), read when this edit's turn comes
+    const playhead = this.playhead;
+    return this.commit(() => {
+      const cur = this.state.doc ? findClip(this.state.doc, clip.id)?.clip : undefined;
+      return formatWriteOps({ variantId, clipId: clip.id, keys: this.state.doc?.variants?.[variantId]?.overrides[clip.id]?.keyframes, local: T.sub(playhead, cur?.start ?? clip.start), values: transform });
+    }, label);
   }
   /** Remember the selected clips for Paste. */
   copySelection() { if (this.state.selection.length) this.set({ clipboard: [...this.state.selection], cutPending: [] }); }
