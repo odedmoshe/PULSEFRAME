@@ -35,6 +35,12 @@ export interface RecorderPorts {
   onState(state: RecorderState): void;
   /** Test hook of the proof (U5): a lower limit than RECORDER_LIMITS.maxMs. */
   maxMs?: number;
+  /**
+   * Wave 8 capture (verify C3): false = a hidden page does NOT end the take (the owner switches to the program being recorded, and
+   * Chromium on Windows reports a covered window as hidden). pagehide, a track's own end, stop, discard and release still release the
+   * microphone. Default true (the story recorder's rule, path 4).
+   */
+  endOnHidden?: boolean;
 }
 export interface StoryRecorderHandle {
   start(): Promise<void>;

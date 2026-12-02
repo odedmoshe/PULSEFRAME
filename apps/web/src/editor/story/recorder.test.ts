@@ -58,7 +58,7 @@ const saved: Record<string, unknown> = {};
 beforeEach(() => { for (const k of ['AudioWorkletNode', 'document', 'window', 'fetch']) saved[k] = g[k]; g.AudioWorkletNode = FakeWorkletNode; lastNode = null; });
 afterEach(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete g[k]; else g[k] = v; } });
 
-function rig(opts: { rate?: number; tracks?: number; maxMs?: number; deny?: string; hold?: boolean; failModule?: boolean } = {}) {
+function rig(opts: { rate?: number; tracks?: number; maxMs?: number; deny?: string; hold?: boolean; failModule?: boolean; endOnHidden?: boolean } = {}) {
   const tracks = Array.from({ length: opts.tracks ?? 2 }, () => new FakeTrack());
   const stream = new FakeStream(tracks);
   const states: RecorderState[] = [];
@@ -75,6 +75,7 @@ function rig(opts: { rate?: number; tracks?: number; maxMs?: number; deny?: stri
     createContext: () => { const c = new FakeContext(opts.rate ?? 48000); c.failModule = !!opts.failModule; contexts.push(c); return c as unknown as AudioContext; },
     onState: (s) => states.push(s),
     ...(opts.maxMs ? { maxMs: opts.maxMs } : {}),
+    ...(opts.endOnHidden !== undefined ? { endOnHidden: opts.endOnHidden } : {}),
   });
   const block = (n = 2048, v = 1000, clipped = 0) => lastNode!.port.emit({ samples: new Int16Array(n).fill(v), peak: Math.abs(v), clipped });
   /** Every track stopped (once at least), ended, and every context closed. */
@@ -241,6 +242,24 @@ describe('the microphone is released on every path (privacy; each path its own t
     listeners.get('pagehide')!();
     expect(r.released()).toBe(true);
     expect(listeners.has('pagehide')).toBe(false);
+  });
+  it('endOnHidden: false (wave 8 capture, C3) — a hidden page does NOT end the take (the owner switched to the program being recorded); pagehide still releases', async () => {
+    const docListeners = new Map<string, () => void>();
+    const winListeners = new Map<string, () => void>();
+    const doc = { visibilityState: 'visible', addEventListener: (t: string, f: () => void) => docListeners.set(t, f), removeEventListener: (t: string) => docListeners.delete(t) };
+    g.document = doc;
+    g.window = { addEventListener: (t: string, f: () => void) => winListeners.set(t, f), removeEventListener: (t: string) => winListeners.delete(t) };
+    const r = rig({ endOnHidden: false });
+    await r.rec.start();
+    r.block();
+    doc.visibilityState = 'hidden';
+    docListeners.get('visibilitychange')?.();
+    expect(r.tracks.every((t) => t.readyState === 'live')).toBe(true);
+    expect(r.states.at(-1)!.kind).toBe('recording');
+    winListeners.get('pagehide')!();
+    expect(r.released()).toBe(true);
+    expect(r.states.at(-1)!.kind).toBe('stopped');
+    expect(winListeners.has('pagehide')).toBe(false);
   });
   it('path 6 — the microphone ends by itself (one track ended): every other track is stopped too', async () => {
     const r = rig({ tracks: 2 });
