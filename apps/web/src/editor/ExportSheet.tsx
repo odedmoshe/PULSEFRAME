@@ -70,9 +70,13 @@ const useSheet = () => useSyncExternalStore(subscribe, () => sheet);
  * export the chip follows: when the sheet did not start it (the agent, another tab, a reload), it is shown all the same, with
  * its progress and cancel, or its file and retry (exportSheet.logic.ts jobsOnOpen).
  */
-export function openExportSheet(opts: { last?: boolean; followed?: SheetJob | null; destination?: Exclude<Destination['id'], 'custom'>; variantId?: string } = {}) {
+export function openExportSheet(opts: { last?: boolean; followed?: SheetJob | null; destination?: Exclude<Destination['id'], 'custom'>; variantId?: string; viewed?: string | null } = {}) {
   // a version asked for (the audience panel's «לשליחה») is chosen alone, as a click on its format row; it wins over a destination
-  if (opts.variantId) setPick({ ...variantPick(opts.variantId, pick.choices), want: null });
+  if (opts.variantId) setPick({ ...variantPick(opts.variantId, pick.choices), want: null, byView: false });
+  // the format on screen (the top bar, the file menu, Ctrl+E; journey audit 2026-12-02): a linked format being viewed is chosen
+  // alone; back on the master, a choice the view made is undone (one made on purpose, as above, is kept)
+  else if (opts.viewed) setPick({ ...variantPick(opts.viewed, pick.choices), want: null, byView: true });
+  else if (opts.viewed === null && pick.byView) setPick({ keys: ['master'], dest: FIRST.id, choices: { ...pick.choices, ...FIRST.choices }, want: null, byView: false });
   // a destination asked for (the command bar's «ייצא לוואטסאפ», ADR-0027) is chosen as by a click on its tile once the settings
   // know the project's formats (Settings); nothing is exported until the sheet's own button
   else if (opts.destination) setPick({ want: opts.destination });
@@ -107,7 +111,7 @@ export function ExportSheetHost() {
   // keep the jobs this sheet started up to date (the editor's own state only follows the newest export)
   const active = s.jobs.some((j) => isActiveJob(j.status));
   useEffect(() => {
-    if (!primary || !active) return;
+    if (!primary || !active || state.sessionLost) return; // a tab the server no longer knows stops asking (the error bar says why)
     // answers are folded into the list as it is when they arrive (by id), so a file started while a poll was in flight is not dropped
     const tick = () => {
       const asked = sheet.jobs.filter((j) => isActiveJob(j.status));
@@ -118,7 +122,7 @@ export function ExportSheetHost() {
     const h = window.setInterval(tick, 600);
     tick();
     return () => window.clearInterval(h);
-  }, [primary, active]);
+  }, [primary, active, state.sessionLost]);
   // an export the sheet did not start is named from the options the server stored with it (its format, file type and size)
   const pending = s.jobs.filter((j) => j.pending).map((j) => j.id).join(' ');
   useEffect(() => {
@@ -139,7 +143,7 @@ export function ExportSheetHost() {
   const asked = state.exportSheet;
   const seenAsk = useRef(asked);
   const askedDest = state.exportSheetDestination ?? null;
-  useEffect(() => { if (primary && asked !== seenAsk.current) { seenAsk.current = asked; openExportSheet(askedDest ? { destination: askedDest } : {}); } }, [primary, asked, askedDest]);
+  useEffect(() => { if (primary && asked !== seenAsk.current) { seenAsk.current = asked; openExportSheet(askedDest ? { destination: askedDest } : { viewed: state.viewVariantId ?? null }); } }, [primary, asked, askedDest]);
   if (!primary || !state.doc) return null;
   return <Sheet editor={editor} />;
 }
@@ -166,7 +170,7 @@ function Sheet({ editor }: { editor: Editor }) {
 
 // ---------------------------------------------------------------- settings
 /** The choices live above the footer and the body so the primary button can read them. */
-interface Pick { /** the counts of the preflight checks, for the line beside the export button (null until they are counted) */ pre: { blockers: number; warnings: number; notes: number } | null; keys: string[]; choices: ExportChoices; dest: Destination['id'] | null; /** what the server's plan says about the target size (the Preview's request fills it) */ fit: FitView; /** a destination openExportSheet was asked to choose, applied by Settings (destinationPick) */ want?: Destination['id'] | null }
+interface Pick { /** the counts of the preflight checks, for the line beside the export button (null until they are counted) */ pre: { blockers: number; warnings: number; notes: number } | null; keys: string[]; choices: ExportChoices; dest: Destination['id'] | null; /** what the server's plan says about the target size (the Preview's request fills it) */ fit: FitView; /** a destination openExportSheet was asked to choose, applied by Settings (destinationPick) */ want?: Destination['id'] | null; /** the keys were set by the format on screen (openExportSheet viewed) */ byView?: boolean }
 // a destination is chosen from the start (saving a file on this computer: the original shape, full quality), so the sheet never opens on nothing
 const FIRST = DESTINATIONS.find((d) => d.id === 'computer')!;
 let pick: Pick = { pre: null, fit: { kind: 'none' }, keys: ['master'], choices: { ...DEFAULT_CHOICES, ...FIRST.choices }, dest: FIRST.id };

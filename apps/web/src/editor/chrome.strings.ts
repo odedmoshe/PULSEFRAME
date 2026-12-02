@@ -16,7 +16,7 @@ const he = {
   rail: { media: 'מדיה', audio: 'אודיו', text: 'טקסט', captions: 'כתוביות', effects: 'אפקטים', transitions: 'מעברים', looks: 'מראה', elements: 'אלמנטים', templates: 'תבניות', ai: 'כלי AI' },
   aiRunning: 'עבודת AI רצה',
   // browser drawer
-  searchMedia: 'חיפוש לפי שם קובץ', searchPlaceholder: 'חיפוש בקבצים…', filterAll: 'הכול', filterVideo: 'וידאו', filterAudio: 'אודיו', filterImage: 'תמונות', filterUnused: 'לא בשימוש',
+  searchMedia: 'חיפוש לפי שם קובץ', searchPlaceholder: 'חיפוש בקבצים…', catSearch: 'חיפוש לפי שם…', filterAll: 'הכול', filterVideo: 'וידאו', filterAudio: 'אודיו', filterImage: 'תמונות', filterUnused: 'לא בשימוש',
   import: 'ייבוא', importing: 'מעלה…', mediaGroup: 'קבצי מדיה', filters: 'סינון',
   dropTitle: 'גררו לכאן סרטונים, תמונות ושירים או הדביקו מהלוח', dropPick: 'בחירת קבצים',
   noMatch: (q: string) => `לא מצאנו "${q}" · נסו שם אחר או נקו את הסינון`,
@@ -74,7 +74,7 @@ const en: ChromeStrings = {
   railLabel: 'Categories', railTools: 'Tools', shortcuts: 'Shortcuts', settings: 'Settings',
   rail: { media: 'Media', audio: 'Audio', text: 'Text', captions: 'Captions', effects: 'Effects', transitions: 'Transitions', looks: 'Looks', elements: 'Elements', templates: 'Templates', ai: 'AI tools' },
   aiRunning: 'An AI job is running',
-  searchMedia: 'Search by file name', searchPlaceholder: 'Search files…', filterAll: 'All', filterVideo: 'Video', filterAudio: 'Audio', filterImage: 'Pictures', filterUnused: 'Unused',
+  searchMedia: 'Search by file name', searchPlaceholder: 'Search files…', catSearch: 'Search by name…', filterAll: 'All', filterVideo: 'Video', filterAudio: 'Audio', filterImage: 'Pictures', filterUnused: 'Unused',
   import: 'Import', importing: 'Uploading…', mediaGroup: 'Media files', filters: 'Filter',
   dropTitle: 'Drop videos, pictures and songs here, or paste from the clipboard', dropPick: 'Choose files',
   noMatch: (q: string) => `Nothing found for "${q}" · try another name or clear the filter`,

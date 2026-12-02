@@ -399,3 +399,18 @@ describe('editor stylesheets', () => {
     expect(read('./editor/TimelineZoom.tsx')).not.toMatch(/tl-zoom-fit-(label|ico)/);
   });
 });
+
+describe('top bar: a long project name', () => {
+  // journey audit 2026-12-02: a 120-character name ran out of its 280 px slot, under the mode button, which then covered the
+  // name button (no click reached it). The button sits in a Tooltip anchor (.pf-tip-anchor, inline-flex), whose default
+  // min-width:auto kept it as wide as the whole name; every box from the slot down to the text must be allowed to shrink.
+  it('every box between the name slot and the name text may shrink, so the text is cut with an ellipsis inside its slot', () => {
+    const rules = [...chrome, ...all];
+    const minW = (test: (sel: string) => boolean) => winner(pick(rules, test), 'min-inline-size')?.rule.decls['min-inline-size'] ?? winner(pick(rules, test), 'min-width')?.rule.decls['min-width'];
+    expect(minW((s) => s === '.pf-top-nameRow')).toBe('0');
+    expect(minW((s) => /^\.pf-top-nameRow\s*>\s*\.pf-tip-anchor$/.test(s))).toBe('0');
+    expect(minW((s) => s === '.pf-top-name')).toBe('0');
+    expect(minW((s) => s === '.pf-top-nameText')).toBe('0');
+    expect(winner(pick(rules, (s) => s === '.pf-top-nameText'), 'text-overflow')?.rule.decls['text-overflow']).toBe('ellipsis');
+  });
+});

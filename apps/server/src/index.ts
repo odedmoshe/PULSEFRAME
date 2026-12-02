@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { RenderHost } from '@pulseframe/renderer';
 import type { ProviderAdapter } from '@pulseframe/providers';
@@ -69,6 +70,8 @@ import { createSoundDesignRuntime } from './soundDesign/runtime.ts'; // «הצע
 import { createRecordingsRuntime } from './recordings/runtime.ts'; // «הקלטה» (wave 8 capture, W1)
 import type { RecordingsDeps } from './recordings/contract.ts';
 import { sweepStaleTmp } from './tmpSweep.ts';
+import { libraryRootOf, setScrubRoots } from './pathScrub.ts';
+import { sweepUnrecoveredJobs } from './jobRecovery.ts';
 export { loadConfig, type Config } from './config.ts';
 export interface RunningServer {
   url: string; /** Link that opens the editor as the owner (carries the launch secret). */ ownerUrl: string; cfg: Config; store: Store; auth: Auth; derivatives: Derivatives; governance: Governance; backup: BackupScheduler;
@@ -96,6 +99,8 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const eff = effectiveBackup(backupSettings.read(), cfg); // the owner's choice in Settings (backup.json), else PF_BACKUP_DIR / PF_BACKUP_EVERY_HOURS / PF_BACKUP_KEEP
   const backup = new BackupScheduler(cfg.dataDir, eff.dir, eff.everyHours, eff.keep, undefined, { settings: backupSettings, cfg }); // throws on a destination inside the data directory, before anything is opened
   const store = new Store(cfg.dataDir, cfg.maxStorageBytes);
+  // tool and system text shown to people and agents loses this machine's paths (pathScrub.ts): the library folder read at every use
+  setScrubRoots(() => ({ data: cfg.dataDir, library: [libraryRootOf(cfg.dataDir, cfg.libraryDir)], tmp: os.tmpdir(), home: os.homedir() }));
   const auth = new Auth(cfg);
   // the server mode (autonomy.ts): read on every authentication, so the owner's switch reaches the very next request
   const autonomy = new AutonomySettings(cfg.dataDir, cfg);
@@ -233,6 +238,8 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   made.recover(); // «קליפ מקוד»: a render cut off by the restart ends failed (made_restarted); it never resumes
   understand.recover(); // «מה יש בקליפ» (wave 8 understand): describe jobs cut off by the restart continue; described spans are not sent again
   await engines.recover(); // «מנועים»: a run cut off by the restart ends failed (engine_restarted), its group killed only when the pid's start time matches; never run again
+  // open rows of job types no recovery above owns (jobRecovery.ts): ended with an honest reason instead of staying running for ever
+  sweepUnrecoveredJobs(store);
   // leftovers of work killed with the process (tmpSweep.ts): after every recover, so open jobs keep theirs
   sweepStaleTmp(store.tmpDir, (store.db.prepare("SELECT id FROM jobs WHERE status IN ('queued','running','cancel-requested')").all() as { id: string }[]).map((r) => r.id));
   backup.start();

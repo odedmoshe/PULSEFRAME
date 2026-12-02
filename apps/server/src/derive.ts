@@ -7,6 +7,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import { scrubPaths } from './pathScrub.ts';
 import path from 'node:path';
 import type { Asset } from '@pulseframe/core';
 import { countVideoPackets, ffprobe } from './ingest.ts';
@@ -71,7 +72,7 @@ export class Derivatives {
     this.store.db
       .prepare(`INSERT INTO derivatives (asset_hash, kind, status, blob_hash, bytes, mime_type, meta, error, updated_at) VALUES (?,?,?,?,?,?,?,?,?)
         ON CONFLICT(asset_hash, kind) DO UPDATE SET status = excluded.status, blob_hash = excluded.blob_hash, bytes = excluded.bytes, mime_type = excluded.mime_type, meta = excluded.meta, error = excluded.error, updated_at = excluded.updated_at`)
-      .run(hash, kind, p.status, p.blobHash ?? null, p.bytes ?? null, p.mimeType ?? null, p.meta ? JSON.stringify(p.meta) : null, p.error ?? null, new Date().toISOString());
+      .run(hash, kind, p.status, p.blobHash ?? null, p.bytes ?? null, p.mimeType ?? null, p.meta ? JSON.stringify(p.meta) : null, p.error ? scrubPaths(p.error) : null, new Date().toISOString()); // ffmpeg's text without this machine's paths (pathScrub.ts)
     this.store.events.emit('derivative', this.get(hash, kind));
   }
 

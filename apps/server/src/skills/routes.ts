@@ -5,6 +5,7 @@
  * skills_not_built until W2 builds runtime.ts. W2 owns this file after the pre-pass and keeps the checks and the guard line exactly
  * (autonomy.ts OPEN_GATES SK1 names it).
  */
+import { attachmentDisposition } from '../downloadName.ts';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import { LESSON_OP, SKILL_LIMITS, SkillIdSchema, SkillImportQuerySchema, SkillRunBodySchema, SkillSaveBodySchema } from '@pulseframe/core';
@@ -70,7 +71,7 @@ export function registerSkillsRoutes(app: SkillsApp, deps: SkillsRouteDeps): Ski
   app.get('/api/v1/skills/:skillId', (c) => c.json(svc.get(need(c, 'observe'), c.req.param('skillId'))));
   app.get('/api/v1/skills/:skillId/file', (c) => {
     const f = svc.file(need(c, 'observe'), c.req.param('skillId'));
-    return c.json(f.body, 200, { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(f.fileName)}` });
+    return c.json(f.body, 200, { 'content-disposition': attachmentDisposition(f.fileName) });
   });
   app.post('/api/v1/skills', async (c) => { const p = need(c, 'edit'); return c.json(svc.save(p, await json(c))); });
   app.delete('/api/v1/skills/:skillId', (c) => c.json(svc.remove(need(c, 'edit'), c.req.param('skillId'))));

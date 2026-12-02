@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { analysisEntityId, applyTransaction, canonical, createProject, diffEntities, entityMap, migrateProject, OpError, referencedIds, sameEntity, transcriptEntityId, type EntityChange, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { moveFileSync } from './fsMove.ts';
+import { scrubDeep, scrubPaths } from './pathScrub.ts';
 import { docForReader } from './peoplePrivacy.ts';
 import { privacyChanged } from './privacyPurge.ts';
 
@@ -18,8 +19,9 @@ export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details: Record<string, unknown> = {}, public hint?: string) {
     super(message);
   }
+  /** The wire form, with absolute paths of this machine replaced (pathScrub.ts): tool text in `message` and `details.tail` holds them. */
   toJSON() {
-    return { error: { code: this.code, message: this.message, details: this.details, hint: this.hint } };
+    return { error: scrubDeep({ code: this.code, message: this.message, details: this.details, hint: this.hint }) };
   }
 }
 
@@ -666,6 +668,9 @@ export class Store {
     return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   }
   updateJob(jobId: string, patch: { status?: string; stage?: string | null; output?: unknown; error?: unknown; attempt?: number }) {
+    // a job's error and stage are shown to people and agents (REST, MCP, the event stream): tool text in them loses this machine's paths
+    if (patch.error !== undefined && patch.error !== null) patch = { ...patch, error: scrubDeep(patch.error) };
+    if (typeof patch.stage === 'string') patch = { ...patch, stage: scrubPaths(patch.stage) };
     const j = this.getJob(jobId);
     this.db.prepare('UPDATE jobs SET status = ?, stage = ?, output = ?, error = ?, attempt = ?, updated_at = ? WHERE id = ?').run(
       patch.status ?? j.status, patch.stage === undefined ? j.stage : patch.stage, JSON.stringify(patch.output ?? j.output ?? null), JSON.stringify(patch.error ?? j.error ?? null), patch.attempt ?? j.attempt, now(), jobId);

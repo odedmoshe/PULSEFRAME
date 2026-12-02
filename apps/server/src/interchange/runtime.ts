@@ -15,7 +15,7 @@
  * The runtime opens no file and fetches nothing: a name in a file is only compared with the project's asset names (core relink).
  */
 import {
-  cleanIxName, INTERCHANGE_FORMAT_INFO, InterchangeError, InterchangeNotBuilt, IX_LIMITS, planImport, readOtio, suggestBindings,
+  cleanIxName, safeFileName, INTERCHANGE_FORMAT_INFO, InterchangeError, InterchangeNotBuilt, IX_LIMITS, planImport, readOtio, suggestBindings,
   TIMELINE_IMPORT_OP, toInterchange, writeOtio, writeXmeml,
   type ApplyTimelineImportOutput, type IxBinding, type IxNote, type IxTimeline, type ProjectDocument, type TimelineExportAnswer,
   type TimelineImportAnswer, type TimelineImportBody, type TimelineImportPlanAnswer, type TimelineImportPlanBody,
@@ -60,8 +60,8 @@ export function mergeNotes(...lists: readonly (readonly IxNote[])[]): IxNote[] {
 
 /** A cleaned name made safe as a download file name (no path separators or characters Windows refuses), with the extension. */
 export function ixFileName(name: string, ext: string): string {
-  const base = cleanIxName(name, IX_LIMITS.maxFileName - ext.length).replace(/[/\\:*?"<>|]/g, '_').replace(/^\.+/, '').trim();
-  return `${base || 'timeline'}${ext}`;
+  // the one Windows-safe rule (core safeFileName.ts): refused characters, device names, trailing dots; leading dots too (a hidden file)
+  return safeFileName(cleanIxName(name, IX_LIMITS.maxFileName - ext.length).replace(/^[\s.]+/, ''), ext, { maxChars: IX_LIMITS.maxFileName - ext.length, fallback: 'timeline' });
 }
 const stripExt = (fileName: string) => fileName.replace(/\.[^./\\]{1,8}$/, '');
 const sameRate = (a: { num: number; den: number }, b: { num: number; den: number }) => a.num * b.den === b.num * a.den;

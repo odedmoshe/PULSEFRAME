@@ -128,7 +128,7 @@ export function Header() {
         </Tooltip>
 
         <ExportState />
-        <button type="button" className="pf-btn pf-btn-primary pf-btn-md pf-top-export" aria-haspopup="dialog" disabled={!doc || editor.player?.frameCount === 0} onClick={() => openExportSheet()} data-testid="export">
+        <button type="button" className="pf-btn pf-btn-primary pf-btn-md pf-top-export" aria-haspopup="dialog" disabled={!doc || editor.player?.frameCount === 0} onClick={() => openExportSheet({ viewed: state.viewVariantId ?? null })} data-testid="export">
           <IconExport />
           <span className="pf-btn-label">{exporting ? t('export.running') : t('export')}</span>
         </button>
@@ -186,7 +186,7 @@ function FileMenu({ onOpenProjects }: { onOpenProjects: () => void }) {
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-open" onClick={() => { close(); onOpenProjects(); }}>{S.fileOpen}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-duplicate" title={S.fileDuplicateWhy} disabled={!doc} onClick={() => void duplicate()}>{S.fileDuplicate}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-rename" disabled={!doc} onClick={() => { close(); document.querySelector<HTMLElement>('[data-testid=project-rename]')?.click(); }}>{S.fileRename}</button>
-        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-export" disabled={!doc || editor.player?.frameCount === 0} onClick={() => { close(); openExportSheet(); }}>{S.fileExport}</button>
+        <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-export" disabled={!doc || editor.player?.frameCount === 0} onClick={() => { close(); openExportSheet({ viewed: state.viewVariantId ?? null }); }}>{S.fileExport}</button>
         {GROWING_BUILT && GROWING_UI_BUILT && editor.isOwner && <button type="button" role="menuitem" className="pf-top-fileItem" data-testid={GROWING_ID.fileItem} title={S.fileGrowingWhy} disabled={!doc || !enoughPictures(chosenPictures(Object.keys(doc.assets), doc.assets).length)} onClick={() => { close(); editor.openGrowing(); }}>{growingStrings(state.lang).name}</button>}
         {/* «ייצוא לתוכנת עריכה אחרת…» / «ייבוא ציר זמן…» (wave 8 interchange; nothing until W3) */}
         <InterchangeMenuItems close={close} />

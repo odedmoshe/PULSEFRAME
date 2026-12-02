@@ -18,9 +18,25 @@ echo [3/4] pnpm build
 call pnpm build || goto failed
 echo [4/4] pnpm start
 echo Open the "Editor (owner)" link that appears below in Chrome. Ctrl+C in this window stops the editor.
+rem Restart loop (whole-system audit 2026-12-02): an unexpected stop starts the editor again, at most 3 times per window.
+rem Not restarted: a clean close (exit 0), Ctrl+C (130 or 0xC000013A), a refused start such as a port in use (3, main.ts).
+set "PF_RESTARTS=0"
+:run
 if not defined PF_OPEN_BROWSER set "PF_OPEN_BROWSER=1"
 call pnpm start
-goto done
+set "PF_EXIT=%ERRORLEVEL%"
+if "%PF_EXIT%"=="0" goto done
+if "%PF_EXIT%"=="3" goto failed
+if "%PF_EXIT%"=="130" goto done
+if "%PF_EXIT%"=="-1073741510" goto done
+set /a PF_RESTARTS+=1
+if %PF_RESTARTS% GTR 3 goto failed
+echo.
+echo The editor stopped unexpectedly, exit code %PF_EXIT%. Starting it again in 5 seconds, attempt %PF_RESTARTS% of 3. Close this window to stop.
+timeout /t 5 /nobreak >nul 2>nul || ping -n 6 127.0.0.1 >nul
+rem the browser tab already open reconnects by itself: do not open another one
+set "PF_OPEN_BROWSER=0"
+goto run
 :failed
 echo.
 echo A step failed. Copy everything in this window and send it.

@@ -37,6 +37,7 @@
  * are tmp + fsync + rename (on EPERM retried, then copied, as backup.ts finalizeFile); unknown entries (a future format, a broken
  * entry) are kept as they are on every write and listed unavailable, never overwritten.
  */
+import { safeFileName } from './safeFileName.ts';
 import { z } from 'zod';
 import { RationalTimeSchema } from './schema.ts';
 import { BindName } from './templateContract.ts';
@@ -274,7 +275,7 @@ export function skillExportOf(def: Pick<SkillDef, 'name' | 'selector' | 'parts' 
   return { kind: SKILL_EXPORT_KIND, format: 1, skill: { name: def.name, selector: def.selector, parts: [...def.parts], opVersions: { ...def.opVersions } } };
 }
 /** The file name of an export: the name with path characters replaced, then `.pfskill.json`. */
-export const skillFileName = (name: string): string => `${(name.replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]/gu, '_').trim() || 'skill').slice(0, 60)}.pfskill.json`;
+export const skillFileName = (name: string): string => safeFileName(name, '.pfskill.json', { maxChars: 60, fallback: 'skill' }); // the one Windows-safe rule (safeFileName.ts)
 
 // ---------- built flags ----------
 /** Flipped by the integrator when each part passes (core W1, server W2, interface W3, proof). */

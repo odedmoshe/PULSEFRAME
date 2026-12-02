@@ -45,6 +45,9 @@ import { HE_FOOTAGE } from './footageSearch.ts';
 import { HE_PICMODELS } from './picmodels.ts';
 import { HE_SUBJECT } from './subject.ts';
 
+/** The next step of a transition refused for want of source after the previous clip (journey audit 2026-12-02). */
+const makeRoom = (frames: number, velocity = false) => `כדי לפנות מקום, קצרו את סוף הקליף הקודם ב־${frames} פריימים לפחות, או בחרו ${velocity ? 'מהירות נמוכה יותר או ' : ''}מעבר קצר יותר.`;
+
 /**
  * Hebrew wording for the detail text of the refusals a person meets most often in the editor. The server's messages are
  * English sentences built at about two hundred places; this table recognises the common ones by their shape and words
@@ -75,7 +78,7 @@ const HE: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^a held frame goes on a picture track$/, () => 'פריים מוחזק נכנס לרצועת תמונה. בחרו רצועת וידאו'],
   [/^the key must lie inside the clip$/, () => 'הנקודה חייבת להיות בתוך הקליפ'],
   [/^the transition \((\d+) frames\) is longer than the clip \((\d+) frames\)$/, (m) => `המעבר (${m[1]} פריימים) ארוך מהקליפ (${m[2]} פריימים)`],
-  [/^the previous clip has only (\d+) unused source frames after its end; the transition needs (\d+)$/, (m) => `לקליפ הקודם נשארו רק ${m[1]} פריימים של חומר מקור אחרי סופו; המעבר צריך ${m[2]}`],
+  [/^the previous clip has only (\d+) unused source frames after its end; the transition needs (\d+)$/, (m) => `לקליפ הקודם נשארו רק ${m[1]} פריימים של חומר מקור אחרי סופו; המעבר צריך ${m[2]}. ${makeRoom(Number(m[2]) - Number(m[1]))}`],
   [/^remove the transition at this clip first$/, () => 'יש להסיר קודם את המעבר שבקליפ הזה'],
   [/^the clip already plays (backwards|forwards)$/, (m) => (m[1] === 'backwards' ? 'הקליפ כבר מתנגן לאחור' : 'הקליפ כבר מתנגן קדימה')],
   [/^(\d+) clip\(s\) on the timeline still use this file$/, (m) => `${m[1]} קליפים בציר הזמן עדיין משתמשים בקובץ הזה`],
@@ -152,7 +155,7 @@ const HE_AI: [RegExp, (m: RegExpExecArray) => string][] = [
  * their own list, provoked one by one in packages/evals/src/refusal-wording.test.ts, so the inventory of the list above stays as it is.
  */
 const HE_TREND: [RegExp, (m: RegExpExecArray) => string][] = [
-  [/^the previous clip has only (\d+) unused source frames after its end; the transition at velocity ×(\d) needs (\d+)$/, (m) => `לקליפ הקודם נשארו רק ${m[1]} פריימים של חומר מקור אחרי סופו; מעבר עם רמפת מהירות ${ltr(`×${m[2]}`)} צריך ${m[3]}`],
+  [/^the previous clip has only (\d+) unused source frames after its end; the transition at velocity ×(\d) needs (\d+)$/, (m) => `לקליפ הקודם נשארו רק ${m[1]} פריימים של חומר מקור אחרי סופו; מעבר עם רמפת מהירות ${ltr(`×${m[2]}`)} צריך ${m[3]}. ${makeRoom(Number(m[3]) - Number(m[1]), true)}`],
   [/^the clip has only (\d+) source frames before its start; the transition at velocity ×(\d) needs (\d+)$/, (m) => `לקליפ נשארו רק ${m[1]} פריימים של חומר מקור לפני תחילתו; מעבר עם רמפת מהירות ${ltr(`×${m[2]}`)} צריך ${m[3]}`],
   [/^a velocity ramp cannot remap a clip that plays backwards or is a freeze frame$/, () => 'רמפת מהירות אינה אפשרית כשאחד הקליפים מתנגן לאחור או הוא פריים קפוא'],
   [/^a velocity ramp cannot remap a clip whose first effect is a time effect$/, () => 'רמפת מהירות אינה אפשרית כשהאפקט הראשון של אחד הקליפים הוא אפקט זמן'],
