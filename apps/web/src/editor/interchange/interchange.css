@@ -1,0 +1,26 @@
+/* «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange): logical properties, targets at least 32 px, nothing animates. */
+.pf-ix-body { display: flex; flex-direction: column; gap: 12px; }
+.pf-ix-muted { margin: 0; font-size: var(--pf-fs-sm); color: var(--pf-text-2); }
+.pf-ix-line { margin: 0; font-size: var(--pf-fs-sm); border-inline-start: 3px solid var(--pf-line-strong); padding-inline-start: 8px; }
+.pf-ix-error { margin: 0; color: var(--pf-danger); font-weight: 700; }
+.pf-ix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-ix-spacer { flex: 1; }
+.pf-ix-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-ix-card { flex: 1 1 14em; min-block-size: 44px; padding: 8px 12px; text-align: start; font: inherit; border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); background: var(--pf-surface-2); color: var(--pf-text); cursor: pointer; }
+.pf-ix-card[aria-checked='true'] { border-width: 2px; font-weight: 700; }
+.pf-ix-card:focus-visible, .pf-ix-drop:focus-within, .pf-ix-fold > summary:focus-visible { outline: 2px solid var(--pf-frame); outline-offset: 2px; }
+.pf-ix-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-ix-field select { min-block-size: 32px; max-inline-size: 100%; }
+.pf-ix-fold { border: 1px solid var(--pf-line); border-radius: var(--pf-r-sm); padding: 4px 8px; }
+.pf-ix-fold > summary { cursor: pointer; min-block-size: 32px; display: flex; align-items: center; font-weight: 700; }
+.pf-ix-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.pf-ix-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-block-size: 32px; padding: 2px 0; }
+.pf-ix-note .pf-ix-count { font-variant-numeric: tabular-nums; color: var(--pf-text-2); }
+.pf-ix-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border: 2px dashed var(--pf-line-strong); border-radius: var(--pf-r-md); }
+.pf-ix-drop.is-over { border-style: solid; }
+.pf-ix-media { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-block-size: 36vh; overflow: auto; }
+.pf-ix-mediaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--pf-line); border-radius: var(--pf-r-sm); min-block-size: 32px; }
+.pf-ix-mediaRow[data-how='name'], .pf-ix-mediaRow[data-how='none'] { border-color: var(--pf-line-strong); border-width: 2px; }
+.pf-ix-how { font-weight: 700; }
+.pf-ix-name { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .pf-ix-body * { transition: none !important; animation: none !important; } }

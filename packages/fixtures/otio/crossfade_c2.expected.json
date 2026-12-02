@@ -1,0 +1,12 @@
+{
+  "fixture": "crossfade_c2.otio",
+  "how": "Written by hand. One sound track: a 12-frame Gap, 'music' (48 frames), a SMPTE_Dissolve with in_offset 0 and out_offset 12, 'voice' (36 frames). Items end to end (OTIO tracks never overlap): music 12..60, voice 60..96. Verify C2: a transition on a sound track becomes our audio crossfade (set_audio_crossfade semantics), never set_transition: music is lengthened by 12 frames past the cut into its handle (ends at 72), music.fadeOut = voice.fadeIn = 12 frames; voice stays at 60.",
+  "projectRate": "24/1",
+  "clips": [
+    { "track": 0, "name": "music", "atFrames": 12, "durationFrames": 48, "sourceIn": { "value": "0", "timescale": 1 } },
+    { "track": 0, "name": "voice", "atFrames": 60, "durationFrames": 36, "sourceIn": { "value": "1", "timescale": 1 }, "transitionIn": { "inOffsetFrames": 0, "outOffsetFrames": 12 } }
+  ],
+  "planned": { "voice": { "crossfadeIn": 12 } },
+  "afterImport": { "music": { "atFrames": 12, "durationFrames": 60, "fadeOutFrames": 12 }, "voice": { "atFrames": 60, "durationFrames": 36, "fadeInFrames": 12 } },
+  "notes": []
+}

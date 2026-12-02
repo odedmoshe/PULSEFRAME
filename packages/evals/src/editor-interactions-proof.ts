@@ -39,6 +39,7 @@ import { MUSICFIT_TESTIDS } from '../../../apps/web/src/editor/musicfit/musicFit
 import { SEARCH_TESTIDS } from '../../../apps/web/src/editor/search/search.testids.ts';
 import { libraryPanelsProbe } from './library-proof.ui.ts';
 import { runTeachUi } from './teach-proof.ui.ts';
+import { runInterchangeUi } from './interchange-ui.rows.ts';
 import { runCaptionSelectUi } from './caption-select.ui.ts';
 import { toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
 import { generateShortsFixture } from '../../fixtures/src/shorts.ts';
@@ -51,7 +52,8 @@ import { startStandIn } from '../../../apps/server/src/assistant/local/standIn.t
 import { COMMAND_BAR_TESTIDS as BAR_TID } from '../../../apps/web/src/editor/commandBar/commandBar.testids.ts';
 import { seekTo } from './seek.ts';
 
-/** PF_PROOF_ONLY=fxlane runs only the effect-lane and layer-order steps (owner reports of 2026-12-01 evening); the report then goes to .artifacts, not docs/evidence. */
+/** PF_PROOF_ONLY=fxlane runs only the effect-lane and layer-order steps (owner reports of 2026-12-01 evening); PF_PROOF_ONLY=interchange only the
+ * interchange rows I13a–c (wave 8). With PF_PROOF_ONLY the report goes to .artifacts, not docs/evidence. */
 const ONLY = process.env.PF_PROOF_ONLY ?? '';
 
 const root = path.resolve(import.meta.dirname, '../../..');
@@ -260,8 +262,20 @@ async function main() {
       check('layer order: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 3) });
     } finally { await ctx.close(); }
   };
+  // «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange, proof I13): the rows of interchange-ui.rows.ts, on their own server and browser
+  const interchangeUi = async () => {
+    console.log('\n# Interchange: File › export downloads the REST answer; import of a stripped file binds by name, opens the new sequence, one Ctrl+Z removes it; Escape returns focus');
+    const ix = await runInterchangeUi();
+    const what: Record<string, string> = {
+      I13a: 'File › «ייצוא לתוכנת עריכה אחרת…»: the OTIO card says «לא נבדק עדיין»; «הורדה» saves a file equal to the REST answer\'s text under its fileName; Escape returns the focus to the File menu button',
+      I13b: 'File › «ייבוא ציר זמן…» with the export stripped of its metadata: every media row «לפי שם — לבדוק»; «ייבוא כרצף חדש» adds one sequence and selects its tab; one Ctrl+Z removes it',
+      I13c: 'the import dialog: Tab then Escape closes it and the focus is on the File menu button',
+    };
+    for (const [id, r] of Object.entries(ix)) check(`interchange ${id}: ${what[id]}`, r === true, r === true ? undefined : r);
+  };
   try {
     if (ONLY === 'fxlane') { await fxLane(); await layerOrder(); return; }
+    if (ONLY === 'interchange') { await interchangeUi(); return; }
     const pid = (await call('/projects', { name: 'interactions', width: 640, height: 360 })).body.project.id;
     const music = await upload(pid, musicFile), pic = await upload(pid, picFile);
     const mres = (await txs(pid, [{ op: 'add_clip', args: { assetId: music.assetId, start: f(0) } }])).results[0].output;
@@ -2983,6 +2997,7 @@ async function main() {
       console.log('\n# captions: choose and style a caption, transcript cues as clips, duplicate lanes merged (caption-select.ui.ts)');
       await runCaptionSelectUi(check, path.join(art, 'caption-select'));
     }
+    await interchangeUi();
     // «ציור» (wave 8 ink, W3): the mode from Shift+D; five strokes by real pointer events, two taken back with Ctrl+Z (the mode's own, never
     // the project's), then «סיום» is ONE revision with add_ink and three strokes and the project's Ctrl+Z restores the document exactly;
     // Escape after drawing asks, and confirming adds no revision. A build without the mode's button reports every row as not built.

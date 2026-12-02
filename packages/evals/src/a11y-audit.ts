@@ -65,6 +65,7 @@ import { searchA11yScenarios } from './a11y-search.ts';
 import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
 import { teachA11yScenarios } from './a11y-teach.ts';
+import { interchangeA11yScenarios } from './a11y-interchange.ts';
 import { skillsA11yScenarios } from './a11y-skills.ts';
 import { ownTemplateA11yScenarios } from './a11y-owntemplate.ts';
 import { soundDesignA11yScenarios } from './a11y-sounddesign.ts';
@@ -1036,6 +1037,12 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       });
+      // «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange): the export dialog with its notes, the import plan, a missing file (a11y-interchange.ts)
+      for (const sc of interchangeA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // «מיומנויות» (wave 8 skills): the palette's run dialog empty, with a saved skill listed, with a skill picked and its dry run shown (a11y-skills.ts)
       for (const sc of skillsA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
@@ -1468,6 +1475,12 @@ async function main() {
       });
       // «למדו אותי פעם אחת» (wave 8 teach): the Inspector chip, the dialog, the per-clip rows, the toast after an apply (a11y-teach.ts)
       for (const sc of teachA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      // «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange): the export dialog with its notes, the import plan, a missing file (a11y-interchange.ts)
+      for (const sc of interchangeA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });

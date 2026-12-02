@@ -24,5 +24,4 @@ describe('interchange test ids (wave 8 interchange)', () => {
     const text = fs.readdirSync(dir).filter((n) => n.endsWith('.tsx') && !n.includes('.test.')).map((n) => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n');
     expect(Object.keys(INTERCHANGE_TESTIDS).filter((k) => !new RegExp(`\\bTID\\.${k}\\b`).test(text))).toEqual([]);
   });
-  it.todo('W3: the export dialog downloads text equal to the answer under fileName; the import dialog shows «לפי שם — לבדוק» for name bindings and asks the plan again on «לבדוק שוב»');
 });

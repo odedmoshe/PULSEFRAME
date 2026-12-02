@@ -232,4 +232,5 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "apps/web/src/editor/engines/engines.logic.ts", snippet: "ext: r.inputs.find((i) => i.kind === 'text')?.name ?? n", class: 'n/a', note: "an engine recipe's input or field kind (a text file such as the ASS script), not a clip branch" },
   { file: "apps/web/src/editor/engines/engines.logic.ts", snippet: "bel: r.inputs.find((i) => i.kind !== 'text')?.label[lan", class: 'n/a', note: "an engine recipe's input or field kind (a text file such as the ASS script), not a clip branch" },
   { file: "apps/web/src/editor/engines/engines.logic.ts", snippet: "bel: r.inputs.find((i) => i.kind === 'text')?.label[lan", class: 'n/a', note: "an engine recipe's input or field kind (a text file such as the ASS script), not a clip branch" },
+  { file: "packages/core/src/interchange/fromDocument.ts", snippet: "if (c.type === 'text') bag.add('i", class: 'placement', note: "interchange export: a title is dropped with ix_title_dropped; a drawing has its own branch next to it (ix_drawn_dropped)" },
 ];

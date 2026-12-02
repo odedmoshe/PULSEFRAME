@@ -1,0 +1,41 @@
+{
+    "OTIO_SCHEMA": "Timeline.1",
+    "metadata": {},
+    "name": "speed C1",
+    "global_start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 86400.0},
+    "tracks": {
+        "OTIO_SCHEMA": "Stack.1", "metadata": {}, "name": "tracks", "source_range": null, "effects": [], "markers": [], "enabled": true,
+        "children": [
+            {
+                "OTIO_SCHEMA": "Track.1", "metadata": {}, "name": "V1", "source_range": null, "effects": [], "markers": [], "enabled": true, "kind": "Video",
+                "children": [
+                    {
+                        "OTIO_SCHEMA": "Clip.2", "metadata": {}, "name": "fast", "enabled": true, "markers": [],
+                        "source_range": {"OTIO_SCHEMA": "TimeRange.1",
+                            "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 48.0},
+                            "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0}},
+                        "effects": [{"OTIO_SCHEMA": "LinearTimeWarp.1", "metadata": {}, "name": "", "effect_name": "LinearTimeWarp", "time_scalar": 2.0}],
+                        "media_references": {"DEFAULT_MEDIA": {"OTIO_SCHEMA": "ExternalReference.1", "metadata": {}, "name": "fast.mov", "target_url": "fast.mov",
+                            "available_image_bounds": null,
+                            "available_range": {"OTIO_SCHEMA": "TimeRange.1",
+                                "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 240.0},
+                                "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0}}}},
+                        "active_media_reference_key": "DEFAULT_MEDIA"
+                    },
+                    {
+                        "OTIO_SCHEMA": "Clip.2", "metadata": {}, "name": "after", "enabled": true, "markers": [], "effects": [],
+                        "source_range": {"OTIO_SCHEMA": "TimeRange.1",
+                            "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 24.0},
+                            "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 10.0}},
+                        "media_references": {"DEFAULT_MEDIA": {"OTIO_SCHEMA": "ExternalReference.1", "metadata": {}, "name": "after.mov", "target_url": "after.mov",
+                            "available_image_bounds": null,
+                            "available_range": {"OTIO_SCHEMA": "TimeRange.1",
+                                "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 240.0},
+                                "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0}}}},
+                        "active_media_reference_key": "DEFAULT_MEDIA"
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -1,0 +1,27 @@
+{
+  "ranAt": "2026-12-02T05:36:42.708Z",
+  "result": "PASSED",
+  "machine": {
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "logicalCpus": 4,
+    "gpu": "none"
+  },
+  "scope": "Browser interactions previously listed as unverified. Headless Chromium only. Audible fades and ducking during live playback are still not measured.",
+  "passed": 3,
+  "total": 3,
+  "checks": [
+    {
+      "name": "interchange I13a: File › «ייצוא לתוכנת עריכה אחרת…»: the OTIO card says «לא נבדק עדיין»; «הורדה» saves a file equal to the REST answer's text under its fileName; Escape returns the focus to the File menu button",
+      "ok": true
+    },
+    {
+      "name": "interchange I13b: File › «ייבוא ציר זמן…» with the export stripped of its metadata: every media row «לפי שם — לבדוק»; «ייבוא כרצף חדש» adds one sequence and selects its tab; one Ctrl+Z removes it",
+      "ok": true
+    },
+    {
+      "name": "interchange I13c: the import dialog: Tab then Escape closes it and the focus is on the File menu button",
+      "ok": true
+    }
+  ]
+}
