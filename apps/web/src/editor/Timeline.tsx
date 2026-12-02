@@ -1,7 +1,7 @@
 import { MULTICAM_STRINGS } from './multicam.strings.ts';
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import {
-  AudioLines, Captions, ChevronsUpDown, Clapperboard, Film, Layers, Mic, Music, Pencil, Plus, Rewind, Shapes, Snowflake, Sparkles, TrendingUp, Type, Zap,
+  AudioLines, Captions, ChevronsUpDown, Clapperboard, Film, Layers, Mic, Music, Pencil, Plus, Rewind, Shapes, Snowflake, Sparkles, TrendingUp, TriangleAlert, Type, Zap,
 } from 'lucide-react';
 import * as T from '@pulseframe/time';
 import {
@@ -17,6 +17,7 @@ import { VolumeLine } from './VolumeLine.tsx';
 import { ProjectedKeyStrip } from './subject/ProjectedKeyStrip.tsx';
 import { ghostName } from './ghostLabel.ts';
 import { cueRetimeOp } from './cueRetime.ts';
+import { clipConditions } from './clipConditions.ts';
 import { ASSET_DRAG_TYPE, useEditor, useEditorState, type Editor, type EditorState } from './store.ts';
 import { useTimelineDrag, type TimelineGhost } from './TimelineDrag.tsx';
 import { COMMANDS, chordLabel } from './commands.ts';
@@ -397,6 +398,8 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
     return laneCues(doc, sq, tr, rate).map((q) => ({ ...q, pick: captionPickAt(doc, sq, tr, q.frame) }));
   }, [doc, tr, rate]);
   const C = CAP_STRINGS[lang];
+  // standing conditions of this lane's clips, computed from the document (journey audit round 3): a marker on the clip
+  const conditions = useMemo(() => clipConditions(doc), [doc]);
   // the level a ducked track is lowered to while there is speech, as the mixers compute it (drawn, not editable: it follows the speech)
   const duck = useMemo((): DuckShape | null => {
     const d = tr.kind === 'audio' ? tr.audio?.duck : null;
@@ -534,6 +537,9 @@ const TrackRow = memo(function TrackRow(p: LaneProps) {
                   {fxNames.length ? <span className="clip-fx-badge" aria-hidden="true" data-testid="clip-fx-badge">∿</span> : null}
                   <span dir="auto" className="clip-label">{missing ? (label ? `${label} · ${s.clipMissing}` : s.clipMissing) : label}</span>
                 </span>
+                {(conditions.get(c.id) ?? []).map((w) => (
+                    <span key={w.code} className="clip-warn" role="img" data-testid="clip-warn" data-code={w.code} aria-label={w.text[lang === 'en' ? 'en' : 'he']} title={w.text[lang === 'en' ? 'en' : 'he']}><TriangleAlert size={11} strokeWidth={2} aria-hidden="true" /></span>
+                  ))}
                 {hasClipBadges({ mcBadge, fxCount, speed, ai, onBeatFx, media: c.type === 'media' && !!(c.freeze || c.reverse || c.speedEnd) }) && (
                   <span className="clip-badges" aria-hidden="true">
                     {mcBadge && <span className="clip-badge mc-clip-badge" data-testid="multicam-badge" data-angle-id={c.type === 'media' ? c.multicam?.angleId : undefined}>{mcBadge}</span>}

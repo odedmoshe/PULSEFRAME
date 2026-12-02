@@ -476,3 +476,5 @@
 .cue-auto .cue-edge.at-start { left: 0; }
 .cue-auto .cue-edge.at-end { right: 0; }
 .cue-auto .cue-edge:hover { background: color-mix(in srgb, var(--pf-frame, #4fd1c5) 45%, transparent); }
+/* a standing condition of the clip (journey audit 2026-12-02, round 3): token colours, visible in both themes */
+.clip .clip-warn { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; z-index: 2; display: inline-grid; place-items: center; inline-size: 16px; block-size: 16px; border-radius: 4px; background: var(--pf-attention, #f5a524); color: var(--pf-on-attention, #1a1200); box-shadow: 0 0 0 1px var(--pf-canvas, #000); pointer-events: auto; }
