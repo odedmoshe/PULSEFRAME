@@ -26,7 +26,8 @@ import { CAPTURE_MODES, VOICE_OVER_BITS, choiceBitsPerSecond, defaultChoices, in
 import { captureStrings } from './capture.strings.ts';
 import { CAPTURE_TESTIDS as TID } from './capture.testids.ts';
 import { onCaptureOpen, type CaptureOpenKind } from './capture.open.ts';
-import { browserPorts, loadEngines, type VoiceOverHandle } from './capture.wire.ts';
+import { browserPorts, loadEngines, type VoiceOverHandleLike, type VoiceOverStateLike } from './capture.wire.ts';
+import { captureApi } from './captureApi.ts';
 import { RecordingBar } from './RecordingBar.tsx';
 import './capture.css';
 
@@ -34,8 +35,8 @@ export { CAPTURE_UI_BUILT } from './capture.built.ts';
 /** The ImportMenu item's id (ImportHosts.tsx puts it on «הקלטה…»); listed here with the other ids the interface owns. */
 export const CAPTURE_MENU_ITEM_ID: string = TID.menuItem;
 
-type Handle = CaptureHandle | VoiceOverHandle;
-interface Pending { jobIds: string[]; at: number; lang: Lang; voiceOver: boolean; interruptedAtMs: number | null }
+type Handle = CaptureHandle | VoiceOverHandleLike;
+interface Pending { jobIds: string[]; at: number; lang: Lang; voiceOver: boolean; interruptedAtMs: number | null; transportEnded: boolean }
 type After = { kind: 'none' } | { kind: 'stopping' } | { kind: 'waiting'; done: number; total: number } | { kind: 'placing' } | { kind: 'note'; text: string; tone: 'info' | 'warn' };
 
 const ICON: Record<CaptureMode, ReactElement> = {
@@ -59,7 +60,7 @@ export function CaptureHost(): ReactElement | null {
   const kindRef = useRef<CaptureOpenKind>('record');
   const atRef = useRef(0);
   const elapsedRef = useRef(0);
-  const userStopped = useRef(false);
+  const endedByRef = useRef<string>('stop');
   const pending = useRef<Pending | null>(null);
   const seen = useRef(new Map<string, ImportJobView>());
   const reloaded = useRef(new Set<number>());
@@ -77,22 +78,30 @@ export function CaptureHost(): ReactElement | null {
     kindRef.current = k; setProblem(null); setAfter({ kind: 'none' }); setCap({ kind: 'idle' }); setOpen(k);
   }), [editor]);
 
+  /** The voice-over engine's own states, shown through the same bar and dialog (W2's VoiceOverState → CaptureState). */
+  const onVoState = useCallback((v: VoiceOverStateLike) => {
+    if (v.kind === 'recording') { setFilmMuted(v.film === 'muted'); setLatencyLine(say('capture.latencyStated').replace('{ms}', String(v.latencyMs))); }
+    if (v.kind === 'done') { endedByRef.current = v.endedBy; onCapState({ kind: 'done', session: v.session, importJobIds: v.importJobId ? [v.importJobId] : [], interrupted: v.interrupted }); return; }
+    const m: CaptureState = v.kind === 'idle' ? { kind: 'idle' } : v.kind === 'preparing' ? { kind: 'asking' } : v.kind === 'ready' ? { kind: 'ready', previews: { camera: null } } : v.kind === 'countdown' ? { kind: 'countdown', left: v.left }
+      : v.kind === 'recording' ? { kind: 'recording', elapsedMs: v.elapsedMs, savedBytes: v.savedBytes, backlogBytes: v.backlogBytes, warnings: v.warnings } : v.kind === 'finishing' ? { kind: 'finishing', takes: [] } : { kind: 'failed', problem: v.problem };
+    onCapState(m);
+  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const onCapState = useCallback((s: CaptureState) => {
     setCap(s);
     if (s.kind === 'recording') elapsedRef.current = s.elapsedMs;
     if (s.kind === 'ready') previewRef.current = s.previews.camera;
     if (s.kind === 'failed') { setProblem(problemText(s.problem, say, lang, { elapsedMs: elapsedRef.current })); release(); setOpen((o) => o ?? kindRef.current); }
-    if (s.kind === 'done') adopt(s.importJobIds, s.interrupted);
+    if (s.kind === 'done') adopt(s.importJobIds, s.interrupted, endedByRef.current);
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The session's import jobs, from `stop()` or from a take the engine ended itself (a voice-over's transport change). Once per take. */
-  function adopt(jobIds: string[], interrupted: boolean): void {
+  function adopt(jobIds: string[], interrupted: boolean, endedBy = 'stop'): void {
     const key = jobIds.join('|');
     if (adopted.current.has(key)) return; // `stop()` and the engine's own `done` both report the same take
     if (!jobIds.length) { release(); setOpen(null); setAfter({ kind: 'note', text: S.nothingToPlace, tone: 'warn' }); return; }
     adopted.current.add(key);
     const voiceOver = kindRef.current === 'voice-over';
-    pending.current = { jobIds, at: atRef.current, lang, voiceOver, interruptedAtMs: interrupted ? elapsedRef.current : null };
+    pending.current = { jobIds, at: atRef.current, lang, voiceOver, interruptedAtMs: interrupted ? elapsedRef.current : null, transportEnded: endedBy === 'transport' };
     placing.current = false; seen.current.clear(); reloaded.current.clear();
     release(); setOpen(null);
     setAfter({ kind: 'waiting', done: 0, total: jobIds.length });
@@ -105,19 +114,21 @@ export function CaptureHost(): ReactElement | null {
     const make = kind === 'record' ? engines.createCapture : engines.createVoiceOver;
     if (!make) { setProblem(say('capture.notBuilt')); return; }
     if (!editor.getState().doc) return;
-    atRef.current = editor.frame; userStopped.current = false; pending.current = null; elapsedRef.current = 0; previewRef.current = null;
+    atRef.current = editor.frame; endedByRef.current = 'stop'; pending.current = null; elapsedRef.current = 0; previewRef.current = null;
     try {
       if (kind === 'record') {
-        const h = engines.createCapture!(browserPorts(onCapState));
+        const h = engines.createCapture!(browserPorts(onCapState), { projectId: editor.getState().doc!.id });
         handleRef.current = h;
         await h.prepare(toOptions(choices));
         await h.start();
       } else {
         const player = editor.player;
         if (!player) { setProblem(say('capture.notBuilt')); return; }
-        const h = engines.createVoiceOver!({ ...browserPorts(onCapState), player: player as never });
+        const bp = browserPorts(onCapState);
+        const h = engines.createVoiceOver!({ player, play: () => player.play(), pause: () => player.pause(), frameRate: () => editor.getState().doc!.settings.frameRate, getUserMedia: bp.getUserMedia, api: captureApi, projectId: editor.getState().doc!.id, now: bp.now, onState: onVoState, ...(bp.test ? { test: bp.test } : {}) });
         handleRef.current = h;
-        await h.prepare({ filmMuted });
+        await h.prepare();
+        h.setFilm(filmMuted ? 'muted' : 'normal');
         await h.start();
       }
     } catch (e) {
@@ -129,8 +140,8 @@ export function CaptureHost(): ReactElement | null {
   const stop = useCallback(async () => {
     const h = handleRef.current;
     if (!h || pending.current) return;
-    userStopped.current = true; setAfter({ kind: 'stopping' });
-    try { const r = await h.stop(); adopt(r.importJobIds, false); }
+    endedByRef.current = 'stop'; setAfter({ kind: 'stopping' });
+    try { const r = await h.stop(); if (r && 'importJobIds' in r) adopt(r.importJobIds, false); else if (r && r.importJobId) adopt([r.importJobId], r.interrupted, 'stop'); else if (r === null) adopt([], false); }
     catch { release(); setAfter({ kind: 'note', text: S.importFailed, tone: 'warn' }); }
     if (kindRef.current === 'voice-over' && editor.player?.playing) editor.player.pause();
   }, [editor, release, S.importFailed]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -154,18 +165,6 @@ export function CaptureHost(): ReactElement | null {
     return () => document.removeEventListener('keydown', onKey, true);
   }, [phase, cancelCountdown, stop]);
 
-  // the voice-over's stated latency (the browser's own figures, never measured); hidden when the figures cannot be read
-  useEffect(() => {
-    if (kindRef.current !== 'voice-over' || phase !== 'recording') { setLatencyLine(null); return; }
-    try {
-      const clock = editor.player?.captureClock();
-      const track = handleRef.current?.tracks()[0]?.getSettings() as { latency?: number } | undefined;
-      if (!clock) { setLatencyLine(null); return; }
-      const ms = Math.round(((clock.ctx.outputLatency || 0) + (clock.ctx.baseLatency || 0) + (track?.latency ?? 0)) * 1000);
-      setLatencyLine(say('capture.latencyStated').replace('{ms}', String(ms)));
-    } catch { setLatencyLine(null); }
-  }, [phase, editor]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // after the stop: wait for every import job of the session, then place once
   const jobs = state.imports.jobs;
   useEffect(() => {
@@ -188,7 +187,7 @@ export function CaptureHost(): ReactElement | null {
       try { r = await editor.commit([{ op: 'place_recording', args: plan.args }], 'Place recording'); } catch { r = null; }
       if (!r || r.committed === false) { setAfter({ kind: 'note', text: S.placeFailed, tone: 'warn' }); return; }
       const pip = plan.args.layoutId ? S.layoutCorner : '';
-      const lines = [pip, p.interruptedAtMs !== null ? interruptedText(say, p.interruptedAtMs) : '', userStopped.current || !p.voiceOver ? '' : say('capture.transportEnded'), failedNote].filter(Boolean);
+      const lines = [pip, p.interruptedAtMs !== null ? interruptedText(say, p.interruptedAtMs) : '', p.transportEnded ? say('capture.transportEnded') : '', failedNote].filter(Boolean);
       editor.notify({ kind: 'undo', title: say('capture.placed').replace(/\s·\s(ביטול|Undo)\s*$/, ''), ...(lines.length ? { body: lines.join('. ') } : {}), ...(r.transactionId ? { undoes: r.transactionId } : {}) });
       setAfter({ kind: 'none' });
     })();
@@ -208,7 +207,7 @@ export function CaptureHost(): ReactElement | null {
       {phase === 'countdown' && <Countdown lang={lang} left={cap.kind === 'countdown' ? cap.left : 0} preview={previewRef.current} />}
       {phase === 'recording' && cap.kind === 'recording' && (
         <RecordingBar lang={lang} say={say} variant={kindRef.current === 'voice-over' ? 'voice-over' : 'record'} rec={cap} stopping={after.kind === 'stopping'} onStop={() => void stop()} onDiscard={() => void discard()}
-          filmMuted={filmMuted} onFilmMuted={(m) => { setFilmMuted(m); try { editor.player?.setMonitorGainDb(m ? -Infinity : null); } catch { /* the engine applies it per session */ } }}
+          filmMuted={filmMuted} onFilmMuted={(m) => { setFilmMuted(m); try { (handleRef.current as VoiceOverHandleLike | null)?.setFilm?.(m ? 'muted' : 'normal'); } catch { /* the engine applies it per session */ } }}
           latencyLine={latencyLine} echoLine={kindRef.current === 'voice-over' ? say('capture.echo') : null} />
       )}
       {phase === 'finishing' && <div className="pf-cap-after" role="status" data-state="stopping">{S.stopping}</div>}
@@ -282,7 +281,7 @@ function CaptureDialogBody({ lang, say, kind, choices, setChoices, busy, problem
           <>
             <div role="radiogroup" aria-label={S.modeLabel} className="pf-cap-modes">
               {CAPTURE_MODES.map((m, i) => (
-                <button key={m} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={choices.mode === m} tabIndex={i === stop ? 0 : -1} className="pf-cap-mode" data-testid={TID.mode(m)}
+                <button key={m} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={choices.mode === m} tabIndex={i === stop ? 0 : -1} data-autofocus={i === stop ? '' : undefined} className="pf-cap-mode" data-testid={TID.mode(m)}
                   onClick={() => setChoices({ ...choices, mode: m })} onKeyDown={(e) => onCardKey(e, i)}>
                   {ICON[m]}
                   <b>{say(MODE_KEY[m])}</b>

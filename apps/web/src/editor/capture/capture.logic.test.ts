@@ -70,6 +70,10 @@ describe('words', () => {
     expect(problemText({ kind: 'server', code: 'recording_closed', message: 'x' }, say('he'), 'he')).toBe(dictionaries.he['error.code.recording_closed']);
     expect(problemText({ kind: 'server', code: 'something_new', message: 'plain words' }, say('he'), 'he')).toBe('plain words');
   });
+  it('a problem kind added later falls back to its own sentence, never blank', () => {
+    expect(problemText({ kind: 'no_device', message: 'No camera found' } as never, say('en'), 'en')).toBe('No camera found');
+    expect(problemText({ kind: 'mystery' } as never, say('en'), 'en')).toBe('mystery');
+  });
   it('the interrupted line carries the time that arrived', () => { expect(interruptedText(say('en'), 83_000)).toBe('The recording was cut off; what arrived up to 1:23 was kept.'); });
   it('clock and size', () => {
     expect([0, 999, 61_000, 3_725_000].map(formatClock)).toEqual(['0:00', '0:00', '1:01', '1:02:05']);

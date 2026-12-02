@@ -59,6 +59,10 @@ export function problemText(p: CaptureProblem, say: (k: Key) => string, lang: La
     case 'cap-reached': return say('capture.capReached');
     case 'disk-full': return say('capture.diskFull');
     case 'server': { const k = `error.code.${p.code}`; return has(k) ? say(k) : p.message; }
+    default: { // a problem kind the engine added later (e.g. no_device): its own sentence, else the code, never a blank
+      const o = p as { kind?: string; message?: string }; const k = `capture.${o.kind}`;
+      return o.message ?? (o.kind && has(k) ? say(k) : o.kind ?? say('capture.notBuilt'));
+    }
   }
 }
 /** «ההקלטה נקטעה; מה שהגיע עד {time} נשמר.» */

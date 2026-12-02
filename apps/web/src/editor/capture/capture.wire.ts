@@ -6,21 +6,29 @@
  *                         of capture-w2.md §3; if W2 built it differently the integrator changes THIS file only)
  * With neither file the host shows i18n capture.notBuilt and nothing is recorded. The glob is eager: a missing file is simply absent.
  */
-import type { PlayerCapturePort, CaptureHandle, CapturePorts, CaptureState } from './capture.contract.ts';
+import type { PlayerCapturePort, CaptureHandle, CapturePorts, CaptureProblem, CaptureState } from './capture.contract.ts';
 import { captureApi } from './captureApi.ts';
 
-/** The voice-over's handle as the host uses it: the capture handle's lifecycle, with the film's sound while recording. */
-export interface VoiceOverHandle extends Omit<CaptureHandle, 'prepare'> {
-  /** prepareCapture BEFORE the mic opens, then the mic; `filmMuted` silences the film on the output only */
-  prepare(o: { filmMuted: boolean }): Promise<void>;
-  /** the film's sound on the output while recording (normal / muted); output only, never an edit */
-  setFilmMuted(muted: boolean): void;
+/** W2's real API (capture.engine.ts / voiceOver.engine.ts of wt/cap-w2): the shapes are structural here so this file needs no import of them. */
+export interface CaptureSetup { projectId: string }
+export interface VoiceOverPlacementLike { anchor?: unknown; start?: unknown; sourceIn?: unknown }
+export type VoiceOverStateLike =
+  | { kind: 'idle' } | { kind: 'preparing' } | { kind: 'ready'; latencySamples: number; latencyMs: number; sampleRate: number } | { kind: 'countdown'; left: number }
+  | { kind: 'recording'; elapsedMs: number; savedBytes: number; backlogBytes: number; warnings: CaptureProblem[]; latencySamples: number; latencyMs: number; film: 'normal' | 'muted' }
+  | { kind: 'finishing'; endedBy: string }
+  | { kind: 'done'; session: string; importJobId: string | null; voiceOver: unknown; placement: VoiceOverPlacementLike | null; endedBy: string; interrupted: boolean }
+  | { kind: 'failed'; problem: CaptureProblem };
+export interface VoiceOverHandleLike {
+  prepare(): Promise<void>; start(): Promise<void>; setFilm(f: 'normal' | 'muted'): void; cancelCountdown(): void;
+  stop(): Promise<Extract<VoiceOverStateLike, { kind: 'done' }> | null>; discard(): Promise<void>; release(): void; tracks(): readonly MediaStreamTrack[];
 }
-/** The browser ports of the capture engine without the screen and recorder ones, plus the editor's Player (play/pause/playing/frame are its own members; the three capture methods are PlayerCapturePort). */
-export interface VoiceOverPorts extends Omit<CapturePorts, 'getDisplayMedia' | 'createRecorder' | 'isTypeSupported'> { player: PlayerCapturePort & { play(): Promise<void>; pause(): void; readonly playing: boolean; readonly frame: number } }
+export interface VoiceOverPortsLike {
+  player: PlayerCapturePort; play(): Promise<void> | void; pause(): void; frameRate(): { num: number; den: number };
+  getUserMedia(c: MediaStreamConstraints): Promise<MediaStream>; api: CapturePorts['api']; projectId: string; now(): number; onState(s: VoiceOverStateLike): void; test?: CapturePorts['test'];
+}
 export interface Engines {
-  createCapture: ((ports: CapturePorts) => CaptureHandle) | null;
-  createVoiceOver: ((ports: VoiceOverPorts) => VoiceOverHandle) | null;
+  createCapture: ((ports: CapturePorts, setup: CaptureSetup) => CaptureHandle) | null;
+  createVoiceOver: ((ports: VoiceOverPortsLike) => VoiceOverHandleLike) | null;
 }
 type Mod = Record<string, unknown>;
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
