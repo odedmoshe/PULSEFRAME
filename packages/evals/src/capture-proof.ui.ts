@@ -1,0 +1,427 @@
+/**
+ * proof:capture — the browser part (wave 8 capture, builder W3): checks 3, 4, 5, 6, 7, 10, 11, 15, 16, 17 of capture-proof.ts. Imported by the
+ * entry point; `runCaptureUiProof()` returns one row per check. NOT run by its builder while W1 (server) and W2 (engines) were still being
+ * built (the lead's integration runs it, one browser at a time, after `pnpm build`).
+ *
+ * REAL: one server of this process (`startServer({ port: 0 })`, data in a temporary folder deleted at the end, `recordingsTest.idleMs` 3 s —
+ * labelled proof-only), the BUILT editor, headless Chromium under Playwright with --use-fake-ui-for-media-stream
+ * --use-fake-device-for-media-stream --auto-select-desktop-capture-source=Entire screen, every key a keyboard event.
+ * STAND-IN (said in the row): a screen that flashes white on a schedule and a microphone that clicks on the same schedule (checks 5, 15; the
+ * flags give a fake device that cannot carry a mark), a solid-colour camera (check 15); the REAL recorders, routes, import, conform and
+ * place_recording act on them. INSTRUMENT (not a stand-in): a wrapper that lists every track and every recorder's reported mime.
+ * Server restart (check 7): `server.close()` then `startServer` on the same data folder and the same port, in this process.
+ * Tolerance of check 5: ±67 ms (two frames at 30 fps; ±33 ms at 60). One sample per check. Nobody here can see or hear: every row is a
+ * measurement (pixels, samples, counts, times); nothing is called good or in sync.
+ */
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { startServer, type RunningServer } from '@pulseframe/server';
+import type { Asset, ProjectDocument } from '@pulseframe/core';
+import { CAPTURE_TESTIDS as TID } from '../../../apps/web/src/editor/capture/capture.testids.ts';
+
+export type CaptureStatus = 'pass' | 'partial' | 'blocked' | 'fail';
+export interface CaptureRow { id: string; status: CaptureStatus; sample: string }
+const sel = (id: string) => `[data-testid="${id}"]`;
+const TOLERANCE_S = 0.067;
+const DELAY_MS = 700;
+
+// ------------------------------------------------------------------------------------------------------------ page scripts
+/** INSTRUMENT: every track a capture API hands out, every recorder's reported mime, the stream a recorder records. Changes nothing. */
+const INSTRUMENT = `(() => {
+  const tracks = []; window.__pfTracks = tracks; window.__pfMimes = [];
+  window.__pfTrack = (s, via) => { s.getTracks().forEach((t) => tracks.push({ kind: t.kind, via, t })); return s; };
+  const md = navigator.mediaDevices;
+  for (const k of ['getUserMedia', 'getDisplayMedia']) { const o = md[k].bind(md); md[k] = async (c) => window.__pfTrack(await o(c), k); }
+  const MR = window.MediaRecorder;
+  window.MediaRecorder = class extends MR { constructor(s, o) { super(s, o); this.__stream = s; window.__pfMimes.push(this.mimeType); } };
+})();`;
+/** STAND-IN (labelled in every row that uses it): a screen that flashes white, a microphone that clicks, a solid camera; the schedule is shared. */
+const STAND_IN = `(() => {
+  const S = window.__standIn = { events: [], delayMs: 0, screenSolid: null, cameraSolid: null, mic: true };
+  let white = false;
+  const mk = (color) => { const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; const g = cv.getContext('2d'); const draw = () => { g.fillStyle = color(); g.fillRect(0, 0, 640, 360); requestAnimationFrame(draw); }; draw(); const s = cv.captureStream(30); s.getVideoTracks()[0].__standIn = true; return s; };
+  const md = navigator.mediaDevices, realGum = md.getUserMedia.bind(md);
+  md.getDisplayMedia = async () => window.__pfTrack(mk(() => S.screenSolid || (white ? '#ffffff' : '#000000')), 'getDisplayMedia(stand-in)');
+  let ac = null, dest = null;
+  const click = () => { const b = ac.createBuffer(1, Math.round(ac.sampleRate * 0.02), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (i % 2 ? 0.9 : -0.9); const n = ac.createBufferSource(); n.buffer = b; n.connect(dest); n.start(); };
+  md.getUserMedia = async (c) => {
+    if (c && c.video) { if (S.cameraSolid) return window.__pfTrack(mk(() => S.cameraSolid), 'getUserMedia(stand-in camera)'); return window.__pfTrack(await realGum(c), 'getUserMedia'); }
+    ac = ac || new AudioContext(); await ac.resume(); dest = dest || ac.createMediaStreamDestination();
+    return window.__pfTrack(dest.stream, 'getUserMedia(stand-in microphone)');
+  };
+  S.arm = (n, gap) => { for (let k = 0; k < n; k++) setTimeout(() => { white = true; if (ac && dest) click(); S.events.push(performance.now()); setTimeout(() => { white = false; }, 250); }, k * gap); };
+  const start = MediaRecorder.prototype.start;
+  MediaRecorder.prototype.start = function (...a) { const v = this.__stream && this.__stream.getVideoTracks()[0]; if (S.delayMs && v && v.__standIn && !S.cameraSolid) setTimeout(() => start.apply(this, a), S.delayMs); else start.apply(this, a); };
+})();`;
+const DENY = `(() => { const md = navigator.mediaDevices; for (const k of ['getUserMedia', 'getDisplayMedia']) md[k] = async () => { throw new DOMException('denied by the proof', 'NotAllowedError'); }; })();`;
+
+// ------------------------------------------------------------------------------------------------------------ the world
+interface World { art: string; server: RunningServer; port: number; browser: Browser; dataDir: string }
+const bearer = (w: World) => ({ authorization: `Bearer ${w.server.auth.tokens.agent}` });
+async function newProject(w: World, name: string): Promise<string> {
+  const r = await fetch(`${w.server.url}/api/v1/projects`, { method: 'POST', headers: { ...bearer(w), 'content-type': 'application/json' }, body: JSON.stringify({ name, width: 640, height: 360, frameRate: { num: 30, den: 1 } }) });
+  return ((await r.json()) as { project: { id: string } }).project.id;
+}
+async function getDoc(w: World, pid: string): Promise<ProjectDocument> {
+  return ((await (await fetch(`${w.server.url}/api/v1/projects/${pid}`, { headers: bearer(w) })).json()) as { project: ProjectDocument }).project;
+}
+const recordings = (d: ProjectDocument): Asset[] => Object.values(d.assets).filter((a) => a.provenance.upload?.recording);
+const recordingJobs = (w: World): number => ((w.server.store as unknown as { db: { prepare(s: string): { get(): { c: number } } } }).db.prepare("SELECT COUNT(*) AS c FROM jobs WHERE type = 'recording'").get()).c;
+async function waitFor<T>(what: string, f: () => Promise<T | null | false | undefined> | T | null | false | undefined, ms = 60000, every = 400): Promise<T> {
+  const t0 = Date.now();
+  for (;;) { const v = await f(); if (v) return v as T; if (Date.now() - t0 > ms) throw new Error(`timed out after ${Math.round(ms / 1000)} s waiting for ${what}`); await new Promise((r) => setTimeout(r, every)); }
+}
+async function openEditor(w: World, pid: string, scripts: string[]): Promise<{ page: Page; ctx: BrowserContext }> {
+  const ctx = await w.browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ['camera', 'microphone'] });
+  await ctx.addInitScript('globalThis.__name = (f) => f');
+  await ctx.addInitScript(() => { try { localStorage.setItem('pf.lang', 'he'); localStorage.setItem('pf.theme', 'dark'); } catch { /* storage unavailable */ } });
+  for (const s of scripts) await ctx.addInitScript(s);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 300)));
+  await page.goto(`${w.server.ownerUrl.replace(/:\d+/, `:${w.port}`)}&project=${pid}`);
+  await page.getByTestId('timecode').waitFor({ timeout: 30000 });
+  return { page, ctx };
+}
+const openDialog = async (p: Page, kind: 'record' | 'voice-over' = 'record') => { await p.evaluate((k) => globalThis.dispatchEvent(new CustomEvent('pf-capture-open', { detail: k })), kind); await p.locator(sel(TID.dialog)).waitFor({ timeout: 8000 }); };
+const choose = async (p: Page, o: { mode: 'screen' | 'camera' | 'screen-camera'; mic?: boolean; sound?: boolean; countdown?: boolean }) => {
+  await p.locator(sel(TID.mode(o.mode))).click();
+  const sw = async (id: string, want: boolean) => { const el = p.locator(sel(id)); if ((await el.getAttribute('aria-checked')) !== String(want)) await el.click(); };
+  await sw(TID.microphone, !!o.mic); await sw(TID.countdownSwitch, !!o.countdown);
+  if (o.mode !== 'camera') await sw(TID.computerSound, !!o.sound);
+};
+const trackStates = (p: Page) => p.evaluate(() => ((window as unknown as { __pfTracks: { kind: string; via: string; t: MediaStreamTrack }[] }).__pfTracks ?? []).map((x) => `${x.via}:${x.kind}:${x.t.readyState}`));
+const allEnded = async (p: Page): Promise<string | null> => { const s = await trackStates(p); const live = s.filter((x) => !x.endsWith(':ended')); return live.length ? `still live: ${live.join(', ')}` : s.length ? null : 'no track was ever opened'; };
+
+// ------------------------------------------------------------------------------------------------------------ media measurement
+function run(cmd: string, args: string[]): Promise<Buffer> {
+  return new Promise((resolve, reject) => { const c = spawn(cmd, args); const out: Buffer[] = []; let err = ''; c.stdout.on('data', (d: Buffer) => out.push(d)); c.stderr.on('data', (d: Buffer) => { err += d; }); c.on('error', reject); c.on('close', (code) => (code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(`${cmd} exited ${code}: ${err.slice(-200)}`)))); });
+}
+const content = async (w: World, pid: string, a: Asset): Promise<string> => {
+  const r = await fetch(`${w.server.url}/api/v1/projects/${pid}/assets/${a.id}/content`, { headers: bearer(w) });
+  const f = path.join(w.art, `${a.id}.${a.container.split(',')[0] === 'wav' ? 'wav' : 'bin'}`); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); return f;
+};
+/** First frame of a picture file whose mean grey is above the half level: its source time in seconds at the file's constant rate. */
+async function firstBrightSeconds(file: string, rate: { num: number; den: number }): Promise<number | null> {
+  const raw = await run('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'scale=16:16,format=gray', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']);
+  for (let i = 0; i + 256 <= raw.length; i += 256) { let s = 0; for (let k = 0; k < 256; k++) s += raw[i + k]!; if (s / 256 > 128) return (i / 256) * rate.den / rate.num; }
+  return null;
+}
+/** First sample of a 16-bit mono WAV whose magnitude passes half scale: its time in seconds. */
+function firstClickSeconds(file: string): number | null {
+  const b = fs.readFileSync(file); let at = 12, rate = 48000, data = -1, len = 0;
+  while (at + 8 <= b.length) { const id = b.toString('ascii', at, at + 4), n = b.readUInt32LE(at + 4); if (id === 'fmt ') rate = b.readUInt32LE(at + 12); if (id === 'data') { data = at + 8; len = Math.min(n, b.length - data); break; } at += 8 + n + (n & 1); }
+  if (data < 0) return null;
+  for (let i = 0; i + 2 <= len; i += 2) if (Math.abs(b.readInt16LE(data + i)) > 16000) return i / 2 / rate;
+  return null;
+}
+type MediaClip = { start: { value: string; timescale: number }; sourceIn?: { value: string; timescale: number } };
+const clipsOf = (d: ProjectDocument, assetId: string) => Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips.filter((c) => c.type === 'media' && c.assetId === assetId).map((c) => ({ clip: c as unknown as MediaClip, track: t }))));
+const secs = (t: { value: string; timescale: number }) => Number(t.value) / t.timescale;
+
+/** A camera take of `seconds` through the dialog; returns the asset it left. */
+async function cameraTake(w: World, pid: string, scripts: string[], seconds: number, finish: 'stop' | 'close' | 'keep'): Promise<{ page: Page; ctx: BrowserContext; wallMs: number }> {
+  const { page, ctx } = await openEditor(w, pid, scripts);
+  await openDialog(page);
+  await choose(page, { mode: 'camera', mic: false, countdown: false });
+  await page.locator(sel(TID.start)).click();
+  await page.locator(sel(TID.bar)).waitFor({ timeout: 20000 });
+  const t0 = Date.now();
+  await page.waitForTimeout(seconds * 1000);
+  const wallMs = Date.now() - t0;
+  if (finish === 'stop') await page.locator(sel(TID.stop)).click();
+  return { page, ctx, wallMs };
+}
+
+// ------------------------------------------------------------------------------------------------------------ checks
+async function check3(w: World): Promise<CaptureRow> {
+  const pid = await newProject(w, 'cap-3');
+  const { page, ctx, wallMs } = await cameraTake(w, pid, [INSTRUMENT], 4, 'stop');
+  try {
+    const a = await waitFor('the camera asset', async () => recordings(await getDoc(w, pid))[0], 90000);
+    const rec = a.provenance.upload!.recording!;
+    const fr = a.video?.frameRate, std = fr ? [24, 25, 30, 50, 60].find((n) => fr.num === n && fr.den === 1) : undefined;
+    const dur = secs(a.duration);
+    const why: string[] = [];
+    if (!a.conform?.reasons.includes('variable-frame-rate')) why.push(`conform.reasons has ${JSON.stringify(a.conform?.reasons)}, not variable-frame-rate`);
+    if (!a.conform?.method?.includes('conform-rec-1')) why.push(`conform.method is ${a.conform?.method}, not conform-rec-1`);
+    if (!std) why.push(`the rate ${fr?.num}/${fr?.den} is not a standard constant rate`);
+    if (Math.abs(dur - wallMs / 1000) > 0.5) why.push(`duration ${dur.toFixed(2)} s vs wall ${(wallMs / 1000).toFixed(2)} s differ by more than 0.5 s`);
+    const job = (await (await fetch(`${w.server.url}/api/v1/projects/${pid}/imports`, { headers: bearer(w) })).json()) as { imports: { assetId: string | null; jobId: string }[] };
+    const jobId = job.imports.find((j) => j.assetId === a.id)?.jobId;
+    const out = jobId ? ((await (await fetch(`${w.server.url}/api/v1/jobs/${jobId}`, { headers: bearer(w) })).json()) as { output?: { recording?: { gridFit?: unknown } } }).output : undefined;
+    const grid = out?.recording?.gridFit;
+    if (jobId && !out?.recording) why.push('the import job output carries no gridFit reading (or the import card already left the list)');
+    return { id: '3', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `camera ${rec.mime}, rate ${fr!.num}/${fr!.den}, duration ${dur.toFixed(2)} s for wall ${(wallMs / 1000).toFixed(2)} s, ${a.conform!.method}, gridFit ${String(grid)} (one sample; the fake camera is not a Windows camera)` };
+  } finally { await ctx.close(); void page; }
+}
+
+async function check4(w: World): Promise<CaptureRow> {
+  const pid = await newProject(w, 'cap-4');
+  const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
+  try {
+    await openDialog(page);
+    await choose(page, { mode: 'screen', mic: false, countdown: false });
+    await page.locator(sel(TID.start)).click();
+    const up = await Promise.race([page.locator(sel(TID.bar)).waitFor({ timeout: 20000 }).then(() => 'bar'), page.locator(sel(TID.problem)).filter({ hasText: /./ }).waitFor({ timeout: 20000 }).then(() => 'problem')]);
+    if (up === 'problem') return { id: '4', status: 'blocked', sample: `Chromium refused getDisplayMedia here: ${(await page.locator(sel(TID.problem)).innerText()).slice(0, 160)}; checks 5 and 15 run on the labelled stand-in` };
+    await page.waitForTimeout(3000);
+    await page.locator(sel(TID.stop)).click();
+    const a = await waitFor('the screen asset', async () => recordings(await getDoc(w, pid))[0], 90000);
+    const rec = a.provenance.upload!.recording!;
+    const mimes = await page.evaluate(() => (window as unknown as { __pfMimes: string[] }).__pfMimes);
+    const why: string[] = [];
+    if (rec.kind !== 'screen') why.push(`kind ${rec.kind}`);
+    if (!rec.surface) why.push('no surface recorded');
+    if (!mimes.includes(rec.mime)) why.push(`the record's mime ${rec.mime} is not one a recorder reported (${mimes.join(' | ')})`);
+    return { id: '4', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `screen take: surface ${rec.surface}, mime ${rec.mime} (recorders reported ${mimes.join(' | ')}), duration ${secs(a.duration).toFixed(2)} s, computerSound ${String(rec.computerSound)}` };
+  } finally { await ctx.close(); }
+}
+
+/** Screen + microphone on the stand-ins, the screen recorder started DELAY_MS late on purpose. */
+async function syncTake(w: World, delayMs: number): Promise<{ pid: string; page: Page; ctx: BrowserContext; doc: ProjectDocument; screen: Asset; voice: Asset }> {
+  const pid = await newProject(w, `cap-5-${delayMs}`);
+  const { page, ctx } = await openEditor(w, pid, [INSTRUMENT, STAND_IN]);
+  await page.evaluate((d) => { (window as unknown as { __standIn: { delayMs: number } }).__standIn.delayMs = d; }, delayMs);
+  await openDialog(page);
+  await choose(page, { mode: 'screen', mic: true, countdown: false });
+  await page.locator(sel(TID.start)).click();
+  await page.locator(sel(TID.bar)).waitFor({ timeout: 20000 });
+  await page.waitForTimeout(delayMs + 1500); // both recorders running before the first mark
+  await page.evaluate(() => (window as unknown as { __standIn: { arm(n: number, g: number): void } }).__standIn.arm(2, 1200));
+  await page.waitForTimeout(3600);
+  await page.locator(sel(TID.stop)).click();
+  const doc = await waitFor('place_recording\'s clips', async () => { const d = await getDoc(w, pid); const r = recordings(d); return r.length >= 2 && r.every((a) => clipsOf(d, a.id).length) ? d : null; }, 120000);
+  const rs = recordings(doc);
+  return { pid, page, ctx, doc, screen: rs.find((a) => a.provenance.upload!.recording!.kind === 'screen')!, voice: rs.find((a) => a.provenance.upload!.recording!.kind === 'voice')! };
+}
+async function check5(w: World): Promise<CaptureRow> {
+  const t = await syncTake(w, DELAY_MS);
+  try {
+    const sc = clipsOf(t.doc, t.screen.id)[0]!.clip, vc = clipsOf(t.doc, t.voice.id)[0]!.clip;
+    const flash = await firstBrightSeconds(await content(w, t.pid, t.screen), t.screen.video!.frameRate), click = firstClickSeconds(await content(w, t.pid, t.voice));
+    if (flash === null || click === null) return { id: '5', status: 'fail', sample: `the mark was not found: flash ${flash}, click ${click}` };
+    const at = (c: typeof sc, src: number) => secs(c.start) - secs(c.sourceIn ?? { value: '0', timescale: 1 }) + src;
+    const placed = Math.abs(at(sc, flash) - at(vc, click));
+    // the control: the same files placed with every startOffsetUs zeroed (both at the same timeline start, sourceIn 0)
+    const zeroed = Math.abs((secs(sc.start) + flash) - (secs(sc.start) + click));
+    const off = (a: Asset) => a.provenance.upload!.recording!.startOffsetUs / 1e6;
+    const detail = `flash at ${flash.toFixed(3)} s of the screen file, click at ${click.toFixed(3)} s of the voice file; recorded offsets screen ${off(t.screen).toFixed(3)} s, voice ${off(t.voice).toFixed(3)} s (the screen recorder was started ${DELAY_MS} ms late)`;
+    if (zeroed < DELAY_MS / 1000 * 0.6) return { id: '5', status: 'fail', sample: `the control cannot fail: with offsets zeroed the error is only ${(zeroed * 1000).toFixed(0)} ms (the delay was ${DELAY_MS} ms); ${detail}` };
+    return { id: '5', status: placed <= TOLERANCE_S ? 'pass' : 'fail', sample: `placed error ${(placed * 1000).toFixed(0)} ms (limit ±${TOLERANCE_S * 1000} ms); control with startOffsetUs zeroed: ${(zeroed * 1000).toFixed(0)} ms; ${detail}. STAND-IN screen and microphone; one sample` };
+  } finally { await t.ctx.close(); }
+}
+
+async function check6(w: World): Promise<CaptureRow> {
+  const pid = await newProject(w, 'cap-6');
+  const { page, ctx } = await cameraTake(w, pid, [INSTRUMENT], 6, 'keep');
+  await page.close({ runBeforeUnload: false }); // the tab dies without stop
+  try {
+    const a = await waitFor('the interrupted take (idle limit 3 s, proof-only)', async () => recordings(await getDoc(w, pid))[0], 90000);
+    const rec = a.provenance.upload!.recording!, dur = secs(a.duration);
+    const why: string[] = [];
+    if (rec.interrupted !== true) why.push('the take is not marked interrupted');
+    if (dur < 3) why.push(`duration ${dur.toFixed(2)} s is under 6 − 2 − 1 s`);
+    return { id: '6', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `interrupted: ${String(rec.interrupted)}, kept ${dur.toFixed(2)} s of a 6 s take (limit ≥ 3 s); one sample` };
+  } finally { await ctx.close(); }
+}
+
+async function check7(w: World): Promise<CaptureRow> {
+  const pid = await newProject(w, 'cap-7');
+  const { page, ctx } = await cameraTake(w, pid, [INSTRUMENT], 4, 'keep');
+  try {
+    await w.server.close();
+    await page.waitForTimeout(2000);
+    w.server = await startServer({ port: w.port, host: '127.0.0.1', dataDir: w.dataDir, backupDir: null, libraryDir: null }, { recordingsTest: { idleMs: 3000 } });
+    await page.waitForTimeout(5000); // the page keeps recording; its queue retries and the later parts are accepted
+    await page.locator(sel(TID.stop)).click();
+    const a = await waitFor('the take after the restart', async () => recordings(await getDoc(w, pid))[0], 90000);
+    await page.waitForTimeout(1500);
+    const all = recordings(await getDoc(w, pid)), rec = a.provenance.upload!.recording!, dur = secs(a.duration);
+    const why: string[] = [];
+    if (rec.interrupted === true) why.push('the take is marked interrupted: the restart ended it');
+    if (all.length !== 1) why.push(`${all.length} recording assets exist (imported ${all.length} times)`);
+    if (dur < 4 + 2 + 5 - 3) why.push(`duration ${dur.toFixed(2)} s: parts after the restart are missing (the take ran about 11 s)`);
+    return { id: '7', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `complete: not interrupted, ${dur.toFixed(2)} s of about 11 s, one asset; the server was closed and started again in this process on the same data folder and port (not a separate OS process)` };
+  } finally { await ctx.close(); }
+}
+
+async function check10(w: World): Promise<CaptureRow> {
+  const pid = await newProject(w, 'cap-10');
+  const before = recordingJobs(w);
+  const { page, ctx } = await openEditor(w, pid, [INSTRUMENT, DENY]);
+  try {
+    await openDialog(page);
+    await choose(page, { mode: 'camera', mic: false, countdown: false });
+    await page.locator(sel(TID.start)).click();
+    const text = await waitFor('the denied sentence', async () => { const t = (await page.locator(sel(TID.problem)).innerText()).trim(); return t || null; }, 15000);
+    const why: string[] = [];
+    if (!text.includes('למצלמה')) why.push(`the sentence does not name the camera: «${text}»`);
+    if (recordingJobs(w) !== before) why.push('a recording job row exists');
+    const live = await allEnded(page);
+    if (live && !live.startsWith('no track')) why.push(live);
+    return { id: '10', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `denied (getUserMedia overridden to throw NotAllowedError): «${text}»; recording jobs ${recordingJobs(w)}; ${(await trackStates(page)).length} tracks opened` };
+  } finally { await ctx.close(); }
+}
+
+async function check11(w: World): Promise<CaptureRow> {
+  const rows: string[] = [], why: string[] = [];
+  // a: stop (screen + camera + microphone, real flags); b: discard; c: the dialog closed with Esc while asking is covered by 17
+  for (const way of ['stop', 'discard'] as const) {
+    const pid = await newProject(w, `cap-11-${way}`);
+    const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
+    try {
+      await openDialog(page);
+      await choose(page, { mode: 'screen-camera', mic: true, countdown: false });
+      await page.locator(sel(TID.start)).click();
+      await page.locator(sel(TID.bar)).waitFor({ timeout: 20000 });
+      const n = (await trackStates(page)).length;
+      await page.waitForTimeout(1500);
+      await page.locator(sel(way === 'stop' ? TID.stop : TID.discard)).click();
+      const left = await waitFor(`${way}: every track ended`, async () => ((await allEnded(page)) === null ? true : null), 20000, 300).then(() => null, async () => allEnded(page));
+      rows.push(`${way}: ${n} tracks`);
+      if (left) why.push(`${way}: ${left}`);
+    } finally { await ctx.close(); }
+  }
+  // d: closing the dialog while it still asks
+  { const pid = await newProject(w, 'cap-11-close'); const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
+    try { await openDialog(page); await choose(page, { mode: 'camera', mic: false, countdown: true }); await page.locator(sel(TID.start)).click(); await page.locator(sel(TID.countdown)).waitFor({ timeout: 20000 }); await page.keyboard.press('Escape');
+      await page.locator(sel(TID.countdown)).waitFor({ state: 'detached', timeout: 8000 }); const left = await allEnded(page); rows.push('countdown cancelled'); if (left) why.push(`countdown cancel: ${left}`); } finally { await ctx.close(); } }
+  // e: the voice-over (needs a film to play; reported partial when the page cannot start it here)
+  let partial = '';
+  { const pid = await newProject(w, 'cap-11-vo'); const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
+    try {
+      const btn = page.locator(sel(TID.voiceOverButton));
+      if (!(await btn.count())) partial = 'voice-over: no button'; else {
+        await btn.click(); await page.locator(sel(TID.dialog)).waitFor({ timeout: 8000 });
+        await page.locator(sel(TID.start)).click();
+        const up = await Promise.race([page.locator(sel(TID.bar)).waitFor({ timeout: 15000 }).then(() => 'bar'), page.locator(sel(TID.problem)).filter({ hasText: /./ }).waitFor({ timeout: 15000 }).then(() => 'problem')]).catch(() => 'nothing');
+        if (up === 'bar') { await page.waitForTimeout(1200); await page.locator(sel(TID.stop)).click(); const left = await waitFor('voice-over tracks ended', async () => ((await allEnded(page)) === null ? true : null), 20000, 300).then(() => null, async () => allEnded(page)); rows.push('voice-over stop'); if (left) why.push(`voice-over: ${left}`); }
+        else partial = `voice-over did not start here (${up}): ${(await page.locator(sel(TID.problem)).innerText().catch(() => '')).slice(0, 120)}`;
+      }
+    } finally { await ctx.close(); } }
+  if (why.length) return { id: '11', status: 'fail', sample: why.join('; ') };
+  return { id: '11', status: partial ? 'partial' : 'pass', sample: `every track readyState ended after: ${rows.join(', ')}${partial ? `; NOT RUN: ${partial}` : ''}; one sample` };
+}
+
+async function check15and16(w: World): Promise<[CaptureRow, CaptureRow]> {
+  const pid = await newProject(w, 'cap-15');
+  const { page, ctx } = await openEditor(w, pid, [INSTRUMENT, STAND_IN]);
+  try {
+    await page.evaluate(() => { const S = (window as unknown as { __standIn: { screenSolid: string; cameraSolid: string } }).__standIn; S.screenSolid = '#ff0000'; S.cameraSolid = '#0000ff'; });
+    const before = await getDoc(w, pid), tracksBefore = Object.values(before.sequences).flatMap((s) => s.tracks).length;
+    await openDialog(page);
+    await choose(page, { mode: 'screen-camera', mic: false, countdown: false });
+    await page.locator(sel(TID.start)).click();
+    await page.locator(sel(TID.bar)).waitFor({ timeout: 20000 });
+    await page.waitForTimeout(3000);
+    await page.locator(sel(TID.stop)).click();
+    const doc = await waitFor('place_recording\'s clips', async () => { const d = await getDoc(w, pid); const r = recordings(d); return r.length >= 2 && r.every((a) => clipsOf(d, a.id).length) ? d : null; }, 120000);
+    const seq = doc.sequences[doc.mainSequenceId]!;
+    const screen = recordings(doc).find((a) => a.provenance.upload!.recording!.kind === 'screen')!, cam = recordings(doc).find((a) => a.provenance.upload!.recording!.kind === 'camera')!;
+    const idx = (a: Asset) => seq.tracks.findIndex((t) => t.clips.some((c) => c.type === 'media' && c.assetId === a.id));
+    const why: string[] = [];
+    if (idx(cam) !== idx(screen) + 1) why.push(`the camera lane is at ${idx(cam)} and the screen lane at ${idx(screen)}: not directly above`);
+    // pixels: the still at the middle of the placed take, inside and outside the layout's window (pip-bottom-left, he)
+    const frame = Math.round(secs(clipsOf(doc, screen.id)[0]!.clip.start) * 30) + 20;
+    await page.keyboard.press('KeyG'); await page.keyboard.type(String(frame)); await page.keyboard.press('Enter');
+    await page.waitForFunction((n) => { const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement | null; return cv?.dataset.frame === String(n) && cv.dataset.quality === 'full'; }, frame, { timeout: 30000 }).catch(() => why.push(`the paused preview did not paint frame ${frame} at full quality`));
+    const px = await page.evaluate(async ({ id, n }) => {
+      const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement;
+      const bmp = await createImageBitmap(await (await fetch(`/api/v1/projects/${id}/frame?index=${n}`)).blob());
+      const o = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!; o.drawImage(bmp, 0, 0);
+      const at = (u: number, v: number) => Array.from(o.getImageData(Math.round(u * (bmp.width - 1)), Math.round(v * (bmp.height - 1)), 1, 1).data.slice(0, 3));
+      const a = o.getImageData(0, 0, bmp.width, bmp.height).data, b = cv.width === bmp.width && cv.height === bmp.height ? cv.getContext('2d')!.getImageData(0, 0, cv.width, cv.height).data : null;
+      let diff = -1; if (b) { diff = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++; }
+      return { inside: at(0.1, 0.88), outside: at(0.6, 0.3), diff };
+    }, { id: pid, n: frame });
+    const near = (c: number[], want: number[]) => c.every((v, i) => Math.abs(v - want[i]!) < 40);
+    if (!near(px.inside, [0, 0, 255])) why.push(`inside the window the colour is ${px.inside}, not the camera's blue`);
+    if (!near(px.outside, [255, 0, 0])) why.push(`outside the window the colour is ${px.outside}, not the screen's red`);
+    if (px.diff !== 0) why.push(`the paused preview differs from the still by ${px.diff < 0 ? 'size' : `${px.diff} bytes`}`);
+    const row15: CaptureRow = { id: '15', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `inside the window ${px.inside}, outside ${px.outside} (STAND-IN solid screen and camera, layout.pip-bottom-left); camera lane ${idx(cam)} directly above screen lane ${idx(screen)}; preview equals the still at frame ${frame}` };
+    // 16: one Ctrl+Z
+    const placedClips = Object.values(doc.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips)).length;
+    await page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => undefined);
+    await page.keyboard.press('Control+KeyZ');
+    const after = await waitFor('the undo', async () => { const d = await getDoc(w, pid); return Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips)).length === 0 ? d : null; }, 15000).catch(() => null);
+    const why16: string[] = [];
+    if (!after) why16.push('one Ctrl+Z did not remove every placed clip');
+    else {
+      const tr = Object.values(after.sequences).flatMap((s) => s.tracks).length;
+      if (tr !== tracksBefore) why16.push(`${tr} tracks after the undo, ${tracksBefore} before the placement`);
+      if (recordings(after).length < 2) why16.push('the assets did not remain');
+    }
+    return [row15, { id: '16', status: why16.length ? 'fail' : 'pass', sample: why16.length ? why16.join('; ') : `${placedClips} placed clips and the new lanes removed by ONE Ctrl+Z (${tracksBefore} tracks again); ${recordings(after!).length} recording assets remain` }];
+  } finally { await ctx.close(); }
+}
+
+async function check17(w: World): Promise<CaptureRow> {
+  const pid = await newProject(w, 'cap-17');
+  const before = recordingJobs(w);
+  const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
+  try {
+    const log: string[] = [];
+    await page.keyboard.press('Control+KeyK'); // the palette
+    await page.keyboard.type('הקלטה');
+    await page.keyboard.press('Enter');
+    await page.locator(sel(TID.dialog)).waitFor({ timeout: 8000 });
+    const focus = () => page.evaluate(() => { const a = document.activeElement as HTMLElement | null; return `${a?.getAttribute('role') ?? a?.tagName}|${a?.dataset.testid ?? ''}|${a?.closest('[data-testid="capture-dialog"]') ? 'in' : 'out'}`; });
+    log.push(`palette opens the dialog with the focus on ${await focus()}`);
+    if (!(await focus()).endsWith('|in')) return { id: '17', status: 'fail', sample: `the focus is outside the dialog: ${await focus()}` };
+    // arrows to the camera card (either direction: the order follows the page direction)
+    let got = false;
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft']) { await page.keyboard.press(key); if ((await page.locator(sel(TID.mode('camera'))).getAttribute('aria-checked')) === 'true') { got = true; break; } }
+    if (!got) return { id: '17', status: 'fail', sample: 'the arrow keys did not reach the camera card' };
+    await page.keyboard.press('Enter'); // starts (countdown is on by default)
+    await page.locator(sel(TID.countdown)).waitFor({ timeout: 20000 });
+    log.push('Enter started: the countdown shows');
+    await page.keyboard.press('Escape');
+    await page.locator(sel(TID.countdown)).waitFor({ state: 'detached', timeout: 8000 });
+    const left = await waitFor('tracks ended', async () => ((await allEnded(page)) === null ? true : null), 15000, 300).then(() => null, async () => allEnded(page));
+    const why: string[] = [];
+    if (left) why.push(left);
+    if (recordingJobs(w) !== before) why.push('a recording job row exists after the cancelled countdown');
+    return { id: '17', status: why.length ? 'fail' : 'pass', sample: why.length ? why.join('; ') : `${log.join('; ')}; Esc cancelled with every track ended and no job row; no pointer used` };
+  } finally { await ctx.close(); }
+}
+
+export async function runCaptureUiProof(): Promise<CaptureRow[]> {
+  const art = fs.mkdtempSync(path.join(os.tmpdir(), `pf-capture-ui-${process.pid}-`));
+  const dataDir = path.join(art, 'data');
+  let server: RunningServer | null = null, browser: Browser | null = null;
+  const rows: CaptureRow[] = [];
+  try {
+    const first = await startServer({ port: 0, host: '127.0.0.1', dataDir, backupDir: null, libraryDir: null }, { recordingsTest: { idleMs: 3000 } });
+    server = first;
+    const world: World = { art, server: first, port: Number(new URL(first.url).port), browser: null as unknown as Browser, dataDir };
+    browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire screen', '--autoplay-policy=no-user-gesture-required'] });
+    world.browser = browser;
+    const guarded = async (id: string, f: () => Promise<CaptureRow | CaptureRow[]>) => {
+      try { const r = await f(); rows.push(...(Array.isArray(r) ? r : [r])); }
+      catch (e) { const at = (String((e as Error)?.stack ?? '').split('\n').find((l) => l.includes('capture-proof.ui.ts')) ?? '').trim().replace(/^.*capture-proof\.ui\.ts/, 'capture-proof.ui.ts'); rows.push({ id, status: 'fail', sample: `${(e as Error)?.message ?? e} (${at})` }); }
+    };
+    // one browser context at a time; check 7 last among the takes (it restarts the server)
+    await guarded('3', () => check3(world));
+    await guarded('4', () => check4(world));
+    await guarded('5', () => check5(world));
+    await guarded('6', () => check6(world));
+    await guarded('10', () => check10(world));
+    await guarded('11', () => check11(world));
+    await guarded('15', () => check15and16(world));
+    await guarded('17', () => check17(world));
+    await guarded('7', () => check7(world));
+    server = world.server;
+    return rows;
+  } finally {
+    await browser?.close().catch(() => undefined);
+    await server?.close().catch(() => undefined);
+    try { fs.rmSync(art, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+}
+
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  void runCaptureUiProof().then((rows) => { for (const r of rows) console.log(`${r.status.toUpperCase().padEnd(8)} ${r.id.padEnd(3)} ${r.sample}`); process.exitCode = rows.every((r) => r.status === 'pass') ? 0 : 1; setTimeout(() => process.exit(process.exitCode), 1000).unref(); });
+}
