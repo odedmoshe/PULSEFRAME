@@ -58,3 +58,11 @@ describe('English refusals a creator meets carry a next step (journey audit roun
     expect(en!).not.toMatch(/clp_|trk_|delete_clip|trackId/);
   });
 });
+
+describe('the Hebrew overlap refusal carries its next step (journey audit round 3: a nudge into the next clip)', () => {
+  it('says where to put it instead', () => {
+    const he = translateRefusal('he', 'range overlaps clip clp_1 on track trk_video')!;
+    expect(he).toMatch(/^הטווח תפוס על ידי קליפ אחר באותה רצועה/);
+    expect(he).toMatch(/מקום פנוי|רצועה אחרת/);
+  });
+});
