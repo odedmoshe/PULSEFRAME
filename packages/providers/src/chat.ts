@@ -133,7 +133,7 @@ export const ASSISTANT_DATA_SENT = ['format', 'version', 'settings', 'duration',
  * text or any op schema the tool offers changes, the server's digest differs, the setup state becomes prompt_digest_mismatch
  * and nothing is sent until the new prompt is reviewed and this pin is updated (prompt.test.ts prints the new digest).
  */
-export const ASSISTANT_PROMPT_DIGEST = 'sha256:ceff92446c6613fc75293b72c33839379e16b1a2475dc22313117e3c4aaedc59'; // fx-lane 2026-12-01: re-pinned; descriptions only: add_effect (a named time goes to add_adjustment span / add_effect_in_range), add_adjustment and move_track (track order is layer order, captions included)
+export const ASSISTANT_PROMPT_DIGEST = 'sha256:d0413fa06116b23afc44b7e9ba4e090115299d28782b839a5a1d02ed3eccab73'; // fxscope 2026-12-02: re-pinned; set_adjustment_target added, add_adjustment takes an optional target (description and args). Before: fx-lane 2026-12-01 (descriptions of add_effect, add_adjustment, move_track)
 /**
  * The chat capability of wave 1 (plan §7.1): a DRAFT. No adapter exists, so it was never executed, and nothing about its
  * quality is claimed; only its schema is checked (chat.test.ts). Hosts are empty here: they come from the owner's config.
