@@ -281,8 +281,7 @@ function CatalogueDrawer({ kind }: { kind: 'effects' | 'transitions' | 'looks' }
             <button type="button" className="pf-bw-row" disabled={lane ? filmEmpty : !clip} onClick={() => void apply(i.id, i.name[lang])} data-testid="catalogue-row" data-kind={spec.kind} data-id={i.id}
               draggable onDragStart={(e) => { e.dataTransfer.setData(catalogDragType({ kind: spec.kind as CatalogKind, id: i.id, name: i.name[lang] }), i.id); e.dataTransfer.effectAllowed = 'copy'; }}>
               <span className="pf-bw-rowName" lang={lang}>{i.name[lang]}</span>
-              {/* the other language's name is a search alias only; shown beside the name in English, never as English in the Hebrew UI */}
-              {lang !== 'he' && <span className="pf-bw-rowAlt" lang="he">{i.name.he}</span>}
+              {/* the other language's name is a search alias only, never shown (journey audit round 2: English rows also showed the Hebrew name) */}
               <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
             {lane && (

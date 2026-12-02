@@ -15,3 +15,11 @@ describe('the catalogue drawers\' search box', () => {
     expect(src).toMatch(/placeholder=\{S\.catSearch\} aria-label=\{S\.catSearch\} data-testid="catalogue-search"/);
   });
 });
+
+describe('the catalogue rows', () => {
+  it('show one name, in the interface language (the other is a search alias only)', () => {
+    const src = fs.readFileSync(path.join(import.meta.dirname, 'Library.tsx'), 'utf8');
+    expect(src).not.toMatch(/pf-bw-rowAlt/);
+    expect(src).toMatch(/<span className="pf-bw-rowName" lang=\{lang\}>\{i\.name\[lang\]\}<\/span>/);
+  });
+});
