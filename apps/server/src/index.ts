@@ -69,6 +69,7 @@ import { createSoundDesignRuntime } from './soundDesign/runtime.ts'; // «הצע
 import { createRecordingsRuntime } from './recordings/runtime.ts'; // «הקלטה» (wave 8 capture, W1)
 import type { RecordingsDeps } from './recordings/contract.ts';
 import { sweepStaleTmp } from './tmpSweep.ts';
+import { sweepUnrecoveredJobs } from './jobRecovery.ts';
 export { loadConfig, type Config } from './config.ts';
 export interface RunningServer {
   url: string; /** Link that opens the editor as the owner (carries the launch secret). */ ownerUrl: string; cfg: Config; store: Store; auth: Auth; derivatives: Derivatives; governance: Governance; backup: BackupScheduler;
@@ -233,6 +234,8 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   made.recover(); // «קליפ מקוד»: a render cut off by the restart ends failed (made_restarted); it never resumes
   understand.recover(); // «מה יש בקליפ» (wave 8 understand): describe jobs cut off by the restart continue; described spans are not sent again
   await engines.recover(); // «מנועים»: a run cut off by the restart ends failed (engine_restarted), its group killed only when the pid's start time matches; never run again
+  // open rows of job types no recovery above owns (jobRecovery.ts): ended with an honest reason instead of staying running for ever
+  sweepUnrecoveredJobs(store);
   // leftovers of work killed with the process (tmpSweep.ts): after every recover, so open jobs keep theirs
   sweepStaleTmp(store.tmpDir, (store.db.prepare("SELECT id FROM jobs WHERE status IN ('queued','running','cancel-requested')").all() as { id: string }[]).map((r) => r.id));
   backup.start();
