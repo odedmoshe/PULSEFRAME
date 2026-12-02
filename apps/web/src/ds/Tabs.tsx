@@ -8,7 +8,7 @@ export interface TabsProps {
   value: string;
   onChange: (id: string) => void;
   label: string;
-  /** icons only (≤1366px); each tab keeps its aria-label */
+  /** icons only (≤1366px); each tab keeps its aria-label, and its name shows on hover (UX_REDESIGN §3.4: an icon-only control has a tooltip) */
   collapsed?: boolean;
   /** id prefix of the panels: the tab `x` controls the element `${panelPrefix}-x` */
   panelPrefix?: string;
@@ -32,7 +32,7 @@ export function Tabs({ tabs, value, onChange, label, collapsed, panelPrefix = 'p
         const on = t.id === value;
         return (
           <button key={t.id} ref={(el) => { refs.current[i] = el; }} type="button" role="tab" id={`${panelPrefix}-tab-${t.id}`} aria-selected={on} aria-controls={`${panelPrefix}-${t.id}`}
-            aria-label={collapsed ? (t.count ? `${t.label} (${t.count})` : t.label) : undefined} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} data-testid={t.testId}
+            aria-label={collapsed ? (t.count ? `${t.label} (${t.count})` : t.label) : undefined} title={collapsed ? t.label : undefined} tabIndex={i === stop ? 0 : -1} disabled={t.disabled} data-testid={t.testId}
             className={cx('pf-tab', on && 'is-on')} onClick={() => onChange(t.id)} onKeyDown={(e) => key(e, i)}>
             {t.icon}{!collapsed && <span className="pf-tab-label">{t.label}</span>}
             {t.count ? <span className="pf-tab-count num" aria-hidden={collapsed ? undefined : 'true'}>{t.count}</span> : null}
