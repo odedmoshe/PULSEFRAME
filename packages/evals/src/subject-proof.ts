@@ -91,7 +91,12 @@ const rows: SubjectProofRow[] = [];
 const measurements: Record<string, unknown> = {};
 const put = (id: string, status: SubjectProofStatus, sample: unknown) => { const s = typeof sample === 'string' ? sample : JSON.stringify(sample); rows.push({ id, status, sample: s.slice(0, 1200) }); console.log(`${status.toUpperCase().padEnd(8)} ${id.padEnd(3)} ${s.slice(0, 400)}`); };
 const check = (id: string, pass: boolean, sample: unknown) => put(id, pass ? 'pass' : 'fail', sample);
+/** `--only=1,5` runs only the sections holding those checks (the others stay pending); for reruns of one part. */
+const onlyIds = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',') ?? null;
+/** The top-level keys whose JSON differs between two objects (the sample of a byte comparison that failed). */
+const diffKeys = (a: object, b: object) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify((a as Record<string, unknown>)[k]) !== JSON.stringify((b as Record<string, unknown>)[k]));
 async function section(ids: string[], fn: () => Promise<void>) {
+  if (onlyIds && !ids.some((id) => onlyIds.includes(id))) return;
   try { await fn(); } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const blocked = e instanceof Blocked || /not_built|not built in this build|unknown_op/.test(msg);
@@ -146,9 +151,14 @@ async function serverChecks() {
       // the master gets a camera move (x keys) and a zoom (scale keys)
       const mx = [lin(0, -0.1), lin(60, 0.1)], ms = [lin(0, 1), lin(89, 1.2)];
       await tx(a.pid, [{ op: 'replace_clip_keyframes', args: { clipId: a.clipId, property: 'x', keys: mx } }, { op: 'replace_clip_keyframes', args: { clipId: a.clipId, property: 'scale', keys: ms } }]);
+      // the server's own background analysis attaches `analyses` after an upload: wait until the document stops changing (3 reads 1 s apart)
+      let last = '', stable = 0;
+      for (let i = 0; i < 180 && stable < 3; i++) { const t = JSON.stringify(await doc(a.pid)); stable = t === last ? stable + 1 : 0; last = t; await sleep(1000); }
       const d0 = await doc(a.pid);
       const masterOf = (d: ProjectDocument) => JSON.stringify({ ...d, variants: undefined });
-      const sq0 = JSON.stringify(projectOutput(d0, { variantId: square }));
+      /** What a format renders: its frame and its sequences (the projection also carries every format's stored overrides). */
+      const rendered = (d: ProjectDocument, v: string) => { const o = projectOutput(d, { variantId: v }); return JSON.stringify({ settings: o.settings, sequences: o.sequences }); };
+      const sq0 = rendered(d0, square);
       const sqStill0 = await still(a.pid, 30, square), masterStill0 = await still(a.pid, 30);
       // 1: set, clear per property, keys null; one undo restores exactly
       const fx = [lin(0, 0.3), lin(45, -0.3)], fy = [lin(0, 0.05)];
@@ -156,7 +166,8 @@ async function serverChecks() {
       const d1 = await doc(a.pid);
       const stored1 = d1.variants[vert]!.overrides[a.clipId]?.keyframes;
       await undo(a.pid);
-      const undone1 = JSON.stringify(await doc(a.pid)) === JSON.stringify(d0);
+      const dU1 = await doc(a.pid);
+      const undone1 = JSON.stringify(dU1) === JSON.stringify(d0);
       await tx(a.pid, [{ op: 'set_variant_keyframes', args: { variantId: vert, clipId: a.clipId, keys: { x: fx, y: fy } } }]);
       const d1b = await doc(a.pid);
       await tx(a.pid, [{ op: 'set_variant_keyframes', args: { variantId: vert, clipId: a.clipId, keys: { x: null } } }]);
@@ -168,10 +179,11 @@ async function serverChecks() {
       await undo(a.pid);
       const d3 = await doc(a.pid);
       const undone3 = JSON.stringify(d3) === JSON.stringify(d1b);
+      measurements.check1Differs = { undo1: diffKeys(d0, dU1), undo1Variant: JSON.stringify(dU1.variants[vert]) === JSON.stringify(d0.variants[vert]) ? 'same' : [d0.variants[vert], dU1.variants[vert]], masterD1: diffKeys({ ...d0, variants: undefined }, { ...d1, variants: undefined }), masterD3: diffKeys({ ...d0, variants: undefined }, { ...d3, variants: undefined }) };
       const s1 = { setStored: JSON.stringify(stored1) === JSON.stringify({ x: fx, y: fy }), xCleared: JSON.stringify(stored2) === JSON.stringify({ y: fy }), allCleared: stored3 === undefined, undone1, undone2, undone3, masterUnchanged: masterOf(d3) === masterOf(d0) && masterOf(d1) === masterOf(d0), squareUnchanged: JSON.stringify(d3.variants[square]) === JSON.stringify(d0.variants[square]) };
-      check('1', Object.values(s1).every(Boolean), s1);
+      check('1', Object.values(s1).every(Boolean), Object.values(s1).every(Boolean) ? s1 : { ...s1, differs: measurements.check1Differs });
       // 2 (server form): the square format's projection and still do not move while the 9:16 format holds keys
-      const s2 = { squareProjectionSame: JSON.stringify(projectOutput(d3, { variantId: square })) === sq0, squareStillSame: sameRgb(await still(a.pid, 30, square), sqStill0), note: 'goldens of formats without the field over the phase12 fixtures: W1 core test' };
+      const s2 = { squareProjectionSame: rendered(d3, square) === sq0, squareStillSame: sameRgb(await still(a.pid, 30, square), sqStill0), note: 'goldens of formats without the field over the phase12 fixtures: W1 core test' };
       check('2', s2.squareProjectionSame && s2.squareStillSame, s2);
       // 3: in the 9:16 format x/y are the format's keys, scale is still the master's; the square format and the master keep the master's x
       const shown = projectOutput(d3, { variantId: vert }).sequences[d3.mainSequenceId]!.tracks.flatMap((t) => t.clips).find((c) => c.id === a.clipId)! as { keyframes?: Record<string, Keyframe[]> };
