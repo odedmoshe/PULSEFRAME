@@ -58,7 +58,7 @@ describe('renderMusic with endFrames', () => {
     const a = await renderMusic('music.birthday', 4, 2);
     const b = await renderMusic('music.birthday', 4, 2, { endFrames: 4 * 24000 });
     expect(a.wav.equals(b.wav)).toBe(true);
-  });
+  }, 15_000); // audit 2026-12-02 (X1): honest work: 1.5 s alone under load 17 (two renders)
   it('an exact ending: exactly L frames, valid, the same bytes twice; the held chord in the 100 ms before the fade and the trailing silence measured', async () => {
     const rows: string[] = [];
     for (const [id, seconds] of [['music.cinematic', 14.95], ['music.birthday', 9.03], ['music.pop', 12.1]] as const) {
@@ -115,7 +115,7 @@ describe('the server half', () => {
     expect(seen).toEqual([undefined, 45000]);
     expect(a.layout.totalFrames).toBe(4 * 90000);
     expect(b.layout.totalFrames).toBe(3 * 90000 + 45000);
-  });
+  }, 15_000); // audit 2026-12-02 (X1): honest work: 1.3 s alone under load 17
   it('integration: two requests that differ only in endFrames give different bytes, and neither is served from the other\'s cache (either order)', async () => {
     const seen: (number | undefined)[] = [];
     const q = createMusicQueue({}, async (id, bars, seed, opts) => { seen.push(opts.endFrames); return renderMusic(id, bars, seed, opts); });
