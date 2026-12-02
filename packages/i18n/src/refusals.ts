@@ -241,7 +241,7 @@ const HE_TEMPLATES: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^only adjustment clips go on adjustment track \S+$/, () => 'ברצועת התאמה יכולות להיות רק שכבות התאמה'],
   // set_adjustment_target and add_adjustment's target: limiting an effect clip to one lane or one clip
   [/^only an effect clip \(an adjustment\) can be limited to one track or clip$/, () => 'רק קליפ אפקט בשורת אפקטים אפשר להגביל לשורה אחת או לקליפ אחד; אפקט שיושב על קליפ כבר חל רק עליו. בחרו קליפ אפקט בשורת האפקטים'],
-  [/^an effect clip can be limited to a picture or title track, not to a (\S+) track$/, () => 'אפשר להגביל קליפ אפקט רק לשורת תמונה או כותרות, לא לשורה הזו. בחרו שורת תמונה או כותרות, או «הכול מתחת»'],
+  [/^an effect clip can be limited to a picture or title track, not to this (\S+) track$/, () => 'אפשר להגביל קליפ אפקט רק לשורת תמונה או כותרות, לא לשורה הזו. בחרו שורת תמונה או כותרות, או «הכול מתחת»'],
   [/^an effect clip can be limited to a picture or title clip only$/, () => 'אפשר להגביל קליפ אפקט רק לקליפ תמונה או כותרת. בחרו קליפ כזה מתחתיו, או «הכול מתחת»'],
   [/^an effect clip cannot be limited to itself$/, () => 'קליפ אפקט אינו יכול לחול על עצמו. בחרו קליפ תמונה או כותרת מתחתיו'],
   [/^clip \S+ not found in this sequence$/, () => 'הקליפ הזה לא נמצא ברצף הזה. בחרו קליפ מהרשימה, או «הכול מתחת»'],

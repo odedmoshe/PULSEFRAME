@@ -3436,7 +3436,7 @@ function checkAdjustmentTarget(seq: Sequence, target: AdjustmentTarget): void {
   if ('trackId' in target) {
     const t = seq.tracks.find((x) => x.id === target.trackId);
     if (!t) throw new OpError('not_found', `track ${target.trackId} not found`, { trackId: target.trackId }, HINT);
-    if (t.kind !== 'video' && t.kind !== 'text') throw new OpError('incompatible', `an effect clip can be limited to a picture or title track, not to a ${t.kind} track`, { trackId: t.id, kind: t.kind }, HINT);
+    if (t.kind !== 'video' && t.kind !== 'text') throw new OpError('incompatible', `an effect clip can be limited to a picture or title track, not to this ${t.kind} track`, { trackId: t.id, kind: t.kind }, HINT);
     return;
   }
   const hit = seq.tracks.flatMap((t) => t.clips.map((c) => ({ t, c }))).find((x) => x.c.id === target.clipId);
