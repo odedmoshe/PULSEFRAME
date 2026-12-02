@@ -225,6 +225,30 @@ describe('builders (todo until built)', () => {
     const r = await rest(owner, 'POST', P('/timeline-import'), { content: text, fileName: 'cut.otio', expectedRevision: plan.body.revision });
     expect({ status: r.status, code: r.body?.error?.code }).toEqual({ status: 409, code: INTERCHANGE_API.staleRevision.code });
   });
+  it.runIf(BUILT)('integration: a 2,000-clip file is ONE apply_timeline_import (one revision, one undo restores the document); 2,001 clips are refused 422 before planning', async () => {
+    const rng = (start: number, v: number) => ({ OTIO_SCHEMA: 'TimeRange.1', start_time: { OTIO_SCHEMA: 'RationalTime.1', rate: 30.0, value: start }, duration: { OTIO_SCHEMA: 'RationalTime.1', rate: 30.0, value: v } });
+    const clipAt = (k: number) => ({ OTIO_SCHEMA: 'Clip.2', metadata: {}, name: `c${k}`, enabled: true, markers: [], effects: [], source_range: rng(k % 590, 3),
+      media_references: { DEFAULT_MEDIA: { OTIO_SCHEMA: 'ExternalReference.1', metadata: {}, name: 'talk.mp4', target_url: 'talk.mp4', available_range: rng(0, 600) } }, active_media_reference_key: 'DEFAULT_MEDIA' });
+    const otio = (n: number, perTrack: number) => JSON.stringify({ OTIO_SCHEMA: 'Timeline.1', metadata: {}, name: 'big', global_start_time: null, tracks: { OTIO_SCHEMA: 'Stack.1', metadata: {}, name: 'tracks', source_range: null, effects: [], markers: [], enabled: true,
+      children: Array.from({ length: Math.ceil(n / perTrack) }, (_, t) => ({ OTIO_SCHEMA: 'Track.1', metadata: {}, name: `V${t + 1}`, source_range: null, effects: [], markers: [], enabled: true, kind: t % 2 ? 'Audio' : 'Video',
+        children: Array.from({ length: Math.min(perTrack, n - t * perTrack) }, (_, k) => clipAt(t * perTrack + k)) })) } });
+    const tooMany = await rest(owner, 'POST', P('/timeline-import'), { content: otio(2001, 500), fileName: 'big.otio' });
+    expect({ status: tooMany.status, code: tooMany.body?.error?.code }).toEqual({ status: 422, code: 'ix_too_large' });
+    const before = store.getProject(bp);
+    const t0 = performance.now();
+    const r = await rest(owner, 'POST', P('/timeline-import'), { content: otio(2000, 500), fileName: 'big.otio' });
+    const ms = performance.now() - t0;
+    expect({ status: r.status, placed: r.body.placed, skipped: r.body.skipped.length }).toEqual({ status: 200, placed: 2000, skipped: 0 });
+    const after = store.getProject(bp);
+    expect(after.revision - before.revision).toBe(1);
+    const log = store.db.prepare('SELECT ops FROM transactions WHERE project_id = ? ORDER BY revision DESC LIMIT 1').get(bp) as { ops: string };
+    expect((JSON.parse(log.ops) as { op: string }[]).map((o) => o.op)).toEqual([TIMELINE_IMPORT_OP]);
+    const clips = after.doc.sequences[r.body.sequenceId]!.tracks.reduce((n, t) => n + t.clips.length, 0);
+    expect(clips).toBe(2000);
+    expect((await rest(owner, 'POST', P('/undo'), {})).status).toBe(200);
+    expect(JSON.stringify(store.getProject(bp).doc)).toBe(JSON.stringify(before.doc));
+    console.log(`2,000-clip import: one request ${Math.round(ms)} ms (one sample, not a benchmark)`);
+  }, 60_000);
   it.runIf(BUILT)('W2: a target_url of http://127.0.0.1:1/x or ../../etc/passwd opens and fetches nothing; no new file appears in the data dir (C14)', async () => {
     const rng = (v: number) => ({ OTIO_SCHEMA: 'TimeRange.1', start_time: { OTIO_SCHEMA: 'RationalTime.1', rate: 30.0, value: 0.0 }, duration: { OTIO_SCHEMA: 'RationalTime.1', rate: 30.0, value: v } });
     const clipOf = (name: string, url: string) => ({ OTIO_SCHEMA: 'Clip.2', metadata: {}, name, enabled: true, markers: [], effects: [], source_range: rng(30),

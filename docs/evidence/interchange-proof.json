@@ -1,0 +1,590 @@
+{
+ "proof": "interchange",
+ "when": "2026-12-02T05:34:44.852Z",
+ "cpus": 4,
+ "note": "one sample of each check; every check is a measurement; nobody has looked at a frame; no file was opened in DaVinci Resolve or Premiere (not checked yet); fixtures are synthetic or hand-written and the synthetic ones are deleted",
+ "results": [
+  {
+   "id": "I1",
+   "status": "PASS",
+   "seconds": 1.5,
+   "load1": 1.11,
+   "note": null
+  },
+  {
+   "id": "I2",
+   "status": "PASS",
+   "seconds": 0,
+   "load1": 1.11,
+   "note": null
+  },
+  {
+   "id": "I3",
+   "status": "PASS",
+   "seconds": 0,
+   "load1": 1.11,
+   "note": null
+  },
+  {
+   "id": "I4",
+   "status": "PASS",
+   "seconds": 8.4,
+   "load1": 1.11,
+   "note": null
+  },
+  {
+   "id": "I5",
+   "status": "PASS",
+   "seconds": 0,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I6",
+   "status": "PASS",
+   "seconds": 0,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I7",
+   "status": "PASS",
+   "seconds": 0.3,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I8",
+   "status": "PASS",
+   "seconds": 0,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I9",
+   "status": "PASS",
+   "seconds": 0.1,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I10",
+   "status": "PASS",
+   "seconds": 0.1,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I11",
+   "status": "PASS",
+   "seconds": 0,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I12",
+   "status": "PASS",
+   "seconds": 0.2,
+   "load1": 1.09,
+   "note": null
+  },
+  {
+   "id": "I13",
+   "status": "ELSEWHERE",
+   "seconds": 0,
+   "load1": 0,
+   "note": "run in proof:editor-interactions (W3 interchange-ui.rows.ts, wired by the integrator)"
+  }
+ ],
+ "evidence": {
+  "fixtureBytes": {
+   "camera.mp4": 92400,
+   "film24.mp4": 79325,
+   "beep.wav": 768078,
+   "still.png": 1998
+  },
+  "timeline": [
+   {
+    "kind": "video",
+    "name": "V1",
+    "clips": [
+     [
+      0,
+      60
+     ],
+     [
+      60,
+      120
+     ],
+     [
+      120,
+      142
+     ],
+     [
+      180,
+      210
+     ],
+     [
+      210,
+      225
+     ],
+     [
+      225,
+      240
+     ],
+     [
+      240,
+      255
+     ]
+    ]
+   },
+   {
+    "kind": "video",
+    "name": "V2",
+    "clips": [
+     [
+      30,
+      75
+     ]
+    ]
+   },
+   {
+    "kind": "adjustment",
+    "name": "FX1",
+    "clips": [
+     [
+      0,
+      30
+     ]
+    ]
+   },
+   {
+    "kind": "text",
+    "name": "T1",
+    "clips": [
+     [
+      0,
+      30
+     ]
+    ]
+   },
+   {
+    "kind": "caption",
+    "name": "C1",
+    "clips": [
+     [
+      0,
+      30
+     ]
+    ]
+   },
+   {
+    "kind": "audio",
+    "name": "A1",
+    "clips": [
+     [
+      0,
+      60
+     ]
+    ]
+   },
+   {
+    "kind": "audio",
+    "name": "A2",
+    "clips": [
+     [
+      0,
+      96
+     ],
+     [
+      90,
+      150
+     ]
+    ]
+   }
+  ],
+  "i1": {
+   "bytes": 27059,
+   "fileName": "interchange proof.otio",
+   "tracks": 4,
+   "clips": 11,
+   "mismatches": [],
+   "shortParses": true
+  },
+  "i2": {
+   "bindings": [
+    "hash",
+    "hash",
+    "hash",
+    "hash"
+   ],
+   "placed": 11,
+   "skipped": [],
+   "notes": [
+    "ix_reverse_convention"
+   ],
+   "diff": []
+  },
+  "i3": {
+   "bindings": [
+    "name",
+    "name",
+    "name",
+    "name"
+   ],
+   "diff": [],
+   "approxNoted": true,
+   "gainNoted": true,
+   "linkNoted": true,
+   "nameNoted": true,
+   "notes": [
+    "ix_link_inferred",
+    "ix_name_match",
+    "ix_reverse_convention"
+   ]
+  },
+  "i4": {
+   "rows": [
+    {
+     "index": 35,
+     "same": true
+    },
+    {
+     "index": 50,
+     "same": true
+    },
+    {
+     "index": 59,
+     "same": true
+    },
+    {
+     "index": 60,
+     "same": true
+    },
+    {
+     "index": 66,
+     "same": true
+    },
+    {
+     "index": 71,
+     "same": true
+    },
+    {
+     "index": 90,
+     "same": true
+    },
+    {
+     "index": 130,
+     "same": true
+    },
+    {
+     "index": 150,
+     "same": true
+    },
+    {
+     "index": 190,
+     "same": true
+    },
+    {
+     "index": 205,
+     "same": true
+    },
+    {
+     "index": 232,
+     "same": true
+    },
+    {
+     "index": 10,
+     "same": false
+    },
+    {
+     "index": 20,
+     "same": false
+    }
+   ],
+   "note": "PNG bytes compared by sha256; 10 and 20 carry the title, the adjustment and the caption, which are dropped"
+  },
+  "i5": {
+   "got": [
+    "ix_adjustment_dropped",
+    "ix_caption_track",
+    "ix_crossfade",
+    "ix_gain_metadata",
+    "ix_media_offline",
+    "ix_reverse_convention",
+    "ix_title_dropped",
+    "ix_track_dropped",
+    "ix_transition_approx"
+   ],
+   "want": [
+    "ix_adjustment_dropped",
+    "ix_caption_track",
+    "ix_crossfade",
+    "ix_gain_metadata",
+    "ix_media_offline",
+    "ix_reverse_convention",
+    "ix_title_dropped",
+    "ix_track_dropped",
+    "ix_transition_approx"
+   ],
+   "titleAt": {
+    "value": "0",
+    "timescale": 1
+   },
+   "pushLeft": {
+    "code": "ix_transition_approx",
+    "level": "approximated",
+    "count": 1,
+    "at": {
+     "value": "7007",
+     "timescale": 1000
+    },
+    "detail": {
+     "type": "push-left"
+    }
+   }
+  },
+  "i6": {
+   "before": "84cece249233a60fb007fdc2f82e8267425485505b2bdc1746c325ba927a986d",
+   "imported": "62268c9bb81029ba1140aad3527eda6efb2064045615258880e237acb389e434",
+   "afterUndo": "84cece249233a60fb007fdc2f82e8267425485505b2bdc1746c325ba927a986d",
+   "undoStatus": 200
+  },
+  "i7": {
+   "clips": 240,
+   "planShift": 1,
+   "importShift": 1,
+   "maxShiftExactFrames": 0.5,
+   "endFrames": 7207,
+   "exactEndFrames": 7207.2,
+   "drift": 0.1999999999998181,
+   "edgeMismatches": [],
+   "rateDiffers": true
+  },
+  "i8": {
+   "crossfade_c2.otio@24/1": {
+    "clips": 2,
+    "notes": [
+     "ix_duration_differs",
+     "ix_name_match"
+    ],
+    "mismatches": []
+   },
+   "misc_ntsc.otio@24000/1001": {
+    "clips": 3,
+    "notes": [
+     "ix_duration_differs",
+     "ix_marker_color",
+     "ix_marker_outside",
+     "ix_name_cleaned",
+     "ix_name_match",
+     "ix_source_rounded",
+     "ix_track_disabled",
+     "ix_unknown_schema"
+    ],
+    "mismatches": []
+   },
+   "speed_c1.otio@24/1": {
+    "clips": 2,
+    "notes": [
+     "ix_duration_differs",
+     "ix_name_match"
+    ],
+    "mismatches": []
+   },
+   "speed_c1.otio@30/1": {
+    "clips": 2,
+    "notes": [
+     "ix_duration_differs",
+     "ix_name_match"
+    ],
+    "mismatches": []
+   },
+   "transition_c3.otio@24/1": {
+    "clips": 2,
+    "notes": [
+     "ix_duration_differs",
+     "ix_name_match",
+     "ix_transition_shifted"
+    ],
+    "mismatches": []
+   },
+   "c4Decimals": {
+    "read": true,
+    "at": [
+     0,
+     24,
+     48
+    ],
+    "rounded": {
+     "code": "ix_source_rounded",
+     "level": "approximated",
+     "count": 3,
+     "at": {
+      "value": "0",
+      "timescale": 1
+     },
+     "detail": {
+      "maxShiftNs": 5
+     }
+    },
+    "sourceIns": [
+     {
+      "value": "3600",
+      "timescale": 1
+     },
+     {
+      "value": "2759009",
+      "timescale": 22050000
+     },
+     {
+      "value": "0",
+      "timescale": 1
+     }
+    ]
+   }
+  },
+  "i9": {
+   "parserError": null,
+   "timebase": [
+    "30"
+   ],
+   "ntsc": [
+    "TRUE"
+   ],
+   "clipitems": 11,
+   "expected": 11,
+   "positionMismatches": [],
+   "linkMismatches": [],
+   "notes": [
+    "ix_adjustment_dropped",
+    "ix_caption_track",
+    "ix_crossfade",
+    "ix_gain_metadata",
+    "ix_media_offline",
+    "ix_reverse_convention",
+    "ix_source_rounded",
+    "ix_title_dropped",
+    "ix_track_dropped",
+    "ix_transition_approx",
+    "ix_xml_audio_dropped",
+    "ix_xml_freeze_dropped",
+    "ix_xml_marker_color",
+    "ix_xml_speed_dropped"
+   ],
+   "absent": true,
+   "fileName": "interchange proof.xml"
+  },
+  "i10": {
+   "body9MiB": [
+    413,
+    "ix_too_large"
+   ],
+   "depth70": [
+    422,
+    "ix_unreadable"
+   ],
+   "infinity": [
+    422,
+    "ix_unreadable"
+   ],
+   "nan": [
+    422,
+    "ix_unreadable"
+   ],
+   "python": [
+    200,
+    true
+   ],
+   "hostile": {
+    "planStatus": 200,
+    "names": [
+     [
+      "x",
+      "none"
+     ],
+     [
+      "passwd",
+      "none"
+     ],
+     [
+      "קליפ.mov",
+      "none"
+     ]
+    ],
+    "importStatus": 200,
+    "labels": [
+     "חסר: x",
+     "חסר: passwd",
+     "חסר: קליפ.mov"
+    ],
+    "seqName": "ציר זמן",
+    "newFiles": []
+   }
+  },
+  "i11": {
+   "placed": [
+    {
+     "start": 0,
+     "dur": 30,
+     "transition": null,
+     "link": null
+    },
+    {
+     "start": 30,
+     "dur": 30,
+     "transition": null,
+     "link": null
+    },
+    {
+     "start": 60,
+     "dur": 30,
+     "transition": null,
+     "link": null
+    },
+    {
+     "start": 180,
+     "dur": 30,
+     "transition": null,
+     "link": null
+    },
+    {
+     "start": 180,
+     "dur": 15,
+     "transition": null,
+     "link": null
+    }
+   ],
+   "notes": [
+    "ix_link_dropped",
+    "ix_source_outside",
+    "ix_transition_dropped"
+   ],
+   "skipped": [],
+   "linkNoteCode": "ix_link_dropped"
+  },
+  "i12": {
+   "sameText": true,
+   "sameXml": true,
+   "mcpPlanRevision": 33,
+   "mcpImport": {
+    "placed": 11,
+    "sequenceId": "seq_d30026fcbb0"
+   },
+   "sameSeq": true,
+   "observer": [
+    403,
+    "insufficient_scope"
+   ],
+   "observerPlan": 200,
+   "propose": [
+    403,
+    "insufficient_scope"
+   ],
+   "open": [
+    200,
+    1
+   ]
+  }
+ }
+}
