@@ -30,7 +30,8 @@
  * In both themes, «תא הבדיקה» (wave 8 booth, a11y-booth.ts): the first screen, the self-check, a music card, a picture card (or its
  * «דורש כרטיס מסך» state), the report.
  * delete (undone again). In both themes, wave 8: the audience panel open on a calm version (a11y-audiences.ts); «תמונה חיה»: the block offered and
- * on, and the depth dialog (a11y-living.ts). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
+ * on, and the depth dialog (a11y-living.ts); «הצעות סאונד»: the strip, an open tile, the list, «החליפו», removed-by-hand and kept
+ * (a11y-sounddesign.ts). The untimed copy and the reviewed translation are typed fixtures: no provider and no model ran.
  *   pnpm build && pnpm audit:a11y
  */
 import { execFileSync } from 'node:child_process';
@@ -65,6 +66,7 @@ import { sourcesA11yScenarios } from './a11y-sources.ts';
 import { audiencesA11yScenarios } from './a11y-audiences.ts';
 import { teachA11yScenarios } from './a11y-teach.ts';
 import { ownTemplateA11yScenarios } from './a11y-owntemplate.ts';
+import { soundDesignA11yScenarios } from './a11y-sounddesign.ts';
 import { agentA11yScenarios } from './a11y-agent.ts';
 import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
@@ -1276,6 +1278,8 @@ async function main() {
       await page.getByTestId('welcome').waitFor({ timeout: 10000 }).catch(() => {});
       if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
       await auditState('start-hub', { shown: (await page.getByTestId('welcome').count()) === 1 && (await page.getByTestId('welcome-import').count()) === 1 });
+      // «הצעות סאונד» (wave 8 sounddesign): the card's strip, an open tile, the list, a row's «החליפו», removed-by-hand and kept (a11y-sounddesign.ts)
+      for (const sc of soundDesignA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
       // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
       await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
       for (const st of states) console.log(`[${lang}] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.startsInside !== undefined ? ` startsInside=${st.startsInside} leftDialog=${st.tabStepsThatLeftTheDialog} openUntilEscape=${st.openUntilEscape} closed=${st.closed} focusReturned=${st.focusReturned} (focus after close: ${st.focusAfterClose})` : ''}${st.shown !== undefined ? ` shown=${st.shown}` : ''}${st.formatSelected !== undefined ? ` formatSelected=${st.formatSelected} scopeNotes=${st.scopeNotes}` : ''}`);
@@ -1539,6 +1543,8 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang });
       });
+      // «הצעות סאונד» (wave 8 sounddesign): the card's strip, an open tile, the list, a row's «החליפו», removed-by-hand and kept (a11y-sounddesign.ts)
+      for (const sc of soundDesignA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
       for (const st of states) console.log(`[${lang} light] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.shown !== undefined ? ` shown=${st.shown}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'light', focus, states });
       console.log(`[${lang} light] controls=${found.controls} unnamed=${found.unnamed.length} lowContrast=${found.lowContrast.length} tabIssues=${found.tabIssues.length} focusReached=${focus.reached} noFocusRing=${focus.missing.length}`);
