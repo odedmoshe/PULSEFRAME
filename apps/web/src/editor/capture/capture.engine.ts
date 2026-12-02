@@ -167,6 +167,11 @@ export function createCaptureEngine(ports: CapturePorts, setup: CaptureEngineSet
     if (phase !== 'recording') return;
     emit({ kind: 'recording', elapsedMs: Math.max(0, Math.round(ports.now() - startedAt)), savedBytes: takes.reduce((n, t) => n + t.uploader.savedBytes(), 0), backlogBytes: takes.reduce((n, t) => n + t.uploader.backlogBytes(), 0), warnings: [...warnings] });
   };
+  /** every take's startOffsetUs as known so far goes to its queue (sent in a heartbeat; lead after W1: kept if the server finishes the take) */
+  const shareOffsets = () => {
+    const offsets = startOffsetsUs(Object.fromEntries(takes.filter((t) => t.startMs !== null).map((t) => [t.kind, t.startMs!])));
+    for (const t of takes) { const o = offsets[t.kind]; if (o !== undefined) t.uploader.setStartOffsetUs(o); }
+  };
   const addWarning = (p: CaptureProblem) => { if (!warnings.some((w) => w.kind === p.kind)) warnings.push(p); };
 
   /** THE release of every track (privacy). Idempotent. */
@@ -205,6 +210,7 @@ export function createCaptureEngine(ports: CapturePorts, setup: CaptureEngineSet
         voiceStartMs = sampleCaptureTimeMs(ctx, frame, nowMs, latency);
       } else voiceStartMs = nowMs - (b.samples.length / b.rate) * 1000;
       take.startMs = voiceStartMs;
+      shareOffsets();
     }
     take.uploader.push(pcmBytes(b.samples));
   };
@@ -359,7 +365,7 @@ export function createCaptureEngine(ports: CapturePorts, setup: CaptureEngineSet
           take.uploader = createUploader({ api: ports.api, projectId: setup.projectId, body, onEvent: onUploaderEvent, minPartBytes, limits: { ...(ports.test?.backlogWarnBytes ? { backlogWarnBytes: ports.test.backlogWarnBytes } : {}), ...(ports.test?.backlogStopBytes ? { backlogStopBytes: ports.test.backlogStopBytes } : {}) } });
           if (recorder) {
             recorder.addEventListener('dataavailable', (ev: Event) => { const d = (ev as BlobEvent).data; if (d && d.size > 0) take.uploader.push(d); });
-            recorder.addEventListener('start', (ev: Event) => { take.startMs ??= ev.timeStamp; });
+            recorder.addEventListener('start', (ev: Event) => { if (take.startMs === null) { take.startMs = ev.timeStamp; shareOffsets(); } });
             recorder.addEventListener('stop', () => markStopped());
             recorder.addEventListener('error', () => { addWarning({ kind: 'server', code: 'recorder_error', message: 'the browser\'s recorder reported an error' }); if (phase === 'recording') void stopAndKeep(true); });
           }

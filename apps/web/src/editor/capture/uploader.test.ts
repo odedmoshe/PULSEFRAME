@@ -13,6 +13,7 @@ import { classifyUploadError, createUploader, type UploaderEvent } from './uploa
 // ---------- labelled stand-in: the recording routes ----------
 type Script = (call: { seq: number; size: number; attempt: number }) => Error | { stopped?: true } | 'hold' | void;
 function fakeApi(opts: { script?: Script; createFails?: Error[] } = {}) {
+  const alives: (object | null)[] = [];
   const calls: string[] = [];
   const parts: { seq: number; bytes: Uint8Array }[] = [];
   const attempts = new Map<number, number>();
@@ -38,7 +39,7 @@ function fakeApi(opts: { script?: Script; createFails?: Error[] } = {}) {
       parts.push({ seq, bytes });
       return { recordingId: id, seq, parts: parts.length, partBytes: parts.reduce((n, p) => n + p.bytes.byteLength, 0), ...(r?.stopped ? { stopped: { code: 'recording_cap_reached' as const, maxBytes: 10 } } : {}) };
     },
-    async alive(id) { calls.push(`alive ${id}`); return { recordingId: id, idleMs: 0 }; },
+    async alive(id, b) { calls.push(`alive ${id}`); alives.push(b ?? null); return { recordingId: id, idleMs: 0 }; },
     async finish(id, body) {
       calls.push(`finish ${id}`);
       finishes.push(body);
@@ -46,7 +47,7 @@ function fakeApi(opts: { script?: Script; createFails?: Error[] } = {}) {
     },
     async discard(id) { calls.push(`discard ${id}`); return { recordingId: id, status: 'canceled' }; },
   };
-  return { api, calls, parts, finishes, held, attempts };
+  return { api, calls, parts, finishes, held, attempts, alives };
 }
 const body: RecordingCreateBody = { kind: 'screen', session: 'rec_abcdefgh12', mime: 'video/webm;codecs=vp9,opus', name: 'הקלטת מסך.webm', rate: { num: 30, den: 1 } };
 const measured = { activeMs: 4000, startOffsetUs: 0 };
@@ -143,6 +144,24 @@ describe('the upload queue of one take', () => {
     await r.up.finish(measured);
     await vi.advanceTimersByTimeAsync(RECORDING_LIMITS.heartbeatMs * 3);
     expect(r.calls.filter((c) => c === 'alive job_1').length).toBe(2);
+  });
+  it('startOffsetUs goes in a heartbeat at once when it changes and in every later one (lead, after W1); none after finish', async () => {
+    const r = rig();
+    r.up.setStartOffsetUs(1500); // before create answered: sent once the take exists
+    await flush();
+    expect(r.alives).toEqual([{ startOffsetUs: 1500 }]);
+    r.up.setStartOffsetUs(1500); // unchanged: nothing sent
+    r.up.setStartOffsetUs(2750);
+    await flush();
+    expect(r.alives).toEqual([{ startOffsetUs: 1500 }, { startOffsetUs: 2750 }]);
+    await vi.advanceTimersByTimeAsync(RECORDING_LIMITS.heartbeatMs + 10);
+    expect(r.alives.at(-1)).toEqual({ startOffsetUs: 2750 });
+    r.up.setStartOffsetUs(-1); r.up.setStartOffsetUs(1.5); // not a measurement: ignored
+    const n = r.alives.length;
+    await r.up.finish(measured);
+    r.up.setStartOffsetUs(9);
+    await flush();
+    expect(r.alives.length).toBe(n);
   });
   it('the backlog (check 14 as a unit test): warn at the warn bound, warn-cleared when it drains, stop at the stop bound; the queue still drains', async () => {
     const r = rig({ script: () => 'hold', limits: { backlogWarnBytes: 100, backlogStopBytes: 300 } });

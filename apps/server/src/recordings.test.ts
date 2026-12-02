@@ -302,6 +302,29 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
     } finally { await close(w); }
   });
 
+  it('the page\'s measured startOffsetUs sent in alive is kept: a take finished by the idle limit (or after the server\'s own stop) keeps it instead of 0 (lead, after W1)', async () => {
+    const w = world({ cfg: { maxUploadBytes: 100, maxUploadBytesSet: true }, idleMs: 150 });
+    try {
+      const { recordingId: a } = w.rt.create(owner, w.pid, SCREEN);
+      await put(w, a, 0, Buffer.alloc(10));
+      w.rt.alive(owner, job(w, a), { startOffsetUs: 41_250 });
+      w.rt.alive(owner, job(w, a), {}); // a heartbeat without it keeps the last one
+      expect(inputOf(w, a).lastStartOffsetUs).toBe(41_250);
+      await until(() => job(w, a).status !== 'running', 5000);
+      const impA = job(w, inputOf(w, a).importJobId!);
+      expect((impA.input as { recording: { record: unknown } }).recording.record).toMatchObject({ interrupted: true, startOffsetUs: 41_250 });
+      // the cap stops the take; no finish comes: the idle limit imports it with the offset the page last sent
+      const { recordingId: b } = w.rt.create(owner, w.pid, SCREEN);
+      await put(w, b, 0, Buffer.alloc(60, 1));
+      w.rt.alive(owner, job(w, b), { startOffsetUs: 7 });
+      expect((await put(w, b, 1, Buffer.alloc(60, 2))).stopped?.code).toBe('recording_cap_reached');
+      await until(() => job(w, b).status !== 'running', 5000);
+      const impB = job(w, inputOf(w, b).importJobId!);
+      expect((impB.input as { recording: { record: unknown } }).recording.record).toMatchObject({ interrupted: true, startOffsetUs: 7 });
+      await w.queue.wait(impA.id); await w.queue.wait(impB.id);
+    } finally { await close(w); }
+  });
+
   it('restart (C7): an open take stays running and later parts are accepted, the take complete; a crash after the write and before the row update is cut back to what was acknowledged', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-rec-r-')); dirs.push(dir);
     const w1 = world({ dir });

@@ -14,13 +14,14 @@
  * The row's input column holds RecordingJobInput (immutable fields and the stage record, one JSON) and is rewritten before each step.
  * Idle limit (C7): no part and no heartbeat for idleMs → finished as interrupted (with ≥ 1 part) or canceled (none). A restart leaves
  * open takes running with the idle limit re-armed from the restart, so the page's retrying queue continues the take.
- * Measured fields (startOffsetUs, voiceOver) are recorded as the page reported them (C11). A take finished by the idle limit or a
- * restart has no page measurement: its startOffsetUs is recorded as 0 and the take is marked interrupted.
+ * Measured fields (startOffsetUs, voiceOver) are recorded as the page reported them (C11). A take finished by the idle limit, a
+ * restart or the server's own stop keeps the last startOffsetUs the page sent in a heartbeat (lead, after W1; 0 when it sent none)
+ * and is marked interrupted.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RECORDING_JOB_TYPE, RECORDING_LIMITS, type RecordingCreateAnswer, type RecordingCreateBody, type RecordingDiscardAnswer, type RecordingFinishAnswer, type RecordingFinishBody, type RecordingJobInput, type RecordingJobOutput, type RecordingPartAnswer, type RecordingRecord } from '@pulseframe/core';
+import { RECORDING_JOB_TYPE, RECORDING_LIMITS, type RecordingAliveBody, type RecordingCreateAnswer, type RecordingCreateBody, type RecordingDiscardAnswer, type RecordingFinishAnswer, type RecordingFinishBody, type RecordingJobInput, type RecordingJobOutput, type RecordingPartAnswer, type RecordingRecord } from '@pulseframe/core';
 import type { Readable } from 'node:stream';
 import type { Principal } from '../auth.ts';
 import { uploadCapFor } from '../importContracts.ts';
@@ -113,7 +114,7 @@ export class Recordings {
    * measurements (startOffsetUs, activeMs, surface) and the take is imported then; without a finish the idle limit imports it.
    */
   private stopTake(jobId: string, input: RecordingJobInput, reason: 'recording_cap_reached' | 'disk_full'): void {
-    this.save(jobId, { ...input, lastSeenAt: Date.now(), finish: { activeMs: null, startOffsetUs: 0, interrupted: true, reason } });
+    this.save(jobId, { ...input, lastSeenAt: Date.now(), finish: { activeMs: null, startOffsetUs: input.lastStartOffsetUs ?? 0, interrupted: true, reason } });
     this.arm(jobId);
   }
   private assertOpen(row: JobRow): RecordingJobInput {
@@ -211,10 +212,10 @@ export class Recordings {
     throw recordingError('diskFull', { recordingId: jobId, kept: input.parts > 0, ...details });
   }
 
-  alive(_p: Principal, job: JobRow) {
+  alive(_p: Principal, job: JobRow, body: RecordingAliveBody = {}) {
     const row = this.store.getJob(job.id);
     const input = this.assertOpen(row);
-    this.save(job.id, { ...input, lastSeenAt: Date.now() });
+    this.save(job.id, { ...input, lastSeenAt: Date.now(), ...(body.startOffsetUs !== undefined ? { lastStartOffsetUs: body.startOffsetUs } : {}) });
     this.arm(job.id);
     return { recordingId: job.id, idleMs: this.idleMs };
   }
@@ -315,7 +316,7 @@ export class Recordings {
       const hash = input.adoptHash!;
       const sizeOf = (f: string) => { try { return fs.statSync(f).size; } catch { return -1; } };
       const byteSize = sizeOf(file) >= 0 ? sizeOf(file) : sizeOf(this.store.blobPath(hash));
-      const f = input.finish ?? { activeMs: null, startOffsetUs: 0, interrupted: true as const, reason: 'idle' as const };
+      const f = input.finish ?? { activeMs: null, startOffsetUs: input.lastStartOffsetUs ?? 0, interrupted: true as const, reason: 'idle' as const };
       const imp = imports.adopt({ projectId: row.projectId, actor: row.actor, path: file, hash, byteSize, name: input.name, batchId: input.session, recording: { record: this.recordOf(input, f), recordingJobId: jobId, activeMs: f.activeMs } });
       input = { ...input, stage: 'imported', importJobId: imp.id };
       this.save(jobId, input);
@@ -339,7 +340,7 @@ export class Recordings {
     if (since < this.idleMs) return this.arm(jobId, this.idleMs - since);
     if (i.parts === 0) { this.close(jobId, 'canceled'); return; }
     this.busy.add(jobId);
-    try { await this.finalize(jobId, i.finish ? null : { activeMs: null, startOffsetUs: 0, interrupted: true, reason: 'idle' }); } catch { /* the row stays running; recovery or the next start finishes it */ } finally { this.busy.delete(jobId); }
+    try { await this.finalize(jobId, i.finish ? null : { activeMs: null, startOffsetUs: i.lastStartOffsetUs ?? 0, interrupted: true, reason: 'idle' }); } catch { /* the row stays running; recovery or the next start finishes it */ } finally { this.busy.delete(jobId); }
   }
 
   /**

@@ -47,6 +47,11 @@ describe('the recording routes on a real server', () => {
       expect((await agent('PUT', `/recordings/${rid}/parts/0`, bytes.subarray(0, half))).body.resent).toBe(true);
       expect((await agent('PUT', `/recordings/${rid}/parts/5`, bytes.subarray(half))).body.error).toMatchObject({ code: RECORDING_API.outOfOrder.code, details: { expected: 1 } });
       expect((await agent('POST', `/recordings/${rid}/alive`)).body).toEqual({ recordingId: rid, idleMs: 60_000 });
+      // the heartbeat may carry the page's measured startOffsetUs (lead, after W1); anything else in the body is refused
+      expect((await agent('POST', `/recordings/${rid}/alive`, { startOffsetUs: 12_500 })).body).toEqual({ recordingId: rid, idleMs: 60_000 });
+      expect((s.store.getJob(rid).input as { lastStartOffsetUs?: number }).lastStartOffsetUs).toBe(12_500);
+      expect((await agent('POST', `/recordings/${rid}/alive`, { startOffsetUs: -1 })).status).toBe(400);
+      expect((await agent('POST', `/recordings/${rid}/alive`, { other: 1 })).status).toBe(400);
       await agent('PUT', `/recordings/${rid}/parts/1`, bytes.subarray(half));
       const fin = await agent('POST', `/recordings/${rid}/finish`, { parts: 2, bytes: bytes.length, activeMs: 2000, startOffsetUs: 33_000 });
       expect(fin.status).toBe(200);

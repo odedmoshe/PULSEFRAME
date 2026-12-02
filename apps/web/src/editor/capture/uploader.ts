@@ -5,7 +5,9 @@
  *    once and resent byte-for-byte on a retry (the server compares the sha256 of a resend, C5c);
  *  - network errors, 5xx (not 501/507), 408/429 and 409 part_busy are retried with backoff (0.5 s doubling to 8 s); while the take
  *    records there is no retry limit (the backlog bound is the guard); while finishing a part is tried at most `drainMaxAttempts` times;
- *  - a heartbeat every RECORDING_LIMITS.heartbeatMs (POST …/alive) from create until finish/discard;
+ *  - a heartbeat every RECORDING_LIMITS.heartbeatMs (POST …/alive) from create until finish/discard, carrying the take's measured
+ *    startOffsetUs once the engine knows it (setStartOffsetUs; sent at once when it changes, lead after W1: a take the server finishes
+ *    by itself keeps it);
  *  - unsent bytes held in the page (queued + in flight) are the backlog: at backlogWarnBytes a 'warn' event (and 'warn-cleared' when it
  *    falls back under), at backlogStopBytes a 'stop' event (the engine stops recording and keeps the take; the queue still drains);
  *  - the server's `stopped` answer (the upload cap, C5d), 413 recording_cap_reached and 507 disk_full END the take: a 'stop' event, no
@@ -43,6 +45,8 @@ export type MeasuredFinish = Omit<RecordingFinishBody, 'parts' | 'bytes'>;
 export interface Uploader {
   recordingId(): string | null;
   push(bytes: Blob | Uint8Array): void;
+  /** the take's measured startOffsetUs so far: sent in an immediate heartbeat when it changes and in every later one */
+  setStartOffsetUs(us: number): void;
   /** drains, then POST …/finish; null when the take was never created or the server refused the finish (lastError says why) */
   finish(measured: MeasuredFinish): Promise<RecordingFinishAnswer | null>;
   /** «מחיקת ההקלטה»: the queue dropped, DELETE on the server */
@@ -88,6 +92,8 @@ export function createUploader(o: UploaderOptions): Uploader {
   let heartbeat: ReturnType<typeof setInterval> | null = null;
   let error: unknown = null;
   let created: 'pending' | 'ok' | 'failed' = 'pending';
+  let offsetUs: number | null = null;
+  const beat = () => { if (id && !discarded && !flushing) void o.api.alive(id, offsetUs === null ? {} : { startOffsetUs: offsetUs }).catch(() => { /* the next part or heartbeat tries again */ }); };
   const drained: (() => void)[] = [];
 
   const backlog = () => queued + (inflight?.size ?? 0);
@@ -176,7 +182,8 @@ export function createUploader(o: UploaderOptions): Uploader {
         const a = await o.api.create(o.projectId, o.body);
         if (discarded) { void o.api.discard(a.recordingId).catch(() => { /* already gone */ }); return; }
         id = a.recordingId; created = 'ok';
-        heartbeat = setInterval(() => { if (id && !discarded) void o.api.alive(id).catch(() => { /* the next part or heartbeat tries again */ }); }, heartbeatMs);
+        heartbeat = setInterval(beat, heartbeatMs);
+        if (offsetUs !== null) beat();
         void pump();
         return;
       } catch (e) {
@@ -203,6 +210,11 @@ export function createUploader(o: UploaderOptions): Uploader {
       checkBacklog();
       progress();
       void pump();
+    },
+    setStartOffsetUs(us) {
+      if (!Number.isSafeInteger(us) || us < 0 || us === offsetUs) return;
+      offsetUs = us;
+      beat();
     },
     async finish(measured) {
       flushing = true;

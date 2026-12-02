@@ -8,7 +8,7 @@
 import { Readable } from 'node:stream';
 import type { Context } from 'hono';
 import { z } from 'zod';
-import { RECORDING_LIMITS, RecordingCreateBodySchema, RecordingFinishBodySchema } from '@pulseframe/core';
+import { RECORDING_LIMITS, RecordingAliveBodySchema, RecordingCreateBodySchema, RecordingFinishBodySchema } from '@pulseframe/core';
 import { declaredLength } from '../importRoutes.ts';
 import { ApiError } from '../store.ts';
 import { assertMayHandleRecording, notBuiltRecordingsRuntime, recordingError, type RecordingsApp, type RecordingsEnv, type RecordingsRouteDeps } from './contract.ts';
@@ -52,7 +52,7 @@ export function registerRecordingRoutes(app: RecordingsApp, deps: RecordingsRout
     if (!c.req.raw.body) throw new ApiError(400, 'empty_upload', 'request has no body');
     return c.json(await rt.putPart(p, job, { seq: Number(raw), body: Readable.fromWeb(c.req.raw.body as never), declaredBytes: declared, signal: c.req.raw.signal }));
   });
-  app.post('/api/v1/recordings/:rid/alive', (c) => { const { p, job } = take(c); return c.json(rt.alive(p, job)); });
+  app.post('/api/v1/recordings/:rid/alive', async (c) => { const { p, job } = take(c); const b = await parse(c, RecordingAliveBodySchema); return c.json(rt.alive(p, job, b)); });
   app.post('/api/v1/recordings/:rid/finish', async (c) => {
     const { p, job } = take(c);
     const b = await parse(c, RecordingFinishBodySchema);

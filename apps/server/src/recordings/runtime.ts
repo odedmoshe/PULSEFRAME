@@ -14,7 +14,7 @@ export function createRecordingsRuntime(deps: RecordingsDeps): RecordingsRuntime
   return {
     create: (p, projectId, body) => r.create(p, projectId, body),
     putPart: (p, job, part) => r.putPart(p, job, part),
-    alive: (p, job) => r.alive(p, job),
+    alive: (p, job, body) => r.alive(p, job, body),
     finish: (p, job, body) => r.finish(p, job, body),
     discard: (p, job) => r.discard(p, job),
     cancel: (p, job) => r.cancel(p, job),

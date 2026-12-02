@@ -197,8 +197,14 @@ export interface RecordingCreateAnswer { recordingId: string; parts: 0; partByte
  * C5d): the page stops its recorders and finishes.
  */
 export interface RecordingPartAnswer { recordingId: string; seq: number; parts: number; partBytes: number; resent?: true; stopped?: { code: 'recording_cap_reached'; maxBytes: number } }
-/** POST /api/v1/recordings/:rid/alive (edit) — the heartbeat (every heartbeatMs) */
+/** POST /api/v1/recordings/:rid/alive (edit; body RecordingAliveBody, may be empty) — the heartbeat (every heartbeatMs) */
 export interface RecordingAliveAnswer { recordingId: string; idleMs: number }
+/**
+ * The heartbeat's body (lead, after W1; all optional, an empty body is fine): the take's measured startOffsetUs as the page knows it so
+ * far. The server keeps the last one, so a take finished by the idle limit, a restart or the server's own stop keeps its offset.
+ */
+export const RecordingAliveBodySchema = z.object({ startOffsetUs: z.number().int().min(0).max(60_000_000).optional() }).strict();
+export type RecordingAliveBody = z.infer<typeof RecordingAliveBodySchema>;
 /** POST /api/v1/recordings/:rid/finish (edit) — what the page measured; the server checks parts/bytes against what it holds. */
 export const RecordingFinishBodySchema = z
   .object({
@@ -236,6 +242,8 @@ export interface RecordingJobInput {
   lastSeq: number | null; lastSha256: string | null;
   /** ms since the epoch of the last part or heartbeat (the idle limit) */
   lastSeenAt: number;
+  /** the last startOffsetUs the page sent in a heartbeat (as the page measured it); used when no finish brings one */
+  lastStartOffsetUs?: number;
   /** stage 'adopting' and after: sha256:<hex> of the whole part file (WAV header patched first for the voice) */
   adoptHash?: string;
   importJobId?: string;

@@ -93,7 +93,8 @@ export interface CaptureHandle {
 export interface RecordingApiPort {
   create(projectId: string, body: import('@pulseframe/core').RecordingCreateBody): Promise<import('@pulseframe/core').RecordingCreateAnswer>;
   part(recordingId: string, seq: number, bytes: Blob | Uint8Array): Promise<import('@pulseframe/core').RecordingPartAnswer>;
-  alive(recordingId: string): Promise<import('@pulseframe/core').RecordingAliveAnswer>;
+  /** body: the take's startOffsetUs as measured so far (lead, after W1); the server keeps the last one */
+  alive(recordingId: string, body?: import('@pulseframe/core').RecordingAliveBody): Promise<import('@pulseframe/core').RecordingAliveAnswer>;
   finish(recordingId: string, body: import('@pulseframe/core').RecordingFinishBody): Promise<import('@pulseframe/core').RecordingFinishAnswer>;
   discard(recordingId: string): Promise<import('@pulseframe/core').RecordingDiscardAnswer>;
 }

@@ -75,17 +75,18 @@ function fakeApi(opts: { stopAtPart?: number } = {}) {
   const creates: RecordingCreateBody[] = [];
   const finishes: Record<string, RecordingFinishBody> = {};
   const parts: Record<string, number[]> = {};
+  const alives: Record<string, number[]> = {};
   let n = 0;
   const kindOf = new Map<string, string>();
   const api: RecordingApiPort = {
     async create(_p, body) { const id = `job_${++n}`; kindOf.set(id, body.kind); creates.push(body); calls.push(`create ${body.kind}`); return { recordingId: id, parts: 0, partBytes: 0 }; },
     async part(id, seq, b) { const size = b instanceof Uint8Array ? b.byteLength : b.size; (parts[kindOf.get(id)!] ??= []).push(size); calls.push(`part ${kindOf.get(id)} ${seq}`); return { recordingId: id, seq, parts: seq + 1, partBytes: 0 }; },
-    async alive(id) { return { recordingId: id, idleMs: 0 }; },
+    async alive(id, b) { if (b?.startOffsetUs !== undefined) (alives[kindOf.get(id)!] ??= []).push(b.startOffsetUs); return { recordingId: id, idleMs: 0 }; },
     async finish(id, body) { finishes[kindOf.get(id)!] = body; calls.push(`finish ${kindOf.get(id)}`); return { recordingId: id, importJob: { jobId: `imp_${kindOf.get(id)}` } as never }; },
     async discard(id) { calls.push(`discard ${kindOf.get(id)}`); return { recordingId: id, status: 'canceled' }; },
   };
   void opts;
-  return { api, calls, creates, finishes, parts };
+  return { api, calls, creates, finishes, parts, alives };
 }
 type RigOpts = { secure?: boolean; types?: string[]; recordedMime?: string; displayAudio?: boolean; surface?: string; denyScreen?: string; denyCamera?: string; denyMic?: string; holdCamera?: boolean; startDelays?: { screen?: number; camera?: number }; test?: CapturePorts['test']; ctx?: Record<string, unknown> };
 function rig(r: RigOpts = {}) {
@@ -228,6 +229,8 @@ describe('the capture engine', () => {
     expect(r.f.finishes.screen!.startOffsetUs).toBe(10_000); // 3958 − 3948 ms
     expect(r.f.finishes.camera!.startOffsetUs).toBe(10_123); // 3958.1234 − 3948 → 10 123.4 µs → 10 123
     expect(r.f.finishes.voice!.startOffsetUs).toBe(0);
+    // the same offsets went to the server in heartbeats while the take ran (lead, after W1): the last one sent equals the finish's
+    expect([r.f.alives.screen?.at(-1), r.f.alives.camera?.at(-1), r.f.alives.voice?.at(-1)]).toEqual([10_000, 10_123, 0]);
     expect(startOffsetsUs({ screen: 1.0000004, camera: 1 })).toEqual({ screen: 0, camera: 0 });
   });
   it('sampleCaptureTimeMs: with the output timestamp, and without it (now less how far the clock is past the frame), each less the track latency', () => {
