@@ -6,6 +6,7 @@
  */
 import { ghostSfxUrl } from './sounddesign/ghostSfx.ts';
 import { transitionRoomNotice, withMakeRoom } from './transitionRoom.ts';
+import { opWarningsNotice } from './opWarnings.ts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import * as T from '@pulseframe/time';
 import { clipEnd, findClip, projectOutput, projectSequence, sequenceDuration, AGENT_JOB_TYPE, ENGINE_JOB_TYPE, PUBLISH_JOB_TYPE, SOURCE_JOB_TYPE, STABILISE_JOB_TYPE, TRACKING_JOB_TYPE, transformAt, type Clip, type Follow, type FollowInfo, type OpCall, type ProjectDocument, type Transform, type TrackRun, type TemplateInput, type ExportMode, type SegmentPlanView } from '@pulseframe/core';
@@ -1053,6 +1054,7 @@ export class Editor {
       this.set({ save: 'save.saved' });
       const room = transitionRoomNotice(r.results, this.state.lang, r.transactionId);
       if (room) this.notify(room);
+      else { const warned = opWarningsNotice(r.results, this.state.lang); if (warned) this.notify(warned); } // the result's other warnings, said (journey audit round 3)
       return r;
     } catch (e) {
       if (e instanceof ApiFailure && (e.code === 'stale_revision' || e.code === 'conflict')) {
