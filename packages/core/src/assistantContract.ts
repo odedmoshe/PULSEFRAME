@@ -88,6 +88,8 @@ export const ASSISTANT_EXCLUDED_OPS = [
   // «הקלטה» (wave 8 capture, verifier C8a): left out so the reviewed ASSISTANT_PROMPT_DIGEST stays as it is; on MCP and REST as an
   // ordinary reversible edit (an agent may place takes; nobody but a person starts a recording)
   'place_recording',
+  // «עקבו אחרי הדמות» (wave 8 subject, verifier C10): left out so the reviewed ASSISTANT_PROMPT_DIGEST stays as it is; on MCP and REST
+  'set_variant_keyframes',
 ] as const;
 /** The ops a proposal may hold: every registered public op minus ASSISTANT_EXCLUDED_OPS and PERSON_OPS, in registry order. */
 export function assistantOps(): string[] {

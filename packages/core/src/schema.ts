@@ -611,6 +611,8 @@ export const TranscriptSchema = z
 
 // ---------- linked format variants (SPEC §19.8; projection in variants.ts) ----------
 export const SafeAreaSchema = z.object({ top: z.number().min(0).max(0.45), bottom: z.number().min(0).max(0.45), left: z.number().min(0).max(0.45), right: z.number().min(0).max(0.45) }).strict().describe('Insets as fractions of the frame; important content should stay inside');
+/** Per-format position keys (wave 8 subject; subjectContract.ts FORMAT_KEY_PROPS): the master keys' shape for x, y and scale only. */
+export const FormatKeyframesSchema = z.object({ x: z.array(KeyframeSchema).max(MAX_TRANSFORM_KEYS).optional(), y: z.array(KeyframeSchema).max(MAX_TRANSFORM_KEYS).optional(), scale: z.array(KeyframeSchema).max(MAX_TRANSFORM_KEYS).optional() }).strict();
 export const VariantOverrideSchema = z.object({
   transform: TransformSchema.partial().optional(),
   hidden: z.boolean().optional(),
@@ -623,6 +625,11 @@ export const VariantOverrideSchema = z.object({
    * («להשאיר כמו במקור»). Unique, each keepable for the profile (audienceValidate.ts). A split copies them with the override.
    */
   keep: z.array(z.enum(KEEP_RULES)).min(1).max(KEEP_RULES.length).optional(),
+  /**
+   * «עקבו אחרי הדמות» (wave 8 subject; subjectContract.ts): x, y and scale keys of this clip in this format only, clip-local like
+   * KeyframesSchema. In the projection they replace the master's keys of those properties and win over `transform` (variants.ts).
+   */
+  keyframes: FormatKeyframesSchema.optional(),
 }).strict();
 /**
  * «גרסה לכל קהל» (wave 8 audiences; audienceContract.ts): present on a version for an audience. It stores the profile, the rule-table

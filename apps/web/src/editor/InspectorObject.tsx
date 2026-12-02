@@ -38,6 +38,8 @@ import { livingT } from './living/living.strings.ts';
 import { stabiliseT } from './stabilise/stabilise.strings.ts';
 import { COVER_UI_BUILT, SharpBlock } from './cover/SharpBlock.tsx';
 import { coverT } from './cover/cover.strings.ts';
+import { SUBJECT_UI_BUILT } from './subject/subject.contract.ts';
+import { FormatKeysList } from './subject/FormatKeysList.tsx';
 import { BlendField, EffectsBlock, LOOK_CATALOG_COUNTS, LooksField, LookTarget, LookTargetLine, MaskControls, musicUnder, useLook, type LookState } from './LookPanel.tsx';
 import { ColourMatchPanel } from './ColourMatchPanel.tsx';
 import { ClipSound, DuckSwitch } from './SoundPanel.tsx';
@@ -304,6 +306,7 @@ function FormatScope({ clip }: { clip: Clip }) {
       <span className="muted">{t('transform.scopeFormat')}</span>
       <button className="ghost" disabled={!hasOverride} data-testid="transform-reset-format"
         onClick={() => void editor.commit([{ op: 'set_variant_override', args: { variantId, clipId: clip.id, transform: null } }], 'Reset format transform')}>{t('transform.resetFormat')}</button>
+      {SUBJECT_UI_BUILT && <FormatKeysList clip={clip} variantId={variantId} />}
     </div>
   );
 }

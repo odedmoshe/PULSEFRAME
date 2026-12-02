@@ -81,7 +81,9 @@ import { collectGarbage, storageReport } from './storage.ts';
 import { deriveLessonFor } from './lessons/routes.ts';
 import { createSkillsService } from './skills/routes.ts';
 import { createInterchangeService } from './interchange/routes.ts';
+import { createSubjectService } from './subject/routes.ts';
 import { TimelineExportQuerySchema, TimelineImportBodySchema, TimelineImportPlanBodySchema } from '@pulseframe/core';
+import { FormatReframeBodySchema } from '@pulseframe/core';
 
 export const SERVER_INFO = { name: 'pulseframe-studio', version: '0.0.0' };
 
@@ -95,6 +97,7 @@ export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabili
   const soundDesign = createSoundDesignService(store, gov, { mode: auth.serverMode(), liveMode: () => auth.serverMode() }, extras.soundDesign ?? notBuiltSoundDesignRuntime); // the same checks as the REST routes (soundDesign/routes.ts)
   const skills = createSkillsService(store, gov); // «מיומנויות» (wave 8 skills): the same checks as the REST routes (skills/routes.ts)
   const interchange = createInterchangeService(store, gov); // «ייצוא/ייבוא ציר זמן» (wave 8 interchange): the same checks as the REST routes (interchange/routes.ts)
+  const subject = createSubjectService(store, gov); // «עקבו אחרי הדמות» (wave 8 subject): the same checks as the REST route (subject/routes.ts)
   const understandView = createUnderstandView(store.db);
   /**
    * The assistant's job controls (ADR-0027), handed over by createApp once it has made them (bindAssistant below): cancel_job
@@ -493,6 +496,9 @@ export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabili
       run('observe', () => interchange.plan(principal, projectId, b, true)));
     server.registerTool('import_timeline', { description: 'Import an OpenTimelineIO (.otio) file as ONE new sequence in one undoable step: the server reads and plans the file again (content at most 2 MB), binds media by content hash, by name or by your bindings (ref → assetId, or null to leave it missing), snaps every cut to the project frames, and leaves a red marker «חסר: name» where a file is missing. A clip that cannot be placed is skipped and listed, never the whole import. Call plan_timeline_import first; pass its revision as expectedRevision.', inputSchema: z.object({ projectId: pid, ...TimelineImportBodySchema.shape }) }, ({ projectId, ...b }) =>
       run('edit', () => interchange.apply(principal, projectId, b, true)));
+    // «עקבו אחרי הדמות» (wave 8 subject; core SUBJECT_MCP_TOOLS): the same service as the REST route; 501 subject_not_built until W2
+    server.registerTool('plan_format_reframe', { description: 'Plan a linked format\'s framing that follows the subject («עקבו אחרי הדמות»): for every picture clip of the sequence (default the main edit) in that format, the subject is a motion track of the clip\'s file (subjects: per asset id a motion track id or "centre"; default the newest track covering at least half the clip, else the centre). Returns set_variant_keyframes and set_variant_override operations (at most 200: one undoable step; plan a long film in parts with clipIds) to apply in ONE apply_transaction, the shots and warnings (centred, skipped rotated or following clips). framing 1–1.5 = how close. The framing is a rule of thumb nobody has looked at. Read-only.', inputSchema: z.object({ projectId: pid, variantId: z.string().describe('The format (list_variants)'), ...FormatReframeBodySchema.shape }), annotations: ro }, ({ projectId, variantId, ...b }) =>
+      run('observe', () => subject.plan(principal, projectId, variantId, b)));
     server.registerTool('cancel_job', { description: 'Request cancellation of a job (export, capability, analysis, transcription, narration, model download, motion tracking, moments measurement, import, a «קליפ מקוד» render made with submit_made_clip, an engine run made with run_engine or import_video_link (the whole process tree is stopped), a publish made with publish_video (an upload YouTube already took stays there), a language-assistant request). The result states what actually happened (removed from queue, interrupt requested, already finished). Agents cancel jobs they started; an export the owner\'s editor tab renders (route browser) may also be stopped with a grant that runs jobs on the whole project: the tab stops at its next heartbeat, publishes nothing and the job ends canceled. A language-assistant request (type assistant.propose) is cancelled from the owner\'s own session only: an agent credential is refused with owner_required and asks the owner. A reservation left unresolved after a cancel is released by the owner only (no tool does it).', inputSchema: z.object({ jobId: z.string() }) }, ({ jobId }) =>
       run('edit', () => {
         const j = store.getJob(jobId);

@@ -92,6 +92,7 @@ import { registerRecordingRoutes } from './recordings/routes.ts';
 import { assertMayHandleRecording, notBuiltRecordingsRuntime, type RecordingsRuntime } from './recordings/contract.ts';
 import { registerSkillsRoutes } from './skills/routes.ts';
 import { registerInterchangeRoutes } from './interchange/routes.ts';
+import { registerSubjectRoutes } from './subject/routes.ts';
 import { notBuiltPublishRuntime, type PublishRuntime } from './publish/contract.ts';
 import { registerUnderstandRoutes } from './understand/routes.ts';
 import { notBuiltUnderstandRuntime, type UnderstandRuntime } from './understand/contract.ts';
@@ -1070,6 +1071,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   registerPublishRoutes(app, { store, gov, need, ...(extras.publish ? { runtime: extras.publish } : {}) }); // «פרסום» (wave 8 publish; publish/contract.ts PUBLISH_ROUTES): 501 publish_not_built until W1
   registerSkillsRoutes(app, { store, gov, need }); // «מיומנויות» (wave 8 skills; skills/contract.ts SKILLS_ROUTES): 501 skills_not_built until W2
   registerInterchangeRoutes(app, { store, gov, need }); // «ייצוא/ייבוא ציר זמן» (wave 8 interchange; interchange/contract.ts INTERCHANGE_ROUTES): 501 interchange_not_built until W2
+  registerSubjectRoutes(app, { store, gov, need }); // «עקבו אחרי הדמות» (wave 8 subject; subject/routes.ts, core SUBJECT_PLAN_ROUTE): read-only plan; 501 subject_not_built until W2
   registerBoothRoutes(app, { cfg, store, gov, need, exporter, renderHost: extras.renderHost ?? null, speech, assistant, search: searchRuntime, door: extras.door ?? null, ...(extras.musicKits ? { musicKits: extras.musicKits } : {}) });
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2; agent/routes.ts, core AGENT_ROUTES): runs, undo-all, providers; 501 agent_not_built until built
   registerAgentRoutes(app, { store, gov, need, service: () => (mcp as { agentService?: () => AgentRunService }).agentService?.() ?? notBuiltAgentService() });

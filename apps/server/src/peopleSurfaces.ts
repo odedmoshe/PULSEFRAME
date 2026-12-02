@@ -340,6 +340,8 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'GET /api/v1/projects/:id/pickup': ['owner-only'],
   'DELETE /api/v1/projects/:id/pickup/:pickupId': ['owner-only'],
   // MCP over HTTP: see PEOPLE_MCP_TOOLS and PEOPLE_MCP_RESOURCES
+  // «עקבו אחרי הדמות» (wave 8 subject): a plan from the stored document (clip ids, keys, motion track ids; no people data), committed by the caller
+  [`POST ${P}/variants/:variantId/reframe-plan`]: ['reader-document'],
   'ALL /mcp': ['reader-document'],
 };
 
@@ -409,6 +411,8 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
   export_timeline: ['reader-document'], plan_timeline_import: ['reader-document'], import_timeline: ['reader-document', 'write'],
   // «מה יש בקליפ» (wave 8 understand): read from the reader document and the notes table; the job writes through internal ops
   get_shots: ['reader-document'], describe_clip: ['reader-document'], understand_footage: ['write'],
+  // «עקבו אחרי הדמות» (wave 8 subject): as the REST route
+  plan_format_reframe: ['reader-document'],
 };
 /** MCP resources and prompts (every resource answer passes forPrincipal; prompts carry no project content). */
 export const PEOPLE_MCP_RESOURCES: Readonly<Record<string, readonly PeopleFilter[]>> = {

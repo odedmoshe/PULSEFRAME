@@ -5,6 +5,7 @@
 import * as T from '@pulseframe/time';
 import { cueStyleOverrides, type Track, CUE_KINDS, SOUND_DESIGN_SOUNDS, soundDesignRunOf, soundGainCap } from '@pulseframe/core';
 import { CAPTURE_LAYOUTS, CAPTURE_OPS_BUILT } from '@pulseframe/core';
+import { SUBJECT_OPS_BUILT } from '@pulseframe/core';
 import { animatableParams, LIVING_BUILT, MOMENTS_ALGO, AUDIO_EFFECTS, AUDIO_PRESETS, encodeNoiseProfile, GENERIC_NOISE_PROFILE, knownGridOf, LIFE_OPS_BUILT, MUSIC_GENERATOR, musicLayout, musicProvenanceParams, sha256Hex, transitionDef, type Capture, type OpCall, type ProjectDocument, fingerprint, PEOPLE_OPS_BUILT, SEQUENCE_OPS_BUILT, SEQUENCE_OPS, EASINGS, KEYFRAME_OPS, KEYFRAME_OPS_BUILT, MULTICAM_OPS, MULTICAM_OPS_BUILT, LIBRARY_OPS_BUILT, CRAFT_OPS_BUILT, ATTRIBUTE_GROUPS, STEADY_OPS_BUILT, SST, SOURCE_RANGE_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, KEEP_RULES, GRADE_CURVE_PRESETS, LESSON_OPS_BUILT, LESSON_PART_ORDER, MAP_OPS_BUILT, MAP_MODES, MAP_LOOKS, musicAt, sourceAt, type MediaClip } from '@pulseframe/core';
 
 export const RATES = [{ num: 30, den: 1 }, { num: 25, den: 1 }, { num: 24000, den: 1001 }, { num: 30000, den: 1001 }, { num: 60, den: 1 }];
@@ -642,6 +643,21 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       ...(LESSON_OPS_BUILT && !opts.v1Replay ? [() => genLesson(doc)] : []),
       // «הקלטה» (wave 8 capture, verifier C8c): place_recording, once W1 has built the body (never in the v1 corpus)
       ...(CAPTURE_OPS_BUILT && !opts.v1Replay ? [() => genCapture()] : []),
+      // «עקבו אחרי הדמות» (wave 8 subject, verifier C10): set_variant_keyframes once W1 has built the body (never in the v1 corpus, which
+      // keyframe-replay and ripple-delete-golden pin) — keys on video clips mostly (accepted), sometimes off the frame grid, on a title,
+      // caption or sound (refused), null per property and keys null (clears), an unknown format; the split / insert_gap / cut_range /
+      // freeze rows above then carry them through every copy site
+      ...(SUBJECT_OPS_BUILT && !opts.v1Replay ? [() => {
+        const keysOf = (): { time: T.RationalTime; value: number; easing: 'linear' | 'ease-in-out' }[] => {
+          const n = 1 + int(rnd() < 0.9 ? 5 : 40), used = new Set<number>(), out: { time: T.RationalTime; value: number; easing: 'linear' | 'ease-in-out' }[] = [];
+          while (out.length < n) { const k = int(120) - 10; if (used.has(k)) continue; used.add(k); out.push({ time: rnd() < 0.03 ? T.rt(1, 7) : f(k), value: Number((rnd() - 0.5).toFixed(3)), easing: rnd() < 0.8 ? 'linear' : 'ease-in-out' }); }
+          return out.sort((a, b) => T.cmp(a.time, b.time));
+        };
+        const scaleKeys = () => keysOf().map((k) => ({ ...k, value: Number((1 + rnd() * 0.5).toFixed(3)) }));
+        const r = rnd();
+        const keys = r < 0.08 ? null : { ...(rnd() < 0.8 ? { x: rnd() < 0.1 ? null : keysOf() } : {}), ...(rnd() < 0.5 ? { y: rnd() < 0.1 ? null : keysOf() } : {}), ...(rnd() < 0.3 ? { scale: rnd() < 0.1 ? null : scaleKeys() } : {}) };
+        return { op: 'set_variant_keyframes', args: { variantId: variants.length && rnd() < 0.92 ? pick(variants) : 'var_none', clipId: rnd() < 0.8 ? videoId() : any(), keys } };
+      }] : []),
       // «תמונה חיה» (wave 8 living): set_clip_depth always (lead-built), set_living_picture once W1 has built it (never in the v1 corpus)
       ...(opts.v1Replay ? [] : [() => genLiving(doc)]),
       // «ציור חי» (wave 8 ink): add_ink and edit_ink (never in the v1 corpus)
