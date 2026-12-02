@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T03:19:04.052Z",
+  "ranAt": "2026-12-02T04:08:51.259Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
     "browser": "153.0.8010.12"
@@ -163,7 +163,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_19f0d2bec20]",
+          "focusAfterClose": "button[data-testid=more-ast_56fca278b40]",
           "focusReturned": true
         },
         {
@@ -827,7 +827,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 510,
+          "controls": 507,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1055,7 +1055,7 @@
         },
         {
           "state": "pearls-list-empty",
-          "controls": 355,
+          "controls": 356,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1065,7 +1065,7 @@
         },
         {
           "state": "pearls-list-rows",
-          "controls": 363,
+          "controls": 364,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1076,7 +1076,7 @@
         },
         {
           "state": "pearls-form",
-          "controls": 376,
+          "controls": 377,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1282,13 +1282,20 @@
         },
         {
           "state": "sources-tab",
-          "controls": 341,
+          "controls": 113,
           "unnamed": [],
-          "lowContrast": [],
+          "lowContrast": [
+            {
+              "el": "span.pf-btn-label",
+              "ratio": 3.05,
+              "text": "ייבוא",
+              "size": 13
+            }
+          ],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "chips": 5
+          "chips": 3
         },
         {
           "state": "sources-results",
@@ -1367,7 +1374,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_d36c4f77e70"
+          "source": "clp_5f778f37800"
         },
         {
           "state": "toast-in-teach",
@@ -2041,7 +2048,7 @@
         },
         {
           "state": "send-tile",
-          "controls": 398,
+          "controls": 399,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2056,7 +2063,7 @@
         },
         {
           "state": "send-size-refusal",
-          "controls": 398,
+          "controls": 397,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2131,14 +2138,7 @@
           "state": "sounddesign-tile-open",
           "controls": 347,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.42,
-              "text": "עצירה",
-              "size": 14
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
@@ -2159,18 +2159,11 @@
           "state": "sounddesign-replace",
           "controls": 363,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.42,
-              "text": "נבחר: חבטה",
-              "size": 13
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_af1cb8a23f0",
+          "key": "title:clp_6447a7ad450",
           "choices": 3
         },
         {
@@ -2362,7 +2355,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_19f0d2bec20]",
+          "focusAfterClose": "button[data-testid=more-ast_56fca278b40]",
           "focusReturned": true
         },
         {
@@ -3164,7 +3157,7 @@
         },
         {
           "state": "stabilise-refused",
-          "controls": 546,
+          "controls": 547,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3344,7 +3337,7 @@
         },
         {
           "state": "story-bar",
-          "controls": 372,
+          "controls": 373,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3382,7 +3375,7 @@
         },
         {
           "state": "growing-bar",
-          "controls": 350,
+          "controls": 175,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3566,7 +3559,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_5f454608090"
+          "source": "clp_71f202fa650"
         },
         {
           "state": "toast-in-teach",
@@ -4330,14 +4323,7 @@
           "state": "sounddesign-tile-open",
           "controls": 347,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.42,
-              "text": "Stop",
-              "size": 14
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
@@ -4358,18 +4344,11 @@
           "state": "sounddesign-replace",
           "controls": 363,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.42,
-              "text": "Chosen: Thud",
-              "size": 13
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_1d6e4725990",
+          "key": "title:clp_8424106d0f0",
           "choices": 3
         },
         {
@@ -4960,7 +4939,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_770cec429c0"
+          "source": "clp_46912d096a0"
         },
         {
           "state": "toast-in-teach",
@@ -5480,14 +5459,7 @@
           "state": "sounddesign-tile-open",
           "controls": 347,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.23,
-              "text": "עצירה",
-              "size": 14
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
@@ -5495,7 +5467,7 @@
         },
         {
           "state": "sounddesign-list",
-          "controls": 357,
+          "controls": 507,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5506,20 +5478,13 @@
         },
         {
           "state": "sounddesign-replace",
-          "controls": 363,
+          "controls": 513,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.23,
-              "text": "נבחר: חבטה",
-              "size": 13
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_068854d6a10",
+          "key": "title:clp_07469312f70",
           "choices": 3
         },
         {
@@ -5571,7 +5536,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 506,
+          "controls": 503,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6092,7 +6057,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_374189ad340"
+          "source": "clp_92157e11220"
         },
         {
           "state": "toast-in-teach",
@@ -6472,7 +6437,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -6512,7 +6477,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2533
+          "chars": 2584
         },
         {
           "state": "understand-panel",
@@ -6612,14 +6577,7 @@
           "state": "sounddesign-tile-open",
           "controls": 347,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.23,
-              "text": "Stop",
-              "size": 14
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
@@ -6640,18 +6598,11 @@
           "state": "sounddesign-replace",
           "controls": 363,
           "unnamed": [],
-          "lowContrast": [
-            {
-              "el": "span.pf-btn-label",
-              "ratio": 1.23,
-              "text": "Chosen: Thud",
-              "size": 13
-            }
-          ],
+          "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_acdffa6a510",
+          "key": "title:clp_5607b834bd0",
           "choices": 3
         },
         {
@@ -6669,31 +6620,31 @@
       ]
     }
   ],
-  "findings": 8,
+  "findings": 1,
   "findingsByRun": [
     {
       "theme": "dark",
       "uiLanguage": "he",
       "states": 190,
-      "findings": 2
+      "findings": 1
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
       "states": 190,
-      "findings": 2
+      "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "he",
       "states": 96,
-      "findings": 2
+      "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "en",
       "states": 96,
-      "findings": 2
+      "findings": 0
     }
   ],
   "result": "FINDINGS"
