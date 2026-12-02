@@ -17,6 +17,8 @@ import { CHROME_STRINGS } from './chrome.strings.ts';
 import './stage.css';
 import { focusNow } from '../ds/focus.ts';
 import { INK_UI_BUILT, InkModeButton } from './ink/InkMode.tsx';
+import { SUBJECT_UI_BUILT } from './subject/subject.contract.ts';
+import { SubjectRow } from './subject/SubjectRow.tsx';
 
 export function StageHeader() { return null; }
 
@@ -48,6 +50,7 @@ export function StageTools() {
           onChange={(v) => setSource(v === 'source' ? assetId : null)} />
       )}
       <FormatPrism />
+      {SUBJECT_UI_BUILT && <SubjectRow />}
       <SequenceSwitcher />
       {INK_UI_BUILT && <InkModeButton />}
       {viewed?.safeArea && (
