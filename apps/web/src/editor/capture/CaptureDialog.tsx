@@ -30,8 +30,7 @@ import { browserPorts, loadEngines, type VoiceOverHandle } from './capture.wire.
 import { RecordingBar } from './RecordingBar.tsx';
 import './capture.css';
 
-/** True once W3 has built the interface (the mounts, the test ids test and the proof read it). */
-export const CAPTURE_UI_BUILT: boolean = true;
+export { CAPTURE_UI_BUILT } from './capture.built.ts';
 /** The ImportMenu item's id (ImportHosts.tsx puts it on «הקלטה…»); listed here with the other ids the interface owns. */
 export const CAPTURE_MENU_ITEM_ID: string = TID.menuItem;
 
