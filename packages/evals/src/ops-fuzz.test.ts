@@ -59,6 +59,12 @@ function run(seed: number, focus: () => string[] = () => []) {
     const tid = copy.results[0]!.output!.trackId as string;
     doc = applyTransaction(copy.doc, [{ op: 'add_cue', args: { trackId: tid, start: f(30), duration: f(20), text: 'first' } }, { op: 'add_cue', args: { trackId: tid, start: f(50), duration: f(20), text: 'second' } }], ctx()).doc;
   }
+  // per-caption style (owner 2026-12-01): the first cue wears a colour of its own, so reset_caption_cue_style meets a caption with
+  // fields of its own from the start (random sets are rarer than resets); fixed numbers, no draw from the random stream
+  {
+    const ct = doc.sequences[doc.mainSequenceId]!.tracks.find((t) => t.kind === 'caption' && t.caption?.mode === 'manual' && t.clips.length)!;
+    doc = applyTransaction(doc, [{ op: 'set_caption_cue_style', args: { trackId: ct.id, cueId: ct.clips[0]!.id, style: { color: '#FFCC00', sizeFrac: 0.07 } } }], ctx()).doc;
+  }
   // music that fits the film (wave 7): the measured music under a picture clip near the start, so sync_impact meets beats under a
   // shown moment (the random draws rarely put the two together); fixed numbers, no draw from the random stream
   if (MUSICFIT_OPS_BUILT) {

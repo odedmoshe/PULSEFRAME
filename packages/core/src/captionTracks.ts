@@ -9,7 +9,7 @@
  *  - both hold cues of their own and the cues are identical (same text, start and duration, in order), at least one cue.
  */
 import * as T from '@pulseframe/time';
-import type { Sequence, Track } from './schema.ts';
+import type { CaptionStyle, Sequence, Track } from './schema.ts';
 
 const isCaption = (t: Track) => t.kind === 'caption' && !!t.caption;
 
@@ -48,4 +48,30 @@ export function duplicateCaptionGroups(seq: Sequence): CaptionDuplicateGroup[] {
     const keep = g.find((t) => !t.hidden) ?? g[0]!;
     return { keep: keep.id, copies: g.filter((t) => t !== keep).map((t) => t.id) };
   });
+}
+
+/**
+ * Per-caption style (owner 2026-12-01: «clicking a word/caption on the picture should open all style options for what I picked»).
+ * A cue of a manual track keeps its own fields on the clip (`style`, so they move, split and copy with it); a caption of a transcript
+ * track keeps them on the track by phrase (`caption.cueStyles[segmentId]`, the phrase being what a click picks). The ONE rule of what
+ * a caption wears: its own fields over the track's style (which a format may already have changed, variants.ts). The engine
+ * (captions.ts) and the editor read it here.
+ */
+export function cueStyleOverride(track: Track, cueId: string): Partial<CaptionStyle> | undefined {
+  if (!track.caption) return undefined;
+  if (track.caption.mode === 'transcript') return track.caption.cueStyles?.[cueId];
+  const c = track.clips.find((x) => x.id === cueId);
+  return c?.type === 'caption' ? c.style : undefined;
+}
+/** The style a caption of `track` wears: the track's style with the caption's own fields over it. Same object when it has none. */
+export function captionStyleFor(track: Track, cueId: string): CaptionStyle {
+  const base = track.caption!.style;
+  const own = cueStyleOverride(track, cueId);
+  return own ? { ...base, ...own } : base;
+}
+/** Every caption of `track` that has fields of its own: cue clip ids (manual) or segment ids (transcript), with those fields. */
+export function cueStyleOverrides(track: Track): { cueId: string; style: Partial<CaptionStyle> }[] {
+  if (!track.caption) return [];
+  if (track.caption.mode === 'transcript') return Object.entries(track.caption.cueStyles ?? {}).map(([cueId, style]) => ({ cueId, style }));
+  return track.clips.flatMap((c) => (c.type === 'caption' && c.style ? [{ cueId: c.id, style: c.style }] : []));
 }

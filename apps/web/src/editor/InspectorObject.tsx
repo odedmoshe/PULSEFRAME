@@ -1129,7 +1129,7 @@ export function ObjectPanels({ kind, tab, onTab, keymap, firstIsClipTab, tail }:
           {flat && tabs.length > 1 && <h3 className="insp-flat-title">{ico(TAB_ICON[id], 16)} {S[TAB_LABEL[id]] as string}</h3>}
           {kind === 'none' ? <ProjectPanel /> : kind === 'multi' ? <SharedTab /> : kind === 'cut' && clip?.type === 'media'
             ? (id === 'cut' ? <CutPanel clip={clip} /> : <TransitionPanel clip={clip} />)
-            : kind === 'caption-auto' ? (id === 'style' && state.captionPick ? <CaptionStyleTab trackId={state.captionPick.trackId} /> : <CaptionPhraseTab />)
+            : kind === 'caption-auto' ? (id === 'style' && state.captionPick ? <CaptionStyleTab trackId={state.captionPick.trackId} cueId={state.captionPick.sourceId} /> : <CaptionPhraseTab />)
             : clip && viewClip && sel && shown ? <ObjectTabBody id={id} kind={kind} clip={clip} viewClip={viewClip} shown={shown} keymap={keymap} trackKind={sel.track.kind} look={look} /> : null}
           {(flat ? id === tabs.at(-1) : id === tab) && tail}
         </div>

@@ -4,7 +4,7 @@ import { takeSilenceFocus } from './silenceFocus.ts';
 import { decodeTextFile, type DecodedText } from '../textDecode.ts';
 import * as T from '@pulseframe/time';
 import type { Clip, ProjectDocument } from '@pulseframe/core';
-import { CAPTION_LOOKS, CAPTION_PRESETS, FONT_CATALOG } from '@pulseframe/core';
+import { CAPTION_LOOKS, CAPTION_PRESETS, cueStyleOverride, cueStyleOverrides, FONT_CATALOG } from '@pulseframe/core';
 import type { Key } from '@pulseframe/i18n';
 import { api, ApiFailure, type SilenceResult, type SpeechStatus } from '../api.ts';
 import { IconRename } from './icons.tsx';
@@ -647,12 +647,18 @@ export function DuplicateCaptionsLine() {
   );
 }
 
-export function CaptionControls({ editor, trackId, place = 'page' }: { editor: Editor; trackId?: string; place?: 'page' | 'object' }) {
+/**
+ * The caption style controls. `cueId` (a chosen caption: a cue clip id, or a transcript phrase id) offers «הכתובית הזו / כל הכתוביות
+ * במסלול» (owner 2026-12-01): this caption only is set_caption_cue_style; every caption is set_caption_style plus, in the same commit,
+ * reset_caption_cue_style of those fields on the captions that had them, so every caption shows the change.
+ */
+export function CaptionControls({ editor, trackId, place = 'page', cueId }: { editor: Editor; trackId?: string; place?: 'page' | 'object'; cueId?: string }) {
   const { state, t } = useEditorState();
   const { doc } = state;
   const CC = CAP_STRINGS[state.lang];
   const host = useContext(CaptionHostContext);
   const [decoded, setDecoded] = useState<DecodedText | null>(null);
+  const [scopeAll, setScopeAll] = useState(false);
   if (!doc) return null;
   if (host !== place) return <p className="muted insp-note" data-testid={place === 'page' ? 'caption-controls-elsewhere' : undefined}>{CC.elsewhere}</p>;
   const track = (trackId ? mainTracks(doc).find((x) => x.id === trackId && x.kind === 'caption' && x.caption) : undefined) ?? mainTracks(doc).find((x) => x.kind === 'caption' && x.caption);
@@ -661,11 +667,22 @@ export function CaptionControls({ editor, trackId, place = 'page' }: { editor: E
   // While a format is viewed, size and position are edited for that format only; everything else stays a master setting.
   const variantId = state.viewVariantId;
   const formatStyle = variantId ? doc.variants[variantId]?.captionStyle : undefined;
-  const style = master && formatStyle ? { ...master, ...formatStyle } : master;
-  const setStyle = (patch: Record<string, unknown>) => track && void editor.commit([{ op: 'set_caption_style', args: { trackId: track.id, style: patch } }], 'Caption style');
-  const setScoped = (patch: Record<string, unknown>) => (variantId ? void editor.commit([{ op: 'update_variant', args: { variantId, captionStyle: patch } }], 'Caption style (format)') : setStyle(patch));
+  const cue = cueId && track && place === 'object' ? cueId : undefined;
+  const own = cue ? cueStyleOverride(track!, cue) : undefined;
+  const oneCue = !!cue && !scopeAll;
+  const trackStyle = master && formatStyle ? { ...master, ...formatStyle } : master;
+  const style = trackStyle && own ? { ...trackStyle, ...own } : trackStyle;
+  const setStyle = (patch: Record<string, unknown>) => {
+    if (!track) return;
+    if (oneCue) { void editor.commit([{ op: 'set_caption_cue_style', args: { trackId: track.id, cueId: cue, style: patch } }], 'Caption style (this caption)'); return; }
+    // every caption: the captions that had these fields of their own give them up in the same commit, so all of them show the change
+    const fields = cue ? Object.keys(patch).filter((k) => cueStyleOverrides(track).some((o) => k in o.style)) : [];
+    void editor.commit([{ op: 'set_caption_style', args: { trackId: track.id, style: patch } }, ...(fields.length ? [{ op: 'reset_caption_cue_style', args: { trackId: track.id, fields } }] : [])], 'Caption style');
+  };
+  const setScoped = (patch: Record<string, unknown>) => (variantId && !oneCue ? void editor.commit([{ op: 'update_variant', args: { variantId, captionStyle: patch } }], 'Caption style (format)') : setStyle(patch));
   // the look the track currently wears, if its style still matches one exactly
-  const currentLook = master ? CAPTION_LOOKS.find((l) => Object.entries(l.style).every(([k, v]) => (master as Record<string, unknown>)[k] === v)) : undefined;
+  const lookOf = oneCue ? style : master;
+  const currentLook = lookOf ? CAPTION_LOOKS.find((l) => Object.entries(l.style).every(([k, v]) => (lookOf as Record<string, unknown>)[k] === v)) : undefined;
   const hasWordTiming = Object.values(doc.transcripts).some((tr) => tr.segments.some((sg) => sg.timing === 'word'));
   const base = `/api/v1/projects/${doc.id}/captions`;
   return (
@@ -674,7 +691,25 @@ export function CaptionControls({ editor, trackId, place = 'page' }: { editor: E
         <button className="ghost" onClick={() => void editor.commit([{ op: 'add_caption_track', args: { mode: hasTranscript ? 'transcript' : 'manual' } }], 'Add caption track')} data-testid="caption-add">{t('caption.add')}</button>
       ) : (
         <>
-          {place === 'object' && <p className="muted pf-cap-scope" role="note" data-testid="caption-scope-line">{CC.scopeTrack(/^C\d+$/.test(track.name) ? (track.caption?.mode === 'transcript' ? CC.laneTranscript : CC.laneManual) : track.name)}{variantId ? ` · ${CC.scopeFormat}` : ''}</p>}
+          {cue && (
+            <div className="transform-scope" role="radiogroup" aria-label={CC.scopeChoice} data-testid="caption-scope-choice" data-scope={oneCue ? 'cue' : 'track'}>
+              <span className="muted">{CC.scopeChoice}</span>
+              <button type="button" role="radio" aria-checked={oneCue} className={oneCue ? 'primary' : 'ghost'} data-testid="caption-scope-cue" onClick={() => setScopeAll(false)}>{CC.scopeCue}</button>
+              <button type="button" role="radio" aria-checked={!oneCue} className={!oneCue ? 'primary' : 'ghost'} data-testid="caption-scope-track" onClick={() => setScopeAll(true)}>{CC.scopeAll}</button>
+            </div>
+          )}
+          {place === 'object' && <p className="muted pf-cap-scope" role="note" data-testid="caption-scope-line">{oneCue ? CC.scopeCueLine : CC.scopeTrack(/^C\d+$/.test(track.name) ? (track.caption?.mode === 'transcript' ? CC.laneTranscript : CC.laneManual) : track.name)}{variantId && !oneCue ? ` · ${CC.scopeFormat}` : ''}</p>}
+          {cue && own && (
+            <div className="pf-cap-notice" role="note" data-testid="caption-own-style" data-fields={Object.keys(own).join(',')}>
+              <p>{CC.ownStyle([...new Set(Object.keys(own).map((k) => CC.fieldWords[k] ?? k))].join(', '))}</p>
+              <div className="row">
+                <button type="button" className="ghost" data-testid="caption-apply-all" title={CC.applyAllHint}
+                  onClick={() => void editor.commit([{ op: 'set_caption_style', args: { trackId: track.id, style: own } }, { op: 'reset_caption_cue_style', args: { trackId: track.id, fields: Object.keys(own) } }], 'Caption style to every caption')}>{CC.applyAll}</button>
+                <button type="button" className="ghost" data-testid="caption-reset-cue" title={CC.resetCueHint}
+                  onClick={() => void editor.commit([{ op: 'reset_caption_cue_style', args: { trackId: track.id, cueId: cue } }], 'Caption back to the track style')}>{CC.resetCue}</button>
+              </div>
+            </div>
+          )}
           <DuplicateCaptionsLine />
           <CaptionSourceLine />
           <ShowAsCaptions where="captions" />
@@ -692,7 +727,7 @@ export function CaptionControls({ editor, trackId, place = 'page' }: { editor: E
           {!variantId && (
             <div className="caption-look-block">
               <h3>{t('caption.look')}</h3>
-              <CaptionLooks trackId={track.id} currentLookId={currentLook?.id ?? null} sampleText={firstCueText(doc, track)} />
+              <CaptionLooks trackId={track.id} cueId={oneCue ? cue : undefined} currentLookId={currentLook?.id ?? null} sampleText={firstCueText(doc, track)} />
             </div>
           )}
           {currentLook?.needsWordTiming && !hasWordTiming && <p className="muted" data-testid="caption-look-note">{t('caption.look.needsWords')}</p>}

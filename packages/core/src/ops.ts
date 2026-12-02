@@ -9,7 +9,7 @@ import {
   ANIMATABLE, AssetSchema, EASINGS, DEFAULT_TEXT_ANIMATION, DEFAULT_TEXT_STYLE, DEFAULT_TRANSFORM, TextAnimationSchema, RationalTimeSchema as RT, TextStyleSchema, TransformSchema,
   normaliseTextStyle, TEXT_LOOK_FIELDS, timelineBehaviour,
   CaptionStyleSchema, DEFAULT_CAPTION_STYLE, RunRangeSchema, SafeAreaSchema, MARKER_COLORS, VariantTranslationSchema,
-  type AdjustmentClip, type Asset, type DrawnClip, type Transform, type CaptionStyle, type Clip, type MediaClip, type ProjectDocument, type Marker, type Sequence, type Track, type Transcript, type Variant,
+  type AdjustmentClip, type Asset, type DrawnClip, type Transform, type CaptionStyle, type CaptionClip, type Clip, type MediaClip, type ProjectDocument, type Marker, type Sequence, type Track, type Transcript, type Variant,
 } from './schema.ts';
 import { findProfile, FORMAT_PROFILES } from './variants.ts';
 import { parseSubtitles, snapCuesToFrames } from './subtitles.ts';
@@ -24,7 +24,7 @@ const MOTION_PRESET_IDS = MOTION_PRESETS.map((m) => m.id) as [string, ...string[
 import { lookParams } from './looks.ts';
 import { findTextPreset } from './textPresets.ts';
 import { CAPTION_LOOK_IDS, findCaptionLook } from './captionPresets.ts';
-import { duplicateCaptionGroups, sameTranscriptTrack } from './captionTracks.ts';
+import { cueStyleOverrides, duplicateCaptionGroups, sameTranscriptTrack } from './captionTracks.ts';
 import { animatableParams, BLEND_MODES, DEFAULT_MASK, EFFECTS, effectParams, findEffect, isTimeEffect, MaskSchema, modulatableParams, ModulatorSchema, paramRange, TRANSITION_IDS, TransitionColor, transitionDef, type EffectInstance, type Modulator, type Transition } from './effects.ts';
 import { velocityNeeds } from './transitionTiming.ts';
 import { adjustmentRefusal, clipEnd, forbidsOverlap, lutAssets, lutUsers, sequenceDuration, validateProject } from './validate.ts';
@@ -3652,6 +3652,70 @@ defineOp({
     if (look.style.wordEntrance === undefined) delete next.wordEntrance; // a look that says nothing about word entrances has none
     t.caption!.style = next;
     return { affectedIds: [t.id], summary: `Caption look ${look.id}`, output: { needsWordTiming: look.needsWordTiming } };
+  },
+});
+
+// ---------- per-caption style (owner 2026-12-01; the rule of what a caption wears: captionTracks.ts captionStyleFor) ----------
+const CAPTION_STYLE_FIELDS = Object.keys(CaptionStyleSchema.shape) as [keyof CaptionStyle, ...(keyof CaptionStyle)[]];
+/** The caption `cueId` of caption track `t`: a cue clip of a manual track, or a transcript phrase (segment id) for a transcript track. */
+function mustCaptionCue(d: ProjectDocument, t: Track, cueId: string): { clip?: CaptionClip; segment?: true } {
+  if (t.caption!.mode === 'manual') {
+    const c = t.clips.find((x) => x.id === cueId);
+    if (c?.type === 'caption') return { clip: c };
+  } else if (Object.values(d.transcripts).some((tr) => tr.segments.some((sg) => sg.id === cueId))) return { segment: true };
+  throw new OpError('not_found', `caption ${cueId} is not on caption track ${t.name}`, { trackId: t.id, cueId, mode: t.caption!.mode },
+    t.caption!.mode === 'manual' ? 'Pass the id of a cue clip of that track (get_timeline lists them).' : 'Pass the id of a transcript phrase (segment id; get_transcript lists them).');
+}
+const ownStyleOf = (t: Track, at: { clip?: CaptionClip }, cueId: string) => (at.clip ? at.clip.style : t.caption!.cueStyles?.[cueId]);
+function putOwnStyle(t: Track, at: { clip?: CaptionClip }, cueId: string, style: Partial<CaptionStyle> | undefined) {
+  const empty = !style || Object.keys(style).length === 0;
+  if (at.clip) { if (empty) delete at.clip.style; else at.clip.style = style; return; }
+  const cfg = t.caption!;
+  if (!empty) { cfg.cueStyles = { ...cfg.cueStyles, [cueId]: style }; return; }
+  if (!cfg.cueStyles) return;
+  delete cfg.cueStyles[cueId];
+  if (Object.keys(cfg.cueStyles).length === 0) delete cfg.cueStyles;
+}
+
+defineOp({
+  name: 'set_caption_cue_style',
+  version: 1,
+  description: 'Change the look of ONE caption only (font, size, colours, background, outline, position, behaviour …); the other captions of its track keep the track style. The caption is a cue clip id of a manual caption track, or a transcript phrase id (segment id) of a transcript caption track. Fields given here win over the track style (set_caption_style) for this caption; unspecified fields keep following the track. Back to the track style: reset_caption_cue_style. To give every caption of the track this look: set_caption_style with the same fields, then reset_caption_cue_style with those fields.',
+  args: z.object({ sequenceId: z.string().optional(), trackId: z.string(), cueId: z.string().describe('cue clip id (manual track) or transcript segment id (transcript track)'), style: CaptionStyleSchema.partial() }).strict(),
+  apply(d, a) {
+    const t = mustCaptionTrack(seqOf(d, a.sequenceId), a.trackId);
+    const at = mustCaptionCue(d, t, a.cueId);
+    if (Object.keys(a.style).length === 0) throw new OpError('invalid_args', 'no caption style field was given', { trackId: t.id, cueId: a.cueId }, 'Give at least one field in style, for example {"color": "#FFCC00"}.');
+    putOwnStyle(t, at, a.cueId, { ...ownStyleOf(t, at, a.cueId), ...a.style });
+    return { affectedIds: [at.clip?.id ?? t.id], summary: `Styled one caption (${Object.keys(a.style).join(', ')})`, output: { trackId: t.id, cueId: a.cueId, fields: Object.keys(ownStyleOf(t, at, a.cueId) ?? {}) } };
+  },
+});
+
+defineOp({
+  name: 'reset_caption_cue_style',
+  version: 1,
+  description: 'Give captions back the style of their track: remove the fields set_caption_cue_style gave them. cueId omitted = every caption of the track; fields omitted = all of their own fields (otherwise only those fields, e.g. after set_caption_style gave the whole track that colour).',
+  args: z.object({ sequenceId: z.string().optional(), trackId: z.string(), cueId: z.string().optional().describe('cue clip id or transcript segment id; omit for every caption of the track'), fields: z.array(z.enum(CAPTION_STYLE_FIELDS)).min(1).max(CAPTION_STYLE_FIELDS.length).optional() }).strict(),
+  apply(d, a) {
+    const t = mustCaptionTrack(seqOf(d, a.sequenceId), a.trackId);
+    const targets = a.cueId ? [{ cueId: a.cueId, at: mustCaptionCue(d, t, a.cueId) }]
+      : cueStyleOverrides(t).map((o) => ({ cueId: o.cueId, at: t.caption!.mode === 'manual' ? { clip: t.clips.find((c) => c.id === o.cueId) as CaptionClip } : {} }));
+    const changed: string[] = [];
+    for (const { cueId, at } of targets) {
+      const own = ownStyleOf(t, at, cueId);
+      if (!own) continue;
+      const next: Partial<CaptionStyle> = { ...own };
+      for (const k of a.fields ?? (Object.keys(own) as (keyof CaptionStyle)[])) delete next[k];
+      if (Object.keys(next).length === Object.keys(own).length) continue;
+      putOwnStyle(t, at, cueId, next);
+      changed.push(cueId);
+    }
+    if (!changed.length) {
+      if (a.cueId) throw new OpError('invalid_args', `caption ${a.cueId} has no style of its own${a.fields ? ' in those fields' : ''}`, { trackId: t.id, cueId: a.cueId }, 'It already wears the style of its track; change the track with set_caption_style, or this caption alone with set_caption_cue_style.');
+      throw new OpError('invalid_args', `no caption of caption track ${t.name} has a style of its own${a.fields ? ' in those fields' : ''}`, { trackId: t.id }, 'Every caption already wears the style of the track; nothing to reset.');
+    }
+    const clipIds = t.caption!.mode === 'manual' ? changed : [];
+    return { affectedIds: clipIds.length ? clipIds : [t.id], summary: `${changed.length} caption(s) back to the track style`, output: { trackId: t.id, cueIds: changed } };
   },
 });
 

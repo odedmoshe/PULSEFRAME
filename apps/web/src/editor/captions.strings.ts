@@ -4,6 +4,13 @@ export const CAP_STRINGS = {
     // a caption chosen on the picture or in its lane (owner report 2026-12-01): what the change applies to, its words, why its times cannot be dragged
     scopeTrack: (name: string) => `השינויים כאן חלים על כל הכתוביות במסלול «${name}» (העיצוב שמור במסלול)`,
     scopeFormat: 'בפורמט שמוצג: הגודל והמיקום חלים רק על הפורמט הזה',
+    // per-caption style (owner 2026-12-01): this caption or every caption of the track
+    scopeChoice: 'השינוי חל על', scopeCue: 'הכתובית הזו', scopeAll: 'כל הכתוביות במסלול',
+    scopeCueLine: 'השינויים כאן חלים רק על הכתובית הזו; שאר הכתוביות במסלול נשארות בעיצוב של המסלול',
+    ownStyle: (fields: string) => `לכתובית הזו עיצוב משלה (${fields}), והוא גובר על העיצוב של המסלול`,
+    applyAll: 'החלה על כל הכתוביות במסלול', applyAllHint: 'העיצוב של הכתובית הזו עובר למסלול, וכל הכתוביות שבו מקבלות אותו',
+    resetCue: 'חזרה לעיצוב של המסלול', resetCueHint: 'הכתובית הזו מאבדת את העיצוב שלה ונראית כמו שאר הכתוביות במסלול',
+    fieldWords: { preset: 'התנהגות', fontFamily: 'גופן', fontWeight: 'עובי', sizeFrac: 'גודל', color: 'צבע', highlightColor: 'צבע הדגשה', background: 'רקע', stroke: 'קו מתאר', strokeFrac: 'עובי קו המתאר', position: 'מיקום', marginFrac: 'שוליים', maxLines: 'שורות', maxCharsPerLine: 'אורך שורה', direction: 'כיוון', wordEntrance: 'כניסת מילים', offsetX: 'הזזה', offsetY: 'הזזה', align: 'יישור' } as Record<string, string>,
     elsewhere: 'העיצוב של הכתוביות פתוח בחלק «כתוביות» שבהמשך',
     words: 'מילות הכתובית', wordsPhrase: 'המשפט בתמלול (הכתוביות והתמלול הם מקור אחד: התיקון חל על שניהם)',
     followsTranscript: 'הכתוביות האלה עוקבות אחרי זמני התמלול, ולכן אי אפשר לגרור או לקצר אותן כאן. כדי לשנות זמנים חותכים את הקליפ או עורכים את התמלול',
@@ -61,6 +68,12 @@ export const CAP_STRINGS = {
   en: {
     scopeTrack: (name: string) => `Changes here apply to every caption on the track «${name}» (the style lives on the track)`,
     scopeFormat: 'In the format on screen: size and position apply to this format only',
+    scopeChoice: 'The change applies to', scopeCue: 'This caption', scopeAll: 'Every caption on the track',
+    scopeCueLine: 'Changes here apply to this caption only; the other captions on the track keep the track\'s style',
+    ownStyle: (fields: string) => `This caption has a style of its own (${fields}), which wins over the track\'s style`,
+    applyAll: 'Apply to every caption on the track', applyAllHint: 'This caption\'s style moves to the track, and every caption on it takes it',
+    resetCue: 'Back to the track\'s style', resetCueHint: 'This caption drops its own style and looks like the other captions on the track',
+    fieldWords: { preset: 'behaviour', fontFamily: 'font', fontWeight: 'weight', sizeFrac: 'size', color: 'colour', highlightColor: 'highlight colour', background: 'background', stroke: 'outline', strokeFrac: 'outline width', position: 'position', marginFrac: 'margin', maxLines: 'lines', maxCharsPerLine: 'line length', direction: 'direction', wordEntrance: 'word entrance', offsetX: 'moved', offsetY: 'moved', align: 'alignment' } as Record<string, string>,
     elsewhere: 'The caption style is open under «Captions» further down',
     words: 'Caption words', wordsPhrase: 'The phrase in the transcript (captions and transcript are one source: the correction changes both)',
     followsTranscript: 'These captions follow the transcript\'s times, so they cannot be dragged or trimmed here. To change the times, cut the clip or edit the transcript',

@@ -576,6 +576,8 @@ export const CaptionClipSchema = z
     type: z.literal('caption'),
     text: z.string().max(2000),
     words: z.array(z.object({ text: z.string().min(1).max(200), start: RationalTimeSchema, duration: RationalTimeSchema }).strict()).max(500).optional(),
+    /** Style fields of this cue only (owner 2026-12-01, set_caption_cue_style): they win over its track's style. Absent = the track's style. */
+    style: CaptionStyleSchema.partial().optional(),
   })
   .strict();
 /** One recognised or typed word, timed in SOURCE time of its asset (so captions follow every cut exactly). */
@@ -839,7 +841,9 @@ export const TrackSchema = z
   .object({
     id: Id, /** adjustment (ADR-0016): holds only adjustment clips, which act on the tracks below it. */ kind: z.enum(['video', 'audio', 'text', 'caption', 'adjustment']), name: z.string().max(128), locked: z.boolean(), muted: z.boolean(), hidden: z.boolean(), clips: z.array(ClipSchema),
     /** Caption tracks only. transcript mode shows the transcript of whatever is playing on the linked track; manual mode shows this track's own cues. */
-    caption: z.object({ mode: z.enum(['manual', 'transcript']), linkedTrackId: Id.nullable(), style: CaptionStyleSchema }).strict().optional(),
+    caption: z.object({ mode: z.enum(['manual', 'transcript']), linkedTrackId: Id.nullable(), style: CaptionStyleSchema,
+      /** Transcript mode: style fields of one phrase's caption only, by segment id (owner 2026-12-01, set_caption_cue_style); they win over `style`. Absent = every caption wears `style`. */
+      cueStyles: z.record(Id, CaptionStyleSchema.partial()).optional() }).strict().optional(),
     /** Audio tracks only. Absent = unity gain, centred, no ducking. */
     audio: z
       .object({

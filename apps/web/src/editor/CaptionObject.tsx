@@ -1,8 +1,8 @@
 /**
  * A caption chosen as the object (owner report 2026-12-01): «when I click a word in the video from the captions I want the side
- * panel to show ALL the options to change and style what I selected». The style tab holds the caption controls of its track (the
- * style lives on the track: every caption of that track changes; the schema has no per-caption style, so no "this caption only"
- * choice is offered). The words tab edits the cue (update_cue) or, for a transcript-following track, the transcript phrase
+ * panel to show ALL the options to change and style what I selected». The style tab holds every caption control, for this caption
+ * only (set_caption_cue_style; the default) or every caption of its track (set_caption_style), with «החלה על כל הכתוביות במסלול» and
+ * «חזרה לעיצוב של המסלול» when the caption has a style of its own. The words tab edits the cue (update_cue) or, for a transcript-following track, the transcript phrase
  * (correct_transcript), so the transcript stays the one source. Every change is a registered op through editor.commit.
  */
 import { useEffect, useState } from 'react';
@@ -12,16 +12,16 @@ import { CAP_STRINGS } from './captions.strings.ts';
 import { pickedCaption } from './captionSource.logic.ts';
 
 /** The style tab of a chosen caption: its track's controls (drawn here when the inspector shows the object, CaptionHostContext). */
-export function CaptionStyleTab({ trackId }: { trackId: string }) {
+export function CaptionStyleTab({ trackId, cueId }: { trackId: string; cueId?: string }) {
   const { editor } = useEditorState();
-  return <div data-testid="caption-object-style"><CaptionControls editor={editor} trackId={trackId} place="object" /></div>;
+  return <div data-testid="caption-object-style"><CaptionControls key={`${trackId}:${cueId ?? ''}`} editor={editor} trackId={trackId} place="object" cueId={cueId} /></div>;
 }
 
 /** The style tab of a selected cue (a clip of a manual caption track): the controls of the cue's track. */
 export function CaptionCueStyleTab() {
   const { editor } = useEditorState();
-  const tid = editor.selected?.track.id;
-  return tid ? <CaptionStyleTab trackId={tid} /> : null;
+  const sel = editor.selected;
+  return sel ? <CaptionStyleTab trackId={sel.track.id} cueId={sel.clip.type === 'caption' ? sel.clip.id : undefined} /> : null;
 }
 
 /** The words of a chosen transcript caption: the phrase it shows, corrected in the transcript (one correct_transcript commit). */

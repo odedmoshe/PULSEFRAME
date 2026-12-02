@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
-import { captionPages, evaluate, visualOrder, wrapWords, type CaptionLayer } from './index.ts';
+import { captionCues, captionPages, evaluate, visualOrder, wrapWords, type CaptionLayer } from './index.ts';
 
 const R = { num: 30, den: 1 };
 const f = (n: number) => T.frameTime(n, R);
@@ -86,5 +86,34 @@ describe('transcript captions follow the edit', () => {
     const layers = evaluate(r.doc, f(15)).layers.filter((l) => l.kind === 'caption') as CaptionLayer[];
     expect(layers.map((l) => l.words.map((w) => w.text).join(' '))).toEqual(['w0 w1 w2 w3 w4', 'שלום Hello']);
     expect(evaluate(r.doc, f(15)).layers.at(-1)!.kind).toBe('caption'); // captions draw last
+  });
+});
+
+describe('per-caption style (owner 2026-12-01): resolved once, in captionAt, for preview, still and export alike', () => {
+  it('a transcript caption with its own colour and line length: evaluate gives it its style; the other phrase keeps the track style', () => {
+    const { doc: d0 } = talk();
+    const t = d0.sequences[d0.mainSequenceId]!.tracks.find((x) => x.kind === 'caption')!;
+    const seg = Object.values(d0.transcripts)[0]!.segments;
+    // the track pages short (one line of 6 characters); the second phrase gets the whole phrase on one page and its own colour
+    const doc = tx(d0, [{ op: 'set_caption_style', args: { trackId: t.id, style: { maxLines: 1, maxCharsPerLine: 6 } } }]).doc;
+    const before = [cap(doc, 30)!, cap(doc, 190)!];
+    const d = tx(doc, [{ op: 'set_caption_cue_style', args: { trackId: t.id, cueId: seg[1]!.id, style: { color: '#FF0000', maxCharsPerLine: 40 } } }]).doc;
+    const first = cap(d, 30)!, second = cap(d, 190)!;
+    expect(first).toEqual(before[0]);
+    expect(second.style).toMatchObject({ color: '#FF0000', maxCharsPerLine: 40, maxLines: 1, fontFamily: t.caption!.style.fontFamily });
+    expect(shown(before[1])).toBe('w5:p w6:c');
+    expect(shown(second)).toBe('w5:p w6:c w7:f w8:f w9:f');
+    // the cues the export writes page by its own line length too
+    const sq = d.sequences[d.mainSequenceId]!;
+    const cues = captionCues(d, sq, sq.tracks.find((x) => x.kind === 'caption')!).map((q) => q.text);
+    expect(cues).toEqual(['w0 w1', 'w2 w3', 'w4', 'w5 w6 w7 w8 w9']);
+  });
+  it('a manual cue with its own style; the neighbour cue keeps the track style', () => {
+    let d = tx(createProject({ id: 'prj_m', name: 'M' }), [{ op: 'add_caption_track', args: { mode: 'manual' } }]).doc;
+    d = tx(d, [{ op: 'add_cue', args: { start: f(0), duration: f(30), text: 'one' } }, { op: 'add_cue', args: { start: f(30), duration: f(30), text: 'two' } }]).doc;
+    const t = d.sequences[d.mainSequenceId]!.tracks.find((x) => x.kind === 'caption')!;
+    d = tx(d, [{ op: 'set_caption_cue_style', args: { trackId: t.id, cueId: t.clips[0]!.id, style: { fontWeight: 900, background: null } } }]).doc;
+    expect(cap(d, 5)!.style).toMatchObject({ fontWeight: 900, background: null });
+    expect(cap(d, 40)!.style).toEqual(t.caption!.style);
   });
 });
