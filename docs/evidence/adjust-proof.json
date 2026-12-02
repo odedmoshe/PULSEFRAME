@@ -1,11 +1,11 @@
 {
-  "ranAt": "2026-12-02T12:09:14.517Z",
+  "ranAt": "2026-12-02T21:21:45.027Z",
   "result": "PASSED",
   "passed": 13,
   "total": 13,
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "node": "v22.23.4",
     "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers"
@@ -53,27 +53,27 @@
       "drawMsPerFrame": {
         "none": {
           "samples": 30,
-          "medianMs": 21,
-          "p95Ms": 27,
-          "meanOf30FrameExportMs": 0.87
+          "medianMs": 41,
+          "p95Ms": 111,
+          "meanOf30FrameExportMs": 4.13
         },
         "color.adjust": {
           "samples": 30,
-          "medianMs": 68,
-          "p95Ms": 88,
-          "meanOf30FrameExportMs": 30.17
+          "medianMs": 135,
+          "p95Ms": 268,
+          "meanOf30FrameExportMs": 40.27
         },
         "blur.gaussian 0.01": {
           "samples": 30,
-          "medianMs": 74,
-          "p95Ms": 91,
-          "meanOf30FrameExportMs": 44.63
+          "medianMs": 130,
+          "p95Ms": 215,
+          "meanOf30FrameExportMs": 72.2
         },
         "overlay.snow": {
           "samples": 30,
-          "medianMs": 57,
-          "p95Ms": 64,
-          "meanOf30FrameExportMs": 12.47
+          "medianMs": 124,
+          "p95Ms": 236,
+          "meanOf30FrameExportMs": 28.3
         }
       },
       "note": "server export, software canvas, this machine under whatever load it had; each per-frame sample is a one-frame export (one frame drawn in a fresh render page, its picture decode included); the mean is the draw stage of one 30-frame export. Recorded, not a target."
@@ -292,27 +292,27 @@
         "drawMsPerFrame": {
           "none": {
             "samples": 30,
-            "medianMs": 21,
-            "p95Ms": 27,
-            "meanOf30FrameExportMs": 0.87
+            "medianMs": 41,
+            "p95Ms": 111,
+            "meanOf30FrameExportMs": 4.13
           },
           "color.adjust": {
             "samples": 30,
-            "medianMs": 68,
-            "p95Ms": 88,
-            "meanOf30FrameExportMs": 30.17
+            "medianMs": 135,
+            "p95Ms": 268,
+            "meanOf30FrameExportMs": 40.27
           },
           "blur.gaussian 0.01": {
             "samples": 30,
-            "medianMs": 74,
-            "p95Ms": 91,
-            "meanOf30FrameExportMs": 44.63
+            "medianMs": 130,
+            "p95Ms": 215,
+            "meanOf30FrameExportMs": 72.2
           },
           "overlay.snow": {
             "samples": 30,
-            "medianMs": 57,
-            "p95Ms": 64,
-            "meanOf30FrameExportMs": 12.47
+            "medianMs": 124,
+            "p95Ms": 236,
+            "meanOf30FrameExportMs": 28.3
           }
         },
         "note": "server export, software canvas, this machine under whatever load it had; each per-frame sample is a one-frame export (one frame drawn in a fresh render page, its picture decode included); the mean is the draw stage of one 30-frame export. Recorded, not a target."
@@ -323,7 +323,7 @@
       "ok": true,
       "detail": {
         "exportStatus": "failed",
-        "exportError": "{\"code\":\"export_failed\",\"message\":\"render page failed: page.evaluate: Error: gpu_effect_unavailable: frame 0 uses color.grade, which needs a graphics adapter in the render worker; the browser offers WebGPU but gave no graphics adapter\\n    at y (http://127.0.0.1:39537/assets/render-BCSd3anp.js:1:762",
+        "exportError": "{\"code\":\"export_failed\",\"message\":\"render page failed: page.evaluate: Error: gpu_effect_unavailable: frame 0 uses color.grade, which needs a graphics adapter in the render worker; the browser offers WebGPU but gave no graphics adapter\\n    at y (http://127.0.0.1:35621/assets/render-DAd7-x73.js:1:762",
         "stillStatus": 503,
         "stillError": "{\"error\":{\"code\":\"renderer_unavailable\",\"message\":\"the render worker could not produce the frame: render page failed: page.evaluate: Error: gpu_effect_unavailable: frame 0 uses color.grade, which needs a graphics adapter in the render worker; the browser offers WebGPU but gave no graphics adapter\\n\""
       }
