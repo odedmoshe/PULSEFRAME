@@ -146,6 +146,21 @@ describe('preview and save', () => {
     expect(nothing.status).toBe(409);
     expect(nothing.body.error.code).toBe('nothing_to_save');
   });
+  it('save behind ONLY by background commits: saved when the capture at expectedRevision equals the capture now (an unrelated import); still 409 stale_revision when a background commit changed what would be saved', async () => {
+    resetStore();
+    const f = film('behind-bg');
+    const seen = rev(f.pid);
+    store.commit({ projectId: f.pid, actor: 'user:local', allowInternal: true, kind: 'background', ops: [{ op: 'import_asset', args: { asset: video('arrived-later.mp4') } }] });
+    const ok = await rest(owner, 'POST', `/projects/${f.pid}/own-templates`, body(f.pid, { expectedRevision: seen }));
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.revision).toBe(seen + 1);
+    const g = film('behind-bg-changed');
+    const seenG = rev(g.pid);
+    // a background commit that changes what the capture holds (here a title; in use: a beats analysis of the music clip)
+    store.commit({ projectId: g.pid, actor: 'user:local', allowInternal: true, kind: 'background', ops: [{ op: 'add_text', args: { text: 'later', start: T.rt(1, 1), duration: T.rt(1, 1) } }] });
+    const r = await rest(owner, 'POST', `/projects/${g.pid}/own-templates`, body(g.pid, { expectedRevision: seenG, name: 'Other rhythm' }));
+    expect([r.status, r.body.error?.code]).toEqual([409, 'stale_revision']);
+  });
   it('save captures again and answers 409 stale_revision when the project moved since expectedRevision (C6); the lists are made anew', async () => {
     resetStore();
     const f = film('stale');

@@ -206,8 +206,8 @@ const parseBody = async <S extends z.ZodType>(c: Context, schema: S): Promise<z.
   return parsed.data;
 };
 interface Captured { revision: number; doc: ProjectDocument; def: OwnDef; report: OwnTemplateReport; scan: ReturnType<typeof scanOwnTemplate> }
-function captureNow(store: Store, projectId: string, b: { lang: 'he' | 'en'; keepWords: boolean; name?: string | undefined; genre?: OwnDef['genre'] | undefined }): Captured {
-  const p = store.getProject(projectId);
+function captureNow(store: Store, projectId: string, b: { lang: 'he' | 'en'; keepWords: boolean; name?: string | undefined; genre?: OwnDef['genre'] | undefined }, at?: number): Captured {
+  const p = at === undefined ? store.getProject(projectId) : store.replay(projectId, at);
   const { def, report } = asApi(() => captureOwnTemplate(p.doc, { name: b.name ?? DEFAULT_NAME[b.lang], genre: b.genre ?? 'montage', lang: b.lang, keepWords: b.keepWords }));
   const own = def as OwnDef;
   const scan = asApi(() => scanOwnTemplate(own, { keepWords: b.keepWords }, p.doc));
@@ -238,7 +238,15 @@ export function registerOwnTemplateRoutes(app: Hono<OwnTemplateEnv>, deps: OwnTe
     gov.assertMayAct(p, projectId, 'observe');
     // captured again, against the project as it is now (C6): what is stored is what these lists say
     const x = captureNow(store, projectId, b);
-    if (x.revision !== b.expectedRevision) {
+    // behind only by background commits (an import or automatic analysis that finished on its own, ADR-0043 amendment) is not stale
+    // when what would be saved is exactly what the creator was shown: the capture at expectedRevision (replayed) equals the capture
+    // now. A background commit CAN change the capture (a beats analysis of the music clip moves the axis to beats), so that stays 409.
+    const sameAsShown = () => {
+      if (!store.strictMayProceed(projectId, b.expectedRevision)) return false;
+      const shown = captureNow(store, projectId, b, b.expectedRevision);
+      return JSON.stringify([previewOf(shown), shown.def]) === JSON.stringify([{ ...previewOf(x), revision: b.expectedRevision }, x.def]);
+    };
+    if (x.revision !== b.expectedRevision && !sameAsShown()) {
       const err = ownTemplateRefusal('staleRevision', b.expectedRevision, x.revision);
       throw ownTemplateApiError(new OwnTemplateRefusal(err.status, err.code, err.message, err.hint, { ...err.details, expectedRevision: b.expectedRevision, revision: x.revision, preview: previewOf(x) }));
     }
