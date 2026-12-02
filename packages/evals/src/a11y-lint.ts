@@ -111,7 +111,7 @@ heebo rubik assistant frank ruhl libre secular one alef varela round ibm plex sa
 fps db dbfs lufs lu bpm hz khz ms kb mb gb tb px pt cm mm in a4 a5 ai hdr sdr rgb rgba hex srgb rec bt rec709 bt709 p3 dci 4k 8k hd uhd fhd qhd
 mp4 mov mkv webm avi m4v mp3 m4a aac wav flac ogg opus png jpg jpeg webp gif heic heif tif tiff bmp svg srt vtt ass ssa sfz cube lut json csv txt pdf zip tar ics
 h264 h.264 h265 h.265 hevc av1 vp8 vp9 prores dnxhd dnxhr pcm yuv yuv420p
-en he english chat completions ctrl shift alt enter esc escape space home end tab del delete pgup pgdn backspace cmd option fn ins insert
+en he english chat completions pageup pagedown arrowup arrowdown arrowleft arrowright ctrl shift alt enter esc escape space home end tab del delete pgup pgdn backspace cmd option fn ins insert
 otf ttf woff woff2 ofl cc by by-sa by-nc cc0 mit apache bsd gpl lgpl url http https api mcp rest sse id qr pin wi-fi wifi lan usb nas ssd hdd cpu gpu ram
 `.split(/\s+/).filter(Boolean));
 
@@ -122,6 +122,7 @@ export interface LintAllow { state: RegExp; kind: LintFinding['kind']; text: Reg
  * finding of its own ("allow-list entry no longer needed"), so it is removed when its owner's work lands.
  */
 export const LINT_ALLOW: LintAllow[] = [
+  { state: /^send-/, kind: 'latin', text: /minFrames|brightestCell|limitLinear|drawnFrames/, owner: 'J5 journeys agent (export checks being translated: send/ChecksResult.tsx)', since: '2026-12-02', why: 'the export check card prints the check\'s raw measurement keys; J5 owns that file in this wave and words them; this entry fails once their wording lands' },
   { state: /^capture-countdown$/, kind: 'covered', text: /./, detail: /capture-countdown/, owner: 'capture (wave 8): by design', since: '2026-12-02', why: 'the 3-2-1 countdown before a recording lies over the whole window on purpose for three seconds (Escape cancels it); nothing under it is meant to be used then' },
   { state: /./, kind: 'covered', text: /./, detail: /marker-(label|color|remove)|marker-bar/, owner: 'lead (timeline: marker card over the top lane, the proof-migration report)', since: '2026-12-02', why: 'the marker card floats over the start of the top lane while the playhead rests on a marker; open product item, a fix changes proof:phase3 and proof:editor-interactions marker steps' },
 ];

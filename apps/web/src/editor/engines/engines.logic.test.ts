@@ -152,11 +152,13 @@ describe('report lines and re-make', () => {
       { name: 'tone', kind: 'audio', sha256: 'y', bytes: 10, meta: { ext: 'wav', mime: 'audio/wav', checks: { peakDb: -6 }, describe: { kind: 'audio', duration: { value: '3', timescale: 2 }, audio: { channels: 1 } } } },
       { name: 'pic', kind: 'image', sha256: 'z', bytes: 10, meta: { ext: 'png', mime: 'image/png', checks: { decodedFrames: 1, alpha: false }, describe: { kind: 'image', image: { width: 16, height: 9 } } } }] });
     const lines = checkLines(r, 'en').map((l) => partsText(l.parts));
-    expect(lines).toContain('out: 640×360, 120 frames');
-    expect(lines).toContain('Transparency in out: yes');
-    expect(lines).toContain('tone: sound, 1.5 seconds');
-    expect(lines).toContain('pic: 16×9, 1 frames');
-    expect(lines).toContain('Transparency in pic: no');
+    // outputs are named in words, not by the recipe's internal ids ("out", "tone", "pic"; visual audit round 2)
+    expect(lines).toContain('Output 1: 640×360, 120 frames');
+    expect(lines).toContain('Transparency in Output 1: yes');
+    expect(lines).toContain('Output 2: sound, 1.5 seconds');
+    expect(lines).toContain('Output 3: 16×9, 1 frames');
+    expect(lines).toContain('Transparency in Output 3: no');
+    expect(lines.join(' ')).not.toMatch(/\b(out|tone|pic):/);
     // keys the runner does not write are not read (width / frames at the top of meta were a guess)
     expect(checkLines(REPORT({ status: 'succeeded', stage: 'done', outputs: [{ name: 'g', kind: 'video', sha256: 'x', bytes: 1, meta: { width: 1, height: 1, frames: 1 } }] }), 'en')).toEqual([]);
     expect(lines.some((l) => l.includes('3.2'))).toBe(true);
