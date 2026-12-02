@@ -146,7 +146,8 @@ async function U2(): Promise<true | string> {
     const before = sha(canonical(d0));
     await page.locator(`.clip[data-clip-id="${p.ids[1]}"]`).click({ position: { x: 4, y: 4 } });
     const opened = await runPalette(page, 'he'); if (opened) return opened;
-    if (!(await page.getByTestId(SID.row).count())) return 'the dialog lists no skill';
+    // the list is read after the dialog opens (a reading line first): wait for its first row, never count at once
+    if (!(await page.getByTestId(SID.row).first().waitFor({ timeout: 8000 }).then(() => true, () => false))) return 'the dialog lists no skill';
     if ((await page.locator('.pf-skills').getAttribute('dir')) !== 'rtl') return 'the dialog body is not right-to-left in Hebrew';
     if ((await focusedId(page)) !== SID.pick) return `the focus is on ${JSON.stringify(await focusedId(page))}, expected the first skill's radio`;
     await page.keyboard.press('Enter'); // Enter on an unpicked radio picks it

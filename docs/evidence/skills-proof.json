@@ -1,0 +1,110 @@
+{
+  "proof": "proof:skills",
+  "note": "one entry per server mode (PF_MODE), each written by its own run; every model call is the LABELLED MOCK scripted model; check 13's crash point is simulated (labelled)",
+  "modes": {
+    "guarded": {
+      "passed": 15,
+      "failed": 1,
+      "blocked": 0,
+      "of": 16,
+      "checks": [
+        {
+          "id": "1",
+          "status": "pass",
+          "detail": "",
+          "check": "1 save from a clip: three owner edits (look, gain, fades) on A → POST /skills → skills.json holds one skill with 3 parts; a word planted in A's title, the project id and the asset ids are absent from the file bytes"
+        },
+        {
+          "id": "2",
+          "status": "pass",
+          "detail": "",
+          "check": "2 run in the 25 fps project on two clips over REST: one revision, label \"Skill skl_…\", values equal to a hand-made twin; rounded lists each one-time rounding"
+        },
+        {
+          "id": "3",
+          "status": "pass",
+          "detail": "",
+          "check": "3 a dry run's rows equal the commit's rows field by field"
+        },
+        {
+          "id": "4",
+          "status": "pass",
+          "detail": "",
+          "check": "4 one undo restores the document byte for byte"
+        },
+        {
+          "id": "5",
+          "status": "pass",
+          "detail": "",
+          "check": "5 zero model calls: with a LABELLED spy provider connected, run via REST and via MCP: 0 adapter.turn calls, 0 ledger rows"
+        },
+        {
+          "id": "6",
+          "status": "pass",
+          "detail": "",
+          "check": "6 selector kind video in a project with video (linked sound), still, title, drawn clip and audio-only clips gives exactly the video clips, one per link group, in timeline order; kind sound gives only the audio-only clip; chosen without targets → 422 needs_targets; no match → nothing_matched with the revision unchanged; explicit targets naming both halves of a pair apply relative trims and fades ONCE (C3)"
+        },
+        {
+          "id": "7",
+          "status": "pass",
+          "detail": "",
+          "check": "7 a part that does not fit (sound parts on a still) is skipped no_sound and the other parts apply; the still equals its state before"
+        },
+        {
+          "id": "8",
+          "status": "pass",
+          "detail": "",
+          "check": "8 op drift: a stored part whose step names version 0 is listed op_changed, rehearsed and kept; a part with a retired kind is dropped alone, the skill still runs (C8)"
+        },
+        {
+          "id": "9",
+          "status": "pass",
+          "detail": "",
+          "check": "9 import of untrusted files: (a) a literal clip id, (b) $assetHash, (c) update_text.text, (d) a font not in the catalogue, (e) add_clip as a step, (f) 70 KB, (g) Cc/Cf characters in the name (stripped, name_cleaned), (h) a preset id that does not exist (rehearsal); a fully invalid file writes nothing, a partly valid one keeps the valid parts"
+        },
+        {
+          "id": "10",
+          "status": "pass",
+          "detail": "",
+          "check": "10 export → import into the second data folder: the parts are byte-equal; the export holds no learnedFrom, project id or clip id"
+        },
+        {
+          "id": "11",
+          "status": "pass",
+          "detail": "",
+          "check": "11 save edits:\"mine\" (LABELLED scripted model): the run's own look and fades on a clip are saved by the run's agent; the owner's edits of that clip are not in it; saved, then run in the second project (C2)"
+        },
+        {
+          "id": "12",
+          "status": "pass",
+          "detail": "",
+          "check": "12 discovery: with 0 skills the scripted adapter's captured req.system and the core tool list are byte-identical to a snapshot of the head; with 1 skill the skill line (ids and part words only, no name) and run_skill are present; the line does not change within a run when save_skill runs in it (C5); a scripted run_skill call gives one tool step and one revision; «ביטול הכול» removes it"
+        },
+        {
+          "id": "13",
+          "status": "pass",
+          "detail": "",
+          "check": "13 idempotency through the loop's resume path: run_skill resent with the same step key returns the same revision and makes no second commit (C4)"
+        },
+        {
+          "id": "14",
+          "status": "pass",
+          "detail": "",
+          "check": "14 guarded mode: an agent's run_skill → 403 lesson_owner_only, save_skill → 403 owner_required; a propose credential is refused in both modes; the owner's session succeeds; open mode: the agent succeeds (C1)"
+        },
+        {
+          "id": "15",
+          "status": "pass",
+          "detail": "",
+          "check": "15 backup copies skills.json and a set-aside skills.unreadable-1.json; after the source deletes a skill the next backup no longer holds it; an unreadable skills.json is set aside and saving continues (C9)"
+        },
+        {
+          "id": "16",
+          "status": "fail",
+          "detail": "U2: the dialog lists no skill",
+          "check": "16 UI (headless Chromium): save by keyboard from the teach dialog «שמירה כמיומנות…»; palette «הפעלת מיומנות…» → run → undo toast; RTL; audit:a11y states skill-dialog, skill-list, skill-empty (both themes)"
+        }
+      ]
+    }
+  }
+}
