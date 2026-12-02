@@ -1,0 +1,293 @@
+/**
+ * Cross-feature seams (whole-system audit 2026-12-02, part xfeat): one synthetic project whose clips carry every optional field of
+ * their type at once (keyframes, animated effects, mask, blend, privacy region, subject, behind, follow, fades, volume keys, sound
+ * effects, impact, transition, text animation, caption cue style, effect-clip target, drawn ink, a drawn depth, format overrides and
+ * format keys), and every op that copies, splits, moves, replaces or deletes a clip run on it. Each site must
+ *  (a) leave a document validateProject accepts,
+ *  (b) undo exactly (restoreEntities of diffEntities gives the prior document back, deep-equal),
+ *  (c) leave no dangling reference (link group of one, motion track, track or asset that is gone),
+ *  (d) for a split: evaluating the two halves equals evaluating the original at every frame (ids of the right half mapped back).
+ * Built through the operations (labelled fixture: nothing is decoded, no provider runs).
+ */
+import { describe, expect, it } from 'vitest';
+import * as T from '@pulseframe/time';
+import { applyTransaction, createProject, diffEntities, migrateProject, restoreEntities, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { f, kitchenSink, R, tx, video } from '../../core/src/crossFeature.testFixture.ts';
+import { evaluate } from './evaluate.ts';
+import { unitPose } from './textAnimation.ts';
+
+
+const allClips = (d: ProjectDocument) => Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips));
+const undone = (before: ProjectDocument, after: ProjectDocument) => { const back = structuredClone(after); restoreEntities(back, diffEntities(before, after).map((c) => ({ id: c.id, state: c.before }))); return back; };
+/** Redo as the server does it: the recorded after-states put back onto the document before the edit. */
+const redone = (before: ProjectDocument, after: ProjectDocument) => { const fwd = structuredClone(before); restoreEntities(fwd, diffEntities(before, after).map((c) => ({ id: c.id, state: c.after }))); return fwd; };
+/** References that name nothing any more. An effect clip's target clip that is gone is a documented, valid state (ADR-0016 target). */
+function dangling(d: ProjectDocument): string[] {
+  const issues: string[] = [];
+  const clips = allClips(d);
+  const links = new Map<string, number>();
+  for (const c of clips) if (c.type === 'media' && c.linkGroupId) links.set(c.linkGroupId, (links.get(c.linkGroupId) ?? 0) + 1);
+  for (const [g, k] of links) if (k < 2) issues.push(`link ${g} has ${k} clip`);
+  for (const s of Object.values(d.sequences)) {
+    const trackIds = new Set(s.tracks.map((t) => t.id));
+    for (const t of s.tracks) {
+      if (t.caption?.linkedTrackId && !trackIds.has(t.caption.linkedTrackId)) issues.push(`caption ${t.id} links to missing ${t.caption.linkedTrackId}`);
+      for (const id of t.audio?.duck?.sourceTrackIds ?? []) if (!trackIds.has(id)) issues.push(`duck ${t.id} names missing ${id}`);
+      for (const c of t.clips) {
+        if (c.type === 'media' && !d.assets[c.assetId]) issues.push(`clip ${c.id} asset ${c.assetId} gone`);
+        if (c.follow && (!d.motionTracks[c.follow.motionTrackId] || !trackIds.has(c.follow.targetTrackId))) issues.push(`clip ${c.id} follow dangling`);
+        if (c.type === 'media') for (const rg of c.redact ?? []) if (rg.motionTrackId && !d.motionTracks[rg.motionTrackId]) issues.push(`clip ${c.id} region track gone`);
+        if (c.type === 'adjustment' && c.target && 'trackId' in c.target && !trackIds.has(c.target.trackId)) issues.push(`adjustment ${c.id} target track gone`);
+      }
+    }
+  }
+  return issues;
+}
+
+/** The graph at a frame with every id of `rename` mapped back to the original, and the effect clip's target mapped too. */
+/**
+ * Known seams, reported (not fixed here: each needs a stored field, see the audit report): a title's loop (wave, bounce, pulse, jitter)
+ * restarts its phase in the right half of a split, and an effect clip limited to one clip stops at a split of that clip (CAPABILITIES
+ * «Not built: following a split of the target clip»). Set to false to see them fail.
+ */
+const KNOWN = { loopPhase: true, targetSplit: true };
+function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, target?: string) {
+  const g = evaluate(d, f(k));
+  if (KNOWN.targetSplit && target) g.layers = g.layers.filter((l) => !(l.kind === 'adjust' && l.only && 'clipId' in l.only && l.only.clipId === target));
+  // what is drawn, not how it is stored: clip-local seconds are drawn only by a confetti burst; a title's animation by the pose of its
+  // units; a drawing by the drawing time it shows (its own offset plus the clip-local time)
+  for (const l of g.layers) {
+    const any = l as unknown as Record<string, unknown>;
+    if (!('effects' in l && l.effects?.some((e) => e.type === 'overlay.confetti'))) delete any.local;
+    if (l.kind === 'text' && l.animation) any.animation = [0, 1, 2].map((i) => unitPose({ ...l.animation!, loop: KNOWN.loopPhase ? null : l.animation!.loop }, i, 3, true));
+    if (l.kind === 'drawn') {
+      const p = l.drawn as { offset?: T.RationalTime };
+      any.clipTime = T.add(l.clipTime, p.offset ?? T.ZERO);
+      const { offset: _o, ...rest } = p;
+      any.drawn = rest;
+      delete any.localFrame;
+    }
+  }
+  // numbers to 1e-9: a title's exit is worked out in float seconds from the clip's start and length, which differ after a split (seen:
+  // alpha 0.49999999999999745 vs 0.5000000000000004 at the same frame; reported)
+  return JSON.parse(JSON.stringify(g, (key, v) => (typeof v === 'string' && rename.has(v) ? rename.get(v) : typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)));
+}
+
+interface Site { name: string; ops: (w: ReturnType<typeof kitchenSink>) => OpCall[] }
+export const SITES: Site[] = [
+  { name: 'split picture', ops: (w) => [{ op: 'split_clip', args: { clipId: w.pic, at: f(95) } }] },
+  { name: 'split title', ops: (w) => [{ op: 'split_clip', args: { clipId: w.title, at: f(77) } }] },
+  { name: 'split ink', ops: (w) => [{ op: 'split_clip', args: { clipId: w.ink, at: f(200) } }] },
+  { name: 'split photo', ops: (w) => [{ op: 'split_clip', args: { clipId: w.photo, at: f(64) } }] },
+  { name: 'split effect clip', ops: (w) => [{ op: 'split_clip', args: { clipId: w.adj, at: f(90) } }] },
+  { name: 'split cue', ops: (w) => [{ op: 'split_clip', args: { clipId: w.cue, at: f(50) } }] },
+  { name: 'trim start picture', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.pic, edge: 'start', to: f(50) } }] },
+  { name: 'trim end picture', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.pic, edge: 'end', to: f(120) } }] },
+  { name: 'ripple_trim start', ops: (w) => [{ op: 'ripple_trim', args: { clipId: w.pic, edge: 'start', to: f(50) } }] },
+  { name: 'slip', ops: (w) => [{ op: 'slip_clip', args: { clipId: w.pic, by: f(5) } }] },
+  { name: 'move', ops: (w) => [{ op: 'move_clip', args: { clipId: w.ink, start: f(300) } }] },
+  { name: 'delete picture', ops: (w) => [{ op: 'delete_clip', args: { clipId: w.pic } }] },
+  { name: 'delete title', ops: (w) => [{ op: 'delete_clip', args: { clipId: w.title } }] },
+  { name: 'ripple delete', ops: (w) => [{ op: 'ripple_delete_clips', args: { clipIds: [w.pre] } }] },
+  { name: 'duplicate', ops: (w) => [{ op: 'duplicate_clips', args: { clipIds: [w.pic, w.title, w.ink, w.photo, w.adj], offset: f(400) } }] },
+  { name: 'speed 2x', ops: (w) => [{ op: 'set_clip_speed', args: { clipId: w.pic, speed: 2 } }] },
+  { name: 'speed 0.5x', ops: (w) => [{ op: 'set_clip_speed', args: { clipId: w.pic, speed: 0.5, includeLinked: false } }] },
+  { name: 'reverse', ops: (w) => [{ op: 'set_clip_reverse', args: { clipId: w.pic, reverse: true } }] },
+  { name: 'replace media', ops: (w) => [{ op: 'set_clip_subject', args: { clipId: w.pic, subject: null } }, { op: 'replace_clip_media', args: { clipId: w.pic, assetId: w.B } }] },
+  { name: 'freeze', ops: (w) => [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }] },
+  { name: 'cut_range', ops: () => [{ op: 'cut_range', args: { start: f(60), end: f(90) } }] },
+  { name: 'insert_gap', ops: () => [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }] },
+  { name: 'effect in range', ops: (w) => [{ op: 'add_effect_in_range', args: { clipId: w.pic, start: f(60), duration: f(30), type: 'time.echo' } }] },
+  { name: 'close gaps', ops: () => [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }, { op: 'close_gaps', args: {} }] },
+  { name: 'ripple delete picture', ops: (w) => [{ op: 'ripple_delete_clips', args: { clipIds: [w.pic] } }] },
+  { name: 'unlink', ops: (w) => [{ op: 'unlink_clip', args: { clipId: w.snd } }] },
+  { name: 'remove motion track (unbind)', ops: (w) => [{ op: 'remove_motion_track', args: { motionTrackId: w.mt, unbind: true } }] },
+  { name: 'paste attributes picture → photo', ops: (w) => [{ op: 'paste_attributes', args: { fromClipId: w.pic, toClipIds: [w.photo], groups: ['colour', 'effects', 'animation', 'transform'] } }] },
+  { name: 'motion preset title', ops: (w) => [{ op: 'apply_motion_preset', args: { clipId: w.title, presetId: 'motion.loop.fade-pulse' } }] },
+  { name: 'project frame', ops: () => [{ op: 'set_project_format', args: { width: 1080, height: 1920 } }] },
+  { name: 'move track', ops: (w) => [{ op: 'move_track', args: { trackId: w.V2, toIndex: 0 } }] },
+  { name: 'retarget effect clip to a track', ops: (w) => [{ op: 'set_adjustment_target', args: { clipId: w.adj, target: { trackId: w.V2 } } }] },
+  { name: 'trim effect clip start', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.adj, edge: 'start', to: f(70) } }] },
+  { name: 'trim title start', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.title, edge: 'start', to: f(40) } }] },
+  { name: 'trim ink start', ops: (w) => [{ op: 'trim_clip', args: { clipId: w.ink, edge: 'start', to: f(190) } }] },
+  { name: 'freeze photo track picture', ops: (w) => [{ op: 'freeze_frame', args: { clipId: w.pre, at: f(10), duration: f(8) } }] },
+  { name: 'remove format', ops: (w) => [{ op: 'remove_variant', args: { variantId: w.fmt } }] },
+];
+
+describe('cross-feature seams: every optional field at once', () => {
+  for (const site of SITES) {
+    it(`${site.name}: validates, undoes and redoes exactly, leaves nothing dangling`, () => {
+      const w = kitchenSink();
+      const before = dangling(w.doc);
+      const r = tx(w.doc, site.ops(w));
+      expect(validateProject(r.doc)).toEqual([]);
+      expect(undone(w.doc, r.doc)).toEqual(w.doc);
+      expect(redone(w.doc, r.doc)).toEqual(r.doc);
+      expect(dangling(r.doc)).toEqual(before);
+    });
+  }
+  for (const [name, which, at] of [['picture', 'pic', 95], ['title', 'title', 77], ['ink', 'ink', 200], ['photo', 'photo', 64], ['effect clip', 'adj', 90]] as const) {
+    it(`split ${name}: the two halves render as the original at every frame`, () => {
+      const w = kitchenSink();
+      const r = tx(w.doc, [{ op: 'split_clip', args: { clipId: w[which], at: f(at) } }]);
+      // split_clip makes the right halves in the order of its targets: the clip, then its linked clips
+      const lefts = [w[which], ...(which === 'pic' ? [w.snd] : [])];
+      const rename = new Map((r.results[0]!.output!.createdClipIds as string[]).map((id, i) => [id, lefts[i]!] as [string, string]));
+      const diffs: string[] = [];
+      for (let k = 0; k < 280; k++) {
+        const a = graphAt(w.doc, k, new Map(), w[which]), b = graphAt(r.doc, k, rename, w[which]);
+        if (JSON.stringify(a) !== JSON.stringify(b)) diffs.push(`frame ${k}: ${firstDiff(a, b)}`);
+      }
+      expect(diffs.slice(0, 8)).toEqual([]);
+    });
+  }
+});
+
+/** Frames where `after` (at map(k)) does not draw what `before` drew at k, ids of clips, cues, links and effects ignored. */
+function renderDiffs(before: ProjectDocument, after: ProjectDocument, map: (k: number) => number | null, frames: number, targets: readonly string[]): string[] {
+  const strip = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' && /^(clp|cue|lnk|fx|rgn)_/.test(x) ? '#' : x)));
+  const out: string[] = [];
+  for (let k = 0; k < frames && out.length < 8; k++) {
+    const m = map(k);
+    if (m === null) continue;
+    const a = strip(graphAt(before, k, new Map(), targets[0])), b = strip(graphAt(after, m, new Map(), targets[0]));
+    delete a.time; delete a.frameIndex; delete b.time; delete b.frameIndex;
+    if (JSON.stringify(a) !== JSON.stringify(b)) out.push(`frame ${k}→${m}: ${firstDiff(a, b)}`);
+  }
+  return out;
+}
+describe('time edits across every track render as before, shifted', () => {
+  it('insert_gap then close_gaps: every frame draws what it drew', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }, { op: 'close_gaps', args: {} }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => k, 280, [w.pic])).toEqual([]);
+  });
+  it('insert_gap: frames before it unchanged, frames after it shifted', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'insert_gap', args: { at: f(75), duration: f(12) } }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => (k < 75 ? k : k + 12), 280, [w.pic])).toEqual([]);
+  });
+  it('cut_range: frames before the cut unchanged, frames after it shifted', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'cut_range', args: { start: f(60), end: f(90) } }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => (k < 60 ? k : k < 90 ? null : k - 30), 280, [w.pic])).toEqual([]);
+  });
+});
+
+describe('split of a picture that plays at another speed, backwards or with a gradual change renders as the original', () => {
+  const variants: [string, (w: ReturnType<typeof kitchenSink>) => OpCall[]][] = [
+    ['backwards', (w) => [{ op: 'set_clip_reverse', args: { clipId: w.pic, reverse: true } }]],
+    ['at 2×', (w) => [{ op: 'set_clip_speed', args: { clipId: w.pic, speed: 2 } }]],
+    ['at 0.37× (sound left at 1×)', (w) => [{ op: 'set_clip_speed', args: { clipId: w.pic, speed: 0.37, includeLinked: false } }]],
+    ['with a gradual change 1 → 0.25, smooth', (w) => [{ op: 'set_transition', args: { clipId: w.pic, type: null } }, { op: 'remove_audio_effect', args: { clipId: w.snd, effectId: '$snd_fx' } }, { op: 'set_clip_speed_ramp', args: { clipId: w.pic, from: 1, to: 0.25, curve: 'smooth' } }]],
+  ];
+  for (const [name, setup] of variants) {
+    it(name, () => {
+      const w = kitchenSink();
+      const sndFx = (allClips(w.doc).find((c) => c.id === w.snd) as { audioFx?: { id: string }[] }).audioFx![0]!.id;
+      const prep = tx(w.doc, setup(w).map((o) => { const args = o.args as Record<string, unknown>; return args.effectId === '$snd_fx' ? { ...o, args: { ...args, effectId: sndFx } } : o; })).doc;
+      const pic = allClips(prep).find((c) => c.id === w.pic)!;
+      const at = T.frameIndexAt(pic.start, R) + Math.floor(T.frameIndexAt(pic.duration, R) * 0.61);
+      const r = tx(prep, [{ op: 'split_clip', args: { clipId: w.pic, at: f(at), includeLinked: false } }]);
+      expect(validateProject(r.doc)).toEqual([]);
+      expect(renderDiffs(prep, r.doc, (k) => k, 420, [w.pic])).toEqual([]);
+    });
+  }
+});
+
+describe('exact time on a long timeline (ADR-0003): no drift at 29.97 and 23.976 after ten hours', () => {
+  for (const rate of [{ num: 30000, den: 1001 }, { num: 24000, den: 1001 }]) {
+    it(`${rate.num}/${rate.den}: frame index, source frame, keyframe value and sound sample of a clip deep into the programme are exact after split, trim and slip`, () => {
+      const F = (k: number) => T.frameTime(k, rate);
+      const hours = Math.floor((10 * 3600 * rate.num) / rate.den); // frames in ten hours
+      const asset = { ...video('7'), duration: F(hours + 10), video: { width: 1280, height: 720, frameRate: rate, codec: 'h264', rotation: 0, frameCount: hours + 10 } };
+      let r = applyTransaction(createProject({ id: 'prj_long', name: 'long', frameRate: rate }), [{ op: 'import_asset', args: { asset } }], { idSeed: 'lg0_', actor: 'test', allowInternal: true });
+      const A = r.results[0]!.output!.assetId as string;
+      const start = hours - 3000, len = 2000, srcIn = hours - 5003;
+      r = applyTransaction(r.doc, [{ op: 'add_clip', args: { assetId: A, start: F(start), duration: F(len), sourceIn: F(srcIn) } }], { idSeed: 'lg1_', actor: 'test' });
+      const pic = r.results[0]!.output!.clipId as string, snd = r.results[0]!.output!.audioClipId as string;
+      r = applyTransaction(r.doc, [
+        { op: 'set_keyframe', args: { clipId: pic, property: 'x', time: F(0), value: 0 } }, { op: 'set_keyframe', args: { clipId: pic, property: 'x', time: F(1000), value: 1 } },
+        { op: 'split_clip', args: { clipId: pic, at: F(start + 777) } }, { op: 'trim_clip', args: { clipId: pic, edge: 'start', to: F(start + 101) } }, { op: 'slip_clip', args: { clipId: pic, by: F(7) } },
+      ], { idSeed: 'lg2_', actor: 'test' });
+      expect(validateProject(r.doc)).toEqual([]);
+      for (const k of [start + 101, start + 500, start + 776, start + 777, start + 1500, start + len - 1]) {
+        const g = evaluate(r.doc, F(k));
+        expect(g.frameIndex).toBe(k);
+        const v = g.layers.find((l) => l.kind === 'video') as { sourceFrameIndex: number; transform: { x: number } };
+        const slipped = k < start + 777 ? 7 : 0; // slip_clip moved the left halves (picture and sound) only
+        expect([k, v.sourceFrameIndex]).toEqual([k, srcIn + (k - start) + slipped]);
+        // the key from 0 to 1 over 1000 frames of the original clip, linear: exactly (k − start) / 1000 up to the float of one division
+        expect(Math.abs(v.transform.x - Math.min(1, (k - start) / 1000))).toBeLessThan(1e-12);
+        expect(g.audio.length).toBe(1);
+        expect(T.eq(g.audio[0]!.sourceTime, F(srcIn + (k - start) + slipped))).toBe(true);
+        expect(k < start + 777 ? g.audio[0]!.clipId === snd : g.audio[0]!.clipId !== snd).toBe(true);
+      }
+    });
+  }
+});
+
+describe('freeze_frame: what crosses the point and stays up through the hold (titles, drawings, captions)', () => {
+  it('frames after the hold draw what they drew before it, shifted by the hold — except the keyed animation of a title, drawing or effect clip that crosses the point (KNOWN: it runs on through the hold and is ahead after it)', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }]);
+    const crossing = new Set([w.title, w.adj]);
+    const pinned = (d: ProjectDocument) => { const c = structuredClone(d); for (const s of Object.values(c.sequences)) for (const t of s.tracks) for (const x of t.clips) if (crossing.has(x.id)) { delete x.keyframes; for (const e of x.effects ?? []) delete e.keyframes; } return c; };
+    expect(renderDiffs(pinned(w.doc), pinned(r.doc), (k) => (k < 90 ? k : k + 15), 280, [w.pic])).toEqual([]);
+    // the known seam itself, pinned so that a fix shows here: the title's scale key runs 15 frames ahead after the hold
+    const scale = (d: ProjectDocument, k: number) => (evaluate(d, f(k)).layers.find((l) => l.kind === 'text') as { transform: { scale: number } }).transform.scale;
+    expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 120))).toBeLessThan(1e-12);
+    expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 105))).toBeGreaterThan(1e-3);
+  });
+});
+
+describe('freeze_frame keeps what the frozen picture does to the layers above it', () => {
+  it('a title behind the subject stays behind it through the hold (the held clip carries the subject)', () => {
+    const w = kitchenSink();
+    const under = (d: ProjectDocument, k: number) => { const g = evaluate(d, f(k)); const t = g.layers.find((l) => l.kind === 'text') as { behind?: { under: number[] } } | undefined; return (t?.behind?.under ?? []).map((i) => (g.layers[i] as { assetId?: string }).assetId); };
+    const before = under(w.doc, 90);
+    expect(before).toContain(w.A);
+    const r = tx(w.doc, [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }]);
+    // the photo on the other picture track crosses the point too, so it is split and its right half waits until the hold ends: during
+    // the hold only the held picture is under the title
+    for (let k = 90; k < 105; k++) expect([k, under(r.doc, k)]).toEqual([k, [w.A]]);
+  });
+});
+
+describe('migrations: the oldest document shape opens, validates and renders', () => {
+  it('a schema-1 document exactly as the Phase 0 build wrote it (no transcripts, analyses, variants, markers, motion tracks or events; a picture, its sound and a title) migrates through every step, validates and evaluates a frame', () => {
+    const asset = { ...video('1'), id: 'ast_1', provenance: { origin: 'fixture', importedAt: '2026-11-14T00:00:00Z', importedBy: 'test' } };
+    const T0 = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+    const v1 = {
+      schemaVersion: 1, id: 'prj_v1', name: 'v1',
+      settings: { width: 1080, height: 1920, frameRate: { num: 30, den: 1 }, sampleRate: 48000, background: '#000000' },
+      assets: { ast_1: { id: 'ast_1', kind: 'video', name: asset.name, contentHash: asset.contentHash, byteSize: 1, container: 'mp4', mimeType: 'video/mp4', duration: { value: '20', timescale: 1 }, video: { width: 1280, height: 720, frameRate: { num: 30, den: 1 }, codec: 'h264', rotation: 0, frameCount: 600 }, audio: { sampleRate: 48000, channels: 2, codec: 'aac' }, provenance: asset.provenance } },
+      sequences: { seq_main: { id: 'seq_main', name: 'Main', tracks: [
+        { id: 'trk_video', kind: 'video', name: 'V1', locked: false, muted: false, hidden: false, clips: [{ id: 'clp_1', type: 'media', assetId: 'ast_1', start: { value: '0', timescale: 1 }, duration: { value: '5', timescale: 1 }, sourceIn: { value: '0', timescale: 1 }, gain: 1, linkGroupId: 'lnk_1', transform: T0 }] },
+        { id: 'trk_text', kind: 'text', name: 'T1', locked: false, muted: false, hidden: false, clips: [{ id: 'clp_3', type: 'text', text: 'שלום', start: { value: '0', timescale: 1 }, duration: { value: '2', timescale: 1 }, transform: T0, style: { fontFamily: 'Heebo', fontWeight: 700, sizeFrac: 0.06, color: '#FFFFFF', align: 'center', direction: 'auto', lineHeight: 1.2, background: null, stroke: '#000000', strokeFrac: 0.08 } }] },
+        { id: 'trk_audio', kind: 'audio', name: 'A1', locked: false, muted: false, hidden: false, clips: [{ id: 'clp_2', type: 'media', assetId: 'ast_1', start: { value: '0', timescale: 1 }, duration: { value: '5', timescale: 1 }, sourceIn: { value: '0', timescale: 1 }, gain: 1, linkGroupId: 'lnk_1', transform: T0 }] },
+      ] } },
+      mainSequenceId: 'seq_main',
+    };
+    const doc = migrateProject(JSON.parse(JSON.stringify(v1)));
+    expect(validateProject(doc)).toEqual([]);
+    const g = evaluate(doc, T.rt(1, 1));
+    expect(g.layers.map((l) => l.kind)).toEqual(['video', 'text']);
+    expect(g.audio.map((a) => a.clipId)).toEqual(['clp_2']);
+    // and an edit on it undoes to the migrated document
+    const r = tx(doc, [{ op: 'split_clip', args: { clipId: 'clp_1', at: T.rt(2, 1) } }]);
+    expect(validateProject(r.doc)).toEqual([]);
+    expect(undone(doc, r.doc)).toEqual(doc);
+  });
+});
+
+function firstDiff(a: unknown, b: unknown, path = ''): string {
+  if (JSON.stringify(a) === JSON.stringify(b)) return '';
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const d = firstDiff((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${path}.${k}`);
+      if (d) return d;
+    }
+  }
+  return `${path}: ${JSON.stringify(a)?.slice(0, 120)} vs ${JSON.stringify(b)?.slice(0, 120)}`;
+}
