@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T03:07:34.173Z",
+  "ranAt": "2026-12-02T04:22:27.882Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
     "browser": "153.0.8010.12"
@@ -128,7 +128,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 676,
+          "controls": 673,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -163,7 +163,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_ae71e973100]",
+          "focusAfterClose": "button[data-testid=more-ast_e0cc95c6750]",
           "focusReturned": true
         },
         {
@@ -827,7 +827,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 493,
+          "controls": 496,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1145,7 +1145,7 @@
         },
         {
           "state": "story-bar",
-          "controls": 359,
+          "controls": 358,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1367,7 +1367,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_cef67ac20e0"
+          "source": "clp_1ea8491ba50"
         },
         {
           "state": "toast-in-teach",
@@ -1756,6 +1756,20 @@
           "startsInside": true
         },
         {
+          "state": "engines-result-card",
+          "controls": 479,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_ecNPz0iw758",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
+        },
+        {
           "state": "own-template-section",
           "controls": 363,
           "unnamed": [],
@@ -2039,7 +2053,7 @@
         },
         {
           "state": "transcript-skipped-note",
-          "controls": 364,
+          "controls": 363,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2072,7 +2086,7 @@
         },
         {
           "state": "send-tile",
-          "controls": 383,
+          "controls": 384,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2325,7 +2339,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_ae71e973100]",
+          "focusAfterClose": "button[data-testid=more-ast_e0cc95c6750]",
           "focusReturned": true
         },
         {
@@ -2989,7 +3003,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 493,
+          "controls": 496,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3307,7 +3321,7 @@
         },
         {
           "state": "story-bar",
-          "controls": 358,
+          "controls": 359,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3529,7 +3543,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_5e8eb538b00"
+          "source": "clp_4d91c3fb000"
         },
         {
           "state": "toast-in-teach",
@@ -3916,6 +3930,20 @@
           "shown": true,
           "recipeTiles": 3,
           "startsInside": true
+        },
+        {
+          "state": "engines-result-card",
+          "controls": 479,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_XKZtTK1pFpg",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
         },
         {
           "state": "own-template-section",
@@ -4365,7 +4393,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 492,
+          "controls": 489,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4886,7 +4914,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_f71fe2a28d0"
+          "source": "clp_589cd1bbab0"
         },
         {
           "state": "toast-in-teach",
@@ -5375,6 +5403,20 @@
           "startsInside": true
         },
         {
+          "state": "engines-result-card",
+          "controls": 478,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_YGmEI3n2qTA",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
+        },
+        {
           "state": "export-qc-findings",
           "controls": 376,
           "unnamed": [],
@@ -5386,6 +5428,24 @@
         {
           "state": "export-qc-quiet",
           "controls": 384,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-dialog",
+          "controls": 505,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-youtube-card",
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5460,7 +5520,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 492,
+          "controls": 489,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5981,7 +6041,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_8489b2e99b0"
+          "source": "clp_ad85b5bc250"
         },
         {
           "state": "toast-in-teach",
@@ -6270,7 +6330,7 @@
           "shown": true,
           "blockState": "found",
           "tiles": 3,
-          "status": ""
+          "status": "3 found"
         },
         {
           "state": "cover-refused",
@@ -6470,6 +6530,20 @@
           "startsInside": true
         },
         {
+          "state": "engines-result-card",
+          "controls": 478,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "jobId": "job_PvDfRvBazy0",
+          "stills": 0,
+          "checks": 1,
+          "startsInside": true,
+          "engine": "ffmpeg (this machine; waveform recipe over a typed test tone)"
+        },
+        {
           "state": "export-qc-findings",
           "controls": 376,
           "unnamed": [],
@@ -6481,6 +6555,24 @@
         {
           "state": "export-qc-quiet",
           "controls": 384,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-dialog",
+          "controls": 505,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "publish-youtube-card",
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6526,25 +6618,25 @@
     {
       "theme": "dark",
       "uiLanguage": "he",
-      "states": 188,
+      "states": 189,
       "findings": 0
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
-      "states": 188,
+      "states": 189,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "he",
-      "states": 94,
+      "states": 97,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "en",
-      "states": 94,
+      "states": 97,
       "findings": 0
     }
   ],
