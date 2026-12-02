@@ -29,6 +29,7 @@
     "proof:engines": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/engines-proof.ts",
     "proof:publish": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/publish-proof.ts",
     "proof:understand": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/understand-proof.ts",
+    "proof:sounddesign": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/sounddesign-proof.ts",
     "conformance:seek": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/seek-conformance.ts",
     "check:notices": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/notices-check.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build && pnpm check:notices && pnpm proof",
