@@ -9,3 +9,6 @@ export const soundDesignReveal = {
   request(): void { n += 1; for (const l of listeners) l(); },
   subscribe(l: () => void): () => void { listeners.add(l); return () => listeners.delete(l); },
 };
+
+/** True once the card is built (SoundDesignCard.tsx re-exports it for the mount; kept here so the command module does not import the card, which imports the store, which imports the commands). */
+export const SOUND_DESIGN_UI_BUILT: boolean = true;

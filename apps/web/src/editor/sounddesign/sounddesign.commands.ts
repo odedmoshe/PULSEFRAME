@@ -4,8 +4,7 @@
  * allows) and only once the card is built.
  */
 import type { Command } from '../commands.ts';
-import { SOUND_DESIGN_UI_BUILT } from './SoundDesignCard.tsx';
-import { soundDesignReveal } from './sounddesign.state.ts';
+import { SOUND_DESIGN_UI_BUILT, soundDesignReveal } from './sounddesign.state.ts';
 
 export const SOUND_DESIGN_COMMANDS: Command[] = [
   {

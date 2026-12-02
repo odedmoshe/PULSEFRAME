@@ -23,7 +23,7 @@ import { makeSay } from '../booth/booth.strings.ts';
 import { SEND_TESTIDS } from '../send/send.testids.ts';
 import { soundDesignApi } from './soundDesignApi.ts';
 import { SOUND_DESIGN_TESTIDS as TID } from './sounddesign.testids.ts';
-import { soundDesignReveal } from './sounddesign.state.ts';
+import { SOUND_DESIGN_UI_BUILT, soundDesignReveal } from './sounddesign.state.ts';
 import { soundDesignStrings } from './sounddesign.strings.ts';
 import {
   LISTEN_MS, applyBody, againBody, buildGhost, buildRows, emptyChoices, frameOf, isBad, listenFrom, needsAnswer, noTranscriptLine, readNotHere, replaceChoices,
@@ -32,7 +32,7 @@ import {
 import './sounddesign.css';
 
 /** True once W3 has built the card (the mount, the test ids test and the proof read it). */
-export const SOUND_DESIGN_UI_BUILT: boolean = true;
+export { SOUND_DESIGN_UI_BUILT };
 
 type Say = ReturnType<typeof soundDesignStrings>;
 const fillN = (text: string, n: number): string => text.replace('{n}', String(n));
