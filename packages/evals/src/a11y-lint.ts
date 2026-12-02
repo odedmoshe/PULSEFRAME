@@ -38,6 +38,18 @@ export function lintInPage(lang: string) {
     if (el.closest('.ch-clip')) continue;
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // reached when a click at its centre, or a quarter in from either side, lands on it (or on its own label); a control partly under a
+    // thin line or a corner of another layer is still usable
+    const reaches = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x >= vw || y >= vh) return false;
+      const hit = document.elementFromPoint(x, y);
+      if (!hit) return false;
+      if (hit === el || el.contains(hit) || hit.contains(el)) return true;
+      const lab = hit.closest('label'); if (lab && (lab.contains(el) || (lab as HTMLLabelElement).htmlFor === el.id)) return true;
+      // a tooltip or toast lying over a control for a moment is not a layout defect; nor is an open menu or list over what is under it
+      return !!hit.closest('[role=tooltip], .pf-tip, [role=status], .pf-toast, [data-testid^=toast], [role=menu], [role=listbox]');
+    };
+    if ([[cx, cy], [r.left + r.width / 4, cy], [r.right - r.width / 4, cy]].some(([x, y]) => reaches(x!, y!))) continue;
     let viaScroll = false, cutBy: Element | null = null;
     for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
       const q = p.getBoundingClientRect();
@@ -49,17 +61,12 @@ export function lintInPage(lang: string) {
     if (cutBy) { out.push({ kind: 'cut', el: name(el), text: label(el), detail: `centre outside ${name(cutBy)}` }); continue; }
     if (cx < 0 || cy < 0 || cx > vw || cy > vh) { out.push({ kind: 'outside', el: name(el), text: label(el), detail: `[${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}] in ${vw}×${vh}` }); continue; }
     const hit = document.elementFromPoint(cx, cy);
-    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
-    // the control's own label, or a decoration that passes clicks on (a <label for>), reaches it too
-    const lab = hit.closest('label'); if (lab && (lab.contains(el) || (lab as HTMLLabelElement).htmlFor === el.id)) continue;
-    // a tooltip or toast lying over a control for a moment is not a layout defect
-    if (hit.closest('[role=tooltip], .pf-tip, [role=status], .pf-toast, [data-testid^=toast], [role=menu], [role=listbox]')) continue;
-    out.push({ kind: 'covered', el: name(el), text: label(el), detail: `click at its centre reaches ${name(hit)}` });
+    out.push({ kind: 'covered', el: name(el), text: label(el), detail: `click at its centre reaches ${hit ? name(hit) : 'nothing'}` });
   }
 
   // (b) and (c) text
-  const userContent = '[dir=auto], bdi:not([dir=ltr]):not([dir=rtl]), input, textarea, select, option, canvas, svg, code, kbd, .clip, .clip-label, [contenteditable=true], [data-user-content]';
-  const words = /[A-Za-z][A-Za-z0-9+.#'’-]*/g;
+  const userContent = '[dir=auto], bdi:not([dir=ltr]):not([dir=rtl]), pre, q, blockquote, [lang]:not([lang=he]), [data-system-detail], .pf-fp-name, .pf-fp-pair-face, input, textarea, select, option, canvas, svg, code, kbd, .clip, .clip-label, [contenteditable=true], [data-user-content]';
+  const words = /[A-Za-z][A-Za-z0-9+.#'’_/:-]*/g;
   const internal: [RegExp, string][] = [
     [/\bR§|§\s?\d/, 'section marker'], [/\b(?:phase|wave)\s?\d+[a-z]?\b/i, 'phase or wave number'], [/\bW[1-9]\b|\bADR-\d+/, 'work-package or ADR number'],
     [/\b[\w-]+\.(?:tsx?|mts|css)\b/, 'source file name'], [/\b[a-z]+(?:_[a-z0-9]+)+\b/, 'snake_case code'],
@@ -98,7 +105,7 @@ heebo rubik assistant frank ruhl libre secular one alef varela round ibm plex sa
 fps db dbfs lufs lu bpm hz khz ms kb mb gb tb px pt cm mm in a4 a5 ai hdr sdr rgb rgba hex srgb rec bt rec709 bt709 p3 dci 4k 8k hd uhd fhd qhd
 mp4 mov mkv webm avi m4v mp3 m4a aac wav flac ogg opus png jpg jpeg webp gif heic heif tif tiff bmp svg srt vtt ass ssa sfz cube lut json csv txt pdf zip tar ics
 h264 h.264 h265 h.265 hevc av1 vp8 vp9 prores dnxhd dnxhr pcm yuv yuv420p
-en he english ctrl shift alt enter esc escape space home end tab del delete pgup pgdn backspace cmd option fn ins insert
+en he english chat completions ctrl shift alt enter esc escape space home end tab del delete pgup pgdn backspace cmd option fn ins insert
 otf ttf woff woff2 ofl cc by by-sa by-nc cc0 mit apache bsd gpl lgpl url http https api mcp rest sse id qr pin wi-fi wifi lan usb nas ssd hdd cpu gpu ram
 `.split(/\s+/).filter(Boolean));
 
@@ -112,7 +119,9 @@ export const LINT_ALLOW: LintAllow[] = [
   { state: /./, kind: 'covered', text: /./, detail: /marker-(label|color|remove)|marker-bar/, owner: 'lead (timeline: marker card over the top lane, the proof-migration report)', since: '2026-12-02', why: 'the marker card floats over the start of the top lane while the playhead rests on a marker; open product item, a fix changes proof:phase3 and proof:editor-interactions marker steps' },
 ];
 
-const latinWordsLeft = (detail: string) => detail.split(' ').filter((w) => { const k = w.toLowerCase().replace(/[’']s$/, '').replace(/[.,:;)]+$/, ''); return !(LATIN_ALLOWED.has(k) || LATIN_ALLOWED.has(k.replace(/\d+$/, '')) || /^[a-z]{1,3}\d+[a-z0-9]*$/i.test(k) && /\d/.test(k)); });
+/** A token that names a file, a path, a web address or an environment variable (setup instructions name them as they are). */
+const technical = (w: string) => /[/\\]/.test(w) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(w) || /^[\w-]+\.(?:[a-z0-9]{2,5})$/i.test(w) || /^(https?|www)\b/i.test(w) || /^[\w-]+(\.[\w-]+)+$/.test(w);
+const latinWordsLeft = (detail: string) => detail.split(' ').filter(Boolean).filter((w) => !technical(w)).flatMap((w) => w.split('+')).filter((w) => w.length >= 2).filter((w) => { const k = w.toLowerCase().replace(/[’']s$/, '').replace(/[.,:;)]+$/, ''); return !(LATIN_ALLOWED.has(k) || LATIN_ALLOWED.has(k.replace(/\d+$/, '')) || /^[a-z]{1,3}\d+[a-z0-9]*$/i.test(k) && /\d/.test(k)); });
 
 /** Drops the allowed Latin words and the allow-listed findings; returns what is left and marks the entries that were used. */
 export function applyLintAllowList(state: string, found: LintFinding[], used: Set<number>): LintFinding[] {

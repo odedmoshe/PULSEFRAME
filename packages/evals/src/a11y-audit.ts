@@ -1652,8 +1652,9 @@ async function main() {
     + (st.keyboardOk === false ? 1 : 0) + (st.startsInside === false ? 1 : 0) + (st.tabStepsThatLeftTheDialog ? 1 : 0) + (st.openUntilEscape === false ? 1 : 0) + (st.closed === false ? 1 : 0) + (st.focusReturned === false ? 1 : 0) + (st.shown === false ? 1 : 0) + (st.formatSelected === false ? 1 : 0) + (st.firstCardAtInlineStart === false ? 1 : 0);
   const total = report.runs.reduce((n: number, r: any) => n + r.unnamed.length + r.lowContrast.length + r.tabIssues.length + r.focus.missing.length + (r.states ?? []).reduce((m: number, st: any) => m + stateFindings(st), 0), 0);
   report.lintStaleAllow = unusedAllowEntries(lintUsed);
-  const lintTotal = report.runs.reduce((n: number, r: any) => n + (r.lint?.length ?? 0), 0) + report.lintStaleAllow.length;
-  report.findings = total + lintTotal;
+  const lintTotal = report.runs.reduce((n: number, r: any) => n + (r.lint?.length ?? 0) + (r.states ?? []).reduce((m: number, st: any) => m + (st.lint?.length ?? 0), 0), 0) + report.lintStaleAllow.length;
+  const restingLint = report.runs.reduce((n: number, r: any) => n + (r.lint?.length ?? 0), 0) + report.lintStaleAllow.length;
+  report.findings = total + restingLint; // state lint is already in total (stateFindings)
   for (const r of report.runs) for (const st of [{ state: 'resting', lint: r.lint }, ...(r.states ?? [])]) for (const f of st.lint ?? []) console.log(`  [lint ${r.uiLanguage} ${r.theme}] ${st.state}: ${f.kind} ${f.el} «${f.text}»${f.detail ? ` (${f.detail})` : ''}`);
   for (const x of report.lintStaleAllow) console.log(`  [lint] allow-list entry no longer needed: ${JSON.stringify(x)}`);
   const runFindings = (r: any) => (r.lint?.length ?? 0) + r.unnamed.length + r.lowContrast.length + r.tabIssues.length + r.focus.missing.length + (r.states ?? []).reduce((m: number, st: any) => m + stateFindings(st), 0);

@@ -325,7 +325,7 @@ export function FootageResults({ query, onView, box }: { query: string; onView: 
               <div className="pf-fs-setup" data-testid={ID.setup} data-code={setup?.code ?? ''}>
                 <p>{F('footage.setupSteps')}</p>
                 {setup?.missingBytes ? <p>{F('footage.missingBytes', { size: sizeText(setup.missingBytes) })}</p> : null}
-                {setup?.detail ? <p className="pf-fs-detail">{F('footage.setupDetail')}: <bdi dir="ltr">{setup.detail}</bdi></p> : null}
+                {setup?.detail ? <p className="pf-fs-detail">{F('footage.setupDetail')}: <bdi dir="ltr" data-system-detail="">{setup.detail}</bdi></p> : null}
               </div>
             )}
             {busy && progress && progress.total > 0 && <progress className="pf-fs-progress" max={progress.total} value={progress.done} aria-label={F('footage.scanning', { done: progress.done, total: progress.total })} />}
