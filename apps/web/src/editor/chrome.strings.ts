@@ -2,11 +2,11 @@
 const he = {
   // top bar
   logo: 'PULSEFRAME Studio', fileMenu: 'קובץ', fileNew: 'פרויקט חדש', fileNewName: 'פרויקט חדש', fileOpen: 'פתיחת פרויקט…', fileDuplicate: 'שכפול הפרויקט', fileDuplicateWhy: 'עותק של הפרויקט בשם חדש. קבצי המדיה משותפים ולא מועתקים.', centreLayer: 'מרכוז', fileGrowingWhy: 'צריך לפחות שתי תמונות בפרויקט. אפשר גם לבחור תמונות בלוח המדיה.', fileRename: 'שינוי שם', fileExport: 'ייצוא…', fileSavedAuto: 'נשמר אוטומטית', fileFailed: 'לא ניתן היה ליצור פרויקט. נסו שוב.', projectMenu: 'פרויקטים', rename: 'שינוי שם הפרויקט',
-  saved: 'נשמר', saving: 'שומר…', offline: 'לא מחובר · השינויים ממתינים', conflict: 'התנגשות · נטען מחדש', retrySave: 'ניסיון חוזר',
+  saved: 'נשמר', saving: 'שומר…', offline: 'לא מחובר · השינויים ממתינים', sessionLost: 'החיבור פג', conflict: 'התנגשות · נטען מחדש', retrySave: 'ניסיון חוזר',
   keys: { title: 'קיצורי מקלדת', play: 'ניגון ועצירה', split: 'פיצול בסמן', delete: 'מחיקה', undo: 'ביטול', range: 'תחילת וסוף טווח', frames: 'פריים אחורה / קדימה', palette: 'חיפוש פקודה', modes: 'מעבר בין המצבים', all: 'כל הקיצורים' },
   modeLabel: 'מצב עבודה', modeIs: (m: string) => `מצב: ${m}`, modes: { pro: 'עריכה', color: 'מראה', sound: 'סאונד', captions: 'כתוביות', deliver: 'מסירה', shorts: 'קטעים קצרים', perform: 'הופעה' },
   cmdPlaceholder: 'מה עושים? פקודה, אפקט, מעבר — או בקשה לעוזר', cmdShort: 'חיפוש פקודה', cmdOpen: 'פתיחת חיפוש הפקודות',
-  presence: 'נוכחים בפרויקט', owner: 'את/ה', agent: 'העוזר', agentMenu: 'העוזר',
+  presence: 'נוכחים בפרויקט', owner: 'אתם', agent: 'העוזר', agentMenu: 'העוזר',
   agentReady: 'מוכן ומחכה', agentPaused: 'מושהה', pauseAgent: 'השהיית העוזר', resumeAgent: 'חידוש העוזר', undoAgent: 'ביטול כל השינויים שלו', undoAgentWhy: 'עדיין לא זמין',
   undoTip: 'ביטול', redoTip: 'ביצוע מחדש', language: 'שפת הממשק',
   exportRing: 'ייצוא ברקע', exportOpen: 'פתיחת חלון הייצוא', exportFailed: 'הייצוא נכשל', exportCanceled: 'הייצוא בוטל', exportDone: 'הייצוא הסתיים', exportCancel: 'ביטול הייצוא', exportRetry: 'ניסיון חוזר בייצוא', exportDownload: 'הורדת הסרטון',
@@ -62,7 +62,7 @@ const he = {
 export type ChromeStrings = typeof he;
 const en: ChromeStrings = {
   logo: 'PULSEFRAME Studio', fileMenu: 'File', fileNew: 'New project', fileNewName: 'New project', fileOpen: 'Open project…', fileDuplicate: 'Duplicate project', fileDuplicateWhy: 'A copy of the project under a new name. The media files are shared, not copied.', centreLayer: 'Centre', fileGrowingWhy: 'Needs at least two pictures in the project. You can also choose pictures in the media panel.', fileRename: 'Rename', fileExport: 'Export…', fileSavedAuto: 'Saved automatically', fileFailed: 'Could not create a project. Try again.', projectMenu: 'Projects', rename: 'Rename project',
-  saved: 'Saved', saving: 'Saving…', offline: 'Offline · changes are waiting', conflict: 'Conflict · reloaded', retrySave: 'Try again',
+  saved: 'Saved', saving: 'Saving…', offline: 'Offline · changes are waiting', sessionLost: 'Connection expired', conflict: 'Conflict · reloaded', retrySave: 'Try again',
   keys: { title: 'Keyboard shortcuts', play: 'Play and stop', split: 'Split at the playhead', delete: 'Delete', undo: 'Undo', range: 'Range start and end', frames: 'Frame back / forward', palette: 'Find a command', modes: 'Switch modes', all: 'All shortcuts' },
   modeLabel: 'Work mode', modeIs: (m: string) => `Mode: ${m}`, modes: { pro: 'Edit', color: 'Look', sound: 'Sound', captions: 'Captions', deliver: 'Deliver', shorts: 'Shorts', perform: 'Perform' },
   cmdPlaceholder: 'What now? A command, an effect, a transition — or ask the assistant', cmdShort: 'Find a command', cmdOpen: 'Open the command search',
