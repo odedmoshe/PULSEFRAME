@@ -268,7 +268,13 @@ export interface LatticeSite { l: 0 | 1 | 2; i: number; j: number; /** cell side
 /** The particle of cell (i, j) of layer l at timeline `seconds`, or null when the cell is empty. Pure. */
 export function latticeSite(type: string, p: Params, W: number, H: number, l: 0 | 1 | 2, i: number, j: number, seconds: number, beat: BeatPosition | null): LatticeSite | null {
   const kind = kindOf(type, p, W, H);
-  if (!kind) return null;
+  return kind ? siteOf(kind, type, p, W, H, l, i, j, seconds, beat) : null;
+}
+/**
+ * latticeSite with the kind worked out once by the caller (audit 2026-12-02): latticeSites asked kindOf, and with it speedLimit, again
+ * for every cell of the frame, about 70 ms a frame at 2560×1280 whenever the speed limit was not held in the parameters. Same values.
+ */
+function siteOf(kind: Kind, type: string, p: Params, W: number, H: number, l: 0 | 1 | 2, i: number, j: number, seconds: number, beat: BeatPosition | null): LatticeSite | null {
   const { seed, dir } = kind;
   if (!(u(seed, l, i, j, 0) < kind.density)) return null;
   const k = DEPTHS[l], c = cellSize(type, p, H, l), travel = seconds * kind.speed * k * H;
@@ -318,7 +324,7 @@ export function latticeSites(type: string, p: Params, W: number, H: number, seco
     // a particle stays inside its cell, so the cells that meet [0, W) × [0, H) are all that can show
     const i0 = Math.floor(-ox / c), i1 = Math.floor((W - ox) / c), j0 = Math.floor(-oy / c), j1 = Math.floor((H - oy) / c);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const s = latticeSite(type, p, W, H, l, i, j, seconds, beat);
+      const s = siteOf(kind, type, p, W, H, l, i, j, seconds, beat);
       if (s && s.particle.alpha > 0) out.push(s);
     }
   }

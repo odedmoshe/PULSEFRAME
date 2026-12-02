@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { applyTransaction, createProject, diffEntities, migrateProject, restoreEntities, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { applyTransaction, BuildShortsBodySchema, createProject, deriveLesson, diffEntities, lessonArgsOf, migrateProject, planImport, planShorts, readOtio, restoreEntities, suggestBindings, toInterchange, validateProject, writeOtio, type LessonTxRow, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { f, kitchenSink, R, tx, video } from '../../core/src/crossFeature.testFixture.ts';
 import { evaluate } from './evaluate.ts';
 import { unitPose } from './textAnimation.ts';
@@ -300,6 +300,73 @@ describe('a transition between two clips used whole makes room for itself (D7)',
     for (let k = 588; k < 600; k++) { const out = evaluate(room.doc, f(k)).layers.find((l) => l.kind === 'video' && (l as { transition?: { role: string } }).transition?.role === 'out') as { sourceFrameIndex: number } | undefined; shown.push(out!.sourceFrameIndex); }
     expect(shown).toEqual(Array.from({ length: 12 }, (_, i) => 588 + i));
     expect(renderDiffs(r.doc, room.doc, (k) => (k < 588 ? k : k < 612 ? null : k - 12), 900, [])).toEqual([]);
+  });
+});
+
+describe('a long cue trimmed at its end keeps its pages (X3)', () => {
+  it('every remaining frame draws what it drew', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'trim_clip', args: { clipId: w.longCue, edge: 'end', to: f(200) } }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => (k < 200 ? k : null), 280, [w.pic])).toEqual([]);
+  });
+});
+
+describe('more copy sites on the all-fields project (X4): lesson replay, template apply, timeline import, shorts extraction', () => {
+  /** validates, undoes and redoes exactly, and adds no dangling reference */
+  const site = (before: ProjectDocument, after: ProjectDocument) => {
+    expect(validateProject(after)).toEqual([]);
+    expect(undone(before, after)).toEqual(before);
+    expect(redone(before, after)).toEqual(after);
+    expect(dangling(after)).toEqual(dangling(before));
+  };
+  it('lesson replay: a lesson learnt on the keyed, masked, subject-carrying picture applied to the photo and to the first picture', () => {
+    const w = kitchenSink();
+    let doc = w.doc, rev = 0;
+    const rows: LessonTxRow[] = [];
+    const commit = (ops: OpCall[]) => {
+      const r = applyTransaction(doc, ops, { idSeed: `ln${rev}_`, actor: 'user:local' });
+      rev++;
+      rows.unshift({ id: `tx_${rev}`, revision: rev, actor: 'user:local', kind: 'edit', label: null, requestId: null, undoes: null, undoneBy: null, ops: ops.map((x) => ({ op: x.op, args: structuredClone(x.args) as Record<string, unknown> })), results: r.results.map((x) => ({ op: x.op, ...(x.output ? { output: structuredClone(x.output) } : {}) })), changes: structuredClone(diffEntities(doc, r.doc)) });
+      doc = r.doc;
+    };
+    commit([{ op: 'trim_clip', args: { clipId: w.pic, edge: 'start', to: f(40), includeLinked: false } }]);
+    commit([{ op: 'apply_look', args: { clipId: w.pic, lookId: 'warm-sun' } }]);
+    commit([{ op: 'set_clip_gain', args: { clipId: w.snd, gain: 0.7 } }]);
+    const lesson = deriveLesson(doc, rows, w.pic);
+    expect(lesson.parts.length).toBeGreaterThan(0);
+    for (const target of [w.photo, w.pre]) {
+      const r = applyTransaction(doc, [{ op: 'apply_lesson', args: lessonArgsOf(lesson, lesson.parts.map((x) => x.key), [target]) as unknown as Record<string, unknown> }], { idSeed: `la_${target}`, actor: 'user:local' });
+      site(doc, r.doc);
+    }
+  });
+  it('template apply: a template run placed onto the all-fields project (its look spans the whole edit)', () => {
+    const w = kitchenSink();
+    const picture = { kind: 'image' as const, name: 't.png', contentHash: `sha256:${'7'.repeat(64)}`, byteSize: 1, container: 'png', mimeType: 'image/png', duration: T.ZERO, image: { width: 200, height: 200, codec: 'png', hasAlpha: true }, provenance: { origin: 'generated' as const, importedAt: '2026-12-02T00:00:00Z', importedBy: 'system', procedural: { id: 'element.shape.star-5', version: 2, generator: 'test' } } };
+    const ops = [
+      { op: 'add_clip', args: { assetId: { $asset: 'pic' }, start: f(300), duration: f(60) }, bind: 'one' },
+      { op: 'add_adjustment', args: { span: 'edit', effects: [{ type: 'color.grayscale' }] }, bind: 'look' },
+      { op: 'add_text', args: { text: 'תבנית', start: f(300), duration: f(60) }, bind: 'title' },
+    ];
+    const slots = [{ key: 'one', kind: 'picture', clipId: { $ref: 'one' }, accept: 'image' }, { key: 'look', kind: 'look', clipId: { $ref: 'look' } }, { key: 'title', kind: 'text', clipId: { $ref: 'title' } }];
+    const r = tx(w.doc, [{ op: 'apply_template', args: { templateId: 'tpl.x', templateVersion: 1, params: {}, steps: ['plan step'], assets: [{ key: 'pic', asset: picture }], ops, slots, recordRanges: true } }], true);
+    site(w.doc, r.doc);
+  });
+  it('timeline import: the project exported to OTIO and imported back into itself', () => {
+    const w = kitchenSink();
+    const text = writeOtio(toInterchange(w.doc).timeline, w.doc);
+    const { timeline } = readOtio(text, { projectRate: R });
+    const plan = planImport(w.doc, timeline, suggestBindings(w.doc, timeline.media), { name: 'בחזרה', fileName: 'x.otio', markMissing: true, lang: 'he' });
+    expect(plan.placed).toBeGreaterThan(0);
+    const r = tx(w.doc, [{ op: 'apply_timeline_import', args: plan.args as unknown as Record<string, unknown> }], true);
+    site(w.doc, r.doc);
+  });
+  it('shorts extraction: a short cut from the file the keyed, redacted, subject-carrying picture shows', () => {
+    const w = kitchenSink();
+    const words = Array.from({ length: 30 }, (_, k) => ({ text: `מילה${k}`, start: T.rt(k * 2, 5), duration: T.rt(2, 5) }));
+    const withText = tx(w.doc, [{ op: 'set_transcript', args: { assetId: w.A, language: 'he', segments: [{ start: T.ZERO, duration: T.rt(12, 1), text: words.map((x) => x.text).join(' '), words }] } }]).doc;
+    const plan = planShorts(withText, BuildShortsBodySchema.parse({ picks: [{ assetId: w.A, start: T.rt(2, 5), end: T.rt(10, 1) }] }), { createdAt: '2026-12-02T00:00:00Z', candidates: new Map(), features: new Map() });
+    const r = tx(withText, [{ op: 'apply_sequence_plan', args: { planKind: 'shorts', params: {}, steps: plan.steps, ops: plan.ops, origins: plan.origins } }], true);
+    site(withText, r.doc);
   });
 });
 

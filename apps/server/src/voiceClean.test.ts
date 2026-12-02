@@ -10,6 +10,7 @@
  *  - what is measured (bands, hum, the job, the speed) uses the engine's voiceMeter (W1). In a tree where that is still the
  *    contracts placeholder ('not implemented'), those tests are skipped and say so.
  */
+import { cpuStretch } from './loadStretch.testing.ts';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -199,7 +200,7 @@ describe('measure_voice: the server plumbing (with the labelled test-only stand-
     expect(locked.clipIds.sort()).toEqual([clipA, clipB].filter((id) => !onTrack.includes(id)).sort());
     for (const id of onTrack) expect(locked.note).toMatch(new RegExp(`Left out .*${id} \\(its track is locked\\)`));
     expect((await tx(pid, [{ op: 'update_track', args: { trackId, locked: false } }])).status).toBe(200);
-  });
+  }, 15_000); // audit 2026-12-02 (X1): honest work: 1.3 s alone under load 16
   it('a picture-only clip is 422 no_audio and an unknown clip 404, before anything is measured, also as a job (no job is made)', async () => {
     const still = await call(`/projects/${pid}/analysis/voice`, { clipId: stillClip });
     expect([still.status, still.body.error.code]).toEqual([422, 'no_audio']);
@@ -245,10 +246,14 @@ describe(`measure_voice: what the engine measures (voiceMeter)${NEEDS_METER}`, (
   it.skipIf(!METER_READY)('a 60 s recording is measured in at most 5 s here (reported)', async () => {
     const long = await upload(pid, 'long.wav', recording(60, { seed: 21 }));
     const id = (await tx(pid, [{ op: 'add_clip', args: { assetId: long, start: rt(100000) } }])).body.results[0].output.clipId;
+    // audit 2026-12-02 (X1): decode (an ffmpeg child) and meter, so the wall time is what counts; it is divided by how much slower than
+    // its own CPU this process runs around the call (cpuStretch: 1 on an idle machine, where the gate is exactly as strict as before)
+    const before = cpuStretch();
     const t0 = performance.now();
     const r = await call(`/projects/${pid}/analysis/voice`, { clipId: id });
-    const seconds = (performance.now() - t0) / 1000;
-    console.log(`measure_voice: 60 s recording measured in ${seconds.toFixed(2)} s (decode + meter, wall time on a shared machine)`);
+    const stretch = Math.max(before, cpuStretch());
+    const seconds = (performance.now() - t0) / 1000 / stretch;
+    console.log(`measure_voice: 60 s recording measured in ${seconds.toFixed(2)} s (decode + meter, wall time divided by the machine stretch ${stretch.toFixed(2)})`);
     expect(r.status).toBe(200);
     expect(r.body.report.analysedSeconds).toBeCloseTo(60, 3);
     expect(seconds).toBeLessThanOrEqual(5);

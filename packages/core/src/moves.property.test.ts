@@ -108,7 +108,7 @@ describe('properties of the planner (through the real apply_take)', () => {
     // every kind of step was exercised, and the common reasons to hold
     for (const op of ['add_track', 'add_adjustment', 'set_effect_keyframe', 'set_keyframe', 'replace_clip_keyframes', 'add_clip', 'add_text', 'set_clip_transform', 'apply_motion_preset', 'strobe']) expect(seen.get(op) ?? 0, op).toBeGreaterThan(0);
     for (const why of ['flash_limit', 'needs_gpu', 'no_picture', 'has_motion', 'outside_edit', 'no_music']) expect(reasons.has(why), why).toBe(true);
-  });
+  }, 30_000); // audit 2026-12-02 (X1): honest work: 200 documents through apply_take; 4.6 s alone under load 16
 
   for (const rate of RATES) {
     const fps = rate.num / rate.den;

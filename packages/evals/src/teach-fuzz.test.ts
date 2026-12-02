@@ -32,7 +32,7 @@ describe('teach fuzz row', () => {
     }
     expect(accepted).toBeGreaterThan(100);
     expect(refused).toBeGreaterThan(10);
-  });
+  }, 15_000); // audit 2026-12-02 (X1): honest work: 1.7 s alone under load 16
   it.runIf(LESSON_OPS_BUILT)('the built body: plan = commit, a valid document, exact undo after every accepted step', () => {
     let accepted = 0, refused = 0, rounded = 0, skipped = 0;
     for (const seed of [5, 6, 7, 8, 9, 10]) {
@@ -66,7 +66,7 @@ describe('teach fuzz row', () => {
     expect(refused).toBeGreaterThan(50);
     expect(skipped).toBeGreaterThan(50);
     expect(rounded).toBe(0); // the menu's times are whole frames of the project's own rate (rounding: lessonContracts.test.ts check 7)
-  });
+  }, 15_000); // audit 2026-12-02 (X1): honest work: 1.7 s alone under load 16
   it.runIf(LESSON_OPS_BUILT)('lessons derived from fuzzed logs (every operation, other actors, undos and redos) pass validation; applying them is accepted or an OpError', () => {
     let parts = 0, applied = 0;
     // Every other edit is drawn among the learnable operations (LEARN rows 'yes', genFocused), the rest from the whole menu (every
@@ -124,5 +124,5 @@ describe('teach fuzz row', () => {
     expect(parts).toBeGreaterThan(60);
     expect(KINDS.filter((k) => !kinds.has(k))).toEqual([]);
     expect(applied).toBeGreaterThan(15);
-  });
+  }, 15_000); // audit 2026-12-02 (X1): honest work: 2.2 s alone under load 16
 });

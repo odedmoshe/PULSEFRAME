@@ -140,14 +140,28 @@ describe('merge_cues keeps the first cue and says what of the second goes (D6)',
     const plain = X(r0.doc, [{ op: 'merge_cues', args: { clipId: w.cue } }]);
     expect(plain.results[0]!.output).toBeUndefined();
   });
-  it('no locale-dependent case mapping in core or engine (a Turkish system would lowercase I to ı)', async () => {
+  it('no locale-dependent case mapping or ordering in core or engine (a Turkish system would lowercase I to ı; X5: localeCompare orders by the machine\'s language)', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const hits: string[] = [];
     for (const dir of ['packages/core/src', 'packages/engine/src']) {
-      const walk = (p: string) => { for (const e of readdirSync(p, { withFileTypes: true })) { const q = join(p, e.name); if (e.isDirectory()) walk(q); else if (q.endsWith('.ts') && !q.includes('.test.')) { if (/\.toLocale(Lower|Upper)Case\(/.test(readFileSync(q, 'utf8'))) hits.push(q); } } };
+      const walk = (p: string) => { for (const e of readdirSync(p, { withFileTypes: true })) { const q = join(p, e.name); if (e.isDirectory()) walk(q); else if (q.endsWith('.ts') && !q.includes('.test.')) { if (/\.toLocale(Lower|Upper)Case\(|\.localeCompare\(/.test(readFileSync(q, 'utf8'))) hits.push(q); } } };
       walk(join(new URL('../../..', import.meta.url).pathname, dir));
     }
     expect(hits).toEqual([]);
+  });
+});
+
+describe('a cue keeps its pages through an end trim (X3)', () => {
+  it('trimming the end of a long cue: every remaining frame shows the page it showed; a one-page cue stores nothing', async () => {
+    const { kitchenSink, f: F, tx: X } = await import('./crossFeature.testFixture.ts');
+    const { findClip } = await import('./index.ts');
+    const w = kitchenSink();
+    const r = X(w.doc, [{ op: 'trim_clip', args: { clipId: w.longCue, edge: 'end', to: F(200) } }]);
+    const cue = findClip(r.doc, w.longCue)!.clip;
+    expect([cue.clockOffset, cue.type === 'caption' && cue.clockTotal]).toEqual([undefined, F(120)]);
+    expect(validateProject(r.doc)).toEqual([]);
+    const short = X(w.doc, [{ op: 'trim_clip', args: { clipId: w.cue, edge: 'end', to: F(60) } }]);
+    expect(findClip(short.doc, w.cue)!.clip).not.toHaveProperty('clockTotal');
   });
 });

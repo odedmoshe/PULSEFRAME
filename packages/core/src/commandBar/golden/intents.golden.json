@@ -443,6 +443,7 @@
     "args": {
      "clipId": "clp_fx1_2",
      "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -451,6 +452,16 @@
     "args": {
      "clipId": "clp_fx1_4",
      "frames": 15,
+     "makeRoom": true,
+     "type": "dissolve"
+    },
+    "op": "set_transition"
+   },
+   {
+    "args": {
+     "clipId": "clp_fx1_5",
+     "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -459,6 +470,7 @@
     "args": {
      "clipId": "clp_fx2_0",
      "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -466,8 +478,7 @@
   ],
   "notes": [
    "default_used",
-   "default_used",
-   "skipped_no_handle"
+   "default_used"
   ]
  },
  "transitions_all · מעבר רך בין כל הקליפים": {
@@ -478,6 +489,7 @@
     "args": {
      "clipId": "clp_fx1_2",
      "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -486,6 +498,16 @@
     "args": {
      "clipId": "clp_fx1_4",
      "frames": 15,
+     "makeRoom": true,
+     "type": "dissolve"
+    },
+    "op": "set_transition"
+   },
+   {
+    "args": {
+     "clipId": "clp_fx1_5",
+     "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -494,14 +516,14 @@
     "args": {
      "clipId": "clp_fx2_0",
      "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
    }
   ],
   "notes": [
-   "default_used",
-   "skipped_no_handle"
+   "default_used"
   ]
  },
  "transitions_all · add transitions between all clips": {
@@ -512,6 +534,7 @@
     "args": {
      "clipId": "clp_fx1_2",
      "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -520,6 +543,16 @@
     "args": {
      "clipId": "clp_fx1_4",
      "frames": 15,
+     "makeRoom": true,
+     "type": "dissolve"
+    },
+    "op": "set_transition"
+   },
+   {
+    "args": {
+     "clipId": "clp_fx1_5",
+     "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -528,6 +561,7 @@
     "args": {
      "clipId": "clp_fx2_0",
      "frames": 15,
+     "makeRoom": true,
      "type": "dissolve"
     },
     "op": "set_transition"
@@ -535,8 +569,7 @@
   ],
   "notes": [
    "default_used",
-   "default_used",
-   "skipped_no_handle"
+   "default_used"
   ]
  },
  "transition_here · הוסף מעבר כאן": {

@@ -206,7 +206,7 @@ describe('fuzz: all editing operations, five frame rates', () => {
       const s = run(seed, () => Object.entries(total.byOp).filter(([, [a]]) => a === 0).map(([k]) => k));
       total.accepted += s.accepted; total.refused += s.refused;
       for (const [k, [a, r]] of Object.entries(s.byOp)) { const t = (total.byOp[k] ??= [0, 0]); t[0] += a; t[1] += r; }
-    });
+    }, 20_000); // audit 2026-12-02 (X1): honest work, up to 2.6 s a seed alone under load 17; seeds 9 and 10 passed 5 s in a busy batch
   }
   it('the fuzz exercised every operation it knows, and each was accepted at least once', () => {
     const never = Object.entries(total.byOp).filter(([, [a]]) => a === 0).map(([k]) => k);

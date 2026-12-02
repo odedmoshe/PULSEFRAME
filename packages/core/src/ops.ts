@@ -1271,6 +1271,7 @@ defineOp({
         }
         assertFree(track, clip.start, a.to, new Set([clip.id]));
         if (ramp && clip.type === 'media') clip.rampWindow = ramp;
+        keepPageSpan(d, track, clip, clip.duration); // X3: a cue that pages keeps its pages where they were (clipClock.ts)
         clip.duration = duration;
         clampFades(clip);
         fitTextAnimation(clip, d.settings.frameRate, { in: true, out: true }); // a title cut shorter than its text animation keeps what fits

@@ -84,5 +84,5 @@ describe('Enter with the real grammar', () => {
       if (key !== want || (!runs && key === BAR_KEYS.result)) wrong.push({ id: item.id, lang, text, kind: view.kind, key });
     }
     expect(wrong).toEqual([]);
-  });
+  }, 20_000); // audit 2026-12-02 (X1): honest work: every registry name in two languages through the real grammar; 3.4 s alone under load 16
 });

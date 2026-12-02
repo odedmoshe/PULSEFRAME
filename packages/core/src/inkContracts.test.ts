@@ -247,5 +247,5 @@ describe('builders (W1)', () => {
     expect(seen.accepted).toBeGreaterThan(100);
     expect(seen.byOp.add_ink).toBeGreaterThan(50);
     expect([...seen.ink].sort()).toEqual(expect.arrayContaining(['coord', 'gap', 'lengths', 'notInk', 'nothing', 'time']));
-  });
+  }, 20_000); // audit 2026-12-02 (X1): honest work: 300 fuzz steps, each validated and undone; 2.9 s alone under load 16, about 1 s idle; the 5 s default failed only when the machine was busy
 });

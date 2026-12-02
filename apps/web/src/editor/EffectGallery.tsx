@@ -14,7 +14,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import * as T from '@pulseframe/time';
-import { adjustmentRefusal, applyTransaction, COLOR_LOOKS, createProject, drawnName, EFFECTS, PICKABLE_EFFECTS, findClip, MOTION_PRESETS, TEXT_PRESETS, TRANSITIONS, type Clip, type OpCall, type ProjectDocument, switchFrame, TRANSITION_CATEGORIES, velocityNeeds } from '@pulseframe/core';
+import { adjustmentRefusal, applyTransaction, COLOR_LOOKS, createProject, drawnName, EFFECTS, PICKABLE_EFFECTS, findClip, MOTION_PRESETS, previousAdjacent, TEXT_PRESETS, TRANSITIONS, type Clip, type OpCall, type ProjectDocument, switchFrame, TRANSITION_CATEGORIES, velocityNeeds } from '@pulseframe/core';
 import { drawGraph, evaluate, FlashGuard, type FrameImage } from '@pulseframe/engine';
 import { fillIn, type Key } from '@pulseframe/i18n';
 import { ensureFonts } from '../fonts.ts';
@@ -437,12 +437,13 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
     if (it.kind === 'transition') setPicked(it.id);
   };
   /** Every cut after the first clip of this clip's track that has room for a transition: the clips a transition may go on. */
-  const cuts = (): { id: string; room: NonNullable<ReturnType<typeof transitionRoom>> }[] => {
+  const cuts = (): { id: string; room: NonNullable<ReturnType<typeof transitionRoom>>; own: number }[] => {
     const d = editor.doc;
     if (!d) return [];
     const f = findClip(d, clip.id);
     if (!f) return [];
-    return f.track.clips.flatMap((c) => { const room = c.type === 'media' ? transitionRoom(d, c.id) : null; return room && room.maxFrames >= 1 ? [{ id: c.id, room }] : []; });
+    // a cut without spare video is included too (X2): the editor's set_transition makes room for it in the same commit
+    return f.track.clips.flatMap((c) => { const room = c.type === 'media' ? transitionRoom(d, c.id) : null; return room && (room.maxFrames >= 1 || ((room.limit === 'previous' || room.limit === 'start') && previousAdjacent(f.track, c))) ? [{ id: c.id, room, own: T.frameIndexAt(c.duration, d.settings.frameRate) }] : []; });
   };
   const applyAll = async (type: string, shuffle: boolean) => {
     if (flight.busy || !editor.doc) return;
@@ -452,7 +453,7 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
     const calls: OpCall[] = list.map((c) => {
       const id = shuffle ? pool[Math.floor(Math.random() * pool.length)]!.id : type;
       const wanted = DEFAULT_TRANSITION_FRAMES;
-      return { op: 'set_transition', args: { clipId: c.id, type: id, frames: transitionLength(c.room, wanted) || c.room.maxFrames } };
+      return { op: 'set_transition', args: { clipId: c.id, type: id, frames: transitionLength(c.room, wanted) || c.room.maxFrames || Math.min(wanted, c.own) } };
     });
     setBusyKey('all');
     try {
