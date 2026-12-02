@@ -19,11 +19,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { LibraryRecordSchema, RECORDING_API, SOURCE_OP, SourceRecordSchema, IMPORT_STAGE, convertingStage, importCardState, importErrorRetryable, LUT_MAX_TEXT_LENGTH, type Asset, type ImportErrorCode, type ImportJobView, type ImportRoom } from '@pulseframe/core';
+import { LibraryRecordSchema, RECORDING_CONFORM_RECIPE, recordingConformNeedBytes, RecordingRecordSchema, SOURCE_OP, SourceRecordSchema, IMPORT_STAGE, convertingStage, importCardState, importErrorRetryable, LUT_MAX_TEXT_LENGTH, type Asset, type ImportErrorCode, type ImportJobView, type ImportRoom, type RecordingConformReading } from '@pulseframe/core';
 import { readCapture } from './captureMeta.ts';
-import { CONFORM_RECIPE, diskReserveRefuses, IMPORT_JOB_TYPE, importIdempotencyKey, importTempName, type AdoptRequest, type ImportJobError, type ImportJobInput, type ImportJobOutput, type ImportQueue, type ImportQueueDeps, type LibraryJobInput, type ReceiveRequest } from './importContracts.ts';
+import { CONFORM_RECIPE, diskReserveRefuses, IMPORT_JOB_TYPE, importIdempotencyKey, importTempName, type AdoptRequest, type ImportJobError, type ImportJobInput, type ImportJobOutput, type ImportQueue, type ImportQueueDeps, type LibraryJobInput, type ReceiveRequest, type RecordingImportPart } from './importContracts.ts';
 import { libraryError } from './library/contract.ts';
-import { buildImportedAsset, cleanRelativePath, cleanUploadName, ConformError, conformExtension, conformRecord, conformVideo, describeMedia, NeedsConform, prepareWithoutConform, receiveOriginal, type MediaMeta } from './ingest.ts';
+import { buildImportedAsset, cleanRelativePath, cleanUploadName, ConformError, conformExtension, conformRecord, conformVideo, describeMedia, NeedsConform, prepareWithoutConform, receiveOriginal, recordingGridReading, recordingNeeds, type MediaMeta } from './ingest.ts';
 import { assertStorageRoom, dataDirBytes, freeDiskBytes, UploadLedger } from './storage.ts';
 import { ApiError, type JobRow } from './store.ts';
 
@@ -43,7 +43,7 @@ export function conformNeedBytes(originalBytes: number, needs: NeedsConform): nu
 }
 
 /** What the queue keeps beside the shared job output: the recipe a converted result was made by (conform reuse is keyed by it). */
-type StoredOutput = ImportJobOutput & { recipe?: string; /** LIBRARY BRANCH (worker A): use_library_item wrote its record onto an asset that existed */ recordAttached?: boolean; /** SOURCE BRANCH (wave 8 sources): use_source_item's answer */ libraryKept?: boolean; warnings?: unknown[] };
+type StoredOutput = ImportJobOutput & { recipe?: string; /** LIBRARY BRANCH (worker A): use_library_item wrote its record onto an asset that existed */ recordAttached?: boolean; /** SOURCE BRANCH (wave 8 sources): use_source_item's answer */ libraryKept?: boolean; warnings?: unknown[]; /** RECORDING BRANCH (wave 8 capture, C2): the grid reading of a screen/camera take (core RecordingConformReading) */ recordingConform?: RecordingConformReading };
 
 export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
   const { store, lane, derivatives } = deps;
@@ -63,6 +63,10 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
   const ledger = new UploadLedger(store);
   let stopped = false;
   let pumpScheduled = false;
+  /** RECORDING BRANCH (wave 8 capture, C2): the measured remaining time of the running conversion, seconds (ffmpeg's speed so far) */
+  const remaining = new Map<string, number>();
+  /** RECORDING BRANCH: the recipe a conversion is made by (a take: RECORDING_CONFORM_RECIPE, so reuse never crosses rates or recipes) */
+  const recipeOf = (needs: NeedsConform | null): string => needs?.recipe ?? CONFORM_RECIPE;
 
   const jobOf = (jobId: string): JobRow | null => { try { return store.getJob(jobId); } catch { return null; } };
   const inputOf = (job: JobRow) => job.input as ImportJobInput;
@@ -120,7 +124,8 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
   function fail(job: JobRow, code: ImportErrorCode, message: string, status: number, details?: Record<string, unknown>, hint?: string) {
     store.updateJob(job.id, { status: 'failed', stage: null, error: errorOf(job, code, message, status, details, hint) });
     // A file that could not be read or converted fails the same way again: its bytes go at once unless something else uses them.
-    if (code === 'unsupported_media' || code === 'conform_failed') dropOriginalIfUnused(job);
+    // RECORDING BRANCH (wave 8 capture): a take's bytes are kept even then («מה שהוקלט נשמר»); the storage clean-up finds them later
+    if ((code === 'unsupported_media' || code === 'conform_failed') && !inputOf(job).recording) dropOriginalIfUnused(job);
     settle(job.id);
   }
   /**
@@ -167,7 +172,7 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
   };
 
   /** Commits the asset under the job's idempotency key (kind 'background' keeps it off the same actor's default Ctrl+Z). */
-  function commitAsset(job: JobRow, asset: Omit<Asset, 'id'>, extra: { converted: boolean; reusedConform: boolean; conformSeconds: number | null; reasons: ImportJobOutput['reasons']; recipe?: string }) {
+  function commitAsset(job: JobRow, asset: Omit<Asset, 'id'>, extra: { converted: boolean; reusedConform: boolean; conformSeconds: number | null; reasons: ImportJobOutput['reasons']; recipe?: string; recordingConform?: RecordingConformReading }) {
     if (canceledMeanwhile(job)) return;
     const input = inputOf(job);
     let r;
@@ -186,7 +191,7 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
     }
     const out = r.results[0]?.output as { assetId: string; deduplicated: boolean; recordAttached?: boolean; libraryKept?: boolean; warnings?: unknown[] } | undefined;
     if (!out?.assetId) return fail(job, 'internal_error', 'the import operation gave no asset', 500);
-    succeed(job, { assetId: out.assetId, revision: r.revision, deduplicated: !!out.deduplicated, converted: extra.converted, reusedConform: extra.reusedConform, reasons: extra.reasons, contentHash: asset.contentHash, conformSeconds: extra.conformSeconds, ...(extra.recipe ? { recipe: extra.recipe } : {}), ...(input.library ? { recordAttached: !!out.recordAttached } : {}), ...(input.source ? { recordAttached: !!out.recordAttached, libraryKept: !!out.libraryKept, warnings: Array.isArray(out.warnings) ? out.warnings : [] } : {}) });
+    succeed(job, { assetId: out.assetId, revision: r.revision, deduplicated: !!out.deduplicated, converted: extra.converted, reusedConform: extra.reusedConform, reasons: extra.reasons, contentHash: asset.contentHash, conformSeconds: extra.conformSeconds, ...(extra.recipe ? { recipe: extra.recipe } : {}), ...(input.library ? { recordAttached: !!out.recordAttached } : {}), ...(input.source ? { recordAttached: !!out.recordAttached, libraryKept: !!out.libraryKept, warnings: Array.isArray(out.warnings) ? out.warnings : [] } : {}), ...(extra.recordingConform ? { recordingConform: extra.recordingConform } : {}) });
     ensureDerivatives(job.projectId, out.assetId);
   }
   function ensureDerivatives(projectId: string, assetId: string) {
@@ -195,8 +200,14 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
       if (a) derivatives.ensure(a);
     } catch { /* thumbnails are progressive; their absence never fails an import */ }
   }
-  const provenanceOf = (job: JobRow): Asset['provenance'] => {
+  const provenanceOf = (job: JobRow, conformedTo?: { num: number; den: number }): Asset['provenance'] => {
     const i = inputOf(job);
+    // RECORDING BRANCH (wave 8 capture): upload.recording as the page reported it, its rate the one the take was conformed to (C2c)
+    if (i.recording) {
+      const { rate: _asked, ...rec } = i.recording.record;
+      const recording = { ...rec, ...(conformedTo && rec.kind !== 'voice' ? { rate: { ...conformedTo } } : {}) };
+      return { origin: 'upload', importedAt: i.receivedAt, importedBy: job.actor, upload: { via: i.via, jobId: job.id, recording } } as Asset['provenance'];
+    }
     // LIBRARY BRANCH (worker A): a library copy carries its licence record and no upload record (validate.ts library_provenance)
     if (i.library) return { origin: 'upload', importedAt: i.receivedAt, importedBy: job.actor, library: i.library.record } as Asset['provenance'];
     // SOURCE BRANCH (wave 8 sources): a fetched file carries its source record and no upload record (validate.ts source_provenance)
@@ -236,8 +247,8 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
     return a ? { asset: a, revision: p.revision } : null;
   }
   /** A conversion of the same original by the same recipe whose result is still stored. */
-  function reusable(originalHash: string): string | null {
-    const rows = store.db.prepare("SELECT output FROM jobs WHERE type = ? AND status = 'succeeded' AND json_extract(input, '$.originalHash') = ? AND json_extract(output, '$.recipe') = ? AND json_extract(output, '$.converted') = 1 ORDER BY updated_at DESC").all(IMPORT_JOB_TYPE, originalHash, CONFORM_RECIPE) as { output: string }[];
+  function reusable(originalHash: string, recipe: string): string | null {
+    const rows = store.db.prepare("SELECT output FROM jobs WHERE type = ? AND status = 'succeeded' AND json_extract(input, '$.originalHash') = ? AND json_extract(output, '$.recipe') = ? AND json_extract(output, '$.converted') = 1 ORDER BY updated_at DESC").all(IMPORT_JOB_TYPE, originalHash, recipe) as { output: string }[];
     for (const r of rows) {
       try {
         const h = JSON.parse(r.output).contentHash as string;
@@ -247,7 +258,7 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
     return null;
   }
   /** Ends a job early when it needs no work of its own. True when the job is finished. */
-  async function shortcut(job: JobRow, needs: NeedsConform | null): Promise<boolean> {
+  async function shortcut(job: JobRow, needs: NeedsConform | null, recordingConform?: RecordingConformReading): Promise<boolean> {
     const input = inputOf(job);
     // LIBRARY BRANCH (worker A): no short-cut for a library copy; use_library_item finds the duplicate and attaches the record
     // SOURCE BRANCH (wave 8 sources): no short-cut for a fetched file either; use_source_item finds the duplicate and attaches the record
@@ -257,14 +268,14 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
       return true;
     }
     if (!needs) return false;
-    const reuse = reusable(input.originalHash);
+    const reuse = reusable(input.originalHash, recipeOf(needs));
     if (!reuse) return false;
     let meta: MediaMeta;
     try { meta = await describeMedia(store.blobPath(reuse)); } catch { return false; } // not readable any more: convert again
     if (needs.alpha && !meta.video?.hasAlpha) return false; // an earlier conversion (before wave 8 G2) dropped the alpha: convert again
     const capture = await captureOf(job);
-    const asset = buildImportedAsset({ meta, name: input.name, contentHash: reuse, byteSize: fs.statSync(store.blobPath(reuse)).size, provenance: provenanceOf(job), capture, conform: conformRecord(needs, input.originalHash, input.byteSize) });
-    commitAsset(job, asset, { converted: true, reusedConform: true, conformSeconds: null, reasons: needs.reasons, recipe: CONFORM_RECIPE });
+    const asset = buildImportedAsset({ meta, name: input.name, contentHash: reuse, byteSize: fs.statSync(store.blobPath(reuse)).size, provenance: provenanceOf(job, needs.targetRate), capture, conform: conformRecord(needs, input.originalHash, input.byteSize) });
+    commitAsset(job, asset, { converted: true, reusedConform: true, conformSeconds: null, reasons: needs.reasons, recipe: recipeOf(needs), ...(recordingConform ? { recordingConform } : {}) });
     return true;
   }
 
@@ -281,7 +292,7 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
     // Step 0: a commit made before a crash; nothing is probed or converted again.
     const own = ownCommit(job);
     if (own?.kind === 'own') {
-      succeed(job, { assetId: own.assetId, revision: own.revision, deduplicated: false, converted: !!own.asset.conform, reusedConform: false, reasons: own.asset.conform?.reasons ?? [], contentHash: own.asset.contentHash, conformSeconds: null, ...(own.asset.conform && !own.asset.conform.reasons.includes('still-format') ? { recipe: CONFORM_RECIPE } : {}) });
+      succeed(job, { assetId: own.assetId, revision: own.revision, deduplicated: false, converted: !!own.asset.conform, reusedConform: false, reasons: own.asset.conform?.reasons ?? [], contentHash: own.asset.contentHash, conformSeconds: null, ...(own.asset.conform && !own.asset.conform.reasons.includes('still-format') ? { recipe: input.recording && input.recording.record.kind !== 'voice' ? RECORDING_CONFORM_RECIPE : CONFORM_RECIPE } : {}) });
       ensureDerivatives(job.projectId, own.assetId);
       return;
     }
@@ -307,6 +318,26 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
     }
     if (stopped) { if (prepared.route === 'still') fs.rmSync(prepared.file, { force: true }); return; }
     if (canceledMeanwhile(job)) { if (prepared.route === 'still') fs.rmSync(prepared.file, { force: true }); return; }
+    // ---- RECORDING BRANCH (wave 8 capture; verify C1, C2): a screen/camera take is always conformed (conform-rec-1; the screen at
+    // the panel's rate, the camera at the standard rate nearest its measured one); the voice goes as it is ----
+    let recNeeds: NeedsConform | null = null;
+    if (input.recording) {
+      try { recNeeds = recordingNeeds(prepared, input.recording.record, input.recording.activeMs); } catch (e) {
+        if (prepared.route === 'still') fs.rmSync(prepared.file, { force: true });
+        if (e instanceof ApiError) return fail(job, 'unsupported_media', e.message, 415, { ...e.details, recording: input.recording.record.kind }, e.hint);
+        throw e;
+      }
+    }
+    if (recNeeds) {
+      const reading = await recordingGridReading(blob, recNeeds.targetRate);
+      if (stopped || canceledMeanwhile(job)) return;
+      if (await shortcut(job, recNeeds, reading)) return;
+      if (canceledMeanwhile(job)) return;
+      store.updateJob(jobId, { status: 'queued', stage: null, output: { reasons: recNeeds.reasons, recordingConform: reading } });
+      convertQueue.push({ jobId, needs: recNeeds });
+      return;
+    }
+    // ---- end of the recording branch ----
     if (prepared.route === 'lut') {
       const asset = buildImportedAsset({ meta: prepared.meta, name: input.name, contentHash: input.originalHash, byteSize: input.byteSize, provenance: provenanceOf(job), capture: null });
       return commitAsset(job, asset, { converted: false, reusedConform: false, conformSeconds: null, reasons: [] });
@@ -359,8 +390,10 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
       }
       if (canceledMeanwhile(job)) return;
       // Another job may have brought the same bytes in while this one waited.
-      if (await shortcut(job, needs)) return;
-      const need = conformNeedBytes(input.byteSize, needs);
+      const recordingConform = input.recording ? ((job.output ?? {}) as StoredOutput).recordingConform : undefined;
+      if (await shortcut(job, needs, recordingConform)) return;
+      // RECORDING BRANCH (C1): a take's conversion is estimated from its bytes (2.5 ×, an estimate), not the 0.6 bit/pixel figure
+      const need = input.recording ? recordingConformNeedBytes(input.byteSize) : conformNeedBytes(input.byteSize, needs);
       const free = freeBytes(store.dataDir);
       if (free !== null && free - deps.reserveBytes < need) return fail(job, 'disk_full', 'there is not enough free disk space to convert this file', 507, { needBytes: need, freeBytes: free, reserveBytes: deps.reserveBytes }, 'Free some disk space, then retry the file.');
       let last = 0;
@@ -377,6 +410,7 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
             last = pct; lastAt = t;
             store.updateJob(jobId, { stage: convertingStage(pct) });
           },
+          onRemaining: (seconds) => { if (!stopped && !ac.signal.aborted) remaining.set(jobId, seconds); },
         });
       } catch (e) {
         if (stopped) return;
@@ -394,9 +428,10 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
       store.putBlob(c.contentHash, out, c.byteSize, c.meta.mimeType);
       release?.(); release = null;
       if (canceledMeanwhile(job)) return;
-      const asset = buildImportedAsset({ meta: c.meta, name: input.name, contentHash: c.contentHash, byteSize: c.byteSize, provenance: provenanceOf(job), capture: await captureOf(job), conform: conformRecord(needs, input.originalHash, input.byteSize) });
-      commitAsset(job, asset, { converted: true, reusedConform: false, conformSeconds, reasons: needs.reasons, recipe: CONFORM_RECIPE });
+      const asset = buildImportedAsset({ meta: c.meta, name: input.name, contentHash: c.contentHash, byteSize: c.byteSize, provenance: provenanceOf(job, needs.targetRate), capture: await captureOf(job), conform: conformRecord(needs, input.originalHash, input.byteSize) });
+      commitAsset(job, asset, { converted: true, reusedConform: false, conformSeconds, reasons: needs.reasons, recipe: recipeOf(needs), ...(recordingConform ? { recordingConform } : {}) });
     } finally {
+      remaining.delete(jobId);
       release?.();
       try { fs.rmSync(out, { force: true }); } catch { /* a busy file (Windows): recovery removes it */ }
     }
@@ -428,6 +463,8 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
           throw new ApiError(400, 'invalid_request', 'a fetched file needs a valid source record naming its bytes', {});
       }
       // ---- end of the source branch ----
+      // ---- RECORDING BRANCH (wave 8 capture): a take as a stream (normally it is adopted, C6): a valid record, via the browser, alone
+      if (req.recording) assertRecordingPart(req.recording, req.via, !!(req.library || req.source));
       if (!store.db.prepare('SELECT 1 FROM projects WHERE id = ?').get(req.projectId)) throw new ApiError(404, 'project_not_found', `project ${req.projectId} not found`, { projectId: req.projectId }, 'Call list_projects.');
       const { name, isCube } = cleanUploadName(req.name);
       const relativePath = req.via === 'folder' ? cleanRelativePath(req.relativePath) : undefined;
@@ -482,6 +519,7 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
           retryOf: null,
           ...(req.library ? { library: req.library } : {}), // LIBRARY BRANCH (worker A)
           ...(req.source ? { source: { record: req.source.record, expect: { sha256: req.source.expect.sha256 }, fetchJobId: req.source.fetchJobId } } : {}), // SOURCE BRANCH (wave 8 sources)
+          ...(req.recording ? { recording: recordingPartOf(req.recording) } : {}), // RECORDING BRANCH (wave 8 capture)
         };
         // Stored and enqueued in one synchronous step: no job without its bytes, no bytes without a job.
         const row = store.db.transaction(() => {
@@ -506,9 +544,40 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
     },
 
     adopt(req: AdoptRequest): JobRow {
-      // RECORDING BRANCH (wave 8 capture; importContracts.ts AdoptRequest, verify C6): W1 builds it
-      void req;
-      throw new ApiError(501, RECORDING_API.notBuilt.code, RECORDING_API.notBuilt.message(), {}, RECORDING_API.notBuilt.hint);
+      // RECORDING BRANCH (wave 8 capture; importContracts.ts AdoptRequest, verify C6): the finished part becomes the original by RENAME
+      // (store.putBlob) and the import job is created in the same synchronous step; no second copy, no ceiling or reserve again.
+      // Idempotent per recording job: an import job that already names it is returned (a crash between this step and the recording
+      // job's stage 'imported'). With the part already gone, a blob of the stated hash and size stands in for it (a crash between the
+      // rename and the commit of this step's transaction).
+      if (stopped) throw new ApiError(503, 'shutting_down', 'the server is stopping; the take is kept and imported after it restarts');
+      assertRecordingPart(req.recording, 'browser', false);
+      const existing = store.db.prepare("SELECT id FROM jobs WHERE type = ? AND json_extract(input, '$.recording.recordingJobId') = ? ORDER BY created_at LIMIT 1").get(IMPORT_JOB_TYPE, req.recording.recordingJobId) as { id: string } | undefined;
+      if (existing) return store.getJob(existing.id);
+      if (!/^sha256:[0-9a-f]{64}$/.test(req.hash) || !Number.isSafeInteger(req.byteSize) || req.byteSize <= 0) throw new ApiError(400, 'invalid_request', 'an adopted take needs its sha256 and its size', {});
+      const part = path.resolve(req.path);
+      if (path.dirname(part) !== path.resolve(store.tmpDir) || !/^rec_[A-Za-z0-9_-]{1,80}\.part$/.test(path.basename(part))) throw new ApiError(400, 'invalid_request', 'only a recording part in the data folder\'s tmp/ can be adopted', {});
+      if (!store.db.prepare('SELECT 1 FROM projects WHERE id = ?').get(req.projectId)) throw new ApiError(404, 'project_not_found', `project ${req.projectId} not found`, { projectId: req.projectId }, 'Call list_projects.');
+      const sizeOf = (f: string) => { try { return fs.statSync(f).size; } catch { return -1; } };
+      const partSize = sizeOf(part);
+      const blobSize = sizeOf(store.blobPath(req.hash));
+      if (partSize !== req.byteSize && blobSize !== req.byteSize) throw new ApiError(409, 'original_gone', 'the recorded part is not on the disk at its stated size', { byteSize: req.byteSize, partBytes: partSize < 0 ? null : partSize });
+      const { name } = cleanUploadName(req.name);
+      const input: ImportJobInput = {
+        originalHash: req.hash, byteSize: req.byteSize, name, via: 'browser',
+        receivedAt: new Date(now()).toISOString(), commitKind: 'background',
+        ...(req.batchId ? { batchId: req.batchId } : {}), retryOf: null,
+        recording: recordingPartOf(req.recording),
+      };
+      const mime = req.recording.record.kind === 'voice' ? 'audio/wav' : 'application/octet-stream';
+      const row = store.db.transaction(() => {
+        if (partSize === req.byteSize) store.putBlob(req.hash, part, req.byteSize, mime);
+        else store.db.prepare('INSERT OR IGNORE INTO blobs (hash, size, mime, created_at) VALUES (?,?,?,?)').run(req.hash, req.byteSize, mime, new Date(now()).toISOString());
+        return store.createJob(req.projectId, IMPORT_JOB_TYPE, req.actor, input);
+      })();
+      emit(row);
+      probeQueue.push(row.id);
+      schedule();
+      return row;
     },
 
     list(projectId: string): ImportJobView[] {
@@ -532,6 +601,8 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
         error: error && job.status !== 'succeeded' ? { code: error.code, message: error.message, retryable: error.retryable } : null,
         batchId: input.batchId ?? null, dropId: input.dropId ?? null, retryOf: input.retryOf ?? null, attempt: job.attempt,
         createdAt: job.createdAt, updatedAt: job.updatedAt,
+        // RECORDING BRANCH (wave 8 capture, C2): measured while converting, from ffmpeg's speed so far (a reading, not a promise)
+        ...(card.state === 'converting' && remaining.has(job.id) ? { remainingSeconds: remaining.get(job.id)! } : {}),
       };
     },
 
@@ -600,6 +671,14 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
           const st = jobOf(m[1]!)?.status;
           if (!st || FINISHED.has(st)) { try { fs.rmSync(path.join(store.tmpDir, f), { force: true }); } catch { /* busy: next start */ } }
         }
+        // RECORDING BRANCH (wave 8 capture, C5f): a take's part whose recording job is gone or finished (adopted parts were renamed
+        // away; a discarded or interrupted-and-imported take leaves nothing to keep); an open take keeps its part (it continues, C7)
+        for (const f of fs.readdirSync(store.tmpDir)) {
+          const m = /^rec_(.+)\.part$/.exec(f);
+          if (!m) continue;
+          const st = jobOf(m[1]!)?.status;
+          if (!st || FINISHED.has(st)) { try { fs.rmSync(path.join(store.tmpDir, f), { force: true }); } catch { /* busy: next start */ } }
+        }
       } catch { /* no tmp directory */ }
       const rows = store.recoverJobs(IMPORT_JOB_TYPE);
       for (const r of rows) if (!probeQueue.includes(r.id) && !controls.has(r.id) && !convertQueue.some((c) => c.jobId === r.id)) probeQueue.push(r.id);
@@ -640,3 +719,14 @@ export function removeSourceTemp(tmpDir: string, fetchJobId: string): void {
   for (const ext of ['part', 'link']) { try { fs.rmSync(path.join(tmpDir, `src_${fetchJobId}.${ext}`), { force: true }); } catch { /* busy */ } }
 }
 // ---- end of the source branch ----
+
+// ---- RECORDING BRANCH (wave 8 capture) ----
+/** A recording part (receive/adopt) must carry a valid record from this editor's page, alone (never with a library or source part). */
+function assertRecordingPart(part: RecordingImportPart, via: string, withOther: boolean): void {
+  const r = RecordingRecordSchema.safeParse(part?.record);
+  const okJob = typeof part?.recordingJobId === 'string' && /^job_[A-Za-z0-9_-]{1,64}$/.test(part.recordingJobId);
+  const okActive = part?.activeMs === null || (Number.isSafeInteger(part?.activeMs) && part.activeMs >= 0);
+  if (!r.success || !okJob || !okActive || via !== 'browser' || withOther) throw new ApiError(400, 'invalid_request', 'a recorded take needs a valid recording record from the editor\'s page', {});
+}
+const recordingPartOf = (p: RecordingImportPart): RecordingImportPart => ({ record: RecordingRecordSchema.parse(p.record), recordingJobId: p.recordingJobId, activeMs: p.activeMs });
+// ---- end of the recording branch ----
