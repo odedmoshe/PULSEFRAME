@@ -1,6 +1,6 @@
-# ADR-0051 (draft): «יצירה» — pictures from words and still-edit through a cloud service the owner connects
+# ADR-0051: «יצירה» — pictures from words and still-edit through a cloud service the owner connects
 
-Status: **Accepted as built (integration, 2026-12-02; branch `wt/gen-int`). Proved only on a labelled double; the service has NOT been tried; every wire shape is from documentation or the builder's reading.** Status: draft by the generate integrator, 2026-12-02 (the lead files it under the next free number).
+Status: **Accepted as built (integration, 2026-12-02; branch `wt/gen-int`). Proved only on a labelled double; the service has NOT been tried; every wire shape is from documentation or the builder's reading.**
 Sources: `.artifacts/wave8/generate-plan.md` as corrected by `generate-verify.md` (C1–C13, verify wins), the lead decisions
 «generate» of 2026-12-02 and the pre-pass confirmation line (`decisions.md`), the integration notes after W1/W2/W3.
 
