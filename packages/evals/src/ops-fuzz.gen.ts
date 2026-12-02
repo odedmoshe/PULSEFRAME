@@ -3,7 +3,7 @@
  * used by the core-level fuzz (ops-fuzz.test.ts) and the store-level fuzz (store-fuzz.test.ts).
  */
 import * as T from '@pulseframe/time';
-import { CUE_KINDS, SOUND_DESIGN_SOUNDS, soundDesignRunOf, soundGainCap } from '@pulseframe/core';
+import { cueStyleOverrides, type Track, CUE_KINDS, SOUND_DESIGN_SOUNDS, soundDesignRunOf, soundGainCap } from '@pulseframe/core';
 import { animatableParams, LIVING_BUILT, MOMENTS_ALGO, AUDIO_EFFECTS, AUDIO_PRESETS, encodeNoiseProfile, GENERIC_NOISE_PROFILE, knownGridOf, LIFE_OPS_BUILT, MUSIC_GENERATOR, musicLayout, musicProvenanceParams, sha256Hex, transitionDef, type Capture, type OpCall, type ProjectDocument, fingerprint, PEOPLE_OPS_BUILT, SEQUENCE_OPS_BUILT, SEQUENCE_OPS, EASINGS, KEYFRAME_OPS, KEYFRAME_OPS_BUILT, MULTICAM_OPS, MULTICAM_OPS_BUILT, LIBRARY_OPS_BUILT, CRAFT_OPS_BUILT, ATTRIBUTE_GROUPS, STEADY_OPS_BUILT, SST, SOURCE_RANGE_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, KEEP_RULES, GRADE_CURVE_PRESETS, LESSON_OPS_BUILT, LESSON_PART_ORDER, MAP_OPS_BUILT, MAP_MODES, MAP_LOOKS, musicAt, sourceAt, type MediaClip } from '@pulseframe/core';
 
 export const RATES = [{ num: 30, den: 1 }, { num: 25, den: 1 }, { num: 24000, den: 1001 }, { num: 30000, den: 1001 }, { num: 60, den: 1 }];
@@ -517,6 +517,26 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       // owner report 2026-12-01: the duplicate caption lanes merged in one step (the setup makes one copy; afterwards it is refused: nothing to merge).
       // Not in the v1 corpus (keyframe-replay, ripple-delete-golden): a new row there shifts every later draw of the seeded run.
       ...(opts.v1Replay ? [] : [() => ({ op: 'remove_duplicate_caption_tracks', args: rnd() < 0.1 ? { sequenceId: 'seq_none' } : {} })]),
+      // per-caption style (owner 2026-12-01): one caption's own fields (a cue clip, or a transcript phrase of a transcript track),
+      // sometimes an empty style, a wrong caption or a track that is not a caption track (refused); and the reset of one caption,
+      // some fields or every caption (refused when nothing is its own). Not in the v1 corpus (keyframe-replay, ripple-delete-golden).
+      ...(opts.v1Replay ? [] : [() => {
+        const capTracks = tracks.filter((t) => t.kind === 'caption' && t.caption);
+        const t = capTracks.length && rnd() < 0.9 ? pick(capTracks) : { id: rnd() < 0.5 ? trackId() : 'trk_none', caption: undefined, clips: [] as typeof tracks[number]['clips'] };
+        const phrases = Object.values(doc.transcripts ?? {}).flatMap((tr) => tr.segments.map((sg) => sg.id));
+        const own = t.caption?.mode === 'transcript' ? phrases : t.clips.filter((c) => c.type === 'caption').map((c) => c.id);
+        const cue = own.length && rnd() < 0.85 ? pick(own) : rnd() < 0.5 ? cueId() : 'cue_none';
+        const fields = ['color', 'sizeFrac', 'fontWeight', 'background', 'position', 'maxCharsPerLine'] as const;
+        if (rnd() < 0.6) {
+          const style = rnd() < 0.05 ? {} : pick([{ color: '#FFCC00' }, { sizeFrac: 0.08, fontWeight: 900 }, { background: null }, { position: 'top' as const }, { maxCharsPerLine: 12, maxLines: 1 }]);
+          return { op: 'set_caption_cue_style', args: { trackId: t.id, cueId: cue, style } };
+        }
+        // mostly a caption that has fields of its own (and one of them), so the reset is accepted as often as refused
+        const owned = t.caption ? cueStyleOverrides(t as Track) : [];
+        const o = owned.length && rnd() < 0.85 ? pick(owned) : null;
+        if (o) return { op: 'reset_caption_cue_style', args: { trackId: t.id, ...(rnd() < 0.7 ? { cueId: o.cueId } : {}), ...(rnd() < 0.5 ? { fields: [pick(Object.keys(o.style))] } : {}) } };
+        return { op: 'reset_caption_cue_style', args: { trackId: t.id, ...(rnd() < 0.6 ? { cueId: cue } : {}), ...(rnd() < 0.5 ? { fields: [pick(fields)] } : {}) } };
+      }]),
       () => ({ op: 'add_cue', args: { start: at(), duration: dur(), text: pick(['שלום', 'line one\nline two', 'x']) } }),
       () => ({ op: 'update_cue', args: { clipId: cueId(), text: 'עודכן' } }),
       () => ({ op: 'merge_cues', args: { clipId: cueId() } }),
