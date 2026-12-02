@@ -124,6 +124,33 @@ describe('OTIO round trip', () => {
   });
 });
 
+describe('export details', () => {
+  it('overlapping sound clips (allowed on our sound tracks) go to a second OTIO track, nothing moves in time', () => {
+    const { doc, ids } = projectWith(R, [audioAsset('x.wav', 20), audioAsset('y.wav', 20)]);
+    const r = tx(doc, [
+      { op: 'add_clip', args: { assetId: ids['x.wav'], start: f(0), duration: f(90), trackId: 'trk_audio' } },
+      { op: 'add_clip', args: { assetId: ids['y.wav'], start: f(30), duration: f(90), trackId: 'trk_audio' } },
+    ]);
+    const text = writeOtio(toInterchange(r.doc).timeline, r.doc);
+    const back = readOtio(text, { projectRate: R }).timeline;
+    expect(back.tracks.filter((t) => t.kind === 'audio').map((t) => [t.kind, t.items.map((c) => [c.at, c.duration])])).toEqual([['audio', [[f(0), f(90)]]], ['audio', [[f(30), f(90)]]]]);
+  });
+  it('one note per code with its count and its earliest time', () => {
+    const { doc, ids } = projectWith(R, [videoAsset('v.mov', 20, R, false)]);
+    let r = tx(doc, [
+      { op: 'add_clip', args: { assetId: ids['v.mov'], start: f(60), duration: f(30), trackId: 'trk_video' } },
+      { op: 'add_clip', args: { assetId: ids['v.mov'], start: f(10), duration: f(30), trackId: 'trk_video' } },
+      { op: 'add_text', args: { text: 'a', start: f(40), duration: f(10) } },
+      { op: 'add_text', args: { text: 'b', start: f(5), duration: f(3) } },
+    ]);
+    r = tx(r.doc, r.results.slice(0, 2).map((x) => ({ op: 'set_clip_reverse', args: { clipId: x.output!.clipId, reverse: true } })));
+    const notes = toInterchange(r.doc).notes;
+    expect(notes.find((n) => n.code === 'ix_title_dropped')).toMatchObject({ count: 2, at: f(5), level: 'dropped' });
+    expect(notes.find((n) => n.code === 'ix_reverse_convention')).toMatchObject({ count: 2, at: f(10), level: 'approximated' });
+    expect(new Set(notes.map((n) => n.code)).size).toBe(notes.length);
+  });
+});
+
 describe('absolute snapping (C4a, plan §5 check 7)', () => {
   it('240 one-second clips at 29.97 into a 30 fps project: every edge within half a frame of its exact time, nothing accumulates', () => {
     const rate = 30000 / 1001; // the double, as an editor writes it
