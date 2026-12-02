@@ -1073,7 +1073,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
   registerPublishRoutes(app, { store, gov, need, ...(extras.publish ? { runtime: extras.publish } : {}) }); // «פרסום» (wave 8 publish; publish/contract.ts PUBLISH_ROUTES): 501 publish_not_built until W1
   registerSkillsRoutes(app, { store, gov, need }); // «מיומנויות» (wave 8 skills; skills/contract.ts SKILLS_ROUTES): 501 skills_not_built until W2
   registerInterchangeRoutes(app, { store, gov, need }); // «ייצוא/ייבוא ציר זמן» (wave 8 interchange; interchange/contract.ts INTERCHANGE_ROUTES): 501 interchange_not_built until W2
-  registerSubjectRoutes(app, { store, gov, need }); // «עקבו אחרי הדמות» (wave 8 subject; subject/routes.ts, core SUBJECT_PLAN_ROUTE): read-only plan; 501 subject_not_built until W2
+  registerSubjectRoutes(app, { store, gov, need }); // «עקבו אחרי הדמות» (wave 8 subject; subject/routes.ts, core SUBJECT_PLAN_ROUTE): read-only plan; answers for real (SUBJECT_PLAN_BUILT)
   // «יצירה» (wave 8 generate; generate/contract.ts GENERATE_ROUTES): limits and the key complete; the rest 501 generate_not_built until W1 (the typed AppExtras field is added at integration)
   const generateRuntime = (extras as { generate?: GenerateRuntime }).generate;
   const generateService = registerGenerateRoutes(app, { cfg, store, gov, need, autonomy, ...(generateRuntime ? { runtime: generateRuntime } : {}) });

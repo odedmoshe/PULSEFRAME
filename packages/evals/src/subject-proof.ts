@@ -8,6 +8,7 @@
  * (A) 1920×1080, 30 fps, 3 s: a white disc of radius 60 on a fixed synthetic texture (geq, grey 90..150: not camera noise), centre
  * u 0.35 → 0.65 over 3 s, v 0.5 (0.32 frame widths a second in 9:16 cover, |target| ≤ 0.47 — inside the 0.6 limit and the 1.08 clamp).
  * (C) 1080×1920 with v 0.35 → 0.65, u 0.5, for the y check. A still picture (png) for check 12.
+ * (T) fixture A with a pattern painted on the disc that moves with it (check T runs the tracker on the flat disc and on this one).
  * The planner checks set the track EXACTLY with edit_motion_track (90 samples ≤ MAX_SET_SAMPLES 500) from the known disc centres; the
  * real tracking job runs only in check T, which is reported and not gated, so a tracker miss is never read as a planner failure.
  * Check 2 here is the server form (another format's stills and projection do not move when a format gets keys); the projection goldens
@@ -38,7 +39,7 @@ export const SUBJECT_PROOF_CHECKS = [
   '14 an exported 9:16 MP4: three frames within the existing export tolerance of their stills',
   '15 UI: «עקבו אחרי הדמות» commits ONE transaction and one Ctrl+Z restores; the key strip in the format view shows the format\'s keys (read-only); TWO successive drags of the picture at two playhead frames each add one key (C6: the planned keys survive both); «ביטול העקיבה» clears them; keyboard path Tab to the row, Enter; RTL row start on the right',
   '16 MCP: plan_format_reframe + apply_transaction give the same document as the UI path for the same body',
-  'T the real tracking job on (A) from a click at frame 0, then the plan: reported (frames, usable samples), not gated on the tracker',
+  'T the real tracking job on (A) from a click at frame 0, then the plan, on the flat disc and on the same disc with a pattern painted on it: reported (frames, usable samples, error px), not gated on the tracker',
 ] as const;
 
 export type SubjectProofStatus = 'pass' | 'fail' | 'blocked' | 'reported' | 'pending';
@@ -78,11 +79,13 @@ const psnr = (a: Buffer, b: Buffer) => { let se = 0; const n = Math.min(a.length
 const hexRgb = (c: string): [number, number, number] => { const h = c.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
 
 /** (A) or (C): the moving disc on the fixed texture. */
-function makeDisc(file: string, w: number, h: number, axis: 'x' | 'y') {
+function makeDisc(file: string, w: number, h: number, axis: 'x' | 'y', textured = false) {
   const x = axis === 'x' ? `${w}*(0.35+0.1*t)-60` : `${w / 2 - 60}`;
   const y = axis === 'y' ? `${h}*(0.35+0.1*t)-60` : `${h / 2 - 60}`;
+  // textured (check T only): a pattern painted ON the disc that moves with it (a flat disc gives a tracker nothing to follow inside it)
+  const ink = textured ? `'128+110*sin(X/3)*cos(Y/4)'` : '255';
   ff(['-y', '-f', 'lavfi', '-i', `color=c=gray:s=${w}x${h}:r=30:d=3,format=gray,geq=lum='120+30*sin(X/7)*cos(Y/5)',format=yuv420p`,
-    '-f', 'lavfi', '-i', `color=c=white:s=120x120:r=30:d=3,format=rgba,geq=r=255:g=255:b=255:a='255*lte(hypot(X-59.5\\,Y-59.5)\\,60)'`,
+    '-f', 'lavfi', '-i', `color=c=white:s=120x120:r=30:d=3,format=rgba,geq=r=${ink}:g=${ink}:b=${ink}:a='255*lte(hypot(X-59.5\\,Y-59.5)\\,60)'`,
     '-filter_complex', `[0:v][1:v]overlay=x='${x}':y='${y}':eval=frame,format=yuv420p`, '-frames:v', String(N), '-r', '30', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16', file]);
 }
 
@@ -109,6 +112,8 @@ async function serverChecks() {
   const fA = path.join(art, 'disc-a.mp4'), fC = path.join(art, 'disc-c.mp4'), fP = path.join(art, 'still.png');
   makeDisc(fA, 1920, 1080, 'x');
   makeDisc(fC, 1080, 1920, 'y');
+  const fT = path.join(art, 'disc-t.mp4');
+  makeDisc(fT, 1920, 1080, 'x', true);
   ff(['-y', '-f', 'lavfi', '-i', 'color=c=0x608060:s=1920x1080', '-frames:v', '1', fP]);
   measurements.fixtures = { bytes: [fA, fC, fP].reduce((n, p) => n + fs.statSync(p).size, 0), frames: N, rate: '30/1', disc: 'radius 60, centre 0.35 → 0.65 of the moving axis over 3 s' };
   const server = await startServer({ port: 0, dataDir: path.join(art, 'data'), webDist: path.join(root, 'apps/web/dist') });
@@ -334,20 +339,28 @@ async function serverChecks() {
     // ------------------------------------------------------------------ T: the real tracking job, then the plan (reported, not gated)
     await section(['T'], async () => {
       if (!SUBJECT_PLAN_BUILT) throw new Blocked('the plan route is not built in this build');
-      const pid = (await must('/projects', { name: 'subject T', width: 1920, height: 1080 }, [201])).project.id as string;
-      const assetId = (await upload(pid, fA)).assetId as string;
-      await tx(pid, [{ op: 'add_clip', args: { assetId, start: f(0), withLinkedAudio: false } }]);
-      const vert = (await tx(pid, [{ op: 'add_variant', args: { profileId: 'vertical-9x16' } }])).results[0].output.variantId as string;
-      await waitProxy(pid, assetId);
-      // the click: a box around the disc at frame 0 (radius 60 px of 1920×1080)
-      const mt = (await tx(pid, [{ op: 'create_motion_track', args: { assetId, kind: 'region', frame: 0, x: Math.round(along(0) * 1e4), y: 5000, w: Math.round((120 / 1920) * 1e4), h: Math.round((120 / 1080) * 1e4), name: 'disc (tracked)' } }])).results[0].output.motionTrackId as string;
-      const run = await call(`/projects/${pid}/motion-tracks/${mt}/track`, {});
-      const job = run.status === 202 ? await waitJob(run.body.jobId) : { status: `refused ${run.status}`, error: run.body?.error };
-      const t = (await doc(pid)).motionTracks?.[mt];
-      const usable = t ? t.st.filter((s) => s === 1 || s === 4 || s === 5 || s === 6).length : 0;
-      const errPx = t ? t.x.map((x, i) => Math.abs(((x / 1e4) - along(t.from + i)) * 1920)) : [];
-      const p = job.status === 'succeeded' && SUBJECT_OPS_BUILT ? await plan(pid, vert, { subjects: { [assetId]: mt } }) : null;
-      put('T', 'reported', { job: job.status, error: (job as { error?: unknown }).error ?? null, frames: t?.x.length ?? 0, usable, worstErrorPx: errPx.length ? Number(Math.max(...errPx).toFixed(1)) : null, plan: p ? { shots: p.shots, warnings: p.warnings.map((w) => w.code) } : null });
+      // the same disc twice: flat white (the planner checks' fixture) and with a pattern painted on it that moves with it
+      const runs: Record<string, unknown> = {};
+      for (const [label, file] of [['flat', fA], ['textured', fT]] as const) {
+        const pid = (await must('/projects', { name: `subject T ${label}`, width: 1920, height: 1080 }, [201])).project.id as string;
+        const assetId = (await upload(pid, file)).assetId as string;
+        await tx(pid, [{ op: 'add_clip', args: { assetId, start: f(0), withLinkedAudio: false } }]);
+        const vert = (await tx(pid, [{ op: 'add_variant', args: { profileId: 'vertical-9x16' } }])).results[0].output.variantId as string;
+        await waitProxy(pid, assetId);
+        // the click: a box around the disc at frame 0 (radius 60 px of 1920×1080)
+        const mt = (await tx(pid, [{ op: 'create_motion_track', args: { assetId, kind: 'region', frame: 0, x: Math.round(along(0) * 1e4), y: 5000, w: Math.round((120 / 1920) * 1e4), h: Math.round((120 / 1080) * 1e4), name: `disc (tracked, ${label})` } }])).results[0].output.motionTrackId as string;
+        const run = await call(`/projects/${pid}/motion-tracks/${mt}/track`, {});
+        const job = run.status === 202 ? await waitJob(run.body.jobId) : { status: `refused ${run.status}`, error: run.body?.error };
+        const t = (await doc(pid)).motionTracks?.[mt];
+        const usableAt = t ? t.st.map((s) => s === 1 || s === 4 || s === 5 || s === 6) : [];
+        const errPx = t ? t.x.map((x, i) => Math.abs(((x / 1e4) - along(t.from + i)) * 1920)) : [];
+        const usableErr = errPx.filter((_, i) => usableAt[i]);
+        const firstLost = usableAt.findIndex((u, i) => i > 0 && !u);
+        const p = job.status === 'succeeded' && SUBJECT_OPS_BUILT ? await plan(pid, vert, { subjects: { [assetId]: mt } }) : null;
+        runs[label] = { job: job.status, error: (job as { error?: unknown }).error ?? null, frames: t?.x.length ?? 0, usable: usableAt.filter(Boolean).length, firstUnusableFrame: firstLost < 0 ? null : firstLost, worstErrorPx: errPx.length ? Number(Math.max(...errPx).toFixed(1)) : null, worstUsableErrorPx: usableErr.length ? Number(Math.max(...usableErr).toFixed(1)) : null, plan: p ? { shots: p.shots, warnings: p.warnings.map((w) => w.code) } : null };
+      }
+      measurements.checkT = runs;
+      put('T', 'reported', runs);
     });
   } finally {
     await server.close();
@@ -390,5 +403,3 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   setTimeout(() => process.exit(process.exitCode), 1000).unref(); // the render host and the MCP server may keep handles open
 }
 
-/** Checks 13 and 15 (headless Chromium; W3): the runner that W2 writes calls SUBJECT_PROOF_UI.checks[13|15]() and SUBJECT_PROOF_UI.teardown(). */
-export { SUBJECT_PROOF_UI } from './subject-proof.ui.ts';

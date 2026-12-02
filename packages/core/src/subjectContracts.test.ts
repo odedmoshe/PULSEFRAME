@@ -1,7 +1,7 @@
 /**
  * «עקבו אחרי הדמות» pre-pass contracts (wave 8 subject; subjectContract.ts). The projection rule (verifier C5) is lead-built here and
  * its first test failed before variants.ts learned the field; set_variant_override keeping format keys holds already and is pinned.
- * The rest are W1/W2 todos named after the plan's checks.
+ * The op body, validation and copy sites are tested in subjectOps.test.ts and subjectCopies.property.test.ts (W1); the planner in subjectReframe.test.ts (W2).
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
@@ -116,11 +116,8 @@ describe('set_variant_keyframes registration', () => {
     const p = keyed();
     expect(() => planFormatReframe(p.doc, p.variantId, { framing: 1 })).toThrow(SubjectNotBuiltError);
   });
-  // W1 (plan check 1, verify C8): the op body
-  it.todo('W1 check 1: set_variant_keyframes sets, replaces per property, clears (null and keys null) and undoes exactly; the master and the other formats are byte-unchanged');
-  it.todo('W1: refusals in order — variant, clip, pictureOnly (title, drawn, caption, adjustment, sound), off-grid time (assertAligned), cap above MAX_FORMAT_KEYS_TOTAL counted on the document after the change; a key outside the clip is accepted');
-  it.todo('W1: validation — format keys only on media clips of video tracks (validate.ts), the master keys\' rules (frame-aligned, ordered, unique times, bezier handles), an override whose clip is gone keeps its keys (overrides outlive clips)');
-  it.todo('W1 check 2/3: projection goldens over the phase12 fixtures are byte-identical for formats without the field; with x/y keys the master\'s scale keys still apply');
+  // W1 (plan check 1, verify C8): the op body, its refusals in order, validation and the projection for formats without the field are
+  // tested in packages/core/src/subjectOps.test.ts (W1 built them there); the copy sites in subjectCopies.property.test.ts.
   // W2 (plan checks 5–8 in pure form): packages/core/src/subjectReframe.test.ts (W2 built them there).
   it('a format key time is a rational (no float seconds)', () => {
     expect(key(3, 0).time).toEqual(T.frameTime(3, { num: 30, den: 1 }));

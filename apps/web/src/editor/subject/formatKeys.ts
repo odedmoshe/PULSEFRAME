@@ -4,7 +4,7 @@
  * store or the network; Editor.setTransformForView, FormatKeysList and the tests use it.
  */
 import * as T from '@pulseframe/time';
-import { FORMAT_KEY_PROPS, type FormatKeyframes, type FormatKeyProp, type Keyframe, type OpCall } from '@pulseframe/core';
+import { FORMAT_KEY_PROPS, FORMAT_KEYS_KEPT_ON_MEDIA, type FormatKeyframes, type FormatKeyProp, type Keyframe, type OpCall } from '@pulseframe/core';
 
 export const isFormatKeyProp = (p: string): p is FormatKeyProp => (FORMAT_KEY_PROPS as readonly string[]).includes(p);
 
@@ -53,3 +53,16 @@ export function deleteKeyOps(variantId: string, clipId: string, keys: FormatKeyf
 }
 /** C11b. «ביטול העקיבה»: every key of the clip in this format (keys: null). */
 export const clearKeysOps = (variantId: string, clipId: string): OpCall[] => [{ op: 'set_variant_keyframes', args: { variantId, clipId, keys: null } }];
+
+/**
+ * C4 at the call site: replace_clip_media keeps a clip's format keys and its output carries the warning FORMAT_KEYS_KEPT_ON_MEDIA
+ * (`warnings: [{ code: 'format_keys_kept', clipIds }]`). This turns a commit's results into the notice the editor shows (warn and
+ * continue: nothing is undone or asked), or null when no result carries it.
+ */
+export function keptKeysNotice(results: readonly { op: string; output?: Record<string, unknown> }[] | undefined, t: (key: string) => string): { kind: 'info'; title: string } | null {
+  for (const r of results ?? []) {
+    const ws = r.output?.warnings;
+    if (r.op === 'replace_clip_media' && Array.isArray(ws) && ws.some((w) => (w as { code?: unknown })?.code === FORMAT_KEYS_KEPT_ON_MEDIA)) return { kind: 'info', title: t(`subject.warn.${FORMAT_KEYS_KEPT_ON_MEDIA}`) };
+  }
+  return null;
+}

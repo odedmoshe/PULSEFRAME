@@ -21,6 +21,7 @@ import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { SUBJECT_TESTIDS as ID } from '../../../apps/web/src/editor/subject/subject.testids.ts';
 import { seekTo } from './seek.ts';
+import type { SubjectProofRow } from './subject-proof.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const R = { num: 30, den: 1 };
@@ -209,13 +210,24 @@ async function check15(): Promise<true | string> {
 }
 
 const wrap = (fn: () => Promise<true | string>) => async (): Promise<true | string> => { try { return await fn(); } catch (e) { return `threw: ${String((e as Error)?.stack ?? e).slice(0, 500)}`; } };
-/** One part of the proof (subject-proof.ts runs it): checks 13 and 15. NOT run by its author (W1's op and W2's planner were not in the worktree). */
-export const SUBJECT_PROOF_UI = { built: true, teardown, checks: { 13: wrap(check13), 15: wrap(check15) } };
+const CHECKS: [string, () => Promise<true | string>][] = [['13', wrap(check13)], ['15', wrap(check15)]];
+
+/**
+ * The one shape subject-proof.ts calls (its RunSubjectUiProof): checks 13 and 15, one row each ('pass' with what was measured, or 'fail'
+ * with the first thing that did not hold); it starts and stops its own server and browser.
+ */
+export async function runSubjectUiProof(): Promise<SubjectProofRow[]> {
+  const rows: SubjectProofRow[] = [];
+  try {
+    for (const [id, run] of CHECKS) { const r = await run(); rows.push({ id, status: r === true ? 'pass' : 'fail', sample: r === true ? `${id === '13' ? 'stage pixels equal the server still (0 differing bytes)' : 'he and en: one transaction, exact undo/redo, strip = format keys (read-only), two drags each added one key and kept the plan, clear in one revision, Tab+Enter, RTL'}` : r }); }
+  } finally { await teardown(); }
+  return rows;
+}
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   (async () => {
-    let bad = 0;
-    try { for (const [id, run] of Object.entries(SUBJECT_PROOF_UI.checks)) { const r = await run(); if (r !== true) bad++; console.log(`${r === true ? 'PASS' : 'FAIL'} ${id}${r === true ? '' : ` ${r}`}`); } } finally { await teardown(); }
-    process.exit(bad ? 1 : 0);
+    const rows = await runSubjectUiProof();
+    for (const r of rows) console.log(`${r.status.toUpperCase()} ${r.id} ${r.sample}`);
+    process.exit(rows.some((r) => r.status !== 'pass') ? 1 : 0);
   })();
 }

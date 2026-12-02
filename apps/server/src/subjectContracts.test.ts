@@ -1,6 +1,6 @@
 /**
  * Lead contracts of «עקבו אחרי הדמות» on the server (wave 8 subject): the plan route and its MCP tool are registered, documented and
- * classified; the checks come first (scope, project, body 400, format 404) and then 501 subject_not_built until W2 (SUBJECT_PLAN_BUILT).
+ * classified; the checks come first (scope, project, body 400, format 404) then the plan (built: SUBJECT_PLAN_BUILT; the 501 rows run only in a build without it).
  * W2 owns this file after the pre-pass and turns the todo rows into checks.
  */
 import fs from 'node:fs';

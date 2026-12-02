@@ -2,7 +2,7 @@
  * The format plan route of «עקבו אחרי הדמות» and the one service REST and MCP share (wave 8 subject; core SUBJECT_PLAN_ROUTE,
  * SUBJECT_MCP_TOOLS). LEAD PRE-PASS: the checks in order — scope (the caller: REST `need`, MCP `run`, both observe) → the project
  * (governance observe) → the body (core FormatReframeBodySchema, 400) → the sequence and the format (404, through projectOutput) — then
- * 501 subject_not_built until SUBJECT_PLAN_BUILT. Read-only: nothing is committed here; the client or agent applies `operations` in ONE
+ * 501 subject_not_built in a build without SUBJECT_PLAN_BUILT (this build has it). Read-only: nothing is committed here; the client or agent applies `operations` in ONE
  * transaction. No policy gate (open by default). W2 (built): `answer` runs planFormatReframe (core subjectReframe.ts) and maps its refusals (SUBJECT_ROUTE_REFUSALS: 422
  * plan_too_large, format_keys_cap, subject_track_invalid).
  */
