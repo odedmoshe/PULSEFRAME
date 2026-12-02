@@ -1,11 +1,11 @@
 {
-  "ranAt": "2026-12-02T00:32:07.615Z",
-  "result": "PASSED",
-  "passed": 92,
+  "ranAt": "2026-12-02T06:16:19.634Z",
+  "result": "FAILED",
+  "passed": 91,
   "total": 92,
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1045 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "gpu": "none: the WebGPU adapter here is a software one"
   },
   "scope": "Thirty-one effects (one of them a .cube colour table, imported through the upload route and through the editor), the colour looks and forty-six transitions (the seven of the trend pack, ADR-0012, included; their own proof is proof:trend-light) on synthetic still images at 360x640, on a software WebGPU adapter. Correctness of the passes and of the refusals only: no speed claim, no real footage, no hardware adapter, nobody looked at the pictures.",
@@ -66,7 +66,7 @@
       "meanChange": 77.563
     },
     "lutPreviewRecovery": {
-      "seconds": 1,
+      "seconds": 0.8,
       "meanDifferenceFromStill": 0
     },
     "lutPreviewVsStill": {
@@ -907,9 +907,9 @@
     },
     {
       "name": "Strobes together, in the editor shuttled at 8x: the preview keeps flashing but shows at most three flashes in any second of real time (sampled on every animation frame); the frames it showed would have flashed five or more times in a second without the player's safety guard and more than three through a guard with a wrong gap of 0.25 s or 0.2 s, and the guard held flashes back",
-      "ok": true,
+      "ok": false,
       "detail": {
-        "verdict": "ok",
+        "verdict": "blocked",
         "shuttle": "▶▶ ×8",
         "steps": [
           {
@@ -937,57 +937,57 @@
             "shown": true,
             "playing": "true",
             "label": "▶▶ ×8",
-            "frame": 0
+            "frame": 3
           }
         ],
-        "seconds": 8.9,
-        "samples": 543,
-        "windowSeconds": 9.21,
-        "paints": 97,
-        "paintsPerSecond": 10.5,
-        "flashesOnScreen": 18,
-        "flashesPerSecond": 1.96,
+        "seconds": 55.2,
+        "samples": 3168,
+        "windowSeconds": 55.43,
+        "paints": 500,
+        "paintsPerSecond": 9,
+        "flashesOnScreen": 94,
+        "flashesPerSecond": 1.7,
         "mostInOneSecond": 3,
-        "closestOnScreen": 0.35,
+        "closestOnScreen": 0.346,
         "pictureBrightness": 127.4,
         "unexplained": 0,
-        "heldOnScreen": 9,
-        "flashesWithoutGuard": 25,
-        "mostInOneSecondWithoutGuard": 6,
+        "heldOnScreen": 35,
+        "flashesWithoutGuard": 123,
+        "mostInOneSecondWithoutGuard": 5,
         "guardNeeded": true,
-        "flashesWithRightGuard": 17,
+        "flashesWithRightGuard": 94,
         "wrongGuards": [
           {
             "gap": 0.2,
-            "flashes": 19,
+            "flashes": 101,
             "mostInOneSecond": 4,
             "unsafe": true
           },
           {
             "gap": 0.25,
-            "flashes": 18,
-            "mostInOneSecond": 4,
-            "unsafe": true
+            "flashes": 95,
+            "mostInOneSecond": 3,
+            "unsafe": false
           },
           {
             "gap": 0.3,
-            "flashes": 17,
+            "flashes": 95,
             "mostInOneSecond": 3,
             "unsafe": false
           }
         ],
         "wrongGapsCaught": [
-          0.2,
-          0.25
+          0.2
         ],
-        "margin": true,
-        "flashFloor": 7,
-        "framesHeldBack": 14,
-        "load1Before": 3.87,
-        "load1After": 4.2,
+        "margin": false,
+        "flashFloor": 35,
+        "framesHeldBack": 48,
+        "load1Before": 12.06,
+        "load1After": 10.43,
         "cpus": 4,
-        "childCpuPerSecond": 2.61,
-        "childCpuSecondsPerPaint": 0.247
+        "childCpuPerSecond": 1.57,
+        "childCpuSecondsPerPaint": 0.174,
+        "blocked": "blocked by load (1-minute load 12.06 before and 10.43 after on 4 CPUs): too few paints for the guard to be needed with a margin (9 paints a second) in 55.2 s at 8x: the frames it showed would have flashed 5 times in a second without the guard (the margin asks for 5), and of guards with a wrong gap of 0.25 s and 0.2 s the same paints would have shown 0.2 s to be unsafe: a wrong guard could have looked the same (the guard held 48)."
       }
     },
     {
@@ -1255,7 +1255,7 @@
       "ok": true,
       "detail": {
         "unreadable": 503,
-        "reason": "{\"code\":\"renderer_unavailable\",\"message\":\"the render worker could not produce the frame: render page failed: page.evaluate: Error: effect_unavailable: frame 0 cannot be drawn faithfully: color.lut: colour table ast_8e4f6c2f260 could not be loaded: Missing LUT_",
+        "reason": "{\"code\":\"renderer_unavailable\",\"message\":\"the render worker could not produce the frame: render page failed: page.evaluate: Error: effect_unavailable: frame 0 cannot be drawn faithfully: color.lut: colour table ast_5b9502216c0 could not be loaded: Missing LUT_",
         "gone": 422,
         "blocker": "missing_media"
       }
@@ -1264,7 +1264,7 @@
       "name": "Editor while the table cannot be read: the preview shows the plain picture and a notice over it names the effect and the colour table, not a missing graphics adapter",
       "ok": true,
       "detail": {
-        "notice": "התמונה מוצגת כרגע בלי האפקט הזה, כי החומר שלו לא נטען. המערכת מנסה שוב מעצמה; ייצוא ותמונות בודדות יסורבו עד שייטען.טבלת צבע (LUT) — colour table ast_8e4f6c2f260 could not be loaded: Missing LUT_3D_SIZE",
+        "notice": "התמונה מוצגת כרגע בלי האפקט הזה, כי החומר שלו לא נטען. המערכת מנסה שוב מעצמה; ייצוא ותמונות בודדות יסורבו עד שייטען.טבלת צבע (LUT) — colour table ast_5b9502216c0 could not be loaded: Missing LUT_3D_SIZE",
         "previewVsPlain": 0
       }
     },
@@ -1272,7 +1272,7 @@
       "name": "Editor after the table's bytes are back: without any action the paused preview becomes the graded picture and the notice goes away",
       "ok": true,
       "detail": {
-        "seconds": 1,
+        "seconds": 0.8,
         "meanDifferenceFromStill": 0,
         "errors": []
       }
@@ -1289,10 +1289,10 @@
       "name": "Editor: the effect shows a chooser with \"none\" and the project's table, selected; intensity keeps its slider; the library card of the table shows its size, is marked as in use, cannot be removed, and has no add-to-timeline or view button",
       "ok": true,
       "detail": {
-        "value": "ast_8e4f6c2f260",
+        "value": "ast_5b9502216c0",
         "options": [
           "",
-          "ast_8e4f6c2f260"
+          "ast_5b9502216c0"
         ],
         "badge": "17³",
         "addButtons": 0,
@@ -1305,7 +1305,7 @@
       "name": "Editor: \"import .cube\" on the effect uploads the file into the library and selects it for that effect; an identity table changes nothing beyond 2 of 255",
       "ok": true,
       "detail": {
-        "selected": "ast_ca817d07760",
+        "selected": "ast_0d5779acd60",
         "kind": "lut",
         "maxDifferenceFromPlain": 0,
         "worstFromModel": 0.47
