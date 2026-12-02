@@ -18,6 +18,8 @@ export interface BehindStrings {
   redraw: string; remove: string; lostFrames(n: number): string; notFollowed: string; stillNoFollow: string; multicamNo: string; cropNote: string;
   // the monitor's drawing mode «סמנו את הדמות» (SubjectPicker)
   pickerTitle: string; pickerPolygon: string; pickerDrag: string; pickerKeys: string; pointN(n: number): string; tooFew: string; done: string; cancel: string; drawnOn(frame: number): string;
+  // added by W3: refusals said in place, the box estimate, labels
+  pickLost: string; pickTrackGone: string; pickOutside: string; pickNoPicture: string; boxCompare(shape: string, mask: string): string; cursor: string; pointsCount(n: number, max: number): string; shapeKind: string; lostNote: string; behindHere: string;
 }
 
 const shared = (d: typeof BEHIND_HE | typeof BEHIND_EN) => ({
@@ -41,6 +43,7 @@ const HE: BehindStrings = {
   pickerTitle: 'סמנו את הדמות', pickerPolygon: 'לחצו נקודות סביב הדמות. Enter לסיום, Backspace מוחק את הנקודה האחרונה, Escape לביטול',
   pickerDrag: 'גררו אליפסה או מלבן סביב הדמות, ואז Enter', pickerKeys: 'במקלדת: החצים מזיזים את הסמן בפיקסל (עם Shift בעשרה), רווח מוסיף נקודה',
   pointN: (n) => `נקודה ${n}`, tooFew: 'צריך לפחות 3 נקודות', done: 'סיום', cancel: 'ביטול', drawnOn: (f) => `מצויר על פריים ${f} של הקובץ`,
+  pickLost: 'בפריים הזה המעקב אחרי הנקודה אבד, ולכן אי אפשר לצייר עליו צורה שעוקבת. עברו לפריים אחר או בחרו בלי מעקב', pickTrackGone: 'הנקודה המסומנת כבר לא קיימת. בחרו בלי מעקב או נקודה אחרת', pickOutside: 'מרכז הצורה מחוץ לתמונה. גררו בתוך התמונה', pickNoPicture: 'התמונה לא מוצגת בפריים הזה', boxCompare: (shape, mask) => `הערכה בהשוואת מלבנים (לא החישוב עצמו): הצורה ${shape}, המסכה ${mask}`, cursor: 'מצביע', pointsCount: (n, max) => `${n} מתוך ${max} נקודות`, shapeKind: 'סוג הצורה', lostNote: 'הכותרת מוצגת מלפנים בפריימים האלה', behindHere: 'הכותרת עוברת מאחורי הצורה בפריים הזה',
 };
 
 const EN: BehindStrings = {
@@ -59,6 +62,7 @@ const EN: BehindStrings = {
   pickerTitle: 'Mark the subject', pickerPolygon: 'Click points around the subject. Enter to finish, Backspace removes the last point, Escape to cancel',
   pickerDrag: 'Drag an ellipse or a rectangle around the subject, then Enter', pickerKeys: 'Keyboard: the arrows move the cursor one pixel (ten with Shift), Space adds a point',
   pointN: (n) => `Point ${n}`, tooFew: 'At least 3 points are needed', done: 'Done', cancel: 'Cancel', drawnOn: (f) => `Drawn on frame ${f} of the file`,
+  pickLost: 'The tracked point is lost on this frame, so a following shape cannot be drawn on it. Go to another frame or choose no tracking', pickTrackGone: 'The tracked point no longer exists. Choose no tracking or another point', pickOutside: 'The centre of the shape is outside the picture. Drag inside the picture', pickNoPicture: 'The picture is not shown on this frame', boxCompare: (shape, mask) => `Estimate by comparing boxes (not the coverage itself): shape ${shape}, mask ${mask}`, cursor: 'Cursor', pointsCount: (n, max) => `${n} of ${max} points`, shapeKind: 'Kind of shape', lostNote: 'The title is shown in front on those frames', behindHere: 'The title passes behind the shape on this frame',
 };
 
 export const behindStrings = (lang: 'he' | 'en'): BehindStrings => (lang === 'he' ? HE : EN);
