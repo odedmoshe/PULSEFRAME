@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { OWN_TEMPLATE_STORE, SKILLS_FILE, SKILLS_UNREADABLE_FILE, UNDERSTAND_SETTINGS_FILE } from '@pulseframe/core';
 import { CONNECTORS_FILE } from './connectors/keys.ts';
+import { GENERATE_FILE } from './generate/contract.ts';
+import { GENERATE_PRICES_FILE } from './generate/prices.ts';
 
 /** The owner's own templates file (apps/server/src/ownTemplates.ts OWN_TEMPLATES_FILE; core OWN_TEMPLATE_STORE.file). */
 const OWN_TEMPLATES_FILE = OWN_TEMPLATE_STORE.file;
@@ -143,6 +145,18 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
     fs.copyFileSync(path.join(src, n), part);
     try { fs.chmodSync(part, 0o600); } catch { /* Windows */ }
     finalizeFile(part, out);
+  }
+  // 3g. the settings of «יצירה» (wave 8 generate): the owner's spending limits (generate/contract.ts GENERATE_FILE) and the owner's price
+  //     rows (generate/prices.ts GENERATE_PRICES_FILE); no secret (the service key lives under connectors/, never copied). Copied every
+  //     time like 3d; removed from the destination when the source has none.
+  for (const name of [GENERATE_FILE, GENERATE_PRICES_FILE]) {
+    const from = path.join(src, name), out = path.join(dest, name);
+    if (fs.existsSync(from)) {
+      const part = `${out}.part`;
+      fs.copyFileSync(from, part);
+      try { fs.chmodSync(part, 0o600); } catch { /* Windows */ }
+      finalizeFile(part, out);
+    } else fs.rmSync(out, { force: true });
   }
   // 4. never: the language assistant's key and config (ADR-0027, lead decision 9) — the owner enters them again after a restore.
   //    Nothing above copies them; a copy left in the destination by hand is removed so a backup never holds one.

@@ -12,7 +12,7 @@ import { Exporter } from './export.ts';
 import { Governance } from './governance.ts';
 import { FifoComputeLane } from './lane.ts';
 import { LocalTools } from './localtools.ts';
-import { recoverAnalysisJobs, createApp } from './http.ts';
+import { recoverAnalysisJobs, createApp, type AppExtras } from './http.ts';
 import { createMcp } from './mcp.ts';
 import { Presence } from './presence.ts';
 import { Speech } from './speech.ts';
@@ -61,6 +61,10 @@ import { createEngineRunner, type EngineRuntime } from './engines/runner.ts';
 import type { PublishDeps } from './publish/contract.ts';
 import { createPublishRuntime, type PublishRuntimeImpl } from './publish/runtime.ts'; // «פרסום» (wave 8 publish, W1)
 import { createYoutubeAdapter } from './publish/youtube.ts'; // «פרסום» (wave 8 publish, W2)
+import { createGeminiAdapter } from '@pulseframe/providers';
+import type { GenerateDeps } from './generate/contract.ts';
+import { createGenerateRuntime, type GenerateRuntimeImpl } from './generate/runtime.ts'; // «יצירה» (wave 8 generate, W1)
+import { createGenerateTransport } from './generate/transport.ts'; // «יצירה» (wave 8 generate, W2)
 import { createSoundDesignRuntime } from './soundDesign/runtime.ts'; // «הצעות סאונד» (wave 8 sounddesign, W2)
 import { createRecordingsRuntime } from './recordings/runtime.ts'; // «הקלטה» (wave 8 capture, W1)
 import type { RecordingsDeps } from './recordings/contract.ts';
@@ -76,6 +80,7 @@ export interface RunningServer {
   pickup: PickupDoor;
   /** «מנועים» (wave 8 engines): the engine runner (jobs, detector), for proofs and tests that look inside */ engines: EngineRuntime;
   /** «פרסום» (wave 8 publish): the publish runtime, for proofs and tests that look inside */ publish: PublishRuntimeImpl;
+  /** «יצירה» (wave 8 generate): the generate runtime (the one instance REST and MCP share), for proofs and tests that look inside */ generate: GenerateRuntimeImpl;
   close(): Promise<void>;
 }
 
@@ -83,7 +88,7 @@ export interface RunningServer {
  * `deps.assistant`: the command bar assistant's installed adapters (ADR-0027). Wave 1 ships none, so the CLI passes nothing and
  * the setup state is honest (provider_not_configured); tests and pnpm proof:command-bar install the labelled MOCK adapter here.
  */
-export async function startServer(overrides: Partial<Config> = {}, deps: { /** the in-editor agent (wave 8): its providers (W2's createAgentProviders at integration) and, for tests and proof:agent, the labelled MOCK adapters per family */ agent?: { providers?: AgentProviders; adapters?: AgentAdapters }; providerAdapter?: ProviderAdapter; assistant?: AssistantDeps; /** TEST only (wave 7 send proof S3/S4): a labelled size-fit fault, never from the environment */ fitFault?: SizeFitFault; /** TEST only (wave 7 search proof): the labelled test double of the picture model (search/testEmbedder.ts), never from the environment */ searchEmbedder?: Embedder; /** TEST only (wave 8 picmodels proof): the labelled fake worker, its digest, a synthetic registry and library root; never from the environment */ picmodelsTest?: PictureModelsTestSeams; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS (packages/fixtures/src/instruments.ts), never from the environment */ musicKits?: readonly MusicKit[]; /** TEST and PROOF only (wave 8 sources): the labelled doubles' base URLs and the address policy that lets the downloader reach them; never from the environment */ sourcesTest?: SourcesDeps['test']; /** TEST only (wave 8 sources): labelled free-space and timeout stand-ins */ sourcesOptions?: SourcesRuntimeOptions; /** TEST/PROOF only (wave 8 pickup proof): SHORTER link lifetimes from a launcher's own argv (pickupContracts.ts pickupLimitsWith), never from the environment */ pickupLimits?: PickupTestLimits; /** TEST and PROOF only (wave 8 publish): the labelled `double: youtube` bases, its address policy and a clock (publish/contract.ts PublishDeps.test); never from the environment */ publishTest?: PublishDeps['test']; /** TEST and PROOF only (wave 8 capture): a shorter idle limit and a free-space stand-in (recordings/contract.ts RecordingsDeps.test); never from the environment */ recordingsTest?: RecordingsDeps['test'] } = {}): Promise<RunningServer> {
+export async function startServer(overrides: Partial<Config> = {}, deps: { /** the in-editor agent (wave 8): its providers (W2's createAgentProviders at integration) and, for tests and proof:agent, the labelled MOCK adapters per family */ agent?: { providers?: AgentProviders; adapters?: AgentAdapters }; providerAdapter?: ProviderAdapter; assistant?: AssistantDeps; /** TEST only (wave 7 send proof S3/S4): a labelled size-fit fault, never from the environment */ fitFault?: SizeFitFault; /** TEST only (wave 7 search proof): the labelled test double of the picture model (search/testEmbedder.ts), never from the environment */ searchEmbedder?: Embedder; /** TEST only (wave 8 picmodels proof): the labelled fake worker, its digest, a synthetic registry and library root; never from the environment */ picmodelsTest?: PictureModelsTestSeams; /** TEST only (wave 7 instruments proof): a labelled synthetic kit list in place of MUSIC_KITS (packages/fixtures/src/instruments.ts), never from the environment */ musicKits?: readonly MusicKit[]; /** TEST and PROOF only (wave 8 sources): the labelled doubles' base URLs and the address policy that lets the downloader reach them; never from the environment */ sourcesTest?: SourcesDeps['test']; /** TEST only (wave 8 sources): labelled free-space and timeout stand-ins */ sourcesOptions?: SourcesRuntimeOptions; /** TEST/PROOF only (wave 8 pickup proof): SHORTER link lifetimes from a launcher's own argv (pickupContracts.ts pickupLimitsWith), never from the environment */ pickupLimits?: PickupTestLimits; /** TEST and PROOF only (wave 8 publish): the labelled `double: youtube` bases, its address policy and a clock (publish/contract.ts PublishDeps.test); never from the environment */ publishTest?: PublishDeps['test']; /** TEST and PROOF only (wave 8 capture): a shorter idle limit and a free-space stand-in (recordings/contract.ts RecordingsDeps.test); never from the environment */ recordingsTest?: RecordingsDeps['test']; /** TEST and PROOF only (wave 8 generate): the labelled double's adapters, transport and the downloader's address policy (generate/contract.ts GenerateDeps); never from the environment */ generateTest?: Pick<GenerateDeps, 'adapters' | 'transport' | 'addressPolicy'> } = {}): Promise<RunningServer> {
   const cfg = { ...loadConfig(), ...overrides };
   if (overrides.dataDir && !overrides.speechModelsDir && !process.env.PF_SPEECH_MODELS_DIR) cfg.speechModelsDir = path.join(cfg.dataDir, 'speech-models');
   const backupSettings = new BackupSettingsFile(cfg.dataDir);
@@ -171,7 +176,10 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   const soundDesign = createSoundDesignRuntime({ store, gov: governance, dataDir: cfg.dataDir });
   // «הקלטה» (wave 8 capture; recordings/runtime.ts W1): the recording jobs, their parts and the adopt into the import queue
   const recordings = createRecordingsRuntime({ cfg, store, gov: governance, imports, ...(deps.recordingsTest ? { test: deps.recordingsTest } : {}) });
-  const mcp = createMcp(store, auth, exporter, capabilities, presence, governance, speech, derivatives, { autonomy, imports, renderCache, search, standingWarnings, sources, understand, publish, soundDesign, recordings });
+  // «יצירה» (wave 8 generate; generate/runtime.ts W1, transport.ts and the Gemini adapter W2): ONE runtime for REST and MCP (read by cast
+  // there until the typed extras field is added at integration); the key is read per call, never kept
+  const generate = createGenerateRuntime({ cfg, store, gov: governance, autonomy, adapters: deps.generateTest?.adapters ?? { gemini: createGeminiAdapter() }, transport: deps.generateTest?.transport ?? createGenerateTransport(), ...(deps.generateTest?.addressPolicy ? { addressPolicy: deps.generateTest.addressPolicy } : {}) });
+  const mcp = createMcp(store, auth, exporter, capabilities, presence, governance, speech, derivatives, { autonomy, imports, renderCache, search, standingWarnings, sources, understand, publish, soundDesign, recordings, generate } as Parameters<typeof createMcp>[8]);
   // the in-editor agent «סוכן» (wave 8 autonomy Part 2): its loop calls MCP in process through serveAs (C9)
   const agentService = createAgentService({ store, gov: governance, mcp, providers: agentProviders, ...(deps.agent?.adapters ? { adapters: deps.agent.adapters } : {}),
     // Part 1 (autonomy.ts): the run's principal is stamped like any agent's, every step; the owner-or-open predicate; a switch to guarded stops open runs (C4); the owner-wide budget
@@ -189,7 +197,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
     // the download limit of a link import: the sources setting within the upload limit in effect (core sourcesMaxBytes, as sources/runtime.ts)
     linkMaxBytes: () => { const cap = uploadCapFor(cfg); return sourcesMaxBytes(cfg.sourcesMaxBytes ?? readConnectorSettings(cfg.dataDir).sources.maxDownloadBytes, Number.isFinite(cap) ? cap : null); } });
   // ---- end engines ----
-  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, standingWarnings, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines, publish, soundDesign, recordings });
+  const app = createApp(cfg, store, auth, exporter, capabilities, derivatives, presence, mcp, governance, backup, speech, { autonomy, standingWarnings, imports, door, pickup, renderCache, search, pictureModels, assistant: assistantDeps, renderHost: host, ...(deps.musicKits ? { musicKits: deps.musicKits } : {}), made, sources, understand, engines, publish, soundDesign, recordings, generate } as AppExtras);
   const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port });
   await new Promise<void>((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const bound = (server.address() as AddressInfo).port;
@@ -206,6 +214,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   imports.recover(); // after the capability jobs: an interrupted conversion takes the lane only once they are back in line
   sources.recover(); // after the imports (which removed src_* files of finished downloads): open downloads continue from their .part
   recordings.recover(); // «הקלטה» (C7): after the imports (which remove rec_* parts of finished takes); open takes continue, the idle limit re-armed
+  generate.recover(); // «יצירה»: a request cut off by the restart is never sent again — sent and unanswered → its amount unknown (held), never sent → released
   publish.recover(); // «פרסום»: an upload continues from its stage JSON (a session file: bytes */LEN first, C17d); a folder publish starts a NEW folder
   recoverAnalysisJobs(store);
   recoverTrackingJobs(store, { derivatives });
@@ -225,7 +234,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   await engines.recover(); // «מנועים»: a run cut off by the restart ends failed (engine_restarted), its group killed only when the pid's start time matches; never run again
   backup.start();
   return {
-    url, ownerUrl: `${url}/?key=${auth.tokens.owner}`, cfg, store, auth, derivatives, governance, backup, imports, door, pickup, renderCache, made: { host: madeHost, runner: made }, sources, engines, publish,
+    url, ownerUrl: `${url}/?key=${auth.tokens.owner}`, cfg, store, auth, derivatives, governance, backup, imports, door, pickup, renderCache, made: { host: madeHost, runner: made }, sources, engines, publish, generate,
     async close() {
       (app as any).browserExport?.stop();
       await agentService.stop(); // the agent's steps in flight finish their write; its runs stay running for recover
@@ -244,6 +253,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
       await stopMomentsJobs(store); // likewise: measured again after a restart (cached files make it cheap)
       await pickup.stop(); // every pickup link closes ('shutdown'), answers in flight are cut and the pickup port is let go
       await door.stop(); // the code closes ('shutdown') and the second listener with it; uploads in flight are aborted
+      await generate.stop(); // «יצירה»: a request in flight is cut; its row stays for recover() (unknown if it was being sent)
       await publish.stop(); // uploads and copies stop; their rows stay running for recover() (wave 8 publish)
       await sources.stop(); // downloads stop; their rows stay running and continue from the .part after a restart (wave 8 sources)
       await imports.stop(); // the running ffmpeg is killed; the rows stay running for recover()
