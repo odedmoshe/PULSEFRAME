@@ -1186,7 +1186,9 @@ async function main() {
             await page.getByTestId('transport-more').click();
             await page.getByTestId('transport-more-seq-main').waitFor({ timeout: 5000 }).catch(() => {});
             await auditState('shorts-switcher', { shown: (await page.getByTestId('transport-more-seq-main').count()) === 1 && (await page.getByTestId(`transport-more-seq-${shortId}`).count()) === 1, where: 'menu' });
-            await page.getByTestId(`transport-more-seq-${shortId}`).click();
+            // the state's focus walk (Tab) closes the menu: open it again before choosing
+            if (!(await page.getByTestId(`transport-more-seq-${shortId}`).count())) await page.getByTestId('transport-more').click();
+            await page.getByTestId(`transport-more-seq-${shortId}`).click({ timeout: 10000 });
           }
           const sd = inBar
             ? await dialogBehaviour('sequence-delete-dialog', async () => { await page.getByTestId('sequence-tab-delete').click(); }, '[data-testid=sequence-tab-delete]')
