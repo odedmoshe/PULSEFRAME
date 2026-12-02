@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T04:52:10.219Z",
+  "ranAt": "2026-12-02T09:22:17.860Z",
   "result": "PASSED",
   "counts": {
     "pass": 23,
@@ -307,14 +307,14 @@
       "detail": [
         {
           "text": "חתוך כאן",
-          "browser": "40bb88c0ec31517035285b914fc96fb47f5e48af6d199530e5f9448456e49b86",
-          "node": "40bb88c0ec31517035285b914fc96fb47f5e48af6d199530e5f9448456e49b86",
+          "browser": "7fa034edb9bef1e9da30cbf93c7a4d1e4dc37754f234a7393749f2b52f014148",
+          "node": "7fa034edb9bef1e9da30cbf93c7a4d1e4dc37754f234a7393749f2b52f014148",
           "same": true
         },
         {
           "text": "מחק את הקליפ",
-          "browser": "b3d7c10792bb4454bbff394a02ba4fe52ae210fe804b7dd7a6b7efe0a27f8ee5",
-          "node": "b3d7c10792bb4454bbff394a02ba4fe52ae210fe804b7dd7a6b7efe0a27f8ee5",
+          "browser": "e2da720a34df991da17fd631cca99332f24bdfc4fd8b51fbd3f173844e05d1b2",
+          "node": "e2da720a34df991da17fd631cca99332f24bdfc4fd8b51fbd3f173844e05d1b2",
           "same": true
         },
         {
@@ -331,8 +331,8 @@
         },
         {
           "text": "הוסף מעבר בין כל הקליפים",
-          "browser": "ef53e135f1d07cd72c2de0447423eefe37b501d942834df8244316b53943a0fe",
-          "node": "ef53e135f1d07cd72c2de0447423eefe37b501d942834df8244316b53943a0fe",
+          "browser": "1d5bc4f41e3c5da1926d2c62e7e43ba34313fb71a36f4cbfad675cb6a162d3b5",
+          "node": "1d5bc4f41e3c5da1926d2c62e7e43ba34313fb71a36f4cbfad675cb6a162d3b5",
           "same": true
         }
       ]
@@ -611,14 +611,14 @@
       "detail": [
         {
           "text": "split here",
-          "browser": "1eeb2d2ff86fc792c50d265e7be5a04b38aba26d9b7adcdc26db524cbbcbf1b6",
-          "node": "1eeb2d2ff86fc792c50d265e7be5a04b38aba26d9b7adcdc26db524cbbcbf1b6",
+          "browser": "0d077058d2434d0376be6b71464f1f57429854d66d87cf4c166d2a924372d029",
+          "node": "0d077058d2434d0376be6b71464f1f57429854d66d87cf4c166d2a924372d029",
           "same": true
         },
         {
           "text": "delete the clip",
-          "browser": "2c03608342ab42bbe7f0422bb2fa655a7460a24e3d3dd5d034bb083242214a4e",
-          "node": "2c03608342ab42bbe7f0422bb2fa655a7460a24e3d3dd5d034bb083242214a4e",
+          "browser": "a9dfcdbc0011987ac21f7727264b779e8ab0734d06eb779c1cd694c1458771ca",
+          "node": "a9dfcdbc0011987ac21f7727264b779e8ab0734d06eb779c1cd694c1458771ca",
           "same": true
         },
         {
@@ -635,8 +635,8 @@
         },
         {
           "text": "add transitions between all clips",
-          "browser": "d39294aa193805f7e49b97a7dbb0afba7bc7a35b5fcfd72d4122734c4fca98a3",
-          "node": "d39294aa193805f7e49b97a7dbb0afba7bc7a35b5fcfd72d4122734c4fca98a3",
+          "browser": "134b1bbfc343f6032ebef97315e2a66b0be61adbd5106c7316efad1dbbe822b5",
+          "node": "134b1bbfc343f6032ebef97315e2a66b0be61adbd5106c7316efad1dbbe822b5",
           "same": true
         }
       ]
@@ -680,7 +680,7 @@
       "detail": {
         "proposer": {
           "status": 200,
-          "proposalId": "prp_41WknzqWTV4"
+          "proposalId": "prp_HMZETWA3iNQ"
         },
         "observer": 403,
         "revisionsMoved": 0
@@ -837,8 +837,8 @@
         "a11y": {
           "findings": 0,
           "focusRing": true,
-          "controlsWhilePending": 106,
-          "controlsAfter": 107,
+          "controlsWhilePending": 107,
+          "controlsAfter": 108,
           "unnamed": [],
           "lowContrast": []
         },
@@ -873,9 +873,9 @@
         "tabsToTheButton": 6,
         "button": {
           "label": "שחרור הסכום השמור",
-          "name": "שחרור הסכום השמור, 45¢, בקשה מ־02.12.2026, 04:52",
+          "name": "שחרור הסכום השמור, 45¢, בקשה מ־02.12.2026, 09:22",
           "popup": "dialog",
-          "job": "job_BvCsp2XBxRs"
+          "job": "job_GGpx4ExnXew"
         },
         "confirmation": {
           "shown": true,
@@ -928,8 +928,8 @@
           "findings": 0,
           "focusRingOnButton": true,
           "focusRingOnRelease": true,
-          "controlsOffered": 107,
-          "controlsReleased": 106,
+          "controlsOffered": 108,
+          "controlsReleased": 107,
           "unnamed": [],
           "lowContrast": []
         },
@@ -944,9 +944,9 @@
       "status": "contract-tested",
       "detail": {
         "held": {
-          "jobId": "job_9JI0eJ8Hxlo",
+          "jobId": "job_d6UaThZs5Ig",
           "cents": 45,
-          "requestedAt": "2026-12-02T04:52:00.281Z",
+          "requestedAt": "2026-12-02T09:22:11.094Z",
           "status": "canceled"
         },
         "listed": {
@@ -955,9 +955,9 @@
           "group": "group",
           "rows": [
             {
-              "job": "job_9JI0eJ8Hxlo",
+              "job": "job_d6UaThZs5Ig",
               "how": "canceled",
-              "text": "45¢ · בקשה מ־02.12.2026, 04:52 · בוטלה אחרי שנשלחהשחרור הסכום השמור"
+              "text": "45¢ · בקשה מ־02.12.2026, 09:22 · בוטלה אחרי שנשלחהשחרור הסכום השמור"
             }
           ]
         },
@@ -1008,7 +1008,7 @@
           "focusRingOnButton": true,
           "focusRingOnRelease": true,
           "focusRingOnSentence": true,
-          "controlsInSettings": 57,
+          "controlsInSettings": 63,
           "unnamed": [],
           "lowContrast": []
         }
@@ -1080,8 +1080,8 @@
       "name": "MOCK adapter: per-request cap 10¢ and an estimate of 12¢ give 402 budget_exceeded before anything is sent; the adapter's call count does not move",
       "status": "contract-tested",
       "detail": {
-        "requestBytes": 137563,
-        "priceIn": 80,
+        "requestBytes": 139093,
+        "priceIn": 79,
         "status": 402,
         "requestedCents": 12,
         "cap": 10,
@@ -1100,7 +1100,7 @@
     },
     {
       "id": "11e",
-      "name": "MOCK adapter: the 13 requests handed to the adapter (1785449 bytes) hold none of the planted private strings (birth date, capture date, event, file name, transcript word, GPS-like path; with the switches off the name, title, marker and track name), nor the word choice «בת» in what the project shapes nor as a word anywhere, nor the key; the system text and tool are the reviewed prompt byte for byte",
+      "name": "MOCK adapter: the 13 requests handed to the adapter (1805339 bytes) hold none of the planted private strings (birth date, capture date, event, file name, transcript word, GPS-like path; with the switches off the name, title, marker and track name), nor the word choice «בת» in what the project shapes nor as a word anywhere, nor the key; the system text and tool are the reviewed prompt byte for byte",
       "status": "contract-tested",
       "detail": {
         "requests": 13,
@@ -1126,8 +1126,8 @@
         "assistantFilesInBackup": [],
         "filesHoldingTheKey": [],
         "scanned": {
-          "responses": 1150,
-          "logLines": 51
+          "responses": 1264,
+          "logLines": 50
         },
         "inResponses": 0,
         "inLogs": 0

@@ -26,7 +26,7 @@ import { CAPTURE_MODES, VOICE_OVER_BITS, choiceBitsPerSecond, defaultChoices, in
 import { captureStrings } from './capture.strings.ts';
 import { CAPTURE_TESTIDS as TID } from './capture.testids.ts';
 import { onCaptureOpen, type CaptureOpenKind } from './capture.open.ts';
-import { ENGINES, browserPorts, proofCountdownSeconds, type VoiceOverHandle, type VoiceOverState } from './capture.wire.ts';
+import { ENGINES, browserPorts, type VoiceOverHandle, type VoiceOverState } from './capture.wire.ts';
 import { captureApi } from './captureApi.ts';
 import { api } from '../../api.ts';
 import { RecordingBar } from './RecordingBar.tsx';
@@ -119,8 +119,7 @@ export function CaptureHost(): ReactElement | null {
     atRef.current = editor.frame; endedByRef.current = 'stop'; voPlacementRef.current = null; pending.current = null; elapsedRef.current = 0; previewRef.current = null;
     try {
       if (kind === 'record') {
-        const cd = proofCountdownSeconds();
-        const h = engines.createCapture(browserPorts(onCapState), { projectId: editor.getState().doc!.id, ...(cd !== undefined ? { countdownSeconds: cd } : {}) });
+        const h = engines.createCapture(browserPorts(onCapState), { projectId: editor.getState().doc!.id });
         handleRef.current = h;
         await h.prepare(toOptions(choices));
         await h.start();
@@ -128,7 +127,7 @@ export function CaptureHost(): ReactElement | null {
         const player = editor.player;
         if (!player) { setProblem(say('capture.notBuilt')); return; }
         const bp = browserPorts(onCapState);
-        const h = engines.createVoiceOver({ player, play: () => player.play(), pause: () => player.pause(), frameRate: () => editor.getState().doc!.settings.frameRate, getUserMedia: bp.getUserMedia, api: captureApi, projectId: editor.getState().doc!.id, now: bp.now, onState: onVoState, ...(bp.test ? { test: bp.test } : {}), ...(proofCountdownSeconds() !== undefined ? { countdownSeconds: proofCountdownSeconds()! } : {}) });
+        const h = engines.createVoiceOver({ player, play: () => player.play(), pause: () => player.pause(), frameRate: () => editor.getState().doc!.settings.frameRate, getUserMedia: bp.getUserMedia, api: captureApi, projectId: editor.getState().doc!.id, now: bp.now, onState: onVoState });
         handleRef.current = h;
         await h.prepare();
         h.setFilm(filmMuted ? 'muted' : 'normal');

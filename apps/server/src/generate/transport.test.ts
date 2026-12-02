@@ -171,18 +171,30 @@ describe('generate transport (C4, C6)', () => {
   });
 });
 
-describe('generate transport: fetchOutput (address floor only, no key)', () => {
+describe('generate transport: fetchOutput (the descriptor\'s outputHosts and the address floor, no key)', () => {
+  const hostOfUrl = (u: string) => new URL(u).hostname;
   it('fetches a file, refuses one too large or not 200, and never sends a key', async () => {
     const url = files.put('/out.png', { bytes: pics[0]!, contentType: 'image/png' });
-    const got = await transport.fetchOutput(url, 1_000_000, { signal: new AbortController().signal, policy });
+    const hosts = [hostOfUrl(url)];
+    const got = await transport.fetchOutput(url, 1_000_000, { signal: new AbortController().signal, hosts, policy });
     expect(Buffer.from(got.bytes).equals(pics[0]!)).toBe(true);
     expect(got.contentType).toBe('image/png');
     expect(Object.keys(files.seen.at(-1)!.headers)).not.toContain('x-goog-api-key');
     const err = async (p: Promise<unknown>) => { try { await p; return 'ok'; } catch (e) { return e instanceof GenerateOutputError ? e.code : String(e); } };
-    expect(await err(transport.fetchOutput(url, 100, { signal: new AbortController().signal, policy }))).toBe('output_too_large');
+    expect(await err(transport.fetchOutput(url, 100, { signal: new AbortController().signal, hosts, policy }))).toBe('output_too_large');
     const chunked = files.put('/chunked.png', { bytes: pics[0]!, contentType: 'image/png', noContentLength: true });
-    expect(await err(transport.fetchOutput(chunked, 100, { signal: new AbortController().signal, policy }))).toBe('output_too_large');
-    expect(await err(transport.fetchOutput(`${files.url}/missing.png`, 1000, { signal: new AbortController().signal, policy }))).toBe('output_status');
-    expect(await err(transport.fetchOutput(url, 1000, { signal: new AbortController().signal }))).toBe('output_network'); // default policy: loopback refused
+    expect(await err(transport.fetchOutput(chunked, 100, { signal: new AbortController().signal, hosts, policy }))).toBe('output_too_large');
+    expect(await err(transport.fetchOutput(`${files.url}/missing.png`, 1000, { signal: new AbortController().signal, hosts, policy }))).toBe('output_status');
+    expect(await err(transport.fetchOutput(url, 1000, { signal: new AbortController().signal, hosts }))).toBe('output_network'); // default policy: loopback refused
+  });
+  it('refuses a host outside outputHosts (and an empty list) before connecting, and a redirect hop to another host', async () => {
+    const url = files.put('/only.png', { bytes: pics[0]!, contentType: 'image/png' });
+    const err = async (p: Promise<unknown>) => { try { await p; return 'ok'; } catch (e) { return e instanceof GenerateOutputError ? `${e.code}: ${e.message}` : String(e); } };
+    const seen = files.seen.length;
+    expect(await err(transport.fetchOutput(url, 1_000_000, { signal: new AbortController().signal, hosts: [], policy }))).toMatch(/^output_host: .*returns its files inline/);
+    expect(await err(transport.fetchOutput(url, 1_000_000, { signal: new AbortController().signal, hosts: ['files.example.invalid'], policy }))).toMatch(/^output_host: .*not one of its file hosts/);
+    expect(files.seen.length).toBe(seen); // nothing reached the file host
+    const hop = files.put('/hop.png', { bytes: Buffer.alloc(0), redirectTo: 'https://elsewhere.example.invalid/x.png' });
+    expect(await err(transport.fetchOutput(hop, 1_000_000, { signal: new AbortController().signal, hosts: [hostOfUrl(hop)], policy }))).toMatch(/^output_network: .*elsewhere\.example\.invalid/);
   });
 });

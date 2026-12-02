@@ -80,6 +80,13 @@ const rows = (jobId: string) => generationLedger(store, jobId).map((r) => [r.n, 
 const revision = () => store.getProject(pid).revision;
 const script = (...steps: StandinStep[]) => { transport.script.length = 0; transport.script.push(...steps); };
 const pics = (...bs: Buffer[]): StandinStep => ({ pictures: bs.map((b) => ({ b64: b64(b), mime: 'image/png' })) });
+/** TEST (labelled): run `f` with the stand-in adapter's descriptor carrying these outputHosts (Gemini's own list is empty: it answers inline) */
+async function withOutputHosts<T>(hosts: string[], f: () => Promise<T>): Promise<T> {
+  const a = adapter as { descriptor: GeneratorDescriptor };
+  const was = a.descriptor;
+  a.descriptor = { ...was, outputHosts: hosts };
+  try { return await f(); } finally { a.descriptor = was; }
+}
 
 beforeAll(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-generate-runtime-'));
@@ -185,7 +192,7 @@ describe('the adapter\'s and the transport\'s typed refusals (W2: GeminiBuildRef
     const big = 'https://storage.example.invalid/big.png', gone = 'https://storage.example.invalid/gone.png';
     const fetchOutput = transport.fetchOutput;
     transport.fetchOutput = async (url: string) => { throw Object.assign(new Error(url === big ? 'the file is 99999999999 bytes' : 'the file host answered 404'), { code: url === big ? 'output_too_large' : 'output_status' }); };
-    try {
+    try { await withOutputHosts(['storage.example.invalid'], async () => {
       script({ pictures: [{ url: big }] });
       const a = await settled((await rest(owner, 'POST', P(), { ...BODY, candidates: 1 })).body.jobId);
       expect([a.state, a.failure?.code]).toEqual(['failed', 'output_too_large']);
@@ -194,7 +201,7 @@ describe('the adapter\'s and the transport\'s typed refusals (W2: GeminiBuildRef
       const b = await settled((await rest(owner, 'POST', P(), { ...BODY, candidates: 1 })).body.jobId);
       expect([b.state, b.failure?.code, b.failure?.message]).toEqual(['failed', 'output_invalid', expect.stringContaining('could not be fetched')]);
       expect(rows(b.jobId)).toEqual([[1, 'settled', 6, 6]]);
-    } finally { transport.fetchOutput = fetchOutput; }
+    }); } finally { transport.fetchOutput = fetchOutput; }
   });
   it('the request is sent with the adapter\'s own descriptor (the double\'s host), and the address policy reaches the transport', async () => {
     connectOwnKey();
@@ -315,11 +322,29 @@ describe('a request from the owner\'s session', () => {
     const url = 'https://storage.example.invalid/out/1.png?sig=abc';
     transport.files[url] = { bytes: new Uint8Array(pngC), contentType: 'image/png' };
     script({ pictures: [{ url }] });
-    const v = await settled((await rest(owner, 'POST', P(), { ...BODY, candidates: 1 })).body.jobId);
+    const v = await withOutputHosts(['storage.example.invalid'], async () => settled((await rest(owner, 'POST', P(), { ...BODY, candidates: 1 })).body.jobId));
     expect([v.state, v.candidates.length]).toEqual(['held', 1]);
     expect(transport.fetches).toContain(url);
+    expect(transport.fetchHosts.at(-1)).toEqual(['storage.example.invalid']);
     const row = store.db.prepare('SELECT input, output, error FROM jobs WHERE id = ?').get(v.jobId) as Record<string, string | null>;
     expect(JSON.stringify(row)).not.toContain('storage.example.invalid');
+  });
+  it('an output URL outside the descriptor\'s outputHosts is refused without a fetch: Gemini (inline only, empty list) and a listed service', async () => {
+    connectOwnKey();
+    expect(GEMINI_GENERATOR.outputHosts).toEqual([]);
+    const fetches = transport.fetches.length;
+    const url = 'https://files.example.invalid/out/1.png?sig=abc';
+    transport.files[url] = { bytes: new Uint8Array(pngC), contentType: 'image/png' };
+    script({ pictures: [{ url }] });
+    const a = await settled((await rest(owner, 'POST', P(), { ...BODY, candidates: 1 })).body.jobId);
+    expect([a.state, a.failure?.code, a.failure?.message]).toEqual(['failed', 'output_invalid', expect.stringContaining('returns its files inline')]);
+    expect(rows(a.jobId)).toEqual([[1, 'settled', 6, 6]]);
+    script({ pictures: [{ url }] });
+    const b = await withOutputHosts(['storage.example.invalid'], async () => settled((await rest(owner, 'POST', P(), { ...BODY, candidates: 1 })).body.jobId));
+    expect([b.state, b.failure?.code, b.failure?.message]).toEqual(['failed', 'output_invalid', expect.stringContaining('not one of its file hosts')]);
+    expect(transport.fetches.length).toBe(fetches);
+    const row = store.db.prepare('SELECT input, output, error FROM jobs WHERE id = ?').get(b.jobId) as Record<string, string | null>;
+    expect(JSON.stringify(row)).not.toContain('sig=abc');
   });
 });
 

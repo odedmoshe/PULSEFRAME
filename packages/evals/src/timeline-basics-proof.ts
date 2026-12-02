@@ -522,8 +522,8 @@ async function main() {
         const items = await pg.evaluate(() => [...document.querySelectorAll('[data-testid=file-menu-panel] [role=menuitem]')].map((e) => ({ id: e.getAttribute('data-testid'), text: e.textContent, off: (e as HTMLButtonElement).disabled })));
         await pg.screenshot({ path: path.join(shots, `after-file-menu-${w}.png`) });
         const note = await pg.getByTestId('file-saved-auto').textContent();
-        check(`f8 ${tag} the «קובץ» menu lists «פרויקט חדש», «פתיחת פרויקט…», «שכפול הפרויקט» (on), «שינוי שם», «ייצוא…», «גדלים מול העיניים» (wave 8 growing, 2026-12-01) and says «נשמר אוטומטית»`,
-          items.map((i) => i.text).join('|') === 'פרויקט חדש|פתיחת פרויקט…|שכפול הפרויקט|שינוי שם|ייצוא…|גדלים מול העיניים' && items.find((i) => i.id === 'file-duplicate')?.off === false && !!note?.includes('נשמר אוטומטית'), { items, note });
+        check(`f8 ${tag} the «קובץ» menu lists «פרויקט חדש», «פתיחת פרויקט…», «שכפול הפרויקט» (on), «שינוי שם», «ייצוא…», «גדלים מול העיניים» (wave 8 growing, 2026-12-01), «ייצוא לתוכנת עריכה אחרת…» and «ייבוא ציר זמן…» (interchange, ADR-0048, CAPABILITIES row «Timeline interchange») and says «נשמר אוטומטית»`,
+          items.map((i) => i.text).join('|') === 'פרויקט חדש|פתיחת פרויקט…|שכפול הפרויקט|שינוי שם|ייצוא…|גדלים מול העיניים|ייצוא לתוכנת עריכה אחרת…|ייבוא ציר זמן…' && items.find((i) => i.id === 'file-duplicate')?.off === false && !!note?.includes('נשמר אוטומטית'), { items, note });
         await pg.getByTestId('file-open').click();
         await pg.getByTestId('projects-dialog').waitFor();
         await pg.getByTestId('projects-close').click();

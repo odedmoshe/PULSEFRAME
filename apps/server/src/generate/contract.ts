@@ -89,8 +89,11 @@ export type GenerateSendResult =
   | { sent: false; reason: string };
 export interface GenerateTransport {
   send(d: GeneratorDescriptor, built: GenBuiltRequest, key: string, opts: { signal: AbortSignal; policy?: import('../sources/contract.ts').AddressPolicy }): Promise<GenerateSendResult>;
-  /** an output given as a URL: fetched through the address floor only (no key, no allowHosts), capped per task */
-  fetchOutput(url: string, maxBytes: number, opts: { signal: AbortSignal; policy?: import('../sources/contract.ts').AddressPolicy }): Promise<{ bytes: Uint8Array; contentType: string | null }>;
+  /**
+   * an output given as a URL: fetched with no key, allowHosts = `hosts` (the descriptor's outputHosts, every hop) on top of the address
+   * floor, capped per task; a host outside them (or an empty list) is refused before connecting (GenerateOutputError 'output_host')
+   */
+  fetchOutput(url: string, maxBytes: number, opts: { signal: AbortSignal; hosts: readonly string[]; policy?: import('../sources/contract.ts').AddressPolicy }): Promise<{ bytes: Uint8Array; contentType: string | null }>;
 }
 
 export type GenerateEnv = { Variables: { principal: Principal } };

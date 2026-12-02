@@ -9,7 +9,7 @@
  *   kept. The write that marks a request 'sending' also sets attempt ≥ 1 (C3). The C6 split: `sent:false` → release; `lost` → unknown and
  *   the job fails answer_unknown; nothing is re-sent. parse: refused → release, the provider's words redacted and cut to 600 characters;
  *   provider_* → release; answer_unreadable → unknown; done → settle (provider units when they map to the price unit, else the
- *   reservation), collect (inline base64, or transport.fetchOutput through the address floor, capped per task), check (validate.ts) and
+ *   reservation), collect (inline base64, or transport.fetchOutput from the descriptor's outputHosts only plus the address floor, capped per task), check (validate.ts) and
  *   hold each candidate as a blob with a still. A request that ends without a picture stops the rest (released, never sent).
  * - cancel(): before a request was written → released, said so; after → unknown (the service may charge), said so.
  * - recover(): a job cut off by a restart is never resubmitted (no lookup exists for these services): a request between submit and answer
@@ -296,8 +296,17 @@ export class GenerateJobs {
         if (out.base64.length > Math.ceil(cap / 3) * 4 + 4) { firstBad ??= failure('output_too_large', `an inline file of about ${Math.floor(out.base64.length * 0.75)} bytes; a picture is accepted up to ${cap} bytes`); continue; }
         bytes = Buffer.from(out.base64, 'base64');
       } else {
+        // only the descriptor's outputHosts (empty for a service that answers inline): any other host is refused before connecting
+        let outHost: string | null = null;
+        try { outHost = new URL(out.url).hostname.replace(/^\[|\]$/g, '').toLowerCase(); } catch { outHost = null; }
+        if (!outHost || !plan.d.outputHosts.includes(outHost)) {
+          firstBad ??= failure('output_invalid', plan.d.outputHosts.length
+            ? `the service gave a file at ${outHost ?? 'an address that is not a web address'}, which is not one of its file hosts (${plan.d.outputHosts.join(', ')}); nothing was fetched`
+            : `the service gave a file at ${outHost ?? 'an address that is not a web address'}, but ${plan.d.name.en} returns its files inline; nothing was fetched`);
+          continue;
+        }
         try {
-          const r = await this.d.transport.fetchOutput(out.url, cap, { signal, ...(this.d.addressPolicy ? { policy: this.d.addressPolicy } : {}) });
+          const r = await this.d.transport.fetchOutput(out.url, cap, { signal, hosts: plan.d.outputHosts, ...(this.d.addressPolicy ? { policy: this.d.addressPolicy } : {}) });
           bytes = Buffer.from(r.bytes);
         } catch (e) {
           // W2's GenerateOutputError, read by its code: too large is output_too_large; a status or a network fault is a file not received

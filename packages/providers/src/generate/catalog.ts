@@ -30,6 +30,8 @@ export const GEMINI_GENERATOR: GeneratorDescriptor = {
   // sizes and candidates.native below: unchanged by W2 (the repository records no image-generation page; laptop row G1)
   auth: { kind: 'key', keyHeader: 'x-goog-api-key', signupUrl: 'https://aistudio.google.com/apikey', sharesAgentKey: 'gemini' },
   apiHosts: ['generativelanguage.googleapis.com'],
+  // Gemini returns its pictures inline (inlineData, gemini.ts parse): no output is fetched by URL
+  outputHosts: [],
   models: [
     {
       id: 'gemini-3.1-flash-image', label: 'Nano Banana 2 (gemini-3.1-flash-image)', tasks: ['image', 'image-edit'],

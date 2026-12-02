@@ -1,15 +1,15 @@
 {
-  "ranAt": "2026-12-02T00:42:58.903Z",
+  "ranAt": "2026-12-02T09:14:13.533Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1045 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
   "scope": "Browser interactions previously listed as unverified. Headless Chromium only. Audible fades and ducking during live playback are still not measured.",
-  "passed": 191,
-  "total": 191,
+  "passed": 198,
+  "total": 198,
   "checks": [
     {
       "name": "dragging the title on the canvas while viewing a format writes a format-only override by the dragged fraction of that format's frame; the master position is untouched",
@@ -59,7 +59,7 @@
       "name": "while the drum loop plays, the meter shows a real level (above -40 dB and not above 0)",
       "ok": true,
       "detail": {
-        "peakDbShown": -1
+        "peakDbShown": 0
       }
     },
     {
@@ -384,9 +384,9 @@
       "detail": {
         "sh0": "",
         "sh1": "▶▶ ×2",
-        "fwd2": 2.1,
+        "fwd2": 2,
         "sh2": "◀◀ ×1",
-        "back1": -1.03,
+        "back1": -1.01,
         "sh3": "◀◀ ×2",
         "sh4": "",
         "still": true,
@@ -400,9 +400,9 @@
       "ok": true,
       "detail": {
         "keptPlaying": true,
-        "playSpeed": 1.01,
+        "playSpeed": 0.99,
         "keptShuttle": "▶▶ ×2",
-        "shuttleSpeed": 2.03,
+        "shuttleSpeed": 2.01,
         "staysPaused": true
       }
     },
@@ -430,30 +430,30 @@
         "cleared0": 0,
         "boxShown": 1,
         "during": [
-          "clp_3452f846fb0",
-          "clp_3452f846fb1"
+          "clp_ff14b4ac110",
+          "clp_ff14b4ac111"
         ],
         "afterAB": [
-          "clp_3452f846fb0",
-          "clp_3452f846fb1"
+          "clp_ff14b4ac110",
+          "clp_ff14b4ac111"
         ],
         "afterAdd": [
-          "clp_3452f846fb0",
-          "clp_3452f846fb1",
-          "clp_3452f846fb2"
+          "clp_ff14b4ac110",
+          "clp_ff14b4ac111",
+          "clp_ff14b4ac112"
         ],
         "midEscape": [
-          "clp_3452f846fb1"
+          "clp_ff14b4ac111"
         ],
         "afterEscape": [
-          "clp_3452f846fb0",
-          "clp_3452f846fb1",
-          "clp_3452f846fb2"
+          "clp_ff14b4ac110",
+          "clp_ff14b4ac111",
+          "clp_ff14b4ac112"
         ],
         "afterEscapeUp": [
-          "clp_3452f846fb0",
-          "clp_3452f846fb1",
-          "clp_3452f846fb2"
+          "clp_ff14b4ac110",
+          "clp_ff14b4ac111",
+          "clp_ff14b4ac112"
         ]
       }
     },
@@ -615,7 +615,7 @@
           1
         ],
         "role": "progressbar",
-        "valueText": "עוקב קדימה 25/1799",
+        "valueText": "עוקב קדימה 17/1799",
         "jobStatus": "canceled",
         "samples": 1
       }
@@ -743,6 +743,32 @@
           ]
         ],
         "toast": "«צל» יושב על הקליפ עצמו (2.3–4.0): אפקט זמן, הסרת רקע ירוק וצל צריכים תמונה של קליפ, ולכן הקליפ נחתך בקצוות והאפקט על החלק האמצעי.ביטול"
+      }
+    },
+    {
+      "name": "effect lane: «על מה האפקט חל» in the effect clip's head: «שורה אחת» limits it to the picture lane under it (ONE set_adjustment_target, a picker of 1 lane), «קליפ אחד» to the picture clip under it (ONE op, the picker lists only the clip that plays then), the note says so; with that clip deleted (selected, Delete) the head says the effect draws nothing; «הכול מתחת» clears it (ONE op)",
+      "ok": true,
+      "detail": {
+        "ops": [
+          [
+            "set_adjustment_target"
+          ],
+          [
+            "set_adjustment_target"
+          ],
+          [
+            "ripple_delete_clips"
+          ],
+          [
+            "set_adjustment_target"
+          ]
+        ],
+        "lanePick": 1,
+        "clipOptions": [
+          "V1 · pic.mp4 (0.0–2.3 ש׳)"
+        ],
+        "note": "האפקט חל רק על הקליפ שנבחר, בזמן ששניהם מתנגנים, במקום שלו בסדר השכבות.",
+        "missing": "הקליפ שנבחר כבר לא קיים, ולכן האפקט לא מצויר. בחרו קליפ אחר או «הכול מתחת»."
       }
     },
     {
@@ -1035,18 +1061,18 @@
       "detail": {
         "template": "tpl.travel-montage",
         "order0": [
-          "ast_de2ad6a8f80",
-          "ast_f5055bdd860",
-          "ast_a09cc4b1300",
-          "ast_adab9df7050",
-          "ast_aa479bcc950"
+          "ast_e8b83e34b60",
+          "ast_d120f241cf0",
+          "ast_e12556fb3f0",
+          "ast_f27b10b88c0",
+          "ast_14620082510"
         ],
         "order1": [
-          "ast_de2ad6a8f80",
-          "ast_adab9df7050",
-          "ast_f5055bdd860",
-          "ast_a09cc4b1300",
-          "ast_aa479bcc950"
+          "ast_e8b83e34b60",
+          "ast_f27b10b88c0",
+          "ast_d120f241cf0",
+          "ast_e12556fb3f0",
+          "ast_14620082510"
         ],
         "videoOut": true,
         "musicChosen": true,
@@ -1070,7 +1096,7 @@
             "sampleRate": 22050,
             "hop": 256
           },
-          "createdAt": "2026-12-02T00:36:46.507Z",
+          "createdAt": "2026-12-02T09:08:55.378Z",
           "createdBy": "agent:local",
           "edited": false,
           "bpm": 120.19,
@@ -1265,7 +1291,7 @@
       "ok": true,
       "detail": {
         "slots": 11,
-        "victim": "clp_b7b9112e580",
+        "victim": "clp_67c79495400",
         "deleted": true,
         "offered": {
           "count": 1,
@@ -1338,7 +1364,7 @@
         "statusText": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "want": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "statusRole": "status",
-        "describedBy": "_r_44_",
+        "describedBy": "_r_47_",
         "announced": 1,
         "onVelocity": "transition-velocity",
         "opt3": {
@@ -1390,8 +1416,8 @@
         "dialog": true,
         "planOps": 4,
         "newIds": [
-          "seq_198513703d0",
-          "seq_198513703d7"
+          "seq_d90c54ddae0",
+          "seq_d90c54ddae7"
         ],
         "revisions": 1,
         "transactions": [
@@ -1401,7 +1427,7 @@
         ],
         "focused": {
           "id": "sequence-tab",
-          "seq": "seq_198513703d0",
+          "seq": "seq_d90c54ddae0",
           "selected": "true"
         }
       }
@@ -1432,9 +1458,9 @@
         },
         "forward": {
           "id": "sequence-tab",
-          "seq": "seq_198513703d0"
+          "seq": "seq_d90c54ddae0"
         },
-        "secondTab": "seq_198513703d0",
+        "secondTab": "seq_d90c54ddae0",
         "byArrow": {
           "id": "sequence-tab-main",
           "seq": "seq_main"
@@ -1739,7 +1765,7 @@
       "detail": {
         "marked": true,
         "he": {
-          "id": "prj_tj5G6DZHwmU",
+          "id": "prj_f2xrqIDCgKw",
           "count": 1,
           "title": "הארכיון יובא",
           "body": "סימון «נבדק» של תרגום לא עובר בייבוא ארכיון: הוא ניתן במחשב אחר או בידי מישהו אחר. התרגום «English» מסומן שוב «תרגום מכונה · לא נבדק», והנוסח שלו נשמר. אפשר לעבור עליו בלוח «תמלול» ולבחור «סמן כנבדק».",
@@ -1749,7 +1775,7 @@
           "badge": 1
         },
         "en": {
-          "id": "prj_48lD07CkI0E",
+          "id": "prj_niIOlcu6lpQ",
           "count": 1,
           "title": "The archive was imported",
           "body": "A translation's \"Reviewed\" mark does not carry over in an archive import: it was given on another computer or by someone else. The translation «English» needs review again; its wording is kept. Go through it in the \"Transcript\" panel and choose \"Mark as reviewed\".",
@@ -1855,6 +1881,7 @@
       "ok": true,
       "detail": {
         "seen": [
+          "בודק את הקובץ",
           "מתאים לגודל היעד 1/2",
           "מתאים לגודל היעד 2/2",
           "בודק את גודל הקובץ"
@@ -1936,11 +1963,11 @@
       "detail": {
         "planRows": [
           {
-            "id": "clp_97c19551800",
+            "id": "clp_e609f94b960",
             "text": "send-quiet.wav · +9.1 dB"
           },
           {
-            "id": "clp_56fc01d1010",
+            "id": "clp_2fc6fc6a230",
             "text": "send-loud.wav · −9.1 dB"
           }
         ],
@@ -1953,11 +1980,11 @@
       "detail": {
         "resRows": [
           {
-            "id": "clp_97c19551800",
+            "id": "clp_e609f94b960",
             "by": ""
           },
           {
-            "id": "clp_56fc01d1010",
+            "id": "clp_2fc6fc6a230",
             "by": ""
           }
         ],
@@ -2083,7 +2110,7 @@
       "ok": true,
       "detail": {
         "empty": 1,
-        "row": "גרסה לבדיקה 2.12.2026, 0:42 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
+        "row": "גרסה לבדיקה 2.12.2026, 9:13 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
       }
     },
     {
@@ -2172,14 +2199,14 @@
       "ok": true,
       "detail": {
         "first": [
-          "ast_2a772c7a580",
-          "ast_66331bb30a0",
-          "ast_9a4149f4680"
+          "ast_65573afcf20",
+          "ast_accb3698d70",
+          "ast_d602ba1aba0"
         ],
         "moved": [
-          "ast_66331bb30a0",
-          "ast_2a772c7a580",
-          "ast_9a4149f4680"
+          "ast_accb3698d70",
+          "ast_65573afcf20",
+          "ast_d602ba1aba0"
         ]
       }
     },
@@ -2351,7 +2378,7 @@
       "ok": true,
       "detail": {
         "status": 200,
-        "body": "{\"revision\":2,\"runId\":\"run_8cfcbbefb33\",\"createdIds\":[\"clp_8cfcbbefb30\",\"trk_video\",\"clp_8cfcbbefb31\",\"clp_8cfcbbefb32\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_8cfcbbefb30\",\"accept\":\"v"
+        "body": "{\"revision\":2,\"runId\":\"run_07746bc4493\",\"createdIds\":[\"clp_07746bc4490\",\"trk_video\",\"clp_07746bc4491\",\"clp_07746bc4492\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_07746bc4490\",\"accept\":\"v"
       }
     },
     {
@@ -2366,7 +2393,7 @@
       "ok": true,
       "detail": {
         "n": 1,
-        "asset": "ast_fe166362210",
+        "asset": "ast_8b4b31b65a0",
         "start": "1/2",
         "end": "1/1",
         "sources": "transcript"
@@ -2652,7 +2679,7 @@
         ],
         "kept": [
           [
-            "trk_152108c56f5",
+            "trk_bea23b11305",
             "#FFCC00"
           ]
         ],
@@ -2667,13 +2694,13 @@
       "detail": {
         "tracks": 1,
         "output": {
-          "trackId": "trk_152108c56f5",
+          "trackId": "trk_bea23b11305",
           "reused": true
         }
       }
     },
     {
-      "name": "A1 a click on the caption on the picture chooses it (drawn chosen, its box stays see-through so the caption is seen) and the inspector opens on its style tab with every style control of the track, each once and visible (look, behaviour, font, weight, size, colours, background and its opacity, outline, alignment, position, margin, lines, line length, direction, word entrance), with the line «השינויים כאן חלים על כל הכתוביות במסלול…»",
+      "name": "A1 a click on the caption on the picture chooses it (drawn chosen, its box stays see-through so the caption is seen) and the inspector opens on its style tab with every style control of the track, each once and visible (look, behaviour, font, weight, size, colours, background and its opacity, outline, alignment, position, margin, lines, line length, direction, word entrance), opened on «הכתובית הזו» (its line says the change is this caption's only); «כל הכתוביות במסלול» gives the line «השינויים כאן חלים על כל הכתוביות במסלול…»",
       "ok": true,
       "detail": {
         "pic": "true",
@@ -2698,6 +2725,8 @@
           "caption-direction": "1/v",
           "caption-entrance": "1/v"
         },
+        "scopeDefault": "cue",
+        "cueLine": "השינויים כאן חלים רק על הכתובית הזו; שאר הכתוביות במסלול נשארות בעיצוב של המסלול",
         "scope": "השינויים כאן חלים על כל הכתוביות במסלול «כתוביות מהתמלול» (העיצוב שמור במסלול)"
       }
     },
@@ -2731,9 +2760,65 @@
       }
     },
     {
+      "name": "D1 a click on a caption on the picture opens its panel; with «הכתובית הזו» chosen, a new text colour there is ONE commit (set_caption_cue_style) on that caption only: the track keeps its colour, the panel says the caption has a style of its own, and in the still (render_frame, the shared compositor) the styled caption's frame changes while its neighbour's frame is byte-identical",
+      "ok": true,
+      "detail": {
+        "dScope": "cue",
+        "revisions": [
+          6,
+          7
+        ],
+        "track": "#00FF88",
+        "cueStyles": {
+          "seg_bea23b11304": {
+            "color": "#FF3366"
+          }
+        },
+        "ownShown": true,
+        "styledDiff": 6935,
+        "neighbourDiff": 0
+      }
+    },
+    {
+      "name": "D2 one Ctrl+Z takes the caption's own colour away: no caption has a style of its own and the styled frame is byte-identical to the frame before",
+      "ok": true,
+      "detail": {
+        "cueStyles": null,
+        "styledDiff": 0
+      }
+    },
+    {
+      "name": "D3 «החלה על כל הכתוביות במסלול» is ONE commit: the track wears the caption's colour, no caption keeps a style of its own, the line goes; in the still the neighbour now changes too and the styled caption looks as it did with its own colour",
+      "ok": true,
+      "detail": {
+        "revisions": [
+          8,
+          9,
+          10
+        ],
+        "track": "#FF3366",
+        "cueStyles": null,
+        "ownGone": true,
+        "neighbourDiff": 4545,
+        "styledVsOwn": 0
+      }
+    },
+    {
       "name": "no page errors in the caption rows",
       "ok": true,
       "detail": []
+    },
+    {
+      "name": "interchange I13a: File › «ייצוא לתוכנת עריכה אחרת…»: the OTIO card says «לא נבדק עדיין»; «הורדה» saves a file equal to the REST answer's text under its fileName; Escape returns the focus to the File menu button",
+      "ok": true
+    },
+    {
+      "name": "interchange I13b: File › «ייבוא ציר זמן…» with the export stripped of its metadata: every media row «לפי שם — לבדוק»; «ייבוא כרצף חדש» adds one sequence and selects its tab; one Ctrl+Z removes it",
+      "ok": true
+    },
+    {
+      "name": "interchange I13c: the import dialog: Tab then Escape closes it and the focus is on the File menu button",
+      "ok": true
     },
     {
       "name": "ink: the stage header has «ציור» (a build without the mode shows no dead button)",
