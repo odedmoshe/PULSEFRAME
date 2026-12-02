@@ -25,7 +25,7 @@ export const CAPTURE_HE = {
   'capture.latencyStated': 'עיכוב לפי הדפדפן (לא נמדד): {ms} מ״ש',
   'capture.minutesFit': 'מקום לכ־{n} דקות הקלטה בדיסק הזה (הערכה)', 'capture.minutesUnknown': 'אי אפשר לדעת כמה מקום יש בדיסק הזה',
   'capture.recordingBar': 'מקליט {time} · נשמר {size}', 'capture.savedOnDisk': 'ההקלטה שמורה בדיסק; אפשר להמשיך לעבוד',
-  'capture.remaining': 'נותרו כ־{n} דקות (לפי הקצב עד עכשיו)',
+  'capture.remaining': 'נותרו כ־{n} דקות (לפי הקצב עד עכשיו)', 'capture.remainingShort': 'נותרה פחות מדקה (לפי הקצב עד עכשיו)',
   'capture.placed': 'הוקלט והונח בציר הזמן, מעל הסרט · ביטול',
   'capture.denied': 'הדפדפן לא קיבל רשות ל{what}. אפשר לאשר בסמל המנעול שליד הכתובת, ואז לנסות שוב.',
   'capture.busy': 'המצלמה תפוסה בתוכנה אחרת או חסומה בהגדרות הפרטיות של Windows.',
@@ -42,6 +42,7 @@ export const CAPTURE_HE = {
   'capture.transportEnded': 'ההקלטה הסתיימה כי הניגון נעצר או קפץ',
   'capture.echo': 'בלי אוזניות, קול הסרט ייכנס להקלטה',
   'capture.notBuilt': 'ההקלטה לתוך העורך עוד לא נבנתה בגרסה הזו',
+  'capture.nothingToPlay': 'אין עדיין מה לנגן: הוסיפו קטע לציר הזמן, ואז הקליטו קריינות', 'capture.noDocument': 'פתחו פרויקט קודם',
 } as const;
 
 export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
@@ -60,7 +61,7 @@ export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
   'capture.latencyStated': 'Delay as the browser states it (not measured): {ms} ms',
   'capture.minutesFit': 'Room for about {n} minutes of recording on this disk (estimate)', 'capture.minutesUnknown': 'The free space on this disk cannot be read',
   'capture.recordingBar': 'Recording {time} · saved {size}', 'capture.savedOnDisk': 'The recording is saved on disk; you can keep working',
-  'capture.remaining': 'About {n} minutes left (at the pace so far)',
+  'capture.remaining': 'About {n} minutes left (at the pace so far)', 'capture.remainingShort': 'Less than a minute left (at the pace so far)',
   'capture.placed': 'Recorded and placed on the timeline, above the film · Undo',
   'capture.denied': 'The browser was not allowed to use the {what}. Allow it from the lock icon beside the address, then try again.',
   'capture.busy': 'The camera is in use by another program or blocked in Windows privacy settings.',
@@ -77,6 +78,7 @@ export const CAPTURE_EN: Record<keyof typeof CAPTURE_HE, string> = {
   'capture.transportEnded': 'The recording ended because playback stopped or jumped',
   'capture.echo': 'Without headphones, the film\'s sound will get into the recording',
   'capture.notBuilt': 'Recording into the editor is not built in this build yet',
+  'capture.nothingToPlay': 'Nothing to play yet: add a clip to the timeline, then record a voice-over', 'capture.noDocument': 'Open a project first',
 };
 
 type Say = [RegExp, (m: RegExpExecArray) => string][];

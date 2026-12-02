@@ -5,6 +5,8 @@ import { createCaptureEngine } from './capture.engine.ts';
 import { createVoiceOverEngine } from './voiceOver.engine.ts';
 import { CAPTURE_COMMANDS } from './capture.commands.ts';
 import { onCaptureOpen } from './capture.open.ts';
+import { voiceOverBlocked } from './capture.logic.ts';
+import * as T from '@pulseframe/time';
 
 describe('engines', () => {
   it('are W2\'s factories, imported statically', () => {
@@ -20,10 +22,15 @@ describe('engines', () => {
 });
 describe('palette commands', () => {
   const doc = { doc: {} };
-  const ed = (d: unknown) => ({ getState: () => ({ doc: d }) }) as never;
-  it('file.record and play.voiceOver exist, have no chord, are enabled only with a document', () => {
+  const ed = (d: unknown, seconds = 4) => ({ getState: () => ({ doc: d }), duration: { value: String(seconds), timescale: 1 } }) as never;
+  it('file.record and play.voiceOver exist, have no chord, are enabled only with a document; the voice-over only with something to play', () => {
     expect(CAPTURE_COMMANDS.map((c) => c.id)).toEqual(['file.record', 'play.voiceOver']);
     for (const c of CAPTURE_COMMANDS) { expect(c.keys).toEqual([]); expect(c.enabled!(ed(doc.doc))).toBe(true); expect(c.enabled!(ed(null))).toBe(false); }
+    const [rec, vo] = CAPTURE_COMMANDS as [typeof CAPTURE_COMMANDS[0], typeof CAPTURE_COMMANDS[0]];
+    expect([rec.enabled!(ed(doc.doc, 0)), vo.enabled!(ed(doc.doc, 0))]).toEqual([true, false]);
+  });
+  it('voiceOverBlocked: no document, an empty timeline, or free', () => {
+    expect([voiceOverBlocked(false, T.rt(4, 1)), voiceOverBlocked(true, T.ZERO), voiceOverBlocked(true, undefined), voiceOverBlocked(true, T.rt(1, 30))]).toEqual(['capture.noDocument', 'capture.nothingToPlay', 'capture.nothingToPlay', null]);
   });
   it('running one only asks the host to open, with its kind', () => {
     // node has no window: the test gives globalThis the three EventTarget methods the open event uses (restored after)

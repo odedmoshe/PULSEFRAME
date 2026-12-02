@@ -40,6 +40,9 @@ export function minutesFitText(room: ImportRoom | null, bitsPerSecond: number, s
   const n = room ? recordingMinutesThatFit(room, bitsPerSecond) : null;
   return n === null ? say('capture.minutesUnknown') : say('capture.minutesFit').replace('{n}', String(n));
 }
+/** Why the voice-over cannot start now (an i18n key), or null when it can: it plays the film, so an empty timeline has nothing to record against. */
+export const voiceOverBlocked = (hasDoc: boolean, duration: T.RationalTime | undefined): 'capture.noDocument' | 'capture.nothingToPlay' | null =>
+  (!hasDoc ? 'capture.noDocument' : !duration || T.isZero(duration) || T.isNegative(duration) ? 'capture.nothingToPlay' : null);
 /** Voice-over asks for the microphone only; the film plays out loud unless muted. */
 export const VOICE_OVER_BITS = RECORDING_LIMITS.bitsPerSecond.voice48k;
 
@@ -126,6 +129,26 @@ export function sessionOutcome(jobIds: readonly string[], seen: ReadonlyMap<stri
     if (t === 'no-record') missingRecord++; else takes.push(t);
   }
   return done < jobIds.length ? { state: 'waiting', done, total: jobIds.length } : { state: 'ready', takes, failed, missingRecord };
+}
+/**
+ * The conform time left of a session (W1's ImportJobView.remainingSeconds: measured from ffmpeg's speed, «לפי הקצב עד עכשיו»): the most
+ * any unfinished job of the session reports, or null when none reports one (never a guess).
+ */
+export function sessionRemainingSeconds(jobIds: readonly string[], seen: ReadonlyMap<string, ImportJobView>): number | null {
+  let most: number | null = null;
+  for (const id of jobIds) {
+    const j = seen.get(id);
+    if (!j || j.state === 'ready' || j.state === 'failed' || j.state === 'canceled') continue;
+    if (typeof j.remainingSeconds === 'number' && Number.isFinite(j.remainingSeconds) && j.remainingSeconds >= 0) most = Math.max(most ?? 0, j.remainingSeconds);
+  }
+  return most;
+}
+/** The line while the session's files are saved and converted: n/m, the measured time left when the server reports one, and that the take is safe on disk. */
+export function waitingLine(say: (k: Key) => string, waitingFiles: string, done: number, total: number, remainingSeconds: number | null): string {
+  const parts = [`${waitingFiles} (${done}/${total})`];
+  if (remainingSeconds !== null) parts.push(remainingSeconds < 60 ? say('capture.remainingShort') : say('capture.remaining').replace('{n}', String(Math.max(1, Math.round(remainingSeconds / 60)))));
+  parts.push(say('capture.savedOnDisk'));
+  return parts.join(' · ');
 }
 /** True when a ready job's asset is missing from the document (the caller reloads the document once). */
 export const needsReload = (jobIds: readonly string[], seen: ReadonlyMap<string, ImportJobView>, doc: ProjectDocument): boolean =>

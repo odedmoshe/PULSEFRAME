@@ -10,7 +10,7 @@ import { dictionaries, type Key } from '@pulseframe/i18n';
 import * as T from '@pulseframe/time';
 import { createProject, RECORDING_LIMITS, voiceOverFromAnchor, voiceOverPlacement, type ImportJobView, type ProjectDocument, type TakeTiming } from '@pulseframe/core';
 import {
-  barWarnings, choiceBitsPerSecond, defaultChoices, defaultScreenRate, formatBytes, formatClock, interruptedText, layoutFor, minutesFitText, needsReload, placeArgs, problemText, sessionOutcome, takeKinds, toOptions,
+  barWarnings, choiceBitsPerSecond, defaultChoices, defaultScreenRate, formatBytes, formatClock, interruptedText, layoutFor, minutesFitText, needsReload, placeArgs, problemText, sessionOutcome, sessionRemainingSeconds, takeKinds, toOptions, waitingLine,
   type PlaceDeps, type SessionTake,
 } from './capture.logic.ts';
 
@@ -158,6 +158,18 @@ describe('the session\'s import jobs', () => {
 });
 
 const take = (assetId: string, kind: SessionTake['kind'], startOffsetUs: number, more: Partial<SessionTake> = {}): SessionTake => ({ jobId: `j_${assetId}`, assetId, kind, startOffsetUs, duration: T.rt(90, 30), interrupted: false, ...more });
+describe('the time left while the files convert (W1 remainingSeconds)', () => {
+  it('the most any unfinished job reports, null when none does; the line says it with the measured-pace label and that the take is on disk', () => {
+    const j = (id: string, state: ImportJobView['state'], remainingSeconds?: number) => ({ ...job(id, state, null), ...(remainingSeconds !== undefined ? { remainingSeconds } : {}) });
+    const seen = new Map([['a', j('a', 'converting', 130)], ['b', j('b', 'converting', 20)], ['c', j('c', 'ready', 999)]]);
+    expect(sessionRemainingSeconds(['a', 'b', 'c'], seen)).toBe(130);
+    expect(sessionRemainingSeconds(['c'], seen)).toBeNull();
+    expect(sessionRemainingSeconds(['x'], new Map([['x', j('x', 'converting')]]))).toBeNull();
+    expect(waitingLine(say('he'), 'W', 1, 3, 130)).toBe(`W (1/3) · ${dictionaries.he['capture.remaining'].replace('{n}', '2')} · ${dictionaries.he['capture.savedOnDisk']}`);
+    expect(waitingLine(say('en'), 'W', 0, 1, null)).toBe(`W (0/1) · ${dictionaries.en['capture.savedOnDisk']}`);
+    expect(waitingLine(say('en'), 'W', 0, 1, 10)).toContain('Less than a minute left');
+  });
+});
 describe('the place_recording call', () => {
   it('screen + camera: the layout follows the language, lanes are named in it, every take starts at the playhead frame', () => {
     const takes = [take('aS', 'screen', 0), take('aC', 'camera', 120_000)];

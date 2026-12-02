@@ -14,7 +14,7 @@
  * «סגירה»), a problem, the countdown cancelled, discard, the take finished, and unmount. Nothing is stored in the page: the bytes go
  * only to the recording routes through the engine's uploader. No keyboard focus is moved from a timer.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { Camera, Monitor, MonitorPlay } from 'lucide-react';
 import type { Key } from '@pulseframe/i18n';
 import type { ImportJobView, VoiceOverPlacement } from '@pulseframe/core';
@@ -22,7 +22,7 @@ import { Button, Dialog, Seg, Switch, rovingNext, rovingTabStop, useDir } from '
 import { isolate } from '../../ds/util.tsx';
 import { useEditorState } from '../store.ts';
 import { type CaptureHandle, type CaptureMode, type CaptureProblem, type CaptureState } from './capture.contract.ts';
-import { CAPTURE_MODES, VOICE_OVER_BITS, choiceBitsPerSecond, defaultChoices, interruptedText, minutesFitText, needsReload, placeArgs, problemText, sessionOutcome, toOptions, type DialogChoices, type Lang } from './capture.logic.ts';
+import { CAPTURE_MODES, VOICE_OVER_BITS, choiceBitsPerSecond, defaultChoices, interruptedText, minutesFitText, needsReload, placeArgs, problemText, sessionOutcome, sessionRemainingSeconds, toOptions, waitingLine, type DialogChoices, type Lang } from './capture.logic.ts';
 import { captureStrings } from './capture.strings.ts';
 import { CAPTURE_TESTIDS as TID } from './capture.testids.ts';
 import { onCaptureOpen, type CaptureOpenKind } from './capture.open.ts';
@@ -37,7 +37,7 @@ export const CAPTURE_MENU_ITEM_ID: string = TID.menuItem;
 
 type Handle = CaptureHandle | VoiceOverHandle;
 interface Pending { jobIds: string[]; at: number; lang: Lang; voiceOver: boolean; interruptedAtMs: number | null; transportEnded: boolean; placement: VoiceOverPlacement | null }
-type After = { kind: 'none' } | { kind: 'stopping' } | { kind: 'waiting'; done: number; total: number } | { kind: 'placing' } | { kind: 'note'; text: string; tone: 'info' | 'warn' };
+type After = { kind: 'none' } | { kind: 'stopping' } | { kind: 'waiting'; done: number; total: number; remaining: number | null } | { kind: 'placing' } | { kind: 'note'; text: string; tone: 'info' | 'warn' };
 
 const ICON: Record<CaptureMode, ReactElement> = {
   screen: <Monitor size={22} strokeWidth={1.75} aria-hidden="true" />, camera: <Camera size={22} strokeWidth={1.75} aria-hidden="true" />, 'screen-camera': <MonitorPlay size={22} strokeWidth={1.75} aria-hidden="true" />,
@@ -106,7 +106,7 @@ export function CaptureHost(): ReactElement | null {
     pending.current = { jobIds, at: atRef.current, lang, voiceOver, interruptedAtMs: interrupted ? elapsedRef.current : null, transportEnded: endedBy === 'transport', placement: voiceOver ? voPlacementRef.current : null };
     placing.current = false; seen.current.clear(); reloaded.current.clear();
     release(); setOpen(null);
-    setAfter({ kind: 'waiting', done: 0, total: jobIds.length });
+    setAfter({ kind: 'waiting', done: 0, total: jobIds.length, remaining: null });
     bump((n) => n + 1);
   }
 
@@ -175,7 +175,7 @@ export function CaptureHost(): ReactElement | null {
     if (!doc || placing.current) return;
     if (needsReload(p.jobIds, seen.current, doc)) { const n = Object.keys(doc.assets).length; if (!reloaded.current.has(n)) { reloaded.current.add(n); void editor.load(doc.id).catch(() => undefined); } return; }
     const out = sessionOutcome(p.jobIds, seen.current, doc);
-    if (out.state === 'waiting') { setAfter((a) => (a.kind === 'waiting' && a.done === out.done && a.total === out.total ? a : { kind: 'waiting', done: out.done, total: out.total })); return; }
+    if (out.state === 'waiting') { const remaining = sessionRemainingSeconds(p.jobIds, seen.current); setAfter((a) => (a.kind === 'waiting' && a.done === out.done && a.total === out.total && a.remaining === remaining ? a : { kind: 'waiting', done: out.done, total: out.total, remaining })); return; }
     placing.current = true;
     pending.current = null;
     setAfter({ kind: 'placing' });
@@ -211,14 +211,14 @@ export function CaptureHost(): ReactElement | null {
           latencyLine={latencyLine} echoLine={kindRef.current === 'voice-over' ? say('capture.echo') : null} />
       )}
       {phase === 'finishing' && <div className="pf-cap-after" role="status" data-state="stopping">{S.stopping}</div>}
-      {phase !== 'recording' && phase !== 'finishing' && after.kind !== 'none' && <AfterLine after={after} S={S} />}
+      {phase !== 'recording' && phase !== 'finishing' && after.kind !== 'none' && <AfterLine after={after} S={S} say={say} />}
     </>
   );
 }
 
-function AfterLine({ after, S }: { after: After; S: ReturnType<typeof captureStrings> }): ReactElement | null {
+function AfterLine({ after, S, say }: { after: After; S: ReturnType<typeof captureStrings>; say: (k: Key) => string }): ReactElement | null {
   if (after.kind === 'none') return null;
-  const text = after.kind === 'stopping' ? S.stopping : after.kind === 'placing' ? S.placing : after.kind === 'waiting' ? `${S.waitingFiles} (${after.done}/${after.total})` : after.text;
+  const text = after.kind === 'stopping' ? S.stopping : after.kind === 'placing' ? S.placing : after.kind === 'waiting' ? waitingLine(say, S.waitingFiles, after.done, after.total, after.remaining) : after.text;
   return <div className="pf-cap-after" role="status" data-state={after.kind} data-tone={after.kind === 'note' ? after.tone : 'info'}>{isolate(text)}</div>;
 }
 
