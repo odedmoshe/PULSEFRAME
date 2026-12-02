@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { videosPhrase } from './FootageResults.tsx';
 import { FOOTAGE_FORBIDDEN_WORDS } from '@pulseframe/core';
 import { dictionaries } from '@pulseframe/i18n';
 import { FOOTAGE_LOCAL_STRINGS, footageT } from './search.strings.ts';
@@ -41,12 +42,14 @@ describe('the words of footage search in the editor', () => {
     }
   });
   it('the forget confirmation says what is deleted and what is kept, with the numbers filled', () => {
-    const he = footageT('he')('footage.forgetWhat', { files: 3, size: '2.9 MB' });
+    const he = footageT('he')('footage.forgetWhat', { videos: videosPhrase('he', 3), size: '2.9 MB' });
     expect(he).toContain('3');
     expect(he).toContain('2.9 MB');
     expect(he).toMatch(/יימחק/);
     expect(he).toMatch(/לא ייפגעו/);
-    expect(footageT('en')('footage.forgetWhat', { files: 3, size: '2.9 MB' })).toMatch(/deletes .* 3 videos.* 2\.9 MB.*not touched/);
+    expect(footageT('en')('footage.forgetWhat', { videos: videosPhrase('en', 3), size: '2.9 MB' })).toMatch(/deletes .* 3 videos.* 2\.9 MB.*not touched/);
+    expect(footageT('en')('footage.forgetWhat', { videos: videosPhrase('en', 1), size: '1 MB' })).toMatch(/kept of 1 video, about/);
+    expect(footageT('he')('footage.forgetWhat', { videos: videosPhrase('he', 1), size: '1 MB' })).toMatch(/מסרטון אחד/);
   });
   it('a value is put in as it is, never read as a placeholder; an unknown key is itself', () => {
     expect(footageT('en')('footage.forgetCount', { files: '{size} $&' })).toContain('{size} $&');

@@ -64,7 +64,7 @@ export const COMMAND_BAR_HE = {
   'assistant.local.nothingLeaves': 'שום דבר לא יוצא מהמחשב: בלי מפתח, בלי חשבון ובלי תשלום',
   'assistant.local.unmeasured': 'איכות העברית והמהירות של העוזר על המחשב הזה לא נמדדו',
   'assistant.local.ask': 'לשאול את העוזר המקומי', 'assistant.local.suggested': 'העוזר הציע:',
-  'assistant.local.insert': 'הכנס לשורה', 'assistant.local.ignore': 'התעלם', 'assistant.local.badge': 'הצעת העוזר — בדקו לפני Enter',
+  'assistant.local.insert': 'הכנסה לשורה', 'assistant.local.ignore': 'התעלמות', 'assistant.local.badge': 'הצעת העוזר — בדקו לפני Enter',
   'assistant.local.none': 'העוזר לא מצא פקודה מתאימה; נסחו את הבקשה אחרת, או בחרו פקודה מהרשימה',
   'assistant.local.dropped': 'העוזר השמיט מספר או טקסט שלא נאמרו בבקשה; השורה תשאל עליהם',
   'assistant.local.state.running': 'העוזר המקומי פועל', 'assistant.local.state.loading': 'העוזר המקומי עוד טוען את המודל',

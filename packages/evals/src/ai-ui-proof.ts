@@ -149,7 +149,7 @@ async function main() {
       const transDir = await review.getByTestId('translation-text').first().evaluate((el) => el.closest('td')?.getAttribute('dir'));
       const rows = await review.getByTestId('translation-row').count();
       check('the translation shows side by side, each side in its own direction, marked «תרגום מכונה · לא נבדק»', badge.includes('תרגום מכונה · לא נבדק') && masterDir === 'rtl' && transDir === 'ltr' && rows === 2, { badge, masterDir, transDir, rows });
-      check('the owner\'s session is offered «סמן כנבדק»', ((await review.getByTestId('translation-mark').textContent()) ?? '').includes('סמן כנבדק'));
+      check('the owner\'s session is offered «סימון כנבדק»', ((await review.getByTestId('translation-mark').textContent()) ?? '').includes('סימון כנבדק'));
       await page.screenshot({ path: path.join(art, 'ai-ui-he.png') });
     } finally { await browser.close(); }
 

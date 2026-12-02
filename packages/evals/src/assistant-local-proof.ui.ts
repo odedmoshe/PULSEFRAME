@@ -38,7 +38,7 @@ const ASK = {
   en: { loud: 'the music is way too loud, please bring it down six decibels', noise: 'make it feel more exciting' },
 } as const;
 const WORDS = {
-  he: { ask: 'לשאול את העוזר המקומי', insert: 'הכנס לשורה', ignore: 'התעלם', badge: 'הצעת העוזר — בדקו לפני Enter', none: 'העוזר לא מצא פקודה מתאימה' },
+  he: { ask: 'לשאול את העוזר המקומי', insert: 'הכנסה לשורה', ignore: 'התעלמות', badge: 'הצעת העוזר — בדקו לפני Enter', none: 'העוזר לא מצא פקודה מתאימה' },
   en: { ask: 'Ask the local assistant', insert: 'Put in the bar', ignore: 'Ignore', badge: 'The assistant\'s suggestion — check before Enter', none: 'The assistant found no matching command' },
 } as const;
 const MONEY = /חויב|חיוב|שחרור הסכום|charge|reserv|billed/i;

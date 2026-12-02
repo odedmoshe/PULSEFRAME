@@ -14,7 +14,7 @@ const he = {
   waiting: 'ממתינים לאישור',
   // object header
   kindVideo: 'וידאו', kindImage: 'תמונה', kindText: 'כותרת', kindCaption: 'כתובית', kindMusic: 'מוזיקה', kindSound: 'קול', kindAdjust: 'שכבת התאמה', kindDrawn: 'ציור', kindCut: 'חיתוך', kindProject: 'פרויקט',
-  seconds: 'ש׳', frames: 'פר׳', trackMain: 'רצועה ראשית', track: 'רצועה',
+  seconds: 'ש׳', frames: 'פר׳', fps: 'פריימים בשנייה', trackMain: 'רצועה ראשית', track: 'רצועה',
   multi: (n: number) => `${n} קליפים נבחרו`,
   missing: 'הקובץ לא נמצא',
   // tabs
@@ -93,7 +93,7 @@ const en: { [K in keyof typeof he]: (typeof he)[K] extends (...a: infer A) => st
   help: 'Help', reset: 'Reset', more: 'More actions',
   waiting: 'waiting for approval',
   kindVideo: 'Video', kindImage: 'Image', kindText: 'Title', kindCaption: 'Caption', kindMusic: 'Music', kindSound: 'Sound', kindAdjust: 'Adjustment layer', kindDrawn: 'Drawing', kindCut: 'Cut', kindProject: 'Project',
-  seconds: 's', frames: 'fr', trackMain: 'main track', track: 'track',
+  seconds: 's', frames: 'fr', fps: 'fps', trackMain: 'main track', track: 'track',
   multi: (n) => `${n} clips selected`,
   missing: 'File not found',
   tabBasic: 'Basic', tabMotion: 'Motion', tabSpeed: 'Speed', tabColour: 'Colour', tabEffects: 'Effects', tabMask: 'Mask', tabAudio: 'Audio',

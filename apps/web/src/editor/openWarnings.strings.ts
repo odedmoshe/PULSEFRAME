@@ -1,7 +1,7 @@
 /** Words of the open-mode warnings list in Settings › access. Hebrew in the plural, no gendered forms. */
 const he = {
   title: 'מה נעשה במצב פתוח', intro: 'במצב פתוח העבודה ממשיכה גם במקומות שהמצב המוגן היה עוצר. כאן רואים מה קרה, מי עשה ומתי. אין כאן אישור לתת.',
-  empty: 'עוד לא נרשמה אזהרה. כשיהיו, הן יופיעו כאן.', clear: 'נקה', cleared: 'הרשימה נוקתה', count: (n: number) => (n === 1 ? 'אזהרה אחת' : `${n} אזהרות`),
+  empty: 'עוד לא נרשמה אזהרה. כשיהיו, הן יופיעו כאן.', clear: 'ניקוי', cleared: 'הרשימה נוקתה', count: (n: number) => (n === 1 ? 'אזהרה אחת' : `${n} אזהרות`),
   standing: 'בתוקף עכשיו', owner: 'הבעלים', agent: 'העוזר', done: 'מה נעשה', by: 'מי', when: 'מתי', list: 'אזהרות שנרשמו',
   what: { capability: 'הרצת כלי', speech_model_download: 'הורדת מודל דיבור', export: 'ייצוא', 'model-download': 'הורדת מודל' } as Record<string, string>,
 };

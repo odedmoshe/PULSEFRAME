@@ -19,7 +19,7 @@ export const FOOTAGE_HE = {
   'footage.nothing': 'לא נמצא דבר. זה לא אומר שאין — המודל והחיפוש במילים יכולים לפספס',
   'footage.found': 'נמצאו {count} רגעים', 'footage.pressEnter': 'Enter — לחפש גם לפי מה שרואים בתמונה',
   'footage.notInstalled': 'החיפוש בתמונה לא מותקן', 'footage.setupSteps': 'ההוראות להתקנה: docs/INTEGRATIONS.md, «חיפוש בתמונה». החיפוש בשם, בתאריך ובמילים עובד בינתיים',
-  'footage.ownerOnly': 'החיפוש בתמונה זמין רק לבעל הפרויקט, מהחלון שלו',
+  'footage.ownerOnly': 'החיפוש בתמונה זמין רק בעורך של בעלי הפרויקט',
   'footage.notScanned': 'הסרטונים עוד לא נסרקו לחיפוש בתמונה', 'footage.stale': 'צריך לסרוק שוב: המודל או ההגדרות השתנו',
   'footage.scanned': 'נסרקו {files} מתוך {of} סרטונים', 'footage.scan': 'סריקה עכשיו', 'footage.scanning': 'סורק… {done} מתוך {total} תמונות', 'footage.stop': 'עצירה',
   'footage.scanNote': 'הסריקה מסתכלת על תמונה שלמה אחת בכל שנייה של כל סרטון, בלי זיהוי פנים ובלי לדעת מי מופיע. מה שנשמר נשאר במחשב הזה, לא נכנס לגיבוי, ונמחק עם הסרטון',

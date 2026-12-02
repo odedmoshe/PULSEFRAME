@@ -27,7 +27,7 @@ export function ProjectPanel() {
     <div className="insp-project" data-testid="insp-project">
       <dl className="insp-facts">
         <dt>{S.format}</dt><dd><bdi className="num">{doc.settings.width}×{doc.settings.height}</bdi></dd>
-        <dt>{S.frameRate}</dt><dd><bdi className="num">{(rate.num / rate.den).toFixed(rate.den === 1 ? 0 : 2)} fps</bdi></dd>
+        <dt>{S.frameRate}</dt><dd><NumUnit value={(rate.num / rate.den).toFixed(rate.den === 1 ? 0 : 2)} unit={S.fps} /></dd>
         <dt>{S.duration}</dt><dd><NumUnit value={secondsText(T.toSeconds(editor.duration))} unit={S.seconds} /></dd>
         <dt>{S.clips}</dt><dd><bdi className="num">{clips}</bdi></dd>
         <dt>{S.loudness}</dt><dd>{target === null ? S.loudnessOff : <bdi className="num">{target} LUFS</bdi>}</dd>
