@@ -16,6 +16,7 @@
  * never carry them either. The name stays (names only).
  */
 import fs from 'node:fs';
+import { replaceFileSync } from './fsMove.ts';
 import path from 'node:path';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
@@ -94,7 +95,7 @@ function writeStore(dataDir: string, defs: readonly unknown[]): void {
   const body = { version: 1 as const, templates: defs.map((def) => ({ def })) };
   OwnTemplatesFileSchema.parse(body);
   fs.writeFileSync(tmp, `${JSON.stringify(body)}\n`, { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  replaceFileSync(tmp, file);
   try { fs.chmodSync(file, 0o600); } catch { /* Windows */ }
   cache.delete(file);
 }

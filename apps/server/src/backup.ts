@@ -7,6 +7,7 @@
 import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { replaceFileSync } from './fsMove.ts';
 import path from 'node:path';
 import { OWN_TEMPLATE_STORE, SKILLS_FILE, SKILLS_UNREADABLE_FILE, UNDERSTAND_SETTINGS_FILE } from '@pulseframe/core';
 import { CONNECTORS_FILE } from './connectors/keys.ts';
@@ -78,10 +79,20 @@ async function copyTree(src: string, dest: string, r: BackupResult, root = src) 
   }
 }
 
+/**
+ * Whether `dest` is the data folder or inside it. Windows names are case-insensitive and take either slash: `d:\\APP\\.data\\bk`
+ * is inside `D:\\app\\.data` there (a plain string test let it through; whole-system audit 2026-12-02). `p` = path.win32 in tests.
+ */
+export function destInsideData(src: string, dest: string, p: path.PlatformPath = path): boolean {
+  const fold = (x: string) => (p === path.win32 ? p.resolve(x).toLowerCase() : p.resolve(x));
+  const rel = p.relative(fold(src), fold(dest));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${p.sep}`) && !p.isAbsolute(rel));
+}
+
 export async function backupDataDir(src: string, dest: string): Promise<BackupResult> {
   const dbFile = path.join(src, 'pulseframe.sqlite');
   if (!fs.existsSync(dbFile)) throw new Error(`${src} is not a PULSEFRAME data directory (no pulseframe.sqlite)`);
-  if (path.resolve(dest) === path.resolve(src) || path.resolve(dest).startsWith(path.resolve(src) + path.sep)) throw new Error('the backup destination must be outside the data directory');
+  if (destInsideData(src, dest)) throw new Error('the backup destination must be outside the data directory');
   fs.mkdirSync(dest, { recursive: true, mode: 0o700 });
   const r: BackupResult = { dest: path.resolve(dest), projects: 0, databaseBytes: 0, filesCopied: 0, filesVerified: 0, filesSkipped: 0, bytesCopied: 0 };
   // 1. database first: everything it refers to already exists on disk, and files are never modified afterwards
@@ -312,7 +323,7 @@ export class BackupSettingsFile {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, `${JSON.stringify(v, null, 1)}\n`, { mode: 0o600 });
-    fs.renameSync(tmp, this.file);
+    replaceFileSync(tmp, this.file);
   }
   update(patch: Partial<BackupStored>) { const v = { ...this.read(), ...patch }; this.write(v); return v; }
 }
@@ -361,8 +372,7 @@ export class BackupScheduler {
   }
   private checkDest(dest: string | null) {
     if (!dest) return;
-    const s = path.resolve(this.src), d = path.resolve(dest);
-    if (d === s || d.startsWith(s + path.sep)) throw new Error('PF_BACKUP_DIR must be outside the data directory');
+    if (destInsideData(this.src, dest)) throw new Error('PF_BACKUP_DIR must be outside the data directory');
   }
   get enabled() { return !!this.dest && this.everyHours > 0; }
   start() {

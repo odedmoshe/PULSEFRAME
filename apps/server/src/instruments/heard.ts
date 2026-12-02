@@ -9,6 +9,7 @@
  * - The mark says a person listened. It records no verdict and nothing about how it sounds (the A/B choice is not stored: cut (a)).
  */
 import fs from 'node:fs';
+import { replaceFileSync } from '../fsMove.ts';
 import path from 'node:path';
 import { INSTRUMENTS_LIMITS, kitKey, MUSIC_KITS, type MusicKit } from '@pulseframe/core';
 import { isOwnerSession } from '../assistant/contract.ts';
@@ -49,7 +50,7 @@ export function markKitHeard(dataDir: string, principal: Principal, kitId: strin
   const file = fileOf(dataDir), tmp = `${file}.tmp`;
   fs.mkdirSync(dataDir, { recursive: true });
   fs.writeFileSync(tmp, JSON.stringify({ version: 1, rows }) + '\n', { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  replaceFileSync(tmp, file);
   try { fs.chmodSync(file, 0o600); } catch { /* Windows */ }
   return { kitId: kit.id, version: kit.version, heard: heard ? { at: now } : null };
 }

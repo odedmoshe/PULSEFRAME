@@ -9,6 +9,7 @@
  * Choosing among CONNECTED providers is a setting (edit scope); connecting one (key, address) stays the agent track's floor.
  */
 import fs from 'node:fs';
+import { replaceFileSync } from '../fsMove.ts';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_UNDERSTAND_SETTINGS, DESCRIBE_SYSTEM, describeUserText, UNDERSTAND_LIMITS, type DescribeEstimate, UNDERSTAND_SETTINGS_FILE, UnderstandSettingsSchema, type UnderstandDescriberChoice, type UnderstandDescriberView, type UnderstandSettings, type UnderstandSettingsBody } from '@pulseframe/core';
@@ -36,7 +37,7 @@ export class UnderstandSettingsFile {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     const tmp = `${this.file}.${randomBytes(6).toString('hex')}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(parsed, null, 1) + '\n', { mode: SETTINGS_FILE_MODE });
-    fs.renameSync(tmp, this.file);
+    replaceFileSync(tmp, this.file);
     return parsed;
   }
 }
