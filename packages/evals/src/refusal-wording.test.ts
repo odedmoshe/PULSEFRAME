@@ -159,7 +159,7 @@ describe('Hebrew wording of common refusals', () => {
     const echoed = tx(d, [{ op: 'add_effect', args: { clipId: a, type: 'time.echo' } }]).doc;
     const opt = (clipId: string, args: Record<string, unknown>): OpCall[] => [{ op: 'set_transition_options', args: { clipId, ...args } }];
     const cases: [string, ProjectDocument, OpCall[], string][] = [
-      ['velocity past the previous clip\'s handle', d, opt(b, { velocity: 3 }), 'לקליפ הקודם נשארו רק 22 פריימים של חומר מקור אחרי סופו; מעבר עם רמפת מהירות ⁦×3⁩ צריך 29'],
+      ['velocity past the previous clip\'s handle', d, opt(b, { velocity: 3 }), 'לקליפ הקודם נשארו רק 22 פריימים של חומר מקור אחרי סופו; מעבר עם רמפת מהירות ⁦×3⁩ צריך 29. כדי לפנות מקום, קצרו את סוף הקליף הקודם ב־7 פריימים לפחות, או בחרו מהירות נמוכה יותר או מעבר קצר יותר.'], // with its next step (journey audit 2026-12-02)
       ['velocity past the clip\'s head', tx(d, [{ op: 'set_transition', args: { clipId: b, type: 'dissolve', frames: 9 } }]).doc, opt(b, { velocity: 4 }), 'לקליפ נשארו רק 10 פריימים של חומר מקור לפני תחילתו; מעבר עם רמפת מהירות ⁦×4⁩ צריך 12'],
       ['velocity on a reversed side', reversed, opt(b, { velocity: 2 }), 'רמפת מהירות אינה אפשרית כשאחד הקליפים מתנגן לאחור או הוא פריים קפוא'],
       ['velocity on a side with a time effect first', echoed, opt(b, { velocity: 2 }), 'רמפת מהירות אינה אפשרית כשהאפקט הראשון של אחד הקליפים הוא אפקט זמן'],

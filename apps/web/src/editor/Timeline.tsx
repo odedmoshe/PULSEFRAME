@@ -15,6 +15,7 @@ import { ClipVisuals } from '../ClipVisuals.tsx';
 import { focusNow } from '../ds/focus.ts';
 import { VolumeLine } from './VolumeLine.tsx';
 import { ProjectedKeyStrip } from './subject/ProjectedKeyStrip.tsx';
+import { ghostName } from './ghostLabel.ts';
 import { ASSET_DRAG_TYPE, useEditor, useEditorState, type Editor, type EditorState } from './store.ts';
 import { useTimelineDrag, type TimelineGhost } from './TimelineDrag.tsx';
 import { COMMANDS, chordLabel } from './commands.ts';
@@ -944,7 +945,7 @@ export function Timeline() {
           {/* Other participants: a labelled marker only. It never moves this user's playhead. */}
           {ghosts.filter((g) => g.frame !== null).map((g) => (
             <div key={`${g.actor}:${g.sessionId}`} className={`ghost-playhead ${g.kind}`} data-testid="ghost-playhead" data-actor={g.actor} data-frame={g.frame} style={{ left: head + T.toSeconds(T.frameTime(g.frame!, rate)) * pps }}>
-              <span>{g.kind === 'agent' ? t('actor.agent') : g.actor}{g.label ? ` · ${g.label}` : ''}</span>
+              <span>{ghostName(g, state.actor, t as (k: string) => string)}{g.label ? ` · ${g.label}` : ''}</span>
             </div>
           ))}
           <RangeTint pps={pps} head={head} />

@@ -1487,6 +1487,8 @@ defineOp({
       ...(src.redact ? { redact: structuredClone(src.redact) } : {}), ...(src.follow ? { follow: { ...src.follow } } : {}),
       // stabilisation (wave 7) stays on the held picture: its correction is that of its own source frame, so the hold does not jump
       ...(src.stabilise ? { stabilise: { ...src.stabilise } } : {}),
+      // «מאחורי הדמות» (BEHIND_COPY_SITES 'freeze': carried): the same file and picture, resolved at the held source frame
+      ...(src.subject ? { subject: structuredClone(src.subject) } : {}),
     };
     const affected = new Set<string>([held.id]);
     const created: string[] = [held.id];
@@ -2111,6 +2113,9 @@ defineOp({
     if (next.id === clip.assetId) throw new OpError('incompatible', 'the clip already shows this file', { clipId: clip.id, assetId: next.id });
     // stabilisation (wave 7) uses the camera motion measured on the current file; dropping it silently would change the picture
     if (clip.stabilise) throw new OpError(STEADY_REFUSALS.otherFile.code, STEADY_REFUSALS.otherFile.message(), { clipId: clip.id }, STEADY_REFUSALS.otherFile.hint);
+    // a privacy region that follows a motion track follows one of the clip's current file (ADR-0015; validate.ts redact_track):
+    // said here in the words replace_clip_media uses, rather than by validation afterwards
+    if (clip.redact?.some((r) => r.motionTrackId)) throw new OpError('incompatible', 'a privacy region of this clip follows a motion track of its current file', { clipId: clip.id }, 'Make that region fixed or remove it first (set_redact_region), then give the clip the new file.');
     const der = next.provenance.derived;
     if (!der?.sourceAssetIds.includes(clip.assetId)) throw new OpError('incompatible', 'the new file was not made from the file this clip shows', { clipId: clip.id, assetId: next.id, sourceAssetIds: der?.sourceAssetIds ?? [] }, 'Run the tool on this clip, or pick the file it made from this clip\'s file.');
     if (track.kind === 'video' && !next.video && !(next.kind === 'image' && next.image)) throw new OpError('incompatible', 'the new file has no picture', { clipId: clip.id, assetId: next.id });
