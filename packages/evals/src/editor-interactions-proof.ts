@@ -1420,7 +1420,7 @@ async function main() {
       const opened = (await tpage.getByTestId('templates-toggle').getAttribute('aria-expanded')) === 'true';
       await sleep(100);
       const cardFocused = await tpage.evaluate(() => document.activeElement?.getAttribute('data-testid') === 'template-card');
-      check('Welcome (an empty project) offers «התחל מתבנית», which opens the Templates drawer with the focus on its first card', opened && cardFocused, { opened, cardFocused });
+      check('Welcome (an empty project) offers «התחלה מתבנית», which opens the Templates drawer with the focus on its first card', opened && cardFocused, { opened, cardFocused });
       check('no uncaught errors in the page with the adjustment and template controls', tErrors.length === 0, tErrors.slice(0, 4));
       await tctx.close();
     }
