@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T08:39:57.907Z",
+  "ranAt": "2026-12-02T10:36:32.182Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
     "browser": "153.0.8010.12"
@@ -163,7 +163,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_c94f9df9760]",
+          "focusAfterClose": "button[data-testid=more-ast_88583791080]",
           "focusReturned": true
         },
         {
@@ -1145,7 +1145,7 @@
         },
         {
           "state": "story-bar",
-          "controls": 374,
+          "controls": 373,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1393,7 +1393,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_691f368ecd0"
+          "source": "clp_7a15ecee510"
         },
         {
           "state": "toast-in-teach",
@@ -1461,17 +1461,17 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 137,
+          "controls": 131,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "options": 2
+          "options": 0
         },
         {
           "state": "generate-refused",
-          "controls": 131,
+          "controls": 130,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1777,7 +1777,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -1817,7 +1817,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2345
+          "chars": 2388
         },
         {
           "state": "understand-panel",
@@ -1862,7 +1862,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_Wtdd0YShKCo",
+          "jobId": "job_jSk9PPl62mk",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -2072,7 +2072,7 @@
         },
         {
           "state": "multicam-panel",
-          "controls": 403,
+          "controls": 404,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2300,7 +2300,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_dd3f1e6c8a0",
+          "key": "title:clp_5d801354490",
           "choices": 3
         },
         {
@@ -2411,8 +2411,69 @@
           "shown": true
         },
         {
+          "state": "fx-target-all",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "fx-target-clip",
+          "controls": 405,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "options": 1
+        },
+        {
+          "state": "fx-target-missing",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "line": "הקליפ שנבחר כבר לא קיים, ולכן האפקט לא מצויר. בחרו קליפ אחר או «הכול מתחת»."
+        },
+        {
+          "state": "caption-scope-cue",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "cue",
+          "line": "השינויים כאן חלים רק על הכתובית הזו; שאר הכתוביות במסלול נשארות בעיצוב של המסלול"
+        },
+        {
+          "state": "caption-scope-track",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "track",
+          "line": "השינויים כאן חלים על כל הכתוביות במסלול «כתוביות» (העיצוב שמור במסלול)"
+        },
+        {
+          "state": "caption-own-style",
+          "controls": 157,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "fields": "color"
+        },
+        {
           "state": "export-qc-findings",
-          "controls": 391,
+          "controls": 105,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2421,7 +2482,7 @@
         },
         {
           "state": "export-qc-quiet",
-          "controls": 399,
+          "controls": 113,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2489,7 +2550,7 @@
         },
         {
           "state": "projects-dialog",
-          "controls": 766,
+          "controls": 778,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2503,7 +2564,7 @@
         },
         {
           "state": "project-delete-confirmation",
-          "controls": 770,
+          "controls": 782,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2587,7 +2648,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_c94f9df9760]",
+          "focusAfterClose": "button[data-testid=more-ast_88583791080]",
           "focusReturned": true
         },
         {
@@ -3251,7 +3312,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 508,
+          "controls": 511,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3817,7 +3878,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_04dd25e5c00"
+          "source": "clp_d764ea0cd30"
         },
         {
           "state": "toast-in-teach",
@@ -4201,7 +4262,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -4241,7 +4302,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2533
+          "chars": 2584
         },
         {
           "state": "understand-panel",
@@ -4286,7 +4347,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_fctFhYaJzHE",
+          "jobId": "job_oIPt5DbLkW0",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -4724,7 +4785,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_0d794019360",
+          "key": "title:clp_a5057d60d40",
           "choices": 3
         },
         {
@@ -4835,8 +4896,69 @@
           "shown": true
         },
         {
+          "state": "fx-target-all",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "fx-target-clip",
+          "controls": 405,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "options": 1
+        },
+        {
+          "state": "fx-target-missing",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "line": "The chosen clip no longer exists, so the effect draws nothing. Choose another clip or «Everything under it»."
+        },
+        {
+          "state": "caption-scope-cue",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "cue",
+          "line": "Changes here apply to this caption only; the other captions on the track keep the track's style"
+        },
+        {
+          "state": "caption-scope-track",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "track",
+          "line": "Changes here apply to every caption on the track «Captions» (the style lives on the track)"
+        },
+        {
+          "state": "caption-own-style",
+          "controls": 157,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "fields": "color"
+        },
+        {
           "state": "export-qc-findings",
-          "controls": 391,
+          "controls": 105,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4845,7 +4967,7 @@
         },
         {
           "state": "export-qc-quiet",
-          "controls": 399,
+          "controls": 113,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5436,7 +5558,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_944d65ba800"
+          "source": "clp_dfc4ba31ed0"
         },
         {
           "state": "toast-in-teach",
@@ -5510,7 +5632,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "options": 2
+          "options": 0
         },
         {
           "state": "generate-refused",
@@ -6005,7 +6127,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_xfbAiXWdecU",
+          "jobId": "job_RV96lCyQdGk",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -6117,7 +6239,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_4a6fa197390",
+          "key": "title:clp_8449d44b360",
           "choices": 3
         },
         {
@@ -6226,6 +6348,67 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true
+        },
+        {
+          "state": "fx-target-all",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "fx-target-clip",
+          "controls": 405,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "options": 1
+        },
+        {
+          "state": "fx-target-missing",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "line": "הקליפ שנבחר כבר לא קיים, ולכן האפקט לא מצויר. בחרו קליפ אחר או «הכול מתחת»."
+        },
+        {
+          "state": "caption-scope-cue",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "cue",
+          "line": "השינויים כאן חלים רק על הכתובית הזו; שאר הכתוביות במסלול נשארות בעיצוב של המסלול"
+        },
+        {
+          "state": "caption-scope-track",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "track",
+          "line": "השינויים כאן חלים על כל הכתוביות במסלול «כתוביות» (העיצוב שמור במסלול)"
+        },
+        {
+          "state": "caption-own-style",
+          "controls": 157,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "fields": "color"
         }
       ]
     },
@@ -6811,7 +6994,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_c8225c01f70"
+          "source": "clp_09b8508e880"
         },
         {
           "state": "toast-in-teach",
@@ -6879,13 +7062,13 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 130,
+          "controls": 136,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "options": 0
+          "options": 2
         },
         {
           "state": "generate-refused",
@@ -7380,7 +7563,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_FSHqXdrrK6U",
+          "jobId": "job_I6FIExVVSlU",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -7455,7 +7638,7 @@
         },
         {
           "state": "sounddesign-strip",
-          "controls": 344,
+          "controls": 494,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7465,7 +7648,7 @@
         },
         {
           "state": "sounddesign-tile-open",
-          "controls": 348,
+          "controls": 498,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7492,7 +7675,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_f66423f8750",
+          "key": "title:clp_4b76a79cc90",
           "choices": 3
         },
         {
@@ -7601,6 +7784,67 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true
+        },
+        {
+          "state": "fx-target-all",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true
+        },
+        {
+          "state": "fx-target-clip",
+          "controls": 405,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "options": 1
+        },
+        {
+          "state": "fx-target-missing",
+          "controls": 404,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "line": "The chosen clip no longer exists, so the effect draws nothing. Choose another clip or «Everything under it»."
+        },
+        {
+          "state": "caption-scope-cue",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "cue",
+          "line": "Changes here apply to this caption only; the other captions on the track keep the track's style"
+        },
+        {
+          "state": "caption-scope-track",
+          "controls": 155,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "scope": "track",
+          "line": "Changes here apply to every caption on the track «Captions» (the style lives on the track)"
+        },
+        {
+          "state": "caption-own-style",
+          "controls": 157,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "fields": "color"
         }
       ]
     }
@@ -7610,25 +7854,25 @@
     {
       "theme": "dark",
       "uiLanguage": "he",
-      "states": 213,
+      "states": 219,
       "findings": 0
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
-      "states": 213,
+      "states": 219,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "he",
-      "states": 121,
+      "states": 127,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "en",
-      "states": 121,
+      "states": 127,
       "findings": 0
     }
   ],

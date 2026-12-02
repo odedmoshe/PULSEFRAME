@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
-  applyTransaction, backdropScale, backdropScales, cameraPath, coverLimit, createProject, fitScale, placed, planReframe, REFRAME_DEFAULTS, reframeOps, sampleKeyframes, ShortsError, TRANSFORM_RANGE, type Keyframe, sourceToFrame, TRACK_UNIT,
+  applyTransaction, backdropScale, backdropScales, cameraPath, coverLimit, createProject, fitScale, paddedCameraPath, placed, planReframe, REFRAME_DEFAULTS, reframeOps, sampleKeyframes, ShortsError, TRANSFORM_RANGE, type Keyframe, sourceToFrame, TRACK_UNIT,
   type OpCall, type ProjectDocument, type ReframeInput, type ReframeSample,
 } from './index.ts';
 
@@ -42,7 +42,7 @@ describe('planReframe: 500 random subject paths, 1920×1080 into 1080×1920', ()
       const n = 30 + Math.floor(mulberry32(seed * 7)() * 900);
       const input: ReframeInput = { frame: FRAME, source: SRC, framing, rate, samples: subject(seed, n) };
       const r = planReframe(input);
-      const { path } = cameraPath(input);
+      const { path } = paddedCameraPath(input); // the path planReframe keys (edge-padded, 2026-12-02)
       const limit = coverLimit(FRAME.width, SRC.width, fitScale(FRAME.width, FRAME.height, SRC.width, SRC.height, 'cover'), framing);
       expect(r.limit).toBeCloseTo(limit, 12);
       if (r.keys) {
@@ -112,6 +112,17 @@ describe('planReframe: 500 random subject paths, 1920×1080 into 1080×1920', ()
     expect(Math.log2(r.epsilon / REFRAME_DEFAULTS.epsilon) % 1).toBe(0);
     const { path } = cameraPath(input);
     for (let j = 0; j < samples.length; j += 13) expect(Math.abs(valueAt(r, j, rate) - path[j]!)).toBeLessThanOrEqual(r.epsilon + 1e-9);
+  });
+  it('no extra lag at the end of a clip: a subject moving steadily (u 0.35 → 0.65 over 3 s at 30 fps) is within dead zone + 0.02 at every frame after the first 0.5 s, the last ones included', () => {
+    // cameraPath's ±smoothSeconds average is cut short in a clip's last r frames, so unpadded the camera lagged ~0.12 frame widths there
+    const rate = { num: 30, den: 1 };
+    const along = (j: number) => 0.35 + (0.1 * j) / 30;
+    const input: ReframeInput = { frame: FRAME, source: SRC, framing: 1, rate, samples: Array.from({ length: 90 }, (_, j) => ({ u: along(j), conf: 1 })) };
+    const k = (SRC.width * fitScale(FRAME.width, FRAME.height, SRC.width, SRC.height, 'cover')) / FRAME.width;
+    const err = Array.from({ length: 90 }, (_, j) => Math.abs(valueAt(planReframe(input), j, rate) + (along(j) - 0.5) * k));
+    const tol = REFRAME_DEFAULTS.deadZone + 0.02;
+    expect(Math.max(...err.slice(80)), `worst |camera − target| over frames 80..89: ${Math.max(...err.slice(80)).toFixed(4)}`).toBeLessThanOrEqual(tol);
+    expect(Math.max(...err.slice(15))).toBeLessThanOrEqual(tol);
   });
   it('backdropScale(1080×1920, 1920×1080) === 0.31640625; coverLimit', () => {
     expect(backdropScale(FRAME, SRC)).toBe(0.31640625);

@@ -112,8 +112,52 @@ export function simplify(path: ArrayLike<number>, epsilon: number): number[] {
   return out;
 }
 
-export function planReframe(i: ReframeInput): ReframeResult {
-  const { path, heldFrames, limit } = cameraPath(i);
+/**
+ * The edge padding (lead decision 2026-12-02, the end-of-clip lag; moved here from subjectReframe.ts so planReframe, the shorts
+ * planner, pads too: before, the shorts camera lagged ~0.12 frame widths in a clip's last frames). cameraPath's moving average over ±r frames
+ * (r = round(smoothSeconds·fps), reframe.ts) is cut short in the first and last r frames of a clip, so near the end the target lags a
+ * moving subject (and leads it near the start). planAxis (subjectReframe.ts) pads r samples beyond each edge, runs
+ * cameraPath on the padded list and cuts the path back to the clip; planReframe (paddedCameraPath below) pads the end only.
+ * - 'velocity' (used): continue the edge sample with the velocity between it and the farthest usable sample within r frames inward,
+ *   clamped to the source frame (0..1). A subject moving steadily then gets a full, centred window at the last frame.
+ * - 'hold': repeat the edge sample (kept for the comparison test; it halves the lag instead of removing it).
+ * An edge whose own sample is unusable is not padded: padding with null would change nothing (cameraPath skips nulls), and a lost
+ * subject must not be extrapolated. A subject at rest pads with its own value, so a still path stays one fixed value.
+ * Measured on the proof's disc in pure form (subjectReframe.test.ts, 9:16 from 1920×1080, u 0.35 → 0.65 over 3 s): worst
+ * |camera − target| over frames 80..89 of the key path: unpadded 0.1186 frame widths, 'hold' 0.0992, 'velocity' 0.0797 (check 5's bound is
+ * dead zone + 0.02 = 0.10; 'hold' passes it by 0.0008, so 'velocity' is used). Measurements against a synthetic disc; a heuristic.
+ */
+export type EdgePad = 'none' | 'hold' | 'velocity';
+export function padEdges(samples: readonly ReframeSample[], r: number, mode: EdgePad = 'velocity'): { samples: ReframeSample[]; lead: number } {
+  const n = samples.length;
+  if (!n || r <= 0 || mode === 'none') return { samples: samples.slice(), lead: 0 };
+  const ok = (s: ReframeSample | undefined): s is ReframeSample & { u: number } => !!s && s.u !== null && Number.isFinite(s.u);
+  const side = (edge: number, inward: 1 | -1): ReframeSample[] => {
+    const e = samples[edge];
+    if (!ok(e)) return [];
+    let vel = 0;
+    if (mode === 'velocity') for (let m = Math.min(r, n - 1); m >= 1; m--) { const s = samples[edge + inward * m]; if (ok(s)) { vel = (e.u - s.u) / m; break; } }
+    return Array.from({ length: r }, (_, i) => ({ u: Math.min(1, Math.max(0, e.u + vel * (i + 1))), conf: e.conf }));
+  };
+  const before = side(0, 1).reverse(), after = side(n - 1, -1);
+  return { samples: [...before, ...samples, ...after], lead: before.length };
+}
+/**
+ * The camera path planReframe keys: cameraPath on the samples padded beyond the clip's END only (padEdges' trailing side), cut back
+ * to the clip. Only the end is padded: the start value stays the median target of the clip's own first settleSeconds (rule 2 above),
+ * and every frame before the last r is byte-identical to the unpadded path (a frame's window reaches at most r frames ahead), so only a
+ * clip's last r frames change. Held frames are the clip's (the end is padded only when its last sample is usable, and that sample lies
+ * in every window that reaches the padding).
+ */
+export function paddedCameraPath(i: ReframeInput, mode: EdgePad = 'velocity'): { path: Float64Array; heldFrames: number; limit: number } {
+  const r = Math.max(0, Math.round((i.smoothSeconds ?? REFRAME_DEFAULTS.smoothSeconds) * (i.rate.num / i.rate.den)));
+  const padded = padEdges(i.samples, r, mode);
+  const full = cameraPath({ ...i, samples: padded.samples.slice(padded.lead) });
+  return { path: full.path.subarray(0, i.samples.length), heldFrames: full.heldFrames, limit: full.limit };
+}
+
+export function planReframe(i: ReframeInput, mode: EdgePad = 'velocity'): ReframeResult {
+  const { path, heldFrames, limit } = paddedCameraPath(i, mode);
   let epsilon = i.epsilon ?? REFRAME_DEFAULTS.epsilon;
   const n = path.length;
   if (!n) return { x: 0, keys: null, limit, epsilon, heldFrames };
