@@ -87,6 +87,8 @@ export const EXPORT_STRINGS = {
       licence_unknown: ['קובץ שהרישיון שלו לא ידוע', '', ''],
       licence_unconfirmed: ['קובץ שהרישיון שלו לא נקרא כאן במלואו', '', ''],
       source_terms: ['תנאים של שירות המקור', '', ''],
+      // wave 8 generate (server export.ts GENERATED_EXPORT_CODE): a reminder, never a blocker
+      generated_content: ['בסרט יש חומר שנוצר בבינה מלאכותית', 'YouTube מבקשת לסמן תוכן מציאותי שנוצר כך. הייצוא ממשיך, ושום דבר לא נוסף לסרט', ''],
     } as Record<string, [string, string, string]>,
     blocker: 'חוסם', warning: 'שימו לב',
     // progress
@@ -189,6 +191,7 @@ export const EXPORT_STRINGS = {
       licence_unknown: ['A file whose licence is unknown', '', ''],
       licence_unconfirmed: ['A file whose licence was not read in full here', '', ''],
       source_terms: ['Terms of the source service', '', ''],
+      generated_content: ['The film contains AI-generated material', 'YouTube asks creators to label realistic content made this way. The export goes ahead; nothing is added to the film', ''],
     } as Record<string, [string, string, string]>,
     blocker: 'Blocks export', warning: 'Heads up',
     progressTitle: (label: string) => `Exporting · ${label}`, frameWord: 'frames', framesOf: (a: number, b: number) => `${a} / ${b}`,

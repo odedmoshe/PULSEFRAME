@@ -67,6 +67,7 @@ import { audiencesA11yScenarios } from './a11y-audiences.ts';
 import { subjectA11yScenarios } from './a11y-subject.ts';
 import { teachA11yScenarios } from './a11y-teach.ts';
 import { interchangeA11yScenarios } from './a11y-interchange.ts';
+import { generateA11yScenarios } from './generate-proof.ui.ts';
 import { skillsA11yScenarios } from './a11y-skills.ts';
 import { ownTemplateA11yScenarios } from './a11y-owntemplate.ts';
 import { soundDesignA11yScenarios } from './a11y-sounddesign.ts';
@@ -1051,6 +1052,12 @@ async function main() {
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });
       });
+      // «יצירה» (wave 8 generate): the create tab empty, a request running, candidates held, a refusal shown verbatim (generate-proof.ui.ts; the generate routes answered by its labelled page stand-in)
+      for (const sc of generateA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
       // «מיומנויות» (wave 8 skills): the palette's run dialog empty, with a saved skill listed, with a skill picked and its dry run shown (a11y-skills.ts)
       for (const sc of skillsA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
@@ -1497,6 +1504,12 @@ async function main() {
       });
       // «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange): the export dialog with its notes, the import plan, a missing file (a11y-interchange.ts)
       for (const sc of interchangeA11yScenarios) await guarded([sc.id], async () => {
+        const r = await sc.prepare({ page, lang, pid });
+        await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
+        await sc.leave?.({ page, lang, pid });
+      });
+      // «יצירה» (wave 8 generate): the create tab empty, a request running, candidates held, a refusal shown verbatim (generate-proof.ui.ts; the generate routes answered by its labelled page stand-in)
+      for (const sc of generateA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang, pid });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
         await sc.leave?.({ page, lang, pid });

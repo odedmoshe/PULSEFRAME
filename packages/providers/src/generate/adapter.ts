@@ -34,7 +34,7 @@ export interface GenUsage { /** the service's own count in the price unit, when 
 export type GenParsed =
   | { state: 'done'; outputs: GenRemoteOutput[]; usage: GenUsage }
   | { state: 'refused'; providerCode: string; providerText: string }
-  | { state: 'failed'; code: 'provider_unauthorized' | 'provider_no_credit' | 'provider_rate_limited' | 'answer_unreadable'; providerText?: string };
+  | { state: 'failed'; code: 'provider_unauthorized' | 'provider_no_credit' | 'provider_rate_limited' | 'provider_unavailable' | 'bad_request' | 'answer_unreadable'; providerText?: string };
 
 export interface GeneratorAdapter {
   readonly descriptor: GeneratorDescriptor;

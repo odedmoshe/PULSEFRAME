@@ -207,21 +207,3 @@ describe('the money model (limits.ts, complete; verify C1–C3)', () => {
     expect((await rest(owner, 'GET', '/api/v1/generate/limits')).body.held.map((h: { ledgerId: string }) => h.ledgerId)).not.toContain(id);
   });
 });
-
-describe('builders (todo until built)', () => {
-  it.todo('W1 check 1: with no key GET /api/v1/generate says not_connected with the next step; the double counts 0 requests');
-  it.todo('W1 check 2: the estimate of 2 Gemini pictures at 2K is 12 cents; a model row without a price is refused generate_price_unknown and nothing is reserved');
-  it.todo('W1 check 3 / C5: the double receives exactly the typed words and no project data; for image-edit the received picture hash equals attachments[0].sha256 and the sent line names it');
-  it.todo('W1 check 4: 2 candidates held, hashed, probed as images, listed; the revision is unchanged');
-  it.todo('W1 check 5: apply candidate 1 commits ONE revision of apply_generation with provenance.generation; one undo removes clip and import');
-  it.todo('W1 check 9: a 200 with no picture is refused verbatim after «השירות סירב:», no retry (double counter 1), every row released');
-  it.todo('W1 check 10: text served as image/png, a zero-byte file, a truncated PNG fail validation output_invalid with their reason; the rows are settled (charged)');
-  it.todo('W1 check 11: a per-request limit of 10 cents stops a 12-cent request spend_limit_reached before anything is sent (double counter 0)');
-  it.todo('W1 check 12: open mode — an editing agent generates over MCP with no approval, spends from open-agents, agent_generate is in GET /api/v1/open-warnings; guarded refuses generate_guarded');
-  it.todo('W1 check 13: after every check no response body, job row, event, log line or error contains the stored key or the agent\'s key');
-  it.todo('W1 C6: a connect failure (link refused, host not allowed) releases every row; header_timeout / stalled / network after writing marks them unknown and the job fails answer_unknown; nothing is re-sent');
-  it.todo('W1 C3: cancel after the request was written leaves the rows unknown; cancel before send releases them');
-  it.todo('W1 C8: picking candidate 1 of 3 keeps candidates 0 and 2 pinned until dismissed or 7 days after the job; apply of a dismissed one is 410 gen_candidate_gone before any commit');
-  it.todo('W1 C2: the in-editor agent loop adds a generate job\'s reserved cents to run.spentCents and stops at the run limit (scripted model calling generate until the limit)');
-  it.todo('W1 check 16: export of a project with a generated still lists it in the export reminder line with the YouTube disclosure sentence');
-});

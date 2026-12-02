@@ -59,10 +59,18 @@ export const cardJob = (capabilityId: string, started: Readonly<Record<string, s
 // without a browser (aiTools.recheck.test.ts).
 // ---------------------------------------------------------------------------------------------------------------------------------
 
-export const AI_TABS = ['image', 'video', 'sound', 'captions'] as const;
+/** «יצירה» (wave 8 generate, verify C10) is a FIFTH tab, placed first; the four processing tabs and their ids stay as they were. */
+export const PROCESSING_TABS = ['image', 'video', 'sound', 'captions'] as const;
+export type ProcessingTab = (typeof PROCESSING_TABS)[number];
+export const AI_TABS = ['create', ...PROCESSING_TABS] as const;
 export type AiTab = (typeof AI_TABS)[number];
+/**
+ * The tab shown when the person has not chosen one: today's rule (the first processing tab with tools, else picture), and «יצירה» only
+ * when no processing tab has tools.
+ */
+export const defaultTab = (hasTools: Readonly<Record<ProcessingTab, boolean>>): AiTab => PROCESSING_TABS.find((x) => hasTools[x]) ?? 'create';
 /** Which tab a tool belongs to: captions for translation, sound for the voice and vocal tools, video for frame jobs, image otherwise. */
-export function tabOf(c: Pick<CapInfo, 'provider' | 'task' | 'frames' | 'inputs' | 'outputs'>): AiTab {
+export function tabOf(c: Pick<CapInfo, 'provider' | 'task' | 'frames' | 'inputs' | 'outputs'>): ProcessingTab {
   if (c.task === 'translate') return 'captions';
   if (c.task === 'voice-clean' || c.task === 'vocals-classic') return 'sound';
   if (c.frames || c.inputs?.some((i) => i.type === 'video')) return 'video';
@@ -147,10 +155,12 @@ export const rateOfAsset = (doc: ProjectDocument, a: Asset) => a.video?.frameRat
 export const framesOfAsset = (doc: ProjectDocument, a: Asset) => (a.kind === 'image' ? 1 : T.frameCount(a.duration, rateOfAsset(doc, a)));
 /** Library files a tool of this tab can read. */
 export function assetsFor(doc: ProjectDocument, tab: AiTab): Asset[] {
+  if (tab === 'create') return []; // «יצירה» reads no library file through a tool card
   return Object.values(doc.assets).filter((a) => tab === 'image' ? a.kind === 'image' : tab === 'video' ? !!a.video && a.kind !== 'image' : tab === 'sound' ? !!a.audio : !!transcriptFor(doc, a.id));
 }
 /** The selected timeline clip, when a tool of this tab can read it. */
 export function clipFor(doc: ProjectDocument, clipId: string | undefined, tab: AiTab): MediaClip | null {
+  if (tab === 'create') return null;
   const f = clipId ? findClip(doc, clipId) : undefined;
   if (!f || f.clip.type !== 'media') return null;
   const a = doc.assets[f.clip.assetId];

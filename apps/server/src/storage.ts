@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { ENGINE_JOB_TYPE, ENGINE_LIMITS, MADE_JOB_TYPE, type RenderCacheStatus } from '@pulseframe/core';
+import { ENGINE_JOB_TYPE, ENGINE_LIMITS, GEN_LIMITS, GENERATE_JOB_TYPE, MADE_JOB_TYPE, type RenderCacheStatus } from '@pulseframe/core';
 import type { Principal } from './auth.ts';
 import { ApiError, type Store } from './store.ts';
 import { actsAsOwner } from './autonomy.ts';
@@ -105,6 +105,18 @@ export function jobPins(r: { type: string; status: string; output: string | null
     if (r.status === 'succeeded' && out?.appliedAssetIds && Object.keys(out.appliedAssetIds).length) return false;
     const at = Date.parse(r.updated_at);
     return !(Number.isFinite(at) && now - at >= ENGINE_LIMITS.keepDays * 24 * 3600_000);
+  }
+  // «יצירה» (wave 8 generate, verify C8): a request's held candidates stay while it runs and, once it is done, while ANY candidate is
+  // neither applied nor dismissed, until 7 days after the job FINISHED (output.finishedAt, not updated_at: an apply rewrites the row).
+  // Applying one candidate does not unpin its siblings (the engines rule unpins all outputs after one apply). An applied candidate is
+  // kept by the document; a failed, refused or canceled request holds no candidate (its input picture is the document's own file).
+  if (r.type === GENERATE_JOB_TYPE) {
+    if (r.status === 'queued' || r.status === 'running' || r.status === 'cancel-requested') return true;
+    if (r.status !== 'succeeded') return false;
+    const out = parse(r.output);
+    const fin = Date.parse(out?.finishedAt ?? r.updated_at);
+    if (Number.isFinite(fin) && now - fin >= GEN_LIMITS.keepDays * 24 * 3600_000) return false;
+    return Array.isArray(out?.candidates) && out.candidates.some((c: { appliedAssetId?: unknown; dismissed?: unknown }) => !c?.appliedAssetId && c?.dismissed !== true);
   }
   if (r.type !== 'import' || (r.status !== 'failed' && r.status !== 'canceled')) return true;
   if (parse(r.error)?.dismissed === true || parse(r.output)?.dismissed === true) return false;

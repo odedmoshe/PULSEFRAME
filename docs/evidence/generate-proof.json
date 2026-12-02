@@ -1,0 +1,486 @@
+{
+  "proof": "proof:generate",
+  "at": "2026-12-02T08:05:36.030Z",
+  "host": {
+    "cpus": 4,
+    "load": 0.87
+  },
+  "note": "labelled double gemini-gen only; no provider was contacted; every wire shape is from documentation or W2's reading, not verified",
+  "summary": {
+    "pass": 14,
+    "fail": 0,
+    "blocked": 0,
+    "total": 14
+  },
+  "results": [
+    {
+      "id": "G1",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 450
+    },
+    {
+      "id": "G2",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 5
+    },
+    {
+      "id": "G3",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 554
+    },
+    {
+      "id": "G4",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 105
+    },
+    {
+      "id": "G5",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 39
+    },
+    {
+      "id": "G6",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 176
+    },
+    {
+      "id": "G9",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 310
+    },
+    {
+      "id": "G10",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 96
+    },
+    {
+      "id": "G11",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 10
+    },
+    {
+      "id": "G12",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 206
+    },
+    {
+      "id": "G13",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 17
+    },
+    {
+      "id": "G16",
+      "part": "server (W2)",
+      "result": "pass",
+      "detail": null,
+      "ms": 7
+    },
+    {
+      "id": "G17",
+      "part": "browser (W3, on the labelled double)",
+      "result": "pass",
+      "detail": null,
+      "ms": 5589
+    },
+    {
+      "id": "G18",
+      "part": "audit evidence",
+      "result": "pass",
+      "detail": null,
+      "ms": 3
+    }
+  ],
+  "evidence": {
+    "server": {
+      "G1": {
+        "noKey": "not_connected",
+        "next": {
+          "he": "Google Gemini לא מחובר: לא נשמר מפתח. בעלי הפרויקט מדביקים מפתח בהגדרות › «חיבורים»",
+          "en": "Google Gemini is not connected: no key is stored. The owner pastes a key in Settings › «חיבורים»."
+        },
+        "agentOnly": "agent",
+        "stored": "generate",
+        "doubleRequests": 0
+      },
+      "G2": {
+        "cents": 12,
+        "basis": "price-table",
+        "priceReadAt": "2026-11-26",
+        "sentLine": {
+          "he": "נשלח ל־Google Gemini: הטקסט בלבד",
+          "en": "Sent to Google Gemini: the words only"
+        },
+        "priceUnknownHalf": "not run here: no priceless catalog row; W1 unit test"
+      },
+      "G3": {
+        "jobId": "job_bOkMQMoxpkk",
+        "requests": 2,
+        "sentLine": {
+          "he": "נשלח ל־Google Gemini: הטקסט בלבד",
+          "en": "Sent to Google Gemini: the words only"
+        },
+        "edit": {
+          "received": "sha256:7a27a642e58590ba73792828d2c2828bd64cf8e6aae3c1326742cf2daaa0b8e6",
+          "sent": "sha256:7a27a642e58590ba73792828d2c2828bd64cf8e6aae3c1326742cf2daaa0b8e6",
+          "sentLine": {
+            "he": "נשלח ל־Google Gemini: הטקסט ותמונה אחת מהפרויקט (\"pond-still.png\")",
+            "en": "Sent to Google Gemini: the words and one picture from the project (\"pond-still.png\")"
+          }
+        }
+      },
+      "G4": {
+        "codes": [
+          2561,
+          2562
+        ],
+        "revision": 1
+      },
+      "G5": {
+        "assetId": "ast_0802c975310",
+        "record": {
+          "v": 1,
+          "jobId": "job_bOkMQMoxpkk",
+          "service": "gemini",
+          "model": "gemini-3.1-flash-image",
+          "task": "image",
+          "prompt": "a paper boat on a blue pond, morning light — «סירת נייר»",
+          "params": {
+            "size": "2048x2048",
+            "candidates": 2,
+            "variant": "2K"
+          },
+          "sent": [],
+          "candidate": {
+            "index": 0,
+            "of": 2
+          },
+          "cost": {
+            "estimatedCents": 12,
+            "actualCents": 12,
+            "basis": "price-table"
+          },
+          "watermark": "synthid",
+          "terms": [
+            "gemini.paid_no_training",
+            "gemini.free_trains",
+            "gemini.synthid",
+            "gemini.output_ownership",
+            "gemini.recognisable_people",
+            "youtube.ai_disclosure"
+          ],
+          "providerRequestId": "double-response-1",
+          "wireStatus": "documented-unverified",
+          "requestedAt": "2026-12-02T08:05:28.912Z",
+          "finishedAt": "2026-12-02T08:05:29.216Z",
+          "sha256": "sha256:ece8a1fafa8a52fb44600abdf4d294d3a222aeff55d7664a7c8bf5fb34e42746"
+        }
+      },
+      "G6": {
+        "replaced": {
+          "revision": 5,
+          "transactionId": "tx_GVsrDwMEmls",
+          "assetId": "ast_49708e992d0",
+          "clipId": null,
+          "trackId": null,
+          "deduplicated": false
+        },
+        "refusedEn": {
+          "error": {
+            "code": "incompatible",
+            "message": "a generated image cannot be used to replace a sound clip",
+            "details": {
+              "index": 0,
+              "op": "apply_generation",
+              "clipId": "clp_5c117c47160",
+              "trackKind": "audio",
+              "kind": "image",
+              "then": "replace a sound clip",
+              "why": "gen_then_kind"
+            },
+            "hint": "Choose a clip of the same kind (a picture for a picture clip, a sound for a sound clip), or place it instead."
+          }
+        },
+        "refusedHe": "הקובץ שנוצר לא מתאים לקליפ הזה (תמונה לקליפ תמונה, קול לקליפ קול). בחרו קליפ מאותו סוג, או מקמו אותו במקום אחר"
+      },
+      "G9": {
+        "refused": {
+          "providerCode": "IMAGE_SAFETY",
+          "providerText": "double: this picture was not made (stand-in safety answer)"
+        },
+        "ledger": [
+          {
+            "id": "job_XViCOlGpRFw:gen1",
+            "state": "released",
+            "reservedCents": 6,
+            "actualCents": null
+          }
+        ]
+      },
+      "G10": {
+        "textAsPng": {
+          "failure": {
+            "code": "output_invalid",
+            "message": "what the service returned is not a picture this editor can open: its first bytes are not a image (they read as no known media)",
+            "hint": "Nothing was added. Try again; the amount was charged by the service."
+          },
+          "ledger": [
+            {
+              "id": "job_uLGtInAo7EQ:gen1",
+              "state": "settled",
+              "reservedCents": 6,
+              "actualCents": 6
+            }
+          ]
+        },
+        "zeroBytes": {
+          "failure": {
+            "code": "output_invalid",
+            "message": "what the service returned is not a picture this editor can open: the returned file is empty (0 bytes)",
+            "hint": "Nothing was added. Try again; the amount was charged by the service."
+          },
+          "ledger": [
+            {
+              "id": "job_ACE5LnALxNk:gen1",
+              "state": "settled",
+              "reservedCents": 6,
+              "actualCents": 6
+            }
+          ]
+        },
+        "truncated": {
+          "failure": {
+            "code": "output_invalid",
+            "message": "what the service returned is not a picture this editor can open: the probe could not read it as a image: the picture could not be read (no dimensions)",
+            "hint": "Nothing was added. Try again; the amount was charged by the service."
+          },
+          "ledger": [
+            {
+              "id": "job_yEF9odT3oCU:gen1",
+              "state": "settled",
+              "reservedCents": 6,
+              "actualCents": 6
+            }
+          ]
+        }
+      },
+      "G11": {
+        "refused": "spend_limit_reached",
+        "monthView": {
+          "spentCents": 36,
+          "heldCents": 0,
+          "limits": {
+            "perRequestCents": 10,
+            "monthlyCents": 500
+          }
+        }
+      },
+      "G12": {
+        "openJob": "job_MvLgWxLF4Js",
+        "warning": {
+          "code": "agent_generate",
+          "he": "הסוכן agent:local ביקש מ־Google Gemini 1 תמונות (משוער 6 סנט). נשלח ל־Google Gemini: הטקסט בלבד. בקשה בתשלום לא מתבטלת כאן; הסכום נספר במגבלות של «יצירה».",
+          "en": "The agent agent:local asked Google Gemini for 1 pictures (estimated 6 cents). Sent to Google Gemini: the words only. A paid request cannot be undone here; the amount counts against the «יצירה» limits.",
+          "actor": "agent:local",
+          "service": "Google Gemini",
+          "count": 1,
+          "cents": 6,
+          "sent": "Sent to Google Gemini: the words only"
+        },
+        "guarded": "generate_guarded"
+      },
+      "G13": {
+        "redirectJob": "failed",
+        "redirectFailure": "answer_unknown",
+        "targetRequests": 0,
+        "keysWalked": 2,
+        "bodies": 51
+      },
+      "G16": {
+        "code": "generated_content",
+        "severity": "warning",
+        "message": "The film contains AI-generated material: Google Gemini (gemini-3.1-flash-image) · YouTube asks creators to label realistic content made this way",
+        "ids": [
+          "ast_49708e992d0"
+        ]
+      }
+    },
+    "ui": {
+      "G17": {
+        "doubleRequests": 2,
+        "jobId": "job_ZShfompxiu4",
+        "placed": {
+          "assetId": "ast_07a83c0fc90",
+          "clip": {
+            "start": {
+              "value": "0",
+              "timescale": 1
+            },
+            "duration": {
+              "value": "3",
+              "timescale": 1
+            }
+          },
+          "newTrack": true,
+          "undone": true
+        },
+        "libraryOnly": "ast_20fa903ee70",
+        "record": {
+          "service": "gemini",
+          "model": "gemini-3.1-flash-image",
+          "candidate": {
+            "index": 1,
+            "of": 2
+          },
+          "cost": {
+            "estimatedCents": 12,
+            "actualCents": 12,
+            "basis": "price-table"
+          },
+          "sent": [],
+          "wireStatus": "documented-unverified"
+        }
+      }
+    },
+    "audits": {
+      "a11yRanAt": "2026-12-02T07:38:17.132Z",
+      "a11yRows": [
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "dark",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "dark",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "he",
+          "theme": "light",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-empty",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-running",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-candidates",
+          "shown": true,
+          "findings": 0
+        },
+        {
+          "lang": "en",
+          "theme": "light",
+          "state": "generate-refused",
+          "shown": true,
+          "findings": 0
+        }
+      ],
+      "testidsRanAt": "2026-12-02T08:05:18.502Z",
+      "generateIds": 9
+    }
+  }
+}

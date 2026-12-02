@@ -228,13 +228,15 @@ export const GENERATE_API = {
 } as const;
 export type GenerateApiKey = keyof typeof GENERATE_API;
 /** Why a request ends without candidates: facts and the provider's own answer, each with the next step (job.failure). */
-export const GEN_FAIL_CODES = ['provider_refused', 'provider_unauthorized', 'provider_no_credit', 'provider_rate_limited', 'provider_unreachable', 'answer_unknown', 'answer_unreadable', 'output_invalid', 'output_too_large', 'spend_limit_reached', 'canceled'] as const;
+export const GEN_FAIL_CODES = ['provider_refused', 'provider_unauthorized', 'provider_no_credit', 'provider_rate_limited', 'provider_unavailable', 'bad_request', 'provider_unreachable', 'answer_unknown', 'answer_unreadable', 'output_invalid', 'output_too_large', 'spend_limit_reached', 'canceled'] as const;
 export type GenFailCode = (typeof GEN_FAIL_CODES)[number];
 export const GEN_FAILURES: Readonly<Record<GenFailCode, { message: string; hint: string; charged: 'no' | 'unknown' | 'yes' }>> = {
   provider_refused: { message: 'the service refused the request', hint: 'Its own words are shown as they came. Change the words yourself if you want to try again; nothing is retried by itself.', charged: 'no' },
   provider_unauthorized: { message: 'the service did not accept the key', hint: 'Paste the key again in Settings › «חיבורים», exactly as the service shows it.', charged: 'no' },
   provider_no_credit: { message: 'the service says the account has no credit or quota left', hint: 'Check the plan or billing on the service\'s own site.', charged: 'no' },
   provider_rate_limited: { message: 'the service asked to wait before the next request', hint: 'Wait a minute and press again; nothing was charged.', charged: 'no' },
+  provider_unavailable: { message: 'the service answered that it is unavailable or had an error of its own, and made no picture', hint: 'Try again in a few minutes; nothing is re-sent by itself. Held as not charged (whether the service bills such an answer is not checked here).', charged: 'no' },
+  bad_request: { message: 'the service answered that the request was not one it takes, and made no picture', hint: 'The service\'s words are in the job\'s failure detail. Change the words, the size or the picture and try again; nothing is re-sent by itself.', charged: 'no' },
   provider_unreachable: { message: 'the service could not be reached; nothing was sent', hint: 'Check the internet connection and try again.', charged: 'no' },
   answer_unknown: { message: 'the request was sent but its answer was lost, so it may have been charged', hint: 'The amount stays held until the owner checks the service\'s billing and releases it in Settings › «חיבורים» › «יצירה». Nothing is re-sent by itself.', charged: 'unknown' },
   answer_unreadable: { message: 'the service answered in a form this version does not read', hint: 'The service may have changed its answer; the amount stays held until the owner checks the billing. Report it so the adapter can be checked.', charged: 'unknown' },

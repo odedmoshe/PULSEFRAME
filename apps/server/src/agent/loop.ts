@@ -41,6 +41,10 @@ import { newRunId, RunRepo, type ModelRecord } from './runs.ts';
 import { CallToolInput, coreToolNames, defaultFrameScale, FindToolsInput, FinishInput, mayNameOtherProject, LOOP_TOOL_NAMES, loopToolSpecs, NOT_FOR_RUNS, ReadMoreInput, UpdatePlanInput, WaitForJobInput, type LoopToolName } from './tools.ts';
 import { undoActorFor, undoAllRun } from './undoAll.ts';
 import { skillSummaries } from '../skills/runtime.ts';
+import { GENERATE_MCP_TOOLS } from '@pulseframe/core';
+
+/** «יצירה» (wave 8 generate): the paid tool whose job's reserved cents count in the run's spend (verify C2b). */
+const GENERATE_TOOL: (typeof GENERATE_MCP_TOOLS)[number] = 'generate';
 
 export interface AgentRunService {
   start(p: Principal, projectId: string, body: AgentStartBody): AgentStartAnswer;
@@ -422,11 +426,43 @@ export function createAgentService(deps: AgentServiceDeps): AgentRunService & { 
     const key = acting ? agentIdempotencyKey(run.id, modelN, k) : null;
     const base: AgentToolCallRecord = { callId: call.id, tool: call.name, input: call.input, resultSummary: null, isError: false, errorCode: null, transactionIds: [], jobIds: [], idempotencyKey: key };
     const step = existing ?? runs.insertStep(run, 'tool', { tool: base });
-    const out = call.name === 'call_tool' ? err('bad_arguments', 'call_tool needs {name, arguments} naming an editor tool', 'find_tools lists them.') : await invoke(run, p, ctl, specs, call, k, key);
+    // «יצירה» (wave 8 generate, verify C2b): a paid tool is held to the run's spend limit — the remaining limit is checked BEFORE the call
+    // (against the request's own estimate) and the job's reserved cents count in the run's spend AFTER it (a limit, not an approval step)
+    const paid = call.name === GENERATE_TOOL;
+    const over = paid ? await generateOverRunLimit(runs.get(run.id), p, call.input) : null;
+    const out = call.name === 'call_tool' ? err('bad_arguments', 'call_tool needs {name, arguments} naming an editor tool', 'find_tools lists them.') : over ?? await invoke(run, p, ctl, specs, call, k, key);
     const fx = effectsOf(out.parsed);
     if (out.text) ctl.full.set(step.n, out.text);
     if (out.images.length) ctl.images.set(step.n, out.images);
-    return runs.finishStep(run, step.n, out.isError ? 'failed' : 'done', { tool: { ...base, resultSummary: clip(out.text, AGENT_LIMITS.resultSummaryChars), isError: out.isError, errorCode: out.errorCode, transactionIds: fx.transactionIds, jobIds: fx.jobIds }, revisionAfter: fx.revision });
+    const spentCents = paid && !out.isError ? reservedCentsOf(out.parsed) : undefined;
+    const done = runs.finishStep(run, step.n, out.isError ? 'failed' : 'done', { tool: { ...base, resultSummary: clip(out.text, AGENT_LIMITS.resultSummaryChars), isError: out.isError, errorCode: out.errorCode, transactionIds: fx.transactionIds, jobIds: fx.jobIds, ...(spentCents !== undefined ? { spentCents } : {}) }, revisionAfter: fx.revision });
+    if (typeof spentCents === 'number' && spentCents > 0) runs.addUsage(run.id, { counted: false, inputTokens: 0, outputTokens: 0, cents: spentCents, unknown: false });
+    return done;
+  }
+  /** C2b: the run's remaining spend before a generate call; the request's estimate (estimate_generation, no network call) must fit. */
+  async function generateOverRunLimit(run: AgentRun, p: Principal, input: unknown): Promise<CallOutcome | null> {
+    if (run.spendLimitCents === null) return null;
+    const left = run.spendLimitCents - run.spentCents;
+    const stopped = (cents: number | null) => err('run_spend_limit', cents === null
+      ? `this run's spend limit of ${run.spendLimitCents} cents has ${Math.max(0, left)} cents left, so no paid request is sent`
+      : `this request is estimated at ${cents} cents and this run's spend limit of ${run.spendLimitCents} cents has ${Math.max(0, left)} cents left; nothing was sent`, 'Finish with what you have, or ask the owner to continue the run with a higher spend limit.');
+    if (left <= 0) return stopped(null);
+    if (!isObj(input)) return null;
+    const args: Record<string, unknown> = { ...input, projectId: input.projectId ?? run.projectId };
+    delete args.idempotencyKey;
+    const r = await rpc(p, 'tools/call', { name: 'estimate_generation', arguments: args });
+    let est: unknown = null;
+    try { est = JSON.parse(((r.result?.content ?? []) as { type: string; text?: string }[]).find((c) => c.type === 'text')?.text ?? ''); } catch { /* not JSON: the call below answers the same refusal */ }
+    const cents = isObj(est) && typeof est.cents === 'number' ? est.cents : null;
+    return cents !== null && cents > left ? stopped(cents) : null;
+  }
+  /** C2b: what a generate call reserved — the sum of its job's ledger rows (all reserved when the start answers), else its estimate. */
+  function reservedCentsOf(parsed: unknown): number | null {
+    if (!isObj(parsed) || !isObj(parsed.cost)) return null;
+    const ledger = Array.isArray(parsed.cost.ledger) ? parsed.cost.ledger : [];
+    const sum = ledger.reduce((a: number, r: unknown) => a + (isObj(r) && typeof r.reservedCents === 'number' ? r.reservedCents : 0), 0);
+    if (sum > 0) return Math.round(sum);
+    return typeof parsed.cost.estimatedCents === 'number' ? Math.round(parsed.cost.estimatedCents) : null;
   }
 
   /** call_tool {name, arguments} → the editor tool it names (the step records that tool; the model's own call keeps its id). */

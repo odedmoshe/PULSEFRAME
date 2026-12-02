@@ -149,6 +149,12 @@ export interface SafeOpenOptions {
   headerTimeoutMs?: number;
   idleTimeoutMs?: number;
   signal?: AbortSignal;
+  /**
+   * Called once per hop when the whole request (headers and body) has been handed to the connection (the request's 'finish'), with the
+   * hop index from 0 (wave 8 generate, W2's C6 split: a cancel or a timeout before hop 0's request was written means nothing reached the
+   * service). Additive: callers that do not pass it are unchanged.
+   */
+  onRequestWritten?: (hop: number) => void;
   /** UNIT TESTS of this module only (labelled there): answers a name with these addresses instead of the system resolver */
   resolve?: (host: string) => Promise<{ address: string; family: number }[]>;
 }
@@ -185,7 +191,7 @@ export async function safeOpen(rawUrl: string, o: SafeOpenOptions): Promise<Safe
       if (c.verdict === 'refuse') throw new FetchRefusal('link_address_refused', `${host} is an address of this computer, its own network doors or a link-local address`, host, c.address);
       if (c.verdict === 'private') warnings.add('link_private_network');
     }
-    const res = await requestOnce(u, host, method, headers, body, o, policy, warnings);
+    const res = await requestOnce(u, host, method, headers, body, o, policy, warnings, hop);
     if (o.redirect !== 'manual' && REDIRECTS.has(res.statusCode ?? 0) && res.headers.location) {
       res.resume(); res.destroy();
       if (hop >= maxRedirects) throw new FetchRefusal('too_many_redirects', `more than ${maxRedirects} redirects`, host);
@@ -197,7 +203,7 @@ export async function safeOpen(rawUrl: string, o: SafeOpenOptions): Promise<Safe
   }
 }
 
-function requestOnce(u: URL, host: string, method: string, headers: Record<string, string>, body: string | Buffer | undefined, o: SafeOpenOptions, policy: AddressPolicy, warnings: Set<'link_private_network'>): Promise<IncomingMessage> {
+function requestOnce(u: URL, host: string, method: string, headers: Record<string, string>, body: string | Buffer | undefined, o: SafeOpenOptions, policy: AddressPolicy, warnings: Set<'link_private_network'>, hop = 0): Promise<IncomingMessage> {
   const resolve = o.resolve ?? sysResolve;
   const lookup = (hostname: string, options: { all?: boolean; family?: number | string }, cb: (err: Error | null, address?: string | { address: string; family: number }[], family?: number) => void) => {
     resolve(hostname).then((list) => {
@@ -222,6 +228,7 @@ function requestOnce(u: URL, host: string, method: string, headers: Record<strin
     const req = mod.request(u, { method, headers: finalHeaders, lookup: lookup as never, agent: false, ...(o.signal ? { signal: o.signal } : {}) });
     const timer = setTimeout(() => { req.destroy(new FetchRefusal('header_timeout', `${host} sent no answer within ${Math.round((o.headerTimeoutMs ?? SOURCES_LIMITS.headerTimeoutMs) / 1000)} seconds`, host)); }, o.headerTimeoutMs ?? SOURCES_LIMITS.headerTimeoutMs);
     timer.unref?.();
+    if (o.onRequestWritten) { const cb = o.onRequestWritten; req.once('finish', () => cb(hop)); }
     req.on('response', (res) => { clearTimeout(timer); settled = true; resolveP(res); });
     req.on('error', (e: Error & { code?: string }) => {
       clearTimeout(timer);
