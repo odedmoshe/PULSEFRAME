@@ -160,7 +160,9 @@ async function main() {
     check(`source walk: the ${FLOOR_SITES.length} floor sites read isOwnerFloor and never actsAsOwner`, bad.length === 0, bad.length ? bad : undefined);
     const wRows = OPEN_GATES.filter((g) => g.reads === 'mode');
     const badW = wRows.filter((g) => { const line = fs.readFileSync(path.join(src, g.file), 'utf8').split('\n').find((l) => l.includes(g.needle)); return !line || !line.includes('warnsOpen(') || line.includes('isOwnerFloor('); });
-    check(`source walk: the ${wRows.length} warn-and-continue sites (D1 D5 D6 D8 H1 H2 I9 I11) read the server mode (warnsOpen), never the floor`, badW.length === 0 && new Set(wRows.map((g) => g.id)).size === 8, badW.length ? badW : undefined);
+    // S3 (sound suggestions, 2026-12-02) joined the rows; the set is the one autonomy.test.ts pins (stale proof step, sweep1).
+    const wIds = [...new Set(wRows.map((g) => g.id))].sort(), wantIds = ['D1', 'D5', 'D6', 'D8', 'H1', 'H2', 'I9', 'I11', 'S3'].sort();
+    check(`source walk: the ${wRows.length} warn-and-continue sites (${wantIds.join(' ')}) read the server mode (warnsOpen), never the floor`, badW.length === 0 && JSON.stringify(wIds) === JSON.stringify(wantIds), badW.length ? badW : JSON.stringify(wIds) === JSON.stringify(wantIds) ? undefined : { ids: wIds });
   } finally {
     await s.close();
     const failed = checks.filter((c) => !c.ok);
