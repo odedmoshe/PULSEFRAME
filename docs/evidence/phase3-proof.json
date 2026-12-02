@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-02T09:19:32.209Z",
+  "ranAt": "2026-12-02T20:31:18.404Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -162,7 +162,7 @@
       "ok": true,
       "detail": {
         "editor-he": 0.995503,
-        "editor-en": 0.995502,
+        "editor-en": 0.993821,
         "palette-en": 1
       }
     },
@@ -628,38 +628,38 @@
       "ok": true,
       "detail": {
         "sampled": 40,
-        "movingFramesCompared": 38,
-        "differentSourceFrames": 29,
+        "movingFramesCompared": 22,
+        "differentSourceFrames": 15,
         "firstFrames": [
           {
-            "frame": 4,
+            "frame": 1,
             "quality": "draft",
-            "code": 4
+            "code": 1
           },
           {
-            "frame": 8,
+            "frame": 46,
             "quality": "draft",
-            "code": 8
+            "code": 0
           },
           {
-            "frame": 10,
+            "frame": 49,
             "quality": "draft",
-            "code": 10
+            "code": 0
           },
           {
-            "frame": 16,
+            "frame": 55,
             "quality": "draft",
-            "code": 16
+            "code": 0
           },
           {
-            "frame": 19,
+            "frame": 61,
             "quality": "draft",
-            "code": 19
+            "code": 41
           },
           {
-            "frame": 23,
+            "frame": 70,
             "quality": "draft",
-            "code": 23
+            "code": 50
           }
         ],
         "mismatches": []
@@ -820,7 +820,7 @@
       "ok": true,
       "detail": {
         "unexpected": [],
-        "leftOut": 0
+        "leftOut": 1
       }
     }
   ]

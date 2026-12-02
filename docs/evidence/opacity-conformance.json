@@ -1,5 +1,5 @@
 {
- "when": "2026-12-02T12:32:34.343Z",
+ "when": "2026-12-02T22:03:30.551Z",
  "checks": [
   {
    "name": "1. The bottom clip alone and the top clip at opacity 1 are byte-identical to their files",
