@@ -140,12 +140,12 @@ describe('merge_cues keeps the first cue and says what of the second goes (D6)',
     const plain = X(r0.doc, [{ op: 'merge_cues', args: { clipId: w.cue } }]);
     expect(plain.results[0]!.output).toBeUndefined();
   });
-  it('no locale-dependent case mapping in core or engine (a Turkish system would lowercase I to ı)', async () => {
+  it('no locale-dependent case mapping or ordering in core or engine (a Turkish system would lowercase I to ı; X5: localeCompare orders by the machine\'s language)', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const hits: string[] = [];
     for (const dir of ['packages/core/src', 'packages/engine/src']) {
-      const walk = (p: string) => { for (const e of readdirSync(p, { withFileTypes: true })) { const q = join(p, e.name); if (e.isDirectory()) walk(q); else if (q.endsWith('.ts') && !q.includes('.test.')) { if (/\.toLocale(Lower|Upper)Case\(/.test(readFileSync(q, 'utf8'))) hits.push(q); } } };
+      const walk = (p: string) => { for (const e of readdirSync(p, { withFileTypes: true })) { const q = join(p, e.name); if (e.isDirectory()) walk(q); else if (q.endsWith('.ts') && !q.includes('.test.')) { if (/\.toLocale(Lower|Upper)Case\(|\.localeCompare\(/.test(readFileSync(q, 'utf8'))) hits.push(q); } } };
       walk(join(new URL('../../..', import.meta.url).pathname, dir));
     }
     expect(hits).toEqual([]);
