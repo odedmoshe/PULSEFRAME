@@ -1,4 +1,9 @@
 /** Strings of the export sheet (UX_REDESIGN §4.12), Hebrew first. Plain words; no file paths or setting names. */
+import { BEHIND_PREFLIGHT_CODES } from '@pulseframe/core';
+import { BEHIND_EN, BEHIND_HE } from '@pulseframe/i18n';
+
+/** The rows of the five «מאחורי הדמות» warnings (wave 8 behind), read from i18n `behind.preflight.<code>` and `.line`; no fix button. */
+const behindRows = (d: Record<string, string>) => Object.fromEntries(BEHIND_PREFLIGHT_CODES.map((c) => [c, [d[`behind.preflight.${c}`]!, d[`behind.preflight.${c}.line`]!, '']])) as Record<string, [string, string, string]>;
 export const EXPORT_STRINGS = {
   he: {
     title: 'ייצוא', close: 'סגירה',
@@ -89,6 +94,8 @@ export const EXPORT_STRINGS = {
       source_terms: ['תנאים של שירות המקור', '', ''],
       // wave 8 generate (server export.ts GENERATED_EXPORT_CODE): a reminder, never a blocker
       generated_content: ['בסרט יש חומר שנוצר בבינה מלאכותית', 'YouTube מבקשת לסמן תוכן מציאותי שנוצר כך. הייצוא ממשיך, ושום דבר לא נוסף לסרט', ''],
+      // wave 8 behind (core BEHIND_PREFLIGHT_CODES): warnings; the title shows in front where they apply
+      ...behindRows(BEHIND_HE),
     } as Record<string, [string, string, string]>,
     blocker: 'חוסם', warning: 'שימו לב',
     // progress
@@ -192,6 +199,7 @@ export const EXPORT_STRINGS = {
       licence_unconfirmed: ['A file whose licence was not read in full here', '', ''],
       source_terms: ['Terms of the source service', '', ''],
       generated_content: ['The film contains AI-generated material', 'YouTube asks creators to label realistic content made this way. The export goes ahead; nothing is added to the film', ''],
+      ...behindRows(BEHIND_EN),
     } as Record<string, [string, string, string]>,
     blocker: 'Blocks export', warning: 'Heads up',
     progressTitle: (label: string) => `Exporting · ${label}`, frameWord: 'frames', framesOf: (a: number, b: number) => `${a} / ${b}`,

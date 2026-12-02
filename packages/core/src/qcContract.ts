@@ -12,6 +12,7 @@
  */
 import type { OpCall } from './ops.ts';
 import type { ExportChecks } from './sendContract.ts';
+import { BEHIND_PREFLIGHT_CODES } from './subject.ts';
 
 // ---------- the document rules listed by preflight (REST, MCP, the export sheet) ----------
 export const QC_CODES = ['flash_clip', 'held_past_picture', 'title_hidden', 'ends_mid_word', 'cut_mid_word'] as const;
@@ -125,4 +126,6 @@ export const PREFLIGHT_CODES_ENGLISH_ONLY_BEFORE_QC = [
 ] as const;
 /** The licence findings of fetched files (wave 8 sources; apps/server export.ts SOURCE_EXPORT_CODES): warnings whose detail is the server's message (it quotes the licence verbatim). */
 export const PREFLIGHT_CODES_SOURCES = ['licence_no_derivatives', 'licence_share_alike', 'licence_unknown', 'licence_unconfirmed', 'source_terms'] as const;
-export const PREFLIGHT_SHOWN_CODES = [...PREFLIGHT_CODES_WITH_HEBREW_BEFORE_QC, ...PREFLIGHT_CODES_ENGLISH_ONLY_BEFORE_QC, ...QC_CODES, ...PREFLIGHT_CODES_SOURCES] as const;
+/** The five warnings of «מאחורי הדמות» (wave 8 behind; subject.ts BEHIND_PREFLIGHT_CODES, server preflight.behind.ts); words in i18n `behind.preflight.*`. */
+export const PREFLIGHT_CODES_BEHIND = BEHIND_PREFLIGHT_CODES;
+export const PREFLIGHT_SHOWN_CODES = [...PREFLIGHT_CODES_WITH_HEBREW_BEFORE_QC, ...PREFLIGHT_CODES_ENGLISH_ONLY_BEFORE_QC, ...QC_CODES, ...PREFLIGHT_CODES_SOURCES, ...PREFLIGHT_CODES_BEHIND] as const;
