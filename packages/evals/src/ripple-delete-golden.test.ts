@@ -6,6 +6,11 @@
  * calls — each clip alone, each clip without its linked clips, each pair of neighbours on a track, every clip of a track — and holds
  * the hash of the resulting document with the op output, or the refusal's code, message and hint. This test replays them.
  *
+ * Re-recorded 2026-12-02 for two deliberate changes to older ops, and only for them: a new title track goes under the caption tracks
+ * (60ee33f, CAPABILITIES "Effect clips and layer order") and add_caption_track reuses the transcript track that follows the same
+ * track (381ea99, CAPABILITIES "Caption selection and style"). With those two lines reverted the corpus matched the old recording
+ * byte for byte (seeds 3, 5, 13, 16, 17 and 21 changed; every other seed and the hand-built cases are unchanged).
+ *
  * Re-record (only after a deliberate change to ripple_delete_clips, never to make the shared shift pass):
  *   PF_RECORD_RIPPLE_GOLDEN=1 pnpm vitest run packages/evals/src/ripple-delete-golden.test.ts
  */

@@ -4,6 +4,11 @@
  * keyframe curves were built. keyframe-replay.golden.json holds, per seed, the SHA-256 of every document of the run in order
  * (recorded on the tree before W1 changed set_keyframe, set_effect_keyframe, placeMotion and the sampler).
  *
+ * Re-recorded 2026-12-02 for two deliberate changes to older ops, and only for them: a new title track goes under the caption tracks
+ * (60ee33f, CAPABILITIES "Effect clips and layer order") and add_caption_track reuses the transcript track that follows the same
+ * track (381ea99, CAPABILITIES "Caption selection and style"). With those two lines reverted the corpus matched the old recording
+ * byte for byte (seeds 3, 5, 13, 16, 17 and 21 changed; every other seed is unchanged).
+ *
  * Re-record (only after a deliberate change to an older operation, never to make a keyframe change pass):
  *   PF_RECORD_KEYS_REPLAY=1 pnpm vitest run packages/evals/src/keyframe-replay.test.ts
  */
