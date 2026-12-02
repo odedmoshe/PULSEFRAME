@@ -21,3 +21,21 @@ describe('text fields carry a type or a class of their own', () => {
     expect(bare).toEqual([]);
   });
 });
+
+describe('file pickers are the editor\'s own buttons', () => {
+  it('every <input type="file"> is hidden or sits in a .file / import button label (the browser\'s «No file chosen» is English)', () => {
+    const bare: string[] = [];
+    for (const f of files(path.join(root, '..'))) {
+      const src = readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/<input\b[\s\S]*?\/>/g)) {
+        if (!/type="file"/.test(m[0])) continue;
+        if (/\shidden[\s>/]/.test(m[0])) continue;
+        const before = src.slice(Math.max(0, m.index! - 600), m.index!);
+        const label = before.lastIndexOf('<label'), closed = before.lastIndexOf('</label>');
+        if (label > closed && /<label[^>]*className=[{"'`][^>]*\b(file|pf-bw-import)\b/.test(before.slice(label))) continue;
+        bare.push(`${path.relative(root, f)}: ${m[0].slice(0, 70)}`);
+      }
+    }
+    expect(bare).toEqual([]);
+  });
+});
