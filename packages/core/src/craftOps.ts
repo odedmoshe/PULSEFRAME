@@ -17,7 +17,7 @@
  */
 import { z } from 'zod';
 import * as T from '@pulseframe/time';
-import { defineOp, findClip, getOp, mustClip, OpError, refuseDrawnText, refuseInheritedIds, shiftClips, type OpContext, type OpResult, type ShiftEntry } from './ops.ts';
+import { defineOp, findClip, getOp, mustClip, OpError, refuseDrawnText, refuseInheritedIds, shiftClips, type OpContext, type OpResult, type ShiftEntry, withHandleWarnings } from './ops.ts';
 import type { ProjectDocument, Track } from './schema.ts';
 import {
   carrierLimit, craftRefusal, PasteAttributesArgsSchema, ReplaceTextArgsSchema, RIPPLE_TRIM_WORDS, RippleTrimArgsSchema,
@@ -82,7 +82,7 @@ defineOp({
     return {
       affectedIds: [...new Set([...trimmed, ...movedClipIds])],
       summary: `Ripple-trimmed the ${a.edge} of clip ${f.clip.id}${movedClipIds.length ? `; ${movedClipIds.length} clip(s) moved` : ''}`,
-      output: { ...output },
+      output: withHandleWarnings(d, [...trimmed, ...movedClipIds], { ...output }),
     };
   },
 });

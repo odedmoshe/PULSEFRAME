@@ -46,11 +46,10 @@ function dangling(d: ProjectDocument): string[] {
 
 /** The graph at a frame with every id of `rename` mapped back to the original, and the effect clip's target mapped too. */
 /**
- * Known seams, reported (not fixed here: each needs a stored field, see the audit report): a title's loop (wave, bounce, pulse, jitter)
- * restarts its phase in the right half of a split, and an effect clip limited to one clip stops at a split of that clip (CAPABILITIES
- * «Not built: following a split of the target clip»). Set to false to see them fail.
+ * Formerly known seams, now asserted: an effect clip limited to one clip follows its parts (D2), and a title's loop, a confetti burst
+ * and a long cue's pages go on across a cut (D1). KNOWN.targetSplit = true would leave the targeted effect out of the comparison.
  */
-const KNOWN = { loopPhase: true, targetSplit: true };
+const KNOWN = { targetSplit: false };
 function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, target?: string) {
   const g = evaluate(d, f(k));
   if (KNOWN.targetSplit && target) g.layers = g.layers.filter((l) => !(l.kind === 'adjust' && l.only && 'clipId' in l.only && l.only.clipId === target));
@@ -59,7 +58,7 @@ function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, tar
   for (const l of g.layers) {
     const any = l as unknown as Record<string, unknown>;
     if (!('effects' in l && l.effects?.some((e) => e.type === 'overlay.confetti'))) delete any.local;
-    if (l.kind === 'text' && l.animation) any.animation = [0, 1, 2].map((i) => unitPose({ ...l.animation!, loop: KNOWN.loopPhase ? null : l.animation!.loop }, i, 3, true));
+    if (l.kind === 'text' && l.animation) any.animation = [0, 1, 2].map((i) => unitPose(l.animation!, i, 3, true));
     if (l.kind === 'drawn') {
       const p = l.drawn as { offset?: T.RationalTime };
       any.clipTime = T.add(l.clipTime, p.offset ?? T.ZERO);
@@ -70,7 +69,10 @@ function graphAt(d: ProjectDocument, k: number, rename: Map<string, string>, tar
   }
   // numbers to 1e-9: a title's exit is worked out in float seconds from the clip's start and length, which differ after a split (seen:
   // alpha 0.49999999999999745 vs 0.5000000000000004 at the same frame; reported)
-  return JSON.parse(JSON.stringify(g, (key, v) => (typeof v === 'string' && rename.has(v) ? rename.get(v) : typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)));
+  const out = JSON.parse(JSON.stringify(g, (key, v) => (typeof v === 'string' && rename.has(v) ? rename.get(v) : typeof v === 'number' ? Math.round(v * 1e9) / 1e9 : v)));
+  // an effect clip limited to a clip or to its parts (D2) acts on the same pictures: compare the set of clips it names
+  for (const l of out.layers) if (l.only && !('trackId' in l.only)) l.only = { clipIds: [...new Set<string>(l.only.clipIds ?? [l.only.clipId])] };
+  return out;
 }
 
 interface Site { name: string; ops: (w: ReturnType<typeof kitchenSink>) => OpCall[] }
@@ -126,7 +128,7 @@ describe('cross-feature seams: every optional field at once', () => {
       expect(dangling(r.doc)).toEqual(before);
     });
   }
-  for (const [name, which, at] of [['picture', 'pic', 95], ['title', 'title', 77], ['ink', 'ink', 200], ['photo', 'photo', 64], ['effect clip', 'adj', 90]] as const) {
+  for (const [name, which, at] of [['picture', 'pic', 95], ['title', 'title', 77], ['ink', 'ink', 200], ['photo', 'photo', 64], ['effect clip', 'adj', 90], ['long cue', 'longCue', 170], ['photo with its burst still playing', 'photo', 12]] as const) {
     it(`split ${name}: the two halves render as the original at every frame`, () => {
       const w = kitchenSink();
       const r = tx(w.doc, [{ op: 'split_clip', args: { clipId: w[which], at: f(at) } }]);
@@ -145,7 +147,7 @@ describe('cross-feature seams: every optional field at once', () => {
 
 /** Frames where `after` (at map(k)) does not draw what `before` drew at k, ids of clips, cues, links and effects ignored. */
 function renderDiffs(before: ProjectDocument, after: ProjectDocument, map: (k: number) => number | null, frames: number, targets: readonly string[]): string[] {
-  const strip = (v: unknown) => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' && /^(clp|cue|lnk|fx|rgn)_/.test(x) ? '#' : x)));
+  const strip = (v: unknown) => { const o = JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' && /^(clp|cue|lnk|fx|rgn)_/.test(x) ? '#' : x))); for (const l of o.layers ?? []) if (l.only?.clipIds) l.only.clipIds = [...new Set(l.only.clipIds)]; return o; };
   const out: string[] = [];
   for (let k = 0; k < frames && out.length < 8; k++) {
     const m = map(k);
@@ -228,16 +230,76 @@ describe('exact time on a long timeline (ADR-0003): no drift at 29.97 and 23.976
 });
 
 describe('freeze_frame: what crosses the point and stays up through the hold (titles, drawings, captions)', () => {
-  it('frames after the hold draw what they drew before it, shifted by the hold — except the keyed animation of a title, drawing or effect clip that crosses the point (KNOWN: it runs on through the hold and is ahead after it)', () => {
+  it('frames after the hold draw what they drew before it, shifted by the hold, keyed titles and effect clips included; during the hold their keyed values stay at the point (D4)', () => {
     const w = kitchenSink();
     const r = tx(w.doc, [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }]);
-    const crossing = new Set([w.title, w.adj]);
-    const pinned = (d: ProjectDocument) => { const c = structuredClone(d); for (const s of Object.values(c.sequences)) for (const t of s.tracks) for (const x of t.clips) if (crossing.has(x.id)) { delete x.keyframes; for (const e of x.effects ?? []) delete e.keyframes; } return c; };
-    expect(renderDiffs(pinned(w.doc), pinned(r.doc), (k) => (k < 90 ? k : k + 15), 280, [w.pic])).toEqual([]);
-    // the known seam itself, pinned so that a fix shows here: the title's scale key runs 15 frames ahead after the hold
+    expect(validateProject(r.doc)).toEqual([]);
+    expect(undone(w.doc, r.doc)).toEqual(w.doc);
+    // a title's loop reads a clock that is not paused by the hold (one offset per clip cannot pause mid-clip): left out here, reported
+    const noLoop = (d: ProjectDocument) => { const c = structuredClone(d); for (const s of Object.values(c.sequences)) for (const t of s.tracks) for (const x of t.clips) if (x.id === w.title && x.type === 'text' && x.animation) x.animation = { ...x.animation, loop: null }; return c; };
+    expect(renderDiffs(noLoop(w.doc), noLoop(r.doc), (k) => (k < 90 ? k : k + 15), 280, [w.pic])).toEqual([]);
     const scale = (d: ProjectDocument, k: number) => (evaluate(d, f(k)).layers.find((l) => l.kind === 'text') as { transform: { scale: number } }).transform.scale;
-    expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 120))).toBeLessThan(1e-12);
-    expect(Math.abs(scale(r.doc, 120) - scale(w.doc, 105))).toBeGreaterThan(1e-3);
+    const amount = (d: ProjectDocument, k: number) => Number((evaluate(d, f(k)).layers.find((l) => l.kind === 'adjust') as unknown as { effects: { params: Record<string, unknown> }[] }).effects[0]!.params.amount);
+    for (let k = 90; k < 105; k++) {
+      expect(Math.abs(scale(r.doc, k) - scale(w.doc, 90))).toBeLessThan(1e-12);
+      expect(Math.abs(amount(r.doc, k) - amount(w.doc, 90))).toBeLessThan(1e-12);
+    }
+    expect(r.results[0]!.output!.approximateHolds).toBeUndefined(); // linear keys: divided exactly
+  });
+});
+
+describe('an effect clip limited to one clip follows that clip when an edit divides it (D2)', () => {
+  const graphAdj = (d: ProjectDocument, k: number) => evaluate(d, f(k)).layers.some((l) => l.kind === 'adjust');
+  it('split, freeze, speed steps: the effect is on every part; deleting one part takes it off that part only; deleting all draws nothing; undo exact', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'split_clip', args: { clipId: w.pic, at: f(95) } }]);
+    const right = r.results[0]!.output!.rightClipId as string;
+    const adj = allClips(r.doc).find((c) => c.id === w.adj)!;
+    expect(adj.type === 'adjustment' && adj.target).toEqual({ clipIds: [w.pic, right] });
+    expect(undone(w.doc, r.doc)).toEqual(w.doc);
+    for (const k of [60, 94, 95, 130]) expect([k, graphAdj(r.doc, k)]).toEqual([k, true]);
+    const gone = tx(r.doc, [{ op: 'delete_clip', args: { clipId: right, includeLinked: false } }]);
+    expect([graphAdj(gone.doc, 60), graphAdj(gone.doc, 130)]).toEqual([true, false]);
+    const none = tx(gone.doc, [{ op: 'delete_clip', args: { clipId: w.pic, includeLinked: false } }]);
+    expect([graphAdj(none.doc, 60), graphAdj(none.doc, 130)]).toEqual([false, false]);
+    expect(validateProject(none.doc)).toEqual([]);
+    // the held picture of a freeze is a part too
+    const fz = tx(w.doc, [{ op: 'freeze_frame', args: { clipId: w.pic, at: f(90), duration: f(15) } }]);
+    for (const k of [60, 95, 110, 140]) expect([k, graphAdj(fz.doc, k)]).toEqual([k, true]);
+  });
+});
+
+describe('a title\'s exit is worked out exactly to the frame (D6)', () => {
+  it('after a split the right part fades out with exactly the alpha the whole title had (was 0.49999999999999745 vs 0.5000000000000004: 127 vs 128 of 255)', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'split_clip', args: { clipId: w.title, at: f(77) } }]);
+    const alpha = (d: ProjectDocument, k: number) => { const t = evaluate(d, f(k)).layers.find((l) => l.kind === 'text') as { animation?: Parameters<typeof unitPose>[0] }; return [0, 1, 2].map((i) => unitPose({ ...t.animation!, loop: null }, i, 3, true).alpha); };
+    for (let k = 150; k < 170; k++) {
+      const a = alpha(w.doc, k), b = alpha(r.doc, k);
+      expect([k, b.map((x) => Math.round(x * 255))]).toEqual([k, a.map((x) => Math.round(x * 255))]);
+      for (let i = 0; i < 3; i++) expect([k, i, Object.is(a[i], b[i])]).toEqual([k, i, true]);
+    }
+  });
+});
+
+describe('a transition between two clips used whole makes room for itself (D7)', () => {
+  it('with makeRoom no frame of the transition holds a picture; outside the transition every frame draws as before, shifted by the trim; undo exact', () => {
+    let r = tx(createProject({ id: 'prj_room', name: 'room', width: 1280, height: 720, frameRate: R }), [{ op: 'import_asset', args: { asset: video('5') } }, { op: 'import_asset', args: { asset: video('6') } }], true);
+    const [A, B] = r.results.map((x) => x.output!.assetId as string) as [string, string];
+    r = tx(r.doc, [{ op: 'add_clip', args: { assetId: A, start: f(0) } }, { op: 'add_clip', args: { assetId: B, start: f(600) } }]);
+    const a = r.results[0]!.output!.clipId as string, b = r.results[1]!.output!.clipId as string;
+    const plain = tx(r.doc, [{ op: 'set_transition', args: { clipId: b, type: 'dissolve', frames: 12 } }]);
+    expect(plain.results[0]!.output!.warnings).toHaveLength(1); // without makeRoom: set, with the warning (the dissolve holds A's last picture)
+    const room = tx(r.doc, [{ op: 'set_transition', args: { clipId: b, type: 'dissolve', frames: 12, makeRoom: true } }]);
+    expect(room.results[0]!.output!.madeRoom).toEqual([{ clipId: a, edge: 'end', frames: 12 }]);
+    expect(room.results[0]!.output!.warnings).toBeUndefined();
+    expect(validateProject(room.doc)).toEqual([]);
+    expect(undone(r.doc, room.doc)).toEqual(r.doc);
+    // the transition window is 588–599: the outgoing picture shows a new source frame on every frame (none held)
+    const shown: number[] = [];
+    for (let k = 588; k < 600; k++) { const out = evaluate(room.doc, f(k)).layers.find((l) => l.kind === 'video' && (l as { transition?: { role: string } }).transition?.role === 'out') as { sourceFrameIndex: number } | undefined; shown.push(out!.sourceFrameIndex); }
+    expect(shown).toEqual(Array.from({ length: 12 }, (_, i) => 588 + i));
+    expect(renderDiffs(r.doc, room.doc, (k) => (k < 588 ? k : k < 612 ? null : k - 12), 900, [])).toEqual([]);
   });
 });
 

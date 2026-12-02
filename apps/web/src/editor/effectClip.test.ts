@@ -160,6 +160,16 @@ describe('effect clip: what it acts on (set_adjustment_target)', () => {
     expect(effectTargetView(d2, adjustments(d2)[0]!.c)).toMatchObject({ mode: 'clip', chosen: s.clipId, missing: null });
     expect(effectTargetOp(d2, adjustments(d2)[0]!.c, 'all')).toEqual({ op: 'set_adjustment_target', args: { clipId: s.fx.id, target: null } });
   });
+  it('a chosen clip that an edit divided: the view counts its parts and picks the part that plays; with one part left it reads as one clip (D2)', () => {
+    const s = stack();
+    const d1 = tx(s.doc, [{ op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { clipId: s.clipId } } }]).doc;
+    const r = tx(d1, [{ op: 'split_clip', args: { clipId: s.clipId, at: f(150), includeLinked: false } }]);
+    const v = effectTargetView(r.doc, adjustments(r.doc)[0]!.c)!;
+    expect(v).toMatchObject({ mode: 'clip', chosen: s.clipId, missing: null, parts: 2 });
+    expect(effectTargetOp(r.doc, adjustments(r.doc)[0]!.c, 'clip', s.clipId)).toBeNull(); // the shown part: nothing changes
+    const one = tx(r.doc, [{ op: 'delete_clip', args: { clipId: r.results[0]!.output!.rightClipId as string } }]).doc;
+    expect(effectTargetView(one, adjustments(one)[0]!.c)!.parts).toBeUndefined();
+  });
   it('says why the effect draws nothing: the clip is gone, or does not play in the effect clip\'s time', () => {
     const s = stack();
     const d1 = tx(s.doc, [{ op: 'set_adjustment_target', args: { clipId: s.fx.id, target: { clipId: s.top } } }]).doc;

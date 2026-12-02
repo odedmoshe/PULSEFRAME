@@ -465,6 +465,8 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       () => ({ op: 'set_transition', args: { clipId: touchingVideo.length && rnd() < 0.85 ? pick(touchingVideo).c.id : videoId(), type: rnd() < 0.2 ? null : pick(['cross-dissolve', 'dip-to-black', 'wipe-left', 'slide-left']), frames: 1 + int(30) } }),
       // transition options (ADR-0012): real types with and without colour and seed, then options on clips that carry a transition
       () => ({ op: 'set_transition', args: { clipId: touchingVideo.length && rnd() < 0.85 ? pick(touchingVideo).c.id : videoId(), type: pick(['dissolve', 'slices-h', 'shape-heart', 'film-burn', 'punch-in']), frames: 1 + int(20) } }),
+      // a transition that makes room for itself (audit 2026-12-02, lead decision D7): trims the previous clip's end and closes up
+      ...(opts.v1Replay ? [] : [() => ({ op: 'set_transition', args: { clipId: touchingVideo.length && rnd() < 0.9 ? pick(touchingVideo).c.id : videoId(), type: pick(['dissolve', 'dip-to-black', 'wipe-left'] as const), frames: 1 + int(40), makeRoom: true } })]),
       () => {
         // aim at what the transition allows (ADR-0012): beat lock on 3+ frames, colour and seed only where the type declares them;
         // velocity needs source handles, so it is often refused, and that refusal is exercised too

@@ -55,7 +55,9 @@ describe('Hebrew wording of common refusals', () => {
       ['a speed on a still picture', d, [{ op: 'set_clip_speed', args: { clipId: pic, speed: 2 } }]],
       ['a volume key outside the clip', d, [{ op: 'set_volume_keyframe', args: { clipId: aSound, time: f(90), value: 1 } }]],
       ['a transition longer than the clip', d, [{ op: 'set_transition', args: { clipId: b, type: 'dissolve', frames: 100 } }]],
-      ['a transition without enough spare source', tail.doc, [{ op: 'set_transition', args: { clipId: (tail.results[1]!.output as any).clipId as string, type: 'dissolve', frames: 20 } }]],
+      // set_transition no longer refuses a short handle (lead decision D7: it warns, or makes room); the same sentence is still the
+      // refusal of set_transition_options on a transition that is already short (and of a multicam re-check)
+      ['a transition without enough spare source', tail.doc, [{ op: 'set_transition', args: { clipId: (tail.results[1]!.output as any).clipId as string, type: 'dissolve', frames: 20 } }, { op: 'set_transition_options', args: { clipId: (tail.results[1]!.output as any).clipId as string, sync: 'beat' } }]],
       ['forwards when already forwards', d, [{ op: 'set_clip_reverse', args: { clipId: a, reverse: false } }]],
       ['removing a file in use', d, [{ op: 'remove_asset', args: { assetId } }]],
       ['splitting at scenes without an analysis', d, [{ op: 'split_at_scenes', args: { clipId: a } }]],

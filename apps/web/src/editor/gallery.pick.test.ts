@@ -55,16 +55,15 @@ describe('gallery picks', () => {
     expect(isOn(clipOf(doc, p.first), { kind: 'look', id: 'no-such-look' })).toBe(false);
   });
 
-  it('a transition between two untrimmed clips is refused by the op with a reason the gallery can show', () => {
+  it('a transition between two untrimmed clips (D7): set with a warning the editor shows, or, with makeRoom (the editor sends it), with room made', () => {
     const p = project();
     const call = pickCall(clipOf(p.doc, p.second), { kind: 'transition', id: TRANSITIONS[0]!.id })!;
     expect(call).toEqual({ op: 'set_transition', args: { clipId: p.second, type: TRANSITIONS[0]!.id } });
-    let refusal: unknown;
-    try { tx(p.doc, [call]); } catch (e) { refusal = e; }
-    expect(refusal).toBeInstanceOf(OpError);
-    expect((refusal as OpError).code).toBe('out_of_bounds');
-    expect((refusal as OpError).message).toMatch(/previous clip has only 0 unused source frames/);
-    expect(isOn(clipOf(p.doc, p.second), { kind: 'transition', id: TRANSITIONS[0]!.id })).toBe(false);
+    const warned = tx(p.doc, [call]);
+    expect((warned.results[0]!.output!.warnings as { code: string; haveFrames: number }[]).map((w) => [w.code, w.haveFrames])).toEqual([['transition_short_handle', 0]]);
+    const roomy = tx(p.doc, [{ ...call, args: { ...(call.args as object), makeRoom: true } }]);
+    expect(roomy.results[0]!.output!.warnings).toBeUndefined();
+    expect(isOn(clipOf(roomy.doc, p.second), { kind: 'transition', id: TRANSITIONS[0]!.id })).toBe(true);
   });
 
   it('pickRefusal reads the reason the editor recorded, and tells a conflict from a refusal', () => {
@@ -101,7 +100,11 @@ describe('the length of a transition picked in the gallery', () => {
     const [first, second] = r.results.map((x) => x.output!.clipId as string);
     return { doc: r.doc, first: first!, second: second! };
   }
-  const accepts = (doc: ProjectDocument, clipId: string, frames: number) => { try { tx(doc, [{ op: 'set_transition', args: { clipId, type: 'dissolve', frames } }]); return true; } catch (e) { if (e instanceof OpError) return false; throw e; } };
+  // since the audit of 2026-12-02 (lead decision D7) set_transition sets a transition the handle cannot feed and warns that a picture
+  // holds still (or makes room with makeRoom): "fits" is the op setting it without that warning; a refusal for another reason (too
+  // long for the clip, a beat lock under 3 frames) is still not a fit
+  const fits = (r: ReturnType<typeof tx>) => !((r.results[0]!.output?.warnings as { code: string }[] | undefined) ?? []).some((w) => w.code === 'transition_short_handle');
+  const accepts = (doc: ProjectDocument, clipId: string, frames: number) => { try { return fits(tx(doc, [{ op: 'set_transition', args: { clipId, type: 'dissolve', frames } }])); } catch (e) { if (e instanceof OpError) return false; throw e; } };
 
   it('after a held frame (a freeze) the previous side never runs out: the room is the clip and the op (wave 8, core spareAfter)', () => {
     let r = tx(createProject({ id: 'prj_tf', name: 'TF', width: 1920, height: 1080, frameRate: R }), [{ op: 'import_asset', args: { asset: video('a') } }, { op: 'import_asset', args: { asset: video('b') } }], true);
@@ -111,7 +114,7 @@ describe('the length of a transition picked in the gallery', () => {
     expect(transitionRoom(r.doc, second)).toEqual({ maxFrames: 150, limit: 'max' });
     expect(accepts(r.doc, second, 150)).toBe(true);
   });
-  it('two whole clips: nothing fits, so nothing is sent (the op would refuse every length)', () => {
+  it('two whole clips: nothing fits without trimming (the gallery then sends the default and the editor\'s makeRoom trims, D7)', () => {
     const p = pair(0, 150);
     const room = transitionRoom(p.doc, p.second)!;
     expect(room).toEqual({ maxFrames: 0, limit: 'previous' });
@@ -119,7 +122,7 @@ describe('the length of a transition picked in the gallery', () => {
     expect(accepts(p.doc, p.second, 1)).toBe(false);
   });
 
-  it('the previous clip stops 6 frames before the end of its file: the default 15 is cut to 6, which the op accepts, and 7 it refuses', () => {
+  it('the previous clip stops 6 frames before the end of its file: the default 15 is cut to 6, which fits, and 7 does not (a held frame, D7 warning)', () => {
     const p = pair(0, 144);
     const room = transitionRoom(p.doc, p.second)!;
     expect(room).toEqual({ maxFrames: 6, limit: 'previous' });
@@ -174,7 +177,7 @@ describe('the length of a transition picked in the gallery', () => {
     r = tx(r.doc, [{ op: 'set_transition', args: { clipId: second, type: 'dissolve', frames: n } }, { op: 'set_transition_options', args: { clipId: second, ...options } }]);
     return { doc: r.doc, first: first!, second: second! };
   }
-  const picks = (doc: ProjectDocument, clipId: string, type: string, frames: number) => { try { tx(doc, [pickCall(clipOf(doc, clipId), { kind: 'transition', id: type }, frames)!]); return true; } catch (e) { if (e instanceof OpError) return false; throw e; } };
+  const picks = (doc: ProjectDocument, clipId: string, type: string, frames: number) => { try { return fits(tx(doc, [pickCall(clipOf(doc, clipId), { kind: 'transition', id: type }, frames)!])); } catch (e) { if (e instanceof OpError) return false; throw e; } };
 
   it('a kept velocity ramp: a later slip of the previous clip leaves 18 frames after it, so ×2 fits 12 frames (12 + 5 ≤ 18), not the 15 the plain rule offered', () => {
     const p = withOptions(0, 120, 10, 15, { velocity: 2 }); // 30 frames after A, 10 before B: ×2 at 15 needs 22 and 7

@@ -618,7 +618,7 @@ describe('the two owner-only routes', () => {
 
 describe('the two prompt pins are unchanged', () => {
   it('cloud and local digests', () => {
-    expect(ASSISTANT_PROMPT_DIGEST).toBe('sha256:d0413fa06116b23afc44b7e9ba4e090115299d28782b839a5a1d02ed3eccab73');
+    expect(ASSISTANT_PROMPT_DIGEST).toBe('sha256:a676fa84c0d545db186887f475c62289e5607e04e30f9ca308dc3d54b12a8870');
     expect(assistantPrompt().digest).toBe(ASSISTANT_PROMPT_DIGEST);
     expect(ASSISTANT_LOCAL_PROMPT_DIGEST).toBe('sha256:6d81c9da2547918c5fa53d8437bd40eaef6bfe31c935b29eccb03373d2c2f50b');
     expect(localPrompt().digest).toBe(ASSISTANT_LOCAL_PROMPT_DIGEST);

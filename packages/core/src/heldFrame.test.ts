@@ -123,6 +123,7 @@ describe('the freeze-handle rule: a transition out of a freeze frame plays over 
     const last = r.results[0]!.output!.clipId as string;
     // h.next ends at source frame 60 of a 240-frame file: 180 spare; a slip to the end leaves none
     const slipped = tx(r.doc, [{ op: 'slip_clip', args: { clipId: h.next, by: f(180) } }]);
-    expect(refusal(slipped.doc, [{ op: 'set_transition', args: { clipId: last, type: 'dissolve', frames: 5 } }])?.code).toBe('out_of_bounds');
+    // since the audit of 2026-12-02 (lead decision D7) a short handle is a warning, not a refusal: the rule that counts the spare frames is the same
+    expect(tx(slipped.doc, [{ op: 'set_transition', args: { clipId: last, type: 'dissolve', frames: 5 } }]).results[0]!.output!.warnings).toEqual([{ code: 'transition_short_handle', clipId: last, previousClipId: h.next, needFrames: 5, haveFrames: 0 }]);
   });
 });

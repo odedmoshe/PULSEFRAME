@@ -96,6 +96,7 @@ function EffectTarget({ clip }: { clip: Clip }) {
           </select>
         </label>
       )}
+      {v.mode === 'clip' && !shownWhy && v.parts && (() => { const c = v.clips.find((x) => x.id === v.chosen); return c ? <p className="muted pf-help" role="note" data-testid="fx-target-parts">{S.partsOf(v.parts, clipLabel(doc, c.clip, state.lang))}</p> : null; })()}
       {shownWhy && <p className="muted" role="note" data-testid="fx-target-why">{shownWhy.text}</p>}
       {!shownWhy && missing && <p className="danger" role="alert" data-testid="fx-target-missing">{missing}</p>}
       {!shownWhy && !missing && <p className="muted pf-help" role="note" data-testid="fx-target-note">{v.mode === 'all' ? S.noteAll : v.mode === 'track' ? S.noteTrack : S.noteClip}</p>}

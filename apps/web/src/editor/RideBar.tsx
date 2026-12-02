@@ -206,7 +206,7 @@ export function RideBar({ anchor, grid }: { /** centre of the selection, in pixe
                 onClick={() => {
                   const c = clip as Extract<Clip, { type: 'media' }>;
                   editor.selectCut(c.id); // the bar turns into the cut's tools
-                  if (!c.transition && doc) { const spare = velocityLimit(doc, c.id).haveOutFrames; if (spare !== 0) void editor.commit([{ op: 'set_transition', args: { clipId: c.id, type: DEFAULT_TRANSITION, frames: defaultTransitionFrames(rate, spare) } }], 'Add transition'); }
+                  if (!c.transition && doc) void editor.commit([{ op: 'set_transition', args: { clipId: c.id, type: DEFAULT_TRANSITION, frames: defaultTransitionFrames(rate, null) } }], 'Add transition'); // makes room for itself (D7)
                 }} />
             )}
             {isSound && jump('sound', s.rSound, ico(Volume2), 'ride-sound')}
