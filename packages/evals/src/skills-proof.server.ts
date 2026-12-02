@@ -24,6 +24,7 @@ import { AGENT_MODEL_TABLE, AGENT_PROVIDER_PRESETS, createScriptedModel, MOCK_SC
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { backupDataDir } from '../../../apps/server/src/backup.ts';
 import { Store } from '../../../apps/server/src/store.ts';
+import { modelCallLedgerId } from '../../../apps/server/src/agent/contract.ts';
 import { SKILLS_SERVER_BUILT } from '../../../apps/server/src/skills/runtime.ts';
 import { settleAutoAnalysis } from './settle-understand.ts';
 
@@ -162,7 +163,8 @@ async function scene(e: Srv, fx: Fixtures, name: string, n: number, rate = R30):
   for (let i = 0; i < n; i++) assets.push(await upload(e, pid, fx.clips[i]!));
   const fr = (k: number) => T.frameTime(k, rate);
   const v: Scene['v'] = [];
-  for (let i = 0; i < n; i++) { const o = (await tx(e, pid, [{ op: 'add_clip', args: { assetId: assets[i], trackId: 'trk_video', start: fr(i * 60), duration: fr(60) } }])).results[0].output; v.push({ clip: o.clipId, sound: o.audioClipId }); }
+  const len = Math.min(60, Math.floor((2 * rate.num) / rate.den)); // the fixtures are 2 s long: 60 frames at 30 fps, 50 at 25 fps
+  for (let i = 0; i < n; i++) { const o = (await tx(e, pid, [{ op: 'add_clip', args: { assetId: assets[i], trackId: 'trk_video', start: fr(i * 60), duration: fr(len) } }])).results[0].output; v.push({ clip: o.clipId, sound: o.audioClipId }); }
   await settleAutoAnalysis(e.s.store, pid);
   return { pid, v, assets };
 }
@@ -548,6 +550,8 @@ export const SKILLS_PROOF_SERVER: Record<string, () => Promise<true | string>> =
       const db = offline.db;
       try {
         db.prepare("UPDATE agent_steps SET status = 'running', ended_at = NULL, revision_after = NULL WHERE run_id = ? AND n = ?").run(runId, step.n);
+        const later = (db.prepare('SELECT n FROM agent_steps WHERE run_id = ? AND n > ?').all(runId, step.n) as { n: number }[]).map((x) => x.n);
+        for (const n of later) db.prepare('DELETE FROM budget_ledger WHERE job_id = ?').run(modelCallLedgerId(before.run.run.jobId, n));
         db.prepare('DELETE FROM agent_steps WHERE run_id = ? AND n > ?').run(runId, step.n);
         db.prepare("UPDATE agent_runs SET status = 'running', stop_reason = NULL, ended_at = NULL, summary = NULL WHERE id = ?").run(runId);
         db.prepare("UPDATE jobs SET status = 'running' WHERE id = ?").run(before.run.run.jobId);
@@ -584,7 +588,8 @@ export const SKILLS_PROOF_SERVER: Record<string, () => Promise<true | string>> =
       open ? (agentRun.status !== 200 && `open: agent run → ${agentRun.status} ${j(agentRun.body?.error)}`) : ((agentRun.status !== 403 || agentRun.body?.error?.code !== 'lesson_owner_only') && `guarded: agent run → ${agentRun.status} ${j(agentRun.body?.error)}`),
       open ? (agentMcp.isError && `open: MCP run_skill ${j(agentMcp.body)}`) : (agentMcp.code !== 'lesson_owner_only' && `guarded: MCP run_skill ${j(agentMcp.body)}`),
       open ? (agentSave.isError && `open: MCP save_skill ${j(agentSave.body)}`) : (agentSave.code !== 'owner_required' && `guarded: MCP save_skill ${j(agentSave.body)}`),
-      (proposeRun.status !== 403 || proposeRun.body?.error?.code !== 'lesson_owner_only') && `${e.mode}: a propose credential's run → ${proposeRun.status} ${j(proposeRun.body?.error)}`,
+      // a propose grant holds observe only (the route needs edit: 403 insufficient_scope) and is never stamped open: refused either way
+      (proposeRun.status !== 403 || !['insufficient_scope', 'lesson_owner_only'].includes(proposeRun.body?.error?.code)) && `${e.mode}: a propose credential's run → ${proposeRun.status} ${j(proposeRun.body?.error)}`,
       ownerRun.status !== 200 && `the owner's run → ${ownerRun.status} ${j(ownerRun.body?.error)}`,
     ]);
   }),
