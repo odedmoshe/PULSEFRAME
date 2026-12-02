@@ -151,3 +151,17 @@ describe('merge_cues keeps the first cue and says what of the second goes (D6)',
     expect(hits).toEqual([]);
   });
 });
+
+describe('a cue keeps its pages through an end trim (X3)', () => {
+  it('trimming the end of a long cue: every remaining frame shows the page it showed; a one-page cue stores nothing', async () => {
+    const { kitchenSink, f: F, tx: X } = await import('./crossFeature.testFixture.ts');
+    const { findClip } = await import('./index.ts');
+    const w = kitchenSink();
+    const r = X(w.doc, [{ op: 'trim_clip', args: { clipId: w.longCue, edge: 'end', to: F(200) } }]);
+    const cue = findClip(r.doc, w.longCue)!.clip;
+    expect([cue.clockOffset, cue.type === 'caption' && cue.clockTotal]).toEqual([undefined, F(120)]);
+    expect(validateProject(r.doc)).toEqual([]);
+    const short = X(w.doc, [{ op: 'trim_clip', args: { clipId: w.cue, edge: 'end', to: F(60) } }]);
+    expect(findClip(short.doc, w.cue)!.clip).not.toHaveProperty('clockTotal');
+  });
+});

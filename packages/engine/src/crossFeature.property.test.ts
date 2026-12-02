@@ -303,6 +303,14 @@ describe('a transition between two clips used whole makes room for itself (D7)',
   });
 });
 
+describe('a long cue trimmed at its end keeps its pages (X3)', () => {
+  it('every remaining frame draws what it drew', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'trim_clip', args: { clipId: w.longCue, edge: 'end', to: f(200) } }]);
+    expect(renderDiffs(w.doc, r.doc, (k) => (k < 200 ? k : null), 280, [w.pic])).toEqual([]);
+  });
+});
+
 describe('freeze_frame keeps what the frozen picture does to the layers above it', () => {
   it('a title behind the subject stays behind it through the hold (the held clip carries the subject)', () => {
     const w = kitchenSink();
