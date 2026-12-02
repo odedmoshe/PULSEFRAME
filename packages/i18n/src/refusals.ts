@@ -239,6 +239,12 @@ const HE_TEMPLATES: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^only the opacity of an adjustment clip can be (set|animated): it has no picture of its own to move, scale or turn$/, () => 'בשכבת התאמה אפשר לשנות רק את האטימות: אין לה תמונה משלה להזיז, להגדיל או לסובב. כדי להגביל את המראה לחלק מהפריים אפשר להוסיף לה מסכה'],
   [/^an adjustment clip can only change its opacity; (\S+) also changes (.+)$/, () => 'שכבת התאמה יכולה לשנות רק את האטימות שלה, והתנועה הזו גם מזיזה, מגדילה או מסובבת. אפשר לבחור הופעה או היעלמות בדהייה'],
   [/^only adjustment clips go on adjustment track \S+$/, () => 'ברצועת התאמה יכולות להיות רק שכבות התאמה'],
+  // set_adjustment_target and add_adjustment's target: limiting an effect clip to one lane or one clip
+  [/^only an effect clip \(an adjustment\) can be limited to one track or clip$/, () => 'רק קליפ אפקט בשורת אפקטים אפשר להגביל לשורה אחת או לקליפ אחד; אפקט שיושב על קליפ כבר חל רק עליו. בחרו קליפ אפקט בשורת האפקטים'],
+  [/^an effect clip can be limited to a picture or title track, not to this (\S+) track$/, () => 'אפשר להגביל קליפ אפקט רק לשורת תמונה או כותרות, לא לשורה הזו. בחרו שורת תמונה או כותרות, או «הכול מתחת»'],
+  [/^an effect clip can be limited to a picture or title clip only$/, () => 'אפשר להגביל קליפ אפקט רק לקליפ תמונה או כותרת. בחרו קליפ כזה מתחתיו, או «הכול מתחת»'],
+  [/^an effect clip cannot be limited to itself$/, () => 'קליפ אפקט אינו יכול לחול על עצמו. בחרו קליפ תמונה או כותרת מתחתיו'],
+  [/^clip \S+ not found in this sequence$/, () => 'הקליפ הזה לא נמצא ברצף הזה. בחרו קליפ מהרשימה, או «הכול מתחת»'],
   [/^masks apply to picture clips on video tracks and to adjustment clips$/, () => 'מסכה חלה על קליפי תמונה ברצועות וידאו ועל שכבות התאמה'],
   [/^effects, blends, masks and transitions apply to picture, title and adjustment clips$/, () => 'אפקטים, מצבי מיזוג, מסכות ומעברים חלים על קליפי תמונה, על כותרות ועל שכבות התאמה'],
   // the validation codes adjustment_transform and adjustment_effect, met as an invalid result

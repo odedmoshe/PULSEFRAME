@@ -673,6 +673,17 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
         return { op: 'add_clip', args: { assetId: r < 0.1 ? pick(assetIds) : vid, start: x ? T.add(x.c.start, x.c.duration) : fr(), ...(x ? { trackId: x.t.id } : {}), ...(r < 0.95 ? { duration: f(1 + int(90)) } : {}), sourceIn: T.frameTime(int(r < 0.9 ? 240 : 400), SRC), freeze: true as const, ...(r > 0.9 ? { withLinkedAudio: rnd() < 0.5 } : {}) } };
       }]),
       ...(SEQUENCE_OPS_BUILT ? [...sequenceMenu(doc), () => { const others = Object.keys(doc.sequences).filter((id) => id !== doc.mainSequenceId); return { op: 'add_marker', args: { sequenceId: others.length && rnd() < 0.8 ? pick(others) : rnd() < 0.5 ? doc.mainSequenceId : 'seq_none', time: T.frameTime(int(240), rate) } }; }] : []),
+      // an effect clip limited to one lane or one clip (wave 6 fxscope): a picture/title lane or clip mostly, sometimes any track or
+      // clip (sound, caption, effects lane, itself: refused) or null (everything below); add_adjustment with a target too. Never in
+      // the v1 corpus, which keyframe-replay and ripple-delete-golden pin
+      ...(opts.v1Replay ? [] : [() => {
+        const picked = rnd();
+        const pictureTracks = tracks.filter((t) => t.kind === 'video' || t.kind === 'text');
+        const pictureClips = clips.filter((x) => x.t.kind === 'video' || x.t.kind === 'text');
+        const target = picked < 0.15 ? null : picked < 0.5 ? { trackId: pictureTracks.length && rnd() < 0.85 ? pick(pictureTracks).id : trackId() } : { clipId: pictureClips.length && rnd() < 0.85 ? pick(pictureClips).c.id : any() };
+        if (rnd() < 0.25) return { op: 'add_adjustment', args: { span: rnd() < 0.5 ? 'edit' : { start: fr(), duration: dur() }, effects: [{ type: pick(ADJUST_EFFECTS) }], ...(target ? { target } : {}) } };
+        return { op: 'set_adjustment_target', args: { clipId: adjustId(), target } };
+      }]),
       // send and keep (wave 7): the master limiter on and off, and the loudness match of sound clips with their current gain (accepted)
       // or a changed one (refused stale), sometimes a repeated or unknown clip; left out of the recorded v1 replay corpus
       ...(opts.v1Replay ? [] : [

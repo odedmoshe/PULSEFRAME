@@ -9,7 +9,7 @@ import {
   ANIMATABLE, AssetSchema, EASINGS, DEFAULT_TEXT_ANIMATION, DEFAULT_TEXT_STYLE, DEFAULT_TRANSFORM, TextAnimationSchema, RationalTimeSchema as RT, TextStyleSchema, TransformSchema,
   normaliseTextStyle, TEXT_LOOK_FIELDS, timelineBehaviour,
   CaptionStyleSchema, DEFAULT_CAPTION_STYLE, RunRangeSchema, SafeAreaSchema, MARKER_COLORS, VariantTranslationSchema,
-  type AdjustmentClip, type Asset, type DrawnClip, type Transform, type CaptionStyle, type CaptionClip, type Clip, type MediaClip, type ProjectDocument, type Marker, type Sequence, type Track, type Transcript, type Variant,
+  AdjustmentTargetSchema, type AdjustmentTarget, type AdjustmentClip, type Asset, type DrawnClip, type Transform, type CaptionStyle, type CaptionClip, type Clip, type MediaClip, type ProjectDocument, type Marker, type Sequence, type Track, type Transcript, type Variant,
 } from './schema.ts';
 import { findProfile, FORMAT_PROFILES } from './variants.ts';
 import { parseSubtitles, snapCuesToFrames } from './subtitles.ts';
@@ -3423,7 +3423,26 @@ export const AddAdjustmentArgsSchema = z.object({
   effects: z.array(z.object({ type: z.string(), params: z.record(z.string(), z.unknown()).optional() }).strict()).max(16).optional(),
   opacity: z.number().min(0).max(1).optional(),
   label: z.string().max(80).optional(),
+  target: AdjustmentTargetSchema.optional().describe('limit it to one picture/title track {trackId} or one picture/title clip {clipId}; left out = everything below it'),
 }).strict();
+/**
+ * The target an adjustment clip may be limited to (schema.ts AdjustmentTargetSchema), checked against its sequence: a picture or
+ * title track ({trackId}: kind video or text), or a picture, title or drawn clip on one ({clipId}). A locked target is fine: limiting
+ * an effect to it does not edit it. A clip that does not play in the adjustment's span is accepted (the effect then draws nothing,
+ * and the inspector says so): the owner may move one of them next.
+ */
+function checkAdjustmentTarget(seq: Sequence, target: AdjustmentTarget): void {
+  const HINT = 'Choose a picture or title lane, or a picture or title clip, from get_timeline; or leave target out (everything below it).';
+  if ('trackId' in target) {
+    const t = seq.tracks.find((x) => x.id === target.trackId);
+    if (!t) throw new OpError('not_found', `track ${target.trackId} not found`, { trackId: target.trackId }, HINT);
+    if (t.kind !== 'video' && t.kind !== 'text') throw new OpError('incompatible', `an effect clip can be limited to a picture or title track, not to this ${t.kind} track`, { trackId: t.id, kind: t.kind }, HINT);
+    return;
+  }
+  const hit = seq.tracks.flatMap((t) => t.clips.map((c) => ({ t, c }))).find((x) => x.c.id === target.clipId);
+  if (!hit) throw new OpError('not_found', `clip ${target.clipId} not found in this sequence`, { clipId: target.clipId }, HINT);
+  if ((hit.t.kind !== 'video' && hit.t.kind !== 'text') || hit.c.type === 'caption' || hit.c.type === 'adjustment') throw new OpError('incompatible', 'an effect clip can be limited to a picture or title clip only', { clipId: hit.c.id, kind: hit.t.kind }, HINT);
+}
 defineOp({
   name: 'add_effect_in_range',
   version: 1,
@@ -3449,7 +3468,7 @@ defineOp({
   name: 'add_adjustment',
   version: 1,
   checksOwnIds: ['lut'], // assertLutRef: Object.hasOwn, and the error lists the tables there are
-  description: 'Add an adjustment clip: it has no picture of its own; its effects, mask, opacity and blend apply to everything drawn below it (pictures and titles on lower tracks) for its time span. span "edit" covers 0 to the end of the last picture or title clip. It goes on an adjustment track (a new one above the picture tracks and below the title tracks when none is free). Time effects, chroma key and drop shadow are refused on adjustments. Like pictures and titles, captions are affected only on tracks below it (a new caption track goes on top; move_track changes it).',
+  description: 'Add an adjustment clip: it has no picture of its own; its effects, mask, opacity and blend apply to everything drawn below it (pictures and titles on lower tracks) for its time span. span "edit" covers 0 to the end of the last picture or title clip. It goes on an adjustment track (a new one above the picture tracks and below the title tracks when none is free). Time effects, chroma key and drop shadow are refused on adjustments. Like pictures and titles, captions are affected only on tracks below it (a new caption track goes on top; move_track changes it). target limits it to one picture/title track or one picture/title clip (set_adjustment_target changes it later).',
   args: AddAdjustmentArgsSchema,
   apply(d, a, ctx) {
     const seq = seqOf(d, a.sequenceId);
@@ -3475,10 +3494,32 @@ defineOp({
     if (explicit && explicit.kind !== 'adjustment') throw new OpError('incompatible', `an adjustment goes on an adjustment track, not on ${explicit.kind} track ${explicit.id}`, { trackId: explicit.id }, 'Omit trackId to use a free adjustment track (one is added when none is free).');
     const track = explicit ?? placeTrack(seq, 'adjustment', start, end, ctx);
     assertFree(track, start, end);
-    const clip: AdjustmentClip = { id: ctx.newId('clp'), type: 'adjustment', start, duration, transform: { ...DEFAULT_TRANSFORM, opacity: a.opacity ?? 1 }, ...(effects.length ? { effects } : {}), ...(a.label ? { label: a.label } : {}) };
+    if (a.target) checkAdjustmentTarget(seq, a.target);
+    const clip: AdjustmentClip = { id: ctx.newId('clp'), type: 'adjustment', start, duration, transform: { ...DEFAULT_TRANSFORM, opacity: a.opacity ?? 1 }, ...(effects.length ? { effects } : {}), ...(a.label ? { label: a.label } : {}), ...(a.target ? { target: { ...a.target } } : {}) };
     track.clips.push(clip);
     sortClips(track);
     return { affectedIds: [clip.id], summary: `Added adjustment at ${fmt(start)} for ${fmt(duration)}`, output: { clipId: clip.id, trackId: track.id, effectIds: effects.map((e) => e.id) } };
+  },
+});
+
+defineOp({
+  name: 'set_adjustment_target',
+  version: 1,
+  description: 'Limit an adjustment (effect) clip to one picture/title track ({trackId}) or one picture/title clip ({clipId}), or set target=null to act on everything below it again (the default). The effects then run on that layer alone, in its own place in the layer order, for the adjustment\'s time span. A target clip that does not play in that span is accepted and nothing is drawn until it does.',
+  args: z.object({ clipId: z.string(), target: AdjustmentTargetSchema.nullable() }).strict(),
+  apply(d, a) {
+    const f = mustClip(d, a.clipId);
+    if (f.clip.type !== 'adjustment') throw new OpError('incompatible', 'only an effect clip (an adjustment) can be limited to one track or clip', { clipId: f.clip.id }, 'Select an effect clip on an effects lane; an effect on a clip already acts on that clip only.');
+    const clip = f.clip;
+    if (a.target === null) {
+      if (!clip.target) return { affectedIds: [clip.id], summary: 'Effect clip acts on everything below it' };
+      delete clip.target;
+      return { affectedIds: [clip.id], summary: 'Effect clip acts on everything below it' };
+    }
+    if ('clipId' in a.target && a.target.clipId === clip.id) throw new OpError('incompatible', 'an effect clip cannot be limited to itself', { clipId: clip.id }, 'Choose a picture or title clip under it.');
+    checkAdjustmentTarget(f.seq, a.target);
+    clip.target = { ...a.target };
+    return { affectedIds: [clip.id], summary: 'trackId' in a.target ? `Effect clip limited to track ${a.target.trackId}` : `Effect clip limited to clip ${a.target.clipId}` };
   },
 });
 

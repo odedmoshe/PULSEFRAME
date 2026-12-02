@@ -105,7 +105,21 @@ export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; tra
  * pictures, titles and captions of the tracks below it); a caption track above it is not affected (lane order is layer order, owner 2026-12-01).
  * `opacity` is the clip's opacity at this time (its only transform property, keyframes included).
  */
-export interface AdjustLayer extends Pick<LayerLook, 'effects' | 'blend' | 'mask' | 'local'> { kind: 'adjust'; clipId: string; trackId: string; opacity: number }
+export interface AdjustLayer extends Pick<LayerLook, 'effects' | 'blend' | 'mask' | 'local'> {
+  kind: 'adjust'; clipId: string; trackId: string; opacity: number;
+  /**
+   * The clip's target (core AdjustmentTargetSchema), copied as stored: the pass then acts on the matching placed layers only (a
+   * layer of that track, or of that clip), each on its own buffer before it is composited in its own place (compositor2d.ts
+   * scopedPass); where the adjust layer sits in the graph changes nothing. Absent: everything drawn before it. evaluate leaves a
+   * targeted adjust layer out when no layer of the frame matches (the clip was deleted or does not play now): it draws nothing.
+   */
+  only?: { trackId: string } | { clipId: string };
+}
+/** True when a targeted adjust layer acts on `layer` (a placed layer of that track, or of that clip). */
+export function adjustTargets(adj: AdjustLayer, layer: Layer): boolean {
+  if (!adj.only || layer.kind === 'adjust' || layer.kind === 'caption') return false;
+  return 'trackId' in adj.only ? layer.trackId === adj.only.trackId : layer.clipId === adj.only.clipId;
+}
 /** Scratch canvas slot (look.ts `scratch`) reserved for the adjustment pass (wave-3 allocation: 14 = templates track). */
 export const ADJUST_PASS_SLOT = 14;
 /**
@@ -236,7 +250,7 @@ function adjustLayer(cx: Ctx, track: Track, clip: Extract<Clip, { type: 'adjustm
   const lk = look(cx, clip, time);
   const effects = lk.effects?.filter((e) => !isTimeEffect(e.type));
   if (!effects?.length && !lk.mask && (!lk.blend || lk.blend === 'normal')) return null;
-  return { kind: 'adjust', clipId: clip.id, trackId: track.id, opacity, ...(effects?.length ? { effects } : {}), ...(lk.blend ? { blend: lk.blend } : {}), ...(lk.mask ? { mask: lk.mask } : {}), ...(lk.local !== undefined ? { local: lk.local } : {}) };
+  return { kind: 'adjust', clipId: clip.id, trackId: track.id, opacity, ...(effects?.length ? { effects } : {}), ...(lk.blend ? { blend: lk.blend } : {}), ...(lk.mask ? { mask: lk.mask } : {}), ...(lk.local !== undefined ? { local: lk.local } : {}), ...(clip.target ? { only: { ...clip.target } } : {}) };
 }
 
 /** The document and sequence one evaluation reads. */
@@ -378,6 +392,9 @@ export function evaluate(doc: ProjectDocument, time: T.RationalTime, sequenceId 
     }
   }
   resolveFollows(doc, seq, graph, followers, (track, clip, at) => clipLayer(cx, track, clip, at));
+  // an effect clip limited to one track or clip (core AdjustmentTargetSchema) draws nothing in a frame where that target shows
+  // nothing (deleted, hidden, or not playing now): left out, so the frame key, the flash guard and describeMoment agree with the picture
+  graph.layers = graph.layers.filter((l) => l.kind !== 'adjust' || !l.only || graph.layers.some((m) => adjustTargets(l, m)));
   holdOverlays(doc, seq.tracks, graph);
   return graph;
 }
@@ -482,7 +499,7 @@ export function describeMoment(doc: ProjectDocument, time: T.RationalTime) {
     time: g.time,
     seconds: T.toSeconds(g.time),
     frameIndex: g.frameIndex,
-    layers: g.layers.map((l) => (l.kind === 'adjust' ? { kind: l.kind, clipId: l.clipId, effects: (l.effects ?? []).map((e) => e.type), ...gradeOfLayer(l.effects), opacity: Number(l.opacity.toFixed(4)), ...(l.mask ? { mask: l.mask.shape } : {}), ...(l.blend ? { blend: l.blend } : {}) } : l.kind === 'video' ? { kind: l.kind, clipId: l.clipId, assetId: l.assetId, sourceFrameIndex: l.sourceFrameIndex, sourceTime: l.sourceTime, ...(l.colourFix ? { colourFix: l.colourFix } : {}), ...lookOf(l) } : l.kind === 'image' ? { kind: l.kind, clipId: l.clipId, assetId: l.assetId, ...lookOf(l) } : l.kind === 'caption' ? { kind: l.kind, trackId: l.trackId, sourceId: l.sourceId, text: l.words.map((w) => w.text).join(' '), currentWord: l.words.find((w) => w.state === 'current')?.text ?? null } : l.kind === 'drawn' ? { kind: l.kind, clipId: l.clipId, drawn: drawnSummary(l.drawn), localFrame: l.localFrame, ...lookOf(l) } : { kind: l.kind, clipId: l.clipId, text: l.text, ...lookOf(l) })),
+    layers: g.layers.map((l) => (l.kind === 'adjust' ? { kind: l.kind, clipId: l.clipId, effects: (l.effects ?? []).map((e) => e.type), ...gradeOfLayer(l.effects), opacity: Number(l.opacity.toFixed(4)), ...(l.mask ? { mask: l.mask.shape } : {}), ...(l.blend ? { blend: l.blend } : {}), ...(l.only ? { only: l.only } : {}) } : l.kind === 'video' ? { kind: l.kind, clipId: l.clipId, assetId: l.assetId, sourceFrameIndex: l.sourceFrameIndex, sourceTime: l.sourceTime, ...(l.colourFix ? { colourFix: l.colourFix } : {}), ...lookOf(l) } : l.kind === 'image' ? { kind: l.kind, clipId: l.clipId, assetId: l.assetId, ...lookOf(l) } : l.kind === 'caption' ? { kind: l.kind, trackId: l.trackId, sourceId: l.sourceId, text: l.words.map((w) => w.text).join(' '), currentWord: l.words.find((w) => w.state === 'current')?.text ?? null } : l.kind === 'drawn' ? { kind: l.kind, clipId: l.clipId, drawn: drawnSummary(l.drawn), localFrame: l.localFrame, ...lookOf(l) } : { kind: l.kind, clipId: l.clipId, text: l.text, ...lookOf(l) })),
     audio: [...g.audio.map((a) => ({ ...a, fx: sound.fx.get(a.clipId) ?? [] })), ...sound.tails],
   };
 }

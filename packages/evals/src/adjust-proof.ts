@@ -21,6 +21,10 @@
  *     adapter in the render worker (the strobe is a GPU pass); without one this check is BLOCKED, never passed.
  *  9. color.grade (a GPU effect) on an adjustment with the render worker started without WebGPU (PF_RENDER_GPU=off): the
  *     export is refused with the adapter reason, and so is a still; nothing is delivered without the effect.
+ * 11. «שורה אחת»: an effect clip limited to the middle of three stacked lanes equals the effect on that lane's clip (≤ 1/255), and
+ *     0 bytes differ from the plain still wherever that reference is unchanged (color.adjust; color.grade, a GPU pass, too when
+ *     the render worker has a WebGPU adapter: the targeted pass and the clip's own effects go through the same applyEffects).
+ * 12. «קליפ אחד»: the same for a clip target; after that clip is deleted the effect clip stays and draws nothing.
  * 10. Recorded, not gated: draw milliseconds per frame at 1080×1920 for no adjustment and a whole-edit color.adjust,
  *     blur.gaussian 0.01 and overlay.snow: median and p95 over 30 frames (each a one-frame export, so each sample is one
  *     frame drawn in a fresh render page, its picture decode included), and the mean of a 30-frame export.
@@ -49,6 +53,7 @@ const checks: { name: string; ok: boolean; detail?: unknown }[] = [];
 const check = (name: string, ok: boolean, detail?: unknown) => { checks.push({ name, ok, detail }); console.log(`${ok ? '  ok  ' : ' FAIL '} ${name}${detail !== undefined ? `  ${JSON.stringify(detail)}` : ''}`); };
 const measurements: Record<string, unknown> = {};
 let blocked: string | null = null;
+let gpuAdapter = false;
 
 /** Packed RGB of a PNG still of the given size. */
 const pngToRgb = (png: Buffer, w = W, h = H): Buffer => { const rgb = ff(['-f', 'png_pipe', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], png); if (rgb.length !== w * h * 3) throw new Error(`still is not ${w}x${h}`); return rgb; };
@@ -313,6 +318,7 @@ async function main() {
       const page = await browser.newPage();
       await page.goto(`${s.url}/gpu.html`);
       const adapter = await page.evaluate(async () => !!(await (navigator as any).gpu?.requestAdapter()));
+      gpuAdapter = adapter;
       await browser.close();
       const pid = await newProject('adjust-strobes');
       const assetId = await upload(pid, pics[1]!);
@@ -341,6 +347,52 @@ async function main() {
           check(`8. A strobe on the adjustment (3/s) and a strobe on the clip below (2.5/s): the exported file's flash starts are at least ${gap} frames apart at 30 fps (the one schedule), they keep flashing (≥ 2 starts a second), and the export's photosensitivity check reports 0 failing ranges`, means.length === 120 && starts.length >= 8 && spacing.every((d) => d >= gap) && !!report && report.ranges.length === 0, measurements.strobes);
         }
       }
+    }
+
+    // ---------- 11 + 12. an effect clip limited to one lane or one clip ----------
+    {
+      /** Three stacked lanes: a full-frame still on V1, a half-size one in the middle on V2, a smaller one right of the middle on V3 (covering part of V2). */
+      const lanes = async (name: string) => {
+        const pid = await newProject(name);
+        const out: { clipId: string; trackId: string }[] = [];
+        const place = [{}, { scale: 0.5 }, { scale: 0.4, x: 0.25 }];
+        for (const [i, pic] of pics.entries()) {
+          const assetId = await upload(pid, pic);
+          const trackId = i === 0 ? undefined : (await tx(pid, [{ op: 'add_track', args: { kind: 'video' } }])).results[0].output.trackId as string;
+          const r = (await tx(pid, [{ op: 'add_clip', args: { assetId, start: f(0), duration: f(60), ...(trackId ? { trackId } : {}) } }])).results[0].output;
+          if (i) await tx(pid, [{ op: 'set_clip_transform', args: { clipId: r.clipId, transform: place[i] } }]);
+          out.push({ clipId: r.clipId as string, trackId: r.trackId as string });
+        }
+        return { pid, ids: out };
+      };
+      /** Bytes that differ where the reference render changed nothing (the effect must not reach there), and the largest |Δ| anywhere. */
+      const against = (got: Buffer, want: Buffer, plain: Buffer) => { let outside = 0; for (let i = 0; i < got.length; i++) if (want[i] === plain[i] && got[i] !== plain[i]) outside++; return { maxDifference: maxDiff(got, want), differingWhereTheReferenceIsUnchanged: outside, changedBytes: differingBytes(got, plain) }; };
+      const rowsFor = async (effect: { type: string; params?: Record<string, unknown> }) => {
+        const ref = await lanes(`target-ref-${effect.type}`);
+        await tx(ref.pid, [{ op: 'add_effect', args: { clipId: ref.ids[1]!.clipId, ...effect } }]);
+        const plainP = await lanes(`target-plain-${effect.type}`);
+        const lane = await lanes(`target-lane-${effect.type}`);
+        await addAdjustment(lane.pid, { span: 'edit', effects: [effect], target: { trackId: lane.ids[1]!.trackId } });
+        const clip = await lanes(`target-clip-${effect.type}`);
+        const { adjId } = await addAdjustment(clip.pid, { span: 'edit', effects: [effect], target: { clipId: clip.ids[1]!.clipId } });
+        const want = await still(ref.pid, 30), plain = await still(plainP.pid, 30);
+        return { want, plain, lane: against(await still(lane.pid, 30), want, plain), clip: against(await still(clip.pid, 30), want, plain), clipProject: clip, adjId };
+      };
+      const ADJ = await rowsFor(ADJUST);
+      const gpu = gpuAdapter ? await rowsFor({ type: 'color.grade', params: { exposure: 0.4, saturation: 0.6 } }) : null;
+      const ok = (r: ReturnType<typeof against>) => r.maxDifference <= 1 && r.differingWhereTheReferenceIsUnchanged === 0 && r.changedBytes > 1000;
+      check('11. «שורה אחת»: three stacked lanes, an effect clip limited to the middle lane (color.adjust; color.grade, a GPU pass, too when the render worker has a WebGPU adapter): its still equals the same effect put on the middle clip itself (max |Δ| ≤ 1/255), and 0 bytes differ from the plain still wherever that reference is unchanged (the lane below, the lane above, the background)',
+        ok(ADJ.lane) && (!gpu || ok(gpu.lane)), { canvas: ADJ.lane, gpu: gpu ? gpu.lane : 'not run: no WebGPU adapter in this browser' });
+      // the target clip deleted: the effect clip stays and draws nothing (the still equals the plain three lanes without that clip)
+      const c = ADJ.clipProject;
+      await tx(c.pid, [{ op: 'delete_clip', args: { clipId: c.ids[1]!.clipId } }]);
+      const afterDelete = await still(c.pid, 30);
+      const bare = await lanes('target-bare');
+      await tx(bare.pid, [{ op: 'delete_clip', args: { clipId: bare.ids[1]!.clipId } }]);
+      const goneDiff = differingBytes(afterDelete, await still(bare.pid, 30));
+      const stillThere = (await tracksOf(c.pid)).some((t) => t.clips.some((x) => x.id === ADJ.adjId));
+      check('12. «קליפ אחד»: the effect clip limited to the middle clip equals the effect on that clip (max |Δ| ≤ 1/255, 0 bytes off where that reference is unchanged; GPU row as in 11); after the clip is deleted the effect clip stays and draws nothing (0 differing bytes against the same lanes without it)',
+        ok(ADJ.clip) && (!gpu || ok(gpu.clip)) && stillThere && goneDiff === 0, { canvas: ADJ.clip, gpu: gpu ? gpu.clip : 'not run: no WebGPU adapter in this browser', effectClipKept: stillThere, afterDeleteDifferingBytes: goneDiff });
     }
 
     // ---------- 10. cost, recorded ----------

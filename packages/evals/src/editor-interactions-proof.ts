@@ -166,6 +166,36 @@ async function main() {
       const toast = await pg.waitForFunction(() => [...document.querySelectorAll('[role=status], [role=alert], .pf-toast')].map((n) => n.textContent ?? '').find((t) => t.includes('על הקליפ עצמו')) ?? null, undefined, { timeout: 5000 }).then((x) => x.jsonValue()).catch(() => null);
       check('effect lane: «+» on «צל» (which an adjustment cannot carry) cuts the picture under the playhead at frames 70–120 and puts the shadow on that part only (one add_effect_in_range), and says in one line that it lives on the clip itself',
         split && JSON.stringify(await opsSince(r2)) === '[["add_effect_in_range"]]' && JSON.stringify(pics) === JSON.stringify([[0, 70, []], [70, 50, ['stylize.shadow']]]) && !!toast, { ops: await opsSince(r2), pics, toast });
+      // what the effect clip acts on (wave 6 fxscope): «שורה אחת», «קליפ אחד», back to «הכול מתחת», and the line when the clip is gone
+      await pg.locator(`.clip[data-clip-id="${adj.id}"]`).click();
+      await pg.getByTestId('fx-target').waitFor({ timeout: 8000 });
+      const vTrack = (await edoc()).project.sequences.seq_main.tracks.find((t: any) => t.kind === 'video').id as string;
+      const tgt = async () => adjOf((await edoc()).project)[0]?.target ?? null;
+      const r3 = (await edoc()).revision;
+      await pg.getByTestId('fx-target-track').check();
+      const laneSet = await euntil((d) => adjOf(d)[0]?.target?.trackId === vTrack);
+      const lanePick = await pg.getByTestId('fx-target-pick').locator('option').count();
+      const r4 = (await edoc()).revision;
+      await pg.getByTestId('fx-target-clip').check();
+      const clipSet = await euntil((d) => adjOf(d)[0]?.target?.clipId === vclip);
+      const clipOptions = (await pg.getByTestId('fx-target-pick').locator('option').allInnerTexts()).map((x) => x.trim());
+      const note = (await pg.getByTestId('fx-target-note').innerText().catch(() => '')).trim();
+      await pg.screenshot({ path: path.join(art, 'effect-lane-target.png') });
+      const r5 = (await edoc()).revision;
+      // the owner deletes the picture clip (select it, Delete), then selects the effect clip again
+      await pg.locator(`.clip[data-clip-id="${vclip}"]`).click();
+      await pg.keyboard.press('Delete');
+      const deleted = await euntil((d) => !d.sequences.seq_main.tracks.some((t: any) => t.clips.some((c: any) => c.id === vclip)));
+      await pg.locator(`.clip[data-clip-id="${adj.id}"]`).click();
+      const missing = await pg.getByTestId('fx-target-missing').waitFor({ timeout: 8000 }).then(() => pg.getByTestId('fx-target-missing').innerText()).catch(() => '');
+      await pg.screenshot({ path: path.join(art, 'effect-lane-target-gone.png') });
+      const r6 = (await edoc()).revision;
+      await pg.getByTestId('fx-target-all').check();
+      const allSet = await euntil((d) => adjOf(d)[0] && !adjOf(d)[0].target);
+      check('effect lane: «על מה האפקט חל» in the effect clip\'s head: «שורה אחת» limits it to the picture lane under it (ONE set_adjustment_target, a picker of 1 lane), «קליפ אחד» to the picture clip under it (ONE op, the picker lists only the clip that plays then), the note says so; with that clip deleted (selected, Delete) the head says the effect draws nothing; «הכול מתחת» clears it (ONE op)',
+        laneSet && clipSet && allSet && lanePick === 1 && clipOptions.length === 1 && /הקליפ שנבחר/.test(note) && /כבר לא קיים/.test(missing)
+          && deleted && r4 === r3 + 1 && r5 === r4 + 1 && r6 === r5 + 1 && JSON.stringify(await opsSince(r3)) === `[["set_adjustment_target"],["set_adjustment_target"],${JSON.stringify((await opsSince(r5))[0])},["set_adjustment_target"]]` && (await tgt()) === null,
+        { ops: await opsSince(r3), lanePick, clipOptions, note, missing });
       check('effect lane: the page logged no script error', errs.length === 0, { errors: errs.slice(0, 3) });
     } finally { await ctx.close(); }
   };

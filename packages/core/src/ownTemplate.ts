@@ -416,6 +416,7 @@ export function captureOwnTemplate(doc: ProjectDocument, opts: CaptureOptions): 
     for (const code of fx.codes) note(code, c.start);
     if (fade === null || fadeSeconds > 2 || c.transform.opacity !== 1) note('opacity_keys', c.start);
     if (c.mask) note('look_mask', c.start);
+    if (c.target) note('look_target', c.start); // the lane or clip it names belongs to this film: the template's look covers everything below
     if (c.blend !== undefined && c.blend !== 'normal') note('blend', c.start);
     if (c.follow !== undefined) note('follow', c.start);
     const key = OWN_KEY.look(looks.length + 1);
