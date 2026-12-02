@@ -332,6 +332,13 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
     if (!auth.sessionOf(c.req.raw)) c.header('Set-Cookie', auth.issueSession(c.req.raw));
     return c.json({ actor: 'user:local', scopes: ['observe', 'edit'] });
   });
+  // Sign this browser out: its durable session row goes and the cookie is cleared (only from an allowed origin: the cookie is ambient)
+  app.delete('/api/v1/session', (c) => {
+    if (!auth.originAllowed(c.req.raw)) throw new ApiError(403, 'forbidden_origin', 'origin not allowed');
+    auth.endSession(c.req.raw);
+    c.header('Set-Cookie', auth.clearCookie());
+    return c.json({ ended: true });
+  });
   app.all('/mcp', (c) => mcp(c.req.raw));
   app.use('/api/v1/*', async (c, next) => {
     const principal = auth.authenticate(c.req.raw);

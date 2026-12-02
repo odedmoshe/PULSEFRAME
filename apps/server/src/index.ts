@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { RenderHost } from '@pulseframe/renderer';
 import type { ProviderAdapter } from '@pulseframe/providers';
-import { Auth } from './auth.ts';
+import { Auth, SqliteSessionStore } from './auth.ts';
 import { BackupScheduler, BackupSettingsFile, effectiveBackup } from './backup.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
@@ -102,6 +102,8 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   // tool and system text shown to people and agents loses this machine's paths (pathScrub.ts): the library folder read at every use
   setScrubRoots(() => ({ data: cfg.dataDir, library: [libraryRootOf(cfg.dataDir, cfg.libraryDir)], tmp: os.tmpdir(), home: os.homedir() }));
   const auth = new Auth(cfg);
+  // browser sessions survive a restart (ADR-0002 amendment 2026-12-02): rows of the project database, the token kept only as a hash
+  auth.useSessionStore(new SqliteSessionStore(store.db));
   // the server mode (autonomy.ts): read on every authentication, so the owner's switch reaches the very next request
   const autonomy = new AutonomySettings(cfg.dataDir, cfg);
   auth.serverMode = () => autonomy.mode;
