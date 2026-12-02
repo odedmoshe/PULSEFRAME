@@ -139,6 +139,7 @@ const checks: Record<string, () => Promise<true | string>> = {
         means.push(Number((sum / st.rgb.length).toFixed(2)));
       }
       if (means.some((m) => !(m <= 6))) bad.push(`exported frames differ from their stills by a mean of ${means.join(', ')} of 255 (limit 6)`);
+      if (bad.length === 0) console.log(`  U2 sample: paused preview = still at frames 5, 25, 50 (0 pixels differ); exported frame mean |Δ| ${means.join(', ')} of 255 (limit 6)`);
       return bad.length === 0 ? true : bad.join('; ');
     } finally { await e.close(); }
   }),

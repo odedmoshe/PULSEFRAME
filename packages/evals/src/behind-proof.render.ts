@@ -136,6 +136,8 @@ const covInput = (subjects: { s: ResolvedSubject; opacity?: number; between?: { 
 const covAt = (c: ReturnType<typeof subjectCoverage>, x: number, y: number) => (x < c.x || y < c.y || x >= c.x + c.w || y >= c.y + c.h ? 0 : c.data[(y - c.y) * c.w + (x - c.x)]!);
 const covSum = (c: ReturnType<typeof subjectCoverage>) => { let n = 0; for (const v of c.data) n += v; return n / 255; };
 
+/** A pass or the failure sentence; on a pass the same numbers are printed once as the run's sample (integration: one sample each). */
+const verdict = (id: string, ok: boolean, msg: string): true | string => { if (ok) console.log(`  ${id} sample: ${msg}`); return ok ? true : msg; };
 async function guard(fn: () => Promise<true | string>): Promise<true | string> {
   try { return await fn(); } catch (e) { return `did not run: ${e instanceof Error ? e.message : String(e)}`.slice(0, 600); }
 }
@@ -149,7 +151,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     const inside = (x: number, y: number) => x >= 160 && x < 480 && y >= 90 && y < 270;
     let wrong = 0;
     for (let y = 0; y < 360; y++) for (let x = 0; x < 640; x++) if ((covAt(c, x, y) === 255) !== inside(x, y)) wrong++;
-    return full === 320 * 180 && other === 0 && wrong === 0 ? true : `a rect on integer bounds: ${full} pixels at 255 (want ${320 * 180}), ${other} neither 0 nor 255, ${wrong} on the wrong side`;
+    return verdict('B1', full === 320 * 180 && other === 0 && wrong === 0, `a rect on integer bounds: ${full} pixels at 255 (want ${320 * 180}), ${other} neither 0 nor 255, ${wrong} on the wrong side`);
   }),
   B2: () => guard(async () => {
     const e = subjectCoverage(covInput([{ s: resolved({ shape: 'ellipse', x: 0, y: 0, width: 200 / 640, height: 120 / 360 }) }]));
@@ -158,7 +160,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     const t = subjectCoverage(covInput([{ s: resolved({ shape: 'polygon', points: pts }) }]));
     const area = Math.abs((500 - 100) * (300 - 50) - (300 - 100) * (100 - 50)) / 2, ta = covSum(t);
     const ee = Math.abs(ea - exact) / exact, te = Math.abs(ta - area) / area;
-    return ee <= 0.002 && te <= 0.005 ? true : `ellipse area ${ea.toFixed(1)} against πab ${exact.toFixed(1)} (${(ee * 100).toFixed(3)} %, limit 0.2 %); triangle ${ta.toFixed(1)} against ${area} (${(te * 100).toFixed(3)} %, limit 0.5 %)`;
+    return verdict('B2', ee <= 0.002 && te <= 0.005, `ellipse area ${ea.toFixed(1)} against πab ${exact.toFixed(1)} (${(ee * 100).toFixed(3)} %, limit 0.2 %); triangle ${ta.toFixed(1)} against ${area} (${(te * 100).toFixed(3)} %, limit 0.5 %)`);
   }),
   B4: () => guard(async () => {
     // feather 0.01 of a 360-high frame: r = round(3.6) = 4
@@ -174,7 +176,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     for (let x = 140; x < 180; x++) if (row(x) < 127.5 && row(x + 1) >= 127.5) cross = x + 0.5 + (127.5 - row(x)) / (row(x + 1) - row(x)); // pixel centres at x + 0.5
     const crossErr = Math.abs(cross - 160);
     const covOk = span >= 4 * r - 1 && span <= 4 * r + 1 && asym <= 2 && crossErr <= 0.5;
-    return covOk ? true : `ramp ${span} px (want ${4 * r - 1}…${4 * r + 1}), asymmetry ${asym} (limit 2), 50 % crossing ${cross.toFixed(2)} for an edge at 160 (error ${crossErr.toFixed(2)}, limit 0.5)`;
+    return verdict('B4', covOk, `ramp ${span} px (want ${4 * r - 1}…${4 * r + 1}), asymmetry ${asym} (limit 2), 50 % crossing ${cross.toFixed(2)} for an edge at 160 (error ${crossErr.toFixed(2)}, limit 0.5)`);
   }),
   B5: () => guard(async () => {
     const grid = Array.from({ length: 16 }, (_, i) => i * 17);
@@ -193,7 +195,7 @@ const checks: Record<string, () => Promise<true | string>> = {
         if (oc !== wantC) bad.push(`occlusion ${o1},${o2}: ${oc} want ${wantC}`);
       }
     }
-    return bad.length === 0 ? true : `${bad.length} of 528 formula cells differ, first: ${bad.slice(0, 4).join('; ')}`;
+    return verdict('B5', bad.length === 0, `${bad.length} of 528 formula cells differ, first: ${bad.slice(0, 4).join('; ')}`);
   }),
   B6: () => guard(async () => {
     const { chromium } = await import('playwright');
@@ -220,16 +222,17 @@ const checks: Record<string, () => Promise<true | string>> = {
     try {
       const page = await browser.newPage();
       await page.setContent('<html><body></body></html>');
+      // tsx/esbuild's helper referenced by functions passed to page.evaluate (a11y-audit.ts sets it with addInitScript; setContent on a
+      // fresh page does not run init scripts, so it is set in the page directly)
+      await page.addScriptTag({ content: 'globalThis.__name = (f) => f;' });
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
-      const inBrowser = await page.evaluate(async (ins) => {
-        const enc = new TextEncoder();
-        const hex = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b as BufferSource))].map((x) => x.toString(16).padStart(2, '0')).join('');
-        const out: string[] = [];
-        for (const i of ins) { const c = (globalThis as any).__cov(i); out.push((await hex(enc.encode(`${c.x},${c.y},${c.w},${c.h}:`))) + (await hex(c.data))); }
-        return out;
-      }, inputs);
-      const got = inBrowser as string[];
+      // the coverage is computed in the page; its bytes come back and are hashed here (crypto.subtle is absent on a setContent page,
+      // which is not a secure context): what is compared is the module's output in Chromium against its output in Node
+      const inBrowser = await page.evaluate((ins) => ins.map((i) => { const c = (globalThis as any).__cov(i); return { head: `${c.x},${c.y},${c.w},${c.h}:`, data: Array.from(c.data as Uint8Array) }; }), inputs);
+      const hashed = inBrowser.map((r) => sha(r.head) + sha(Uint8Array.from(r.data)));
+      const got = hashed;
       const diff = node.map((d, i) => (d === got[i] ? -1 : i)).filter((i) => i >= 0);
+      if (diff.length === 0) console.log(`B6 sample: 10 of 10 coverage digests equal; first ${node[0]!.slice(64, 72)}…, bytes ${inBrowser.reduce((n, r) => n + r.data.length, 0)}`);
       return diff.length === 0 ? true : `the coverage SHA-256 differs between Node and Chromium for inputs ${diff.join(', ')} of 10`;
     } finally { await browser.close(); }
   }),
@@ -240,16 +243,18 @@ const checks: Record<string, () => Promise<true | string>> = {
     const bhd = await sceneF1(c, 'b7-behind');
     const [a, b, d] = [await still(c, base.pid, 10), await still(c, front.pid, 10), await still(c, bhd.pid, 10)];
     const mask = diffMask(a, b); // where the title is
-    let hole = 0, holeBad = 0, outer = 0, outerBad = 0, outside = 0, outsideBad = 0, titleCoversDisc = true;
+    let hole = 0, holeBad = 0, outer = 0, outerBad = 0, outerEdge = 0, outside = 0, outsideBad = 0, titleCoversDisc = true;
     for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
       const dist = Math.hypot(x + 0.5 - 400, y + 0.5 - 170), inTitle = mask[y * a.w + x]!;
       if (dist <= 88 && !inTitle) titleCoversDisc = false;
       if (inTitle && dist <= 88) { hole++; if (!eq3(px(d, x, y), px(a, x, y))) holeBad++; }
-      else if (inTitle && dist >= 92) { outer++; if (!eq3(px(d, x, y), MAGENTA)) outerBad++; }
+      // the title's own antialiased edge is not #FF00FF in front either (integration: 492 such pixels, all equal to the title in
+      // front): outside the grown disc the behind still must equal the title in front, and #FF00FF wherever the front is
+      else if (inTitle && dist >= 92) { outer++; if (!eq3(px(d, x, y), px(b, x, y)) || (eq3(px(b, x, y), MAGENTA) && !eq3(px(d, x, y), MAGENTA))) outerBad++; else if (!eq3(px(b, x, y), MAGENTA)) outerEdge++; }
       else if (!inTitle) { outside++; if (!eq3(px(d, x, y), px(a, x, y))) outsideBad++; }
     }
     if (!titleCoversDisc) return 'the fixture title does not cover the disc (the check would measure nothing)';
-    return holeBad + outerBad + outsideBad === 0 && hole > 10000 ? true : `inside the disc shrunk 2 px: ${holeBad} of ${hole} differ from the picture; title outside the disc grown 2 px: ${outerBad} of ${outer} are not #FF00FF; outside the title: ${outsideBad} of ${outside} differ`;
+    return verdict('B7', holeBad + outerBad + outsideBad === 0 && hole > 10000, `inside the disc shrunk 2 px: ${holeBad} of ${hole} differ from the picture; title outside the disc grown 2 px: ${outerBad} of ${outer} differ from the title in front (${outerEdge} are its own antialiased edge); outside the title: ${outsideBad} of ${outside} differ`);
   }),
   B8: () => guard(async () => {
     const c = await setup();
@@ -265,7 +270,7 @@ const checks: Record<string, () => Promise<true | string>> = {
       for (let i = 0; i < 3; i++) worst = Math.max(worst, Math.abs(got[i]! - want[i]!));
       n++;
     }
-    return n > 1000 && worst <= 1 ? true : `over ${n} pixels around the edge the still differs from αT·(255−m)/255 by up to ${worst.toFixed(2)} of 255 (limit 1)`;
+    return verdict('B8', n > 1000 && worst <= 1, `over ${n} pixels around the edge the still differs from αT·(255−m)/255 by up to ${worst.toFixed(2)} of 255 (limit 1)`);
   }),
   B10: () => guard(async () => {
     const c = await setup();
@@ -295,7 +300,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     const got = framesOf(await issues(c, on.pid, 'behind_no_subject'));
     const want = Array.from({ length: 60 }, (_, k) => k);
     if (got.join() !== want.join()) bad.push(`behind_no_subject lists ${got.length ? `${got[0]}…${got.at(-1)} (${got.length} frames)` : 'nothing'}, want 0…59`);
-    return bad.length === 0 ? true : bad.join('; ');
+    return verdict('B11', bad.length === 0, bad.length ? bad.join('; ') : `6 of 6 stills byte-identical to behind off (3 with no subject, 3 with a subject away from the title); behind_no_subject ${got[0]}…${got.at(-1)} (${got.length} frames)`);
   }),
   B12: () => guard(async () => {
     const c = await setup();
@@ -332,7 +337,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     const undone = canonical(await getDoc(c, s.pid));
     await must(c, 'POST', `/projects/${s.pid}/redo`, {});
     const redone = canonical(await getDoc(c, s.pid));
-    return both && undone === before && redone === canonical(done) ? true : `two ops: both written ${both}; one undo gives the earlier document ${undone === before}; redo restores ${redone === canonical(done)}`;
+    return verdict('B13', both && undone === before && redone === canonical(done), `two ops: both written ${both}; one undo gives the earlier document ${undone === before}; redo restores ${redone === canonical(done)}`);
   }),
   B14: () => guard(async () => {
     const c = await setup();
@@ -376,7 +381,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     await tx(c, s.pid, [{ op: 'set_clip_subject', args: { clipId: s.pic, subject: subjectOf({ ...F1_DISC, x: 0.126 }, { feather: 0.004 }) } }]);
     const d2 = await keyOf(10);
     const featherChanges = a.key !== b.key, pointChanges = b.key !== d2.key, restSame = strip(a.g) === strip(b.g) && strip(b.g) === strip(d2.g);
-    return featherChanges && pointChanges && restSame ? true : `the key changes with the feather ${featherChanges}, with a moved point ${pointChanges}; the rest of the graph is unchanged ${restSame}`;
+    return verdict('B18', featherChanges && pointChanges && restSame, `the key changes with the feather ${featherChanges}, with a moved point ${pointChanges}; the rest of the graph is unchanged ${restSame}`);
   }),
   C2: () => guard(async () => {
     const c = await setup();
@@ -409,7 +414,7 @@ const checks: Record<string, () => Promise<true | string>> = {
       if (x >= 402) { covered++; if (!eq3(px(a, x, y), px(b, x, y))) coveredBad++; } // under the opaque B-roll: no hole (the title equals behind off)
       else if (x < 398) { open++; if (!eq3(px(a, x, y), px(n, x, y))) openBad++; } // not covered: the subject cuts the title (the frame equals the one without the title)
     }
-    return covered > 500 && open > 500 && coveredBad === 0 && openBad === 0 ? true : `where the opaque B-roll covers the subject ${coveredBad} of ${covered} pixels differ from behind off (want 0); where it does not ${openBad} of ${open} differ from the frame without the title (want 0)`;
+    return verdict('C2', covered > 500 && open > 500 && coveredBad === 0 && openBad === 0, `where the opaque B-roll covers the subject ${coveredBad} of ${covered} pixels differ from behind off (want 0); where it does not ${openBad} of ${open} differ from the frame without the title (want 0)`);
   }),
   C5: () => guard(async () => {
     const c = await setup();
@@ -430,7 +435,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     for (const k of [28, 30, 33]) if (!front(k) || !same(await still(c, s.pid, k), await still(c, off.pid, k))) bad.push(`frame ${k} should have the title in front`);
     const rows = framesOf(await issues(c, s.pid, 'subject_track_loss'));
     if (rows.join() !== frontFrames.join()) bad.push(`subject_track_loss lists ${rows.length} frames, the loss filter says ${frontFrames.length}`);
-    return bad.length === 0 ? true : bad.join('; ');
+    return verdict('C5', bad.length === 0, bad.length ? bad.join('; ') : `runs ${runs.join(', ')} (shortest ${Math.min(...runs)}, H+1 = ${H + 1}); in front ${frontFrames[0]}…${frontFrames.at(-1)} (${frontFrames.length} frames); subject_track_loss lists the same ${rows.length}`);
   }),
   C7: () => guard(async () => {
     const c = await setup();
@@ -448,9 +453,11 @@ const checks: Record<string, () => Promise<true | string>> = {
     let exercised = false, mismatches = 0, seen = 0;
     for (let k = 20; k < 30; k++) {
       const gp = evaluate(plain, f(k)), gr = evaluate(ramped, f(k));
+      // the two projects have their own clip ids: compare the video layers by their place in the graph (out side, then in side)
+      const pv = gp.layers.filter((p) => p.kind === 'video'), rv = gr.layers.filter((p) => p.kind === 'video');
+      if (rv.some((l, idx) => pv[idx] && (pv[idx] as typeof l).sourceFrameIndex !== l.sourceFrameIndex)) exercised = true;
       for (const l of gr.layers) {
         if (l.kind !== 'video') continue;
-        if (gp.layers.some((p) => p.kind === 'video' && p.clipId === l.clipId && p.sourceFrameIndex !== l.sourceFrameIndex)) exercised = true;
         if (!l.subject) continue;
         const t = Object.values(ramped.motionTracks)[0] as MotionTrack;
         const clip = ramped.sequences[ramped.mainSequenceId]!.tracks.flatMap((tr) => tr.clips).find((cl) => cl.id === l.clipId) as any;
@@ -461,7 +468,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     }
     if (seen === 0) return 'no layer of the transition carries a resolved subject (the graph does not give one)';
     if (!exercised) return 'the velocity ramp changed no shown source frame: the check would measure nothing';
-    return seen > 0 && mismatches === 0 ? true : `${mismatches} of ${seen} layers of the transition carry a subject that is not the one at their own shown source frame`;
+    return verdict('C7', seen > 0 && mismatches === 0, `${mismatches} of ${seen} layers of the transition carry a subject that is not the one at their own shown source frame`);
   }),
   C12: () => guard(async () => {
     const c = await setup();
@@ -480,7 +487,7 @@ const checks: Record<string, () => Promise<true | string>> = {
     try { const r = await client.callTool({ name: 'apply_transaction', arguments: { projectId: s2.pid, ops: [{ op: 'set_clip_subject', args: { clipId: s2.pic, subject: { source: 'shape', shape: 'polygon', points } } }] } }); isError = !!r.isError; } finally { await client.close().catch(() => undefined); }
     const viaMcp = (await stored(s2.pic, s2.pid)).subject;
     const okMcp = !isError && viaMcp && JSON.stringify({ x: viaMcp.x, y: viaMcp.y, width: viaMcp.width, height: viaMcp.height }) === JSON.stringify(polygonBox(viaMcp.points));
-    return okRest && okMcp ? true : `a polygon without a box: from REST stored with the derived box ${!!okRest}; from MCP ${okMcp ? 'stored with the derived box' : isError ? 'refused' : 'stored with another box'}`;
+    return verdict('C12', okRest && okMcp, `a polygon without a box: from REST stored with the derived box ${!!okRest}; from MCP ${okMcp ? 'stored with the derived box' : isError ? 'refused' : 'stored with another box'}`);
   }),
 };
 void placed; void sleep;

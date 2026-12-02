@@ -525,7 +525,7 @@ function knockOut(buf: Buf, g: RenderGraph, cov: Coverage): void {
 }
 /**
  * A behind title or drawing with no other look ("most likely to go wrong" 3): outside the coverage box it is drawn straight onto
- * the frame exactly as the fast path draws it (clipped to the four integer rectangles around the box), and only the box is drawn
+ * the frame exactly as the fast path draws it (clipped to each of the four integer rectangles around the box in turn), and only the box is drawn
  * through a buffer: placed there as on the frame, knocked out, and its sub-rectangle composited. Where the overlay has no ink in
  * the box the buffer is transparent there, so a subject that does not touch the title leaves the frame byte-identical to the
  * title not behind; the buffer path's own rounding (a faded title through a buffer) is confined to the box.
@@ -533,15 +533,18 @@ function knockOut(buf: Buf, g: RenderGraph, cov: Coverage): void {
 function drawBehindPlain(ctx: Ctx2D, g: RenderGraph, layer: TextLayer | DrawnLayer, cov: Coverage, note: TextNote) {
   const cw = Math.max(g.width, (ctx.canvas as { width?: number } | undefined)?.width ?? 0), ch = Math.max(g.height, (ctx.canvas as { height?: number } | undefined)?.height ?? 0);
   const { x, y, w, h } = cov;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, cw, y); // above the box
-  ctx.rect(0, y + h, cw, ch - y - h); // below it
-  ctx.rect(0, y, x, h); // left of it
-  ctx.rect(x + w, y, cw - x - w, h); // right of it
-  ctx.clip();
-  placeLayer(ctx, g, layer, null, note);
-  ctx.restore();
+  // Each rectangle is its own clip: one clip of a four-rectangle path changes the antialiased edge of a path (the rounded title
+  // box) by a level in Chromium, where a one-rectangle clip on integer bounds does not (measured at integration, 2026-12-02).
+  const around: [number, number, number, number][] = [[0, 0, cw, y], [0, y + h, cw, ch - y - h], [0, y, x, h], [x + w, y, cw - x - w, h]]; // above, below, left, right
+  for (const [rx, ry, rw, rh] of around) {
+    if (rw <= 0 || rh <= 0) continue;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rx, ry, rw, rh);
+    ctx.clip();
+    placeLayer(ctx, g, layer, null, note);
+    ctx.restore();
+  }
   const buf = scratch(1, g.width, g.height);
   placeLayer(buf.ctx, g, layer, null, note);
   knockOut(buf, g, cov);

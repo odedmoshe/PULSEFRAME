@@ -128,11 +128,16 @@ describe('the knock-out in drawGraph (C3, C4)', () => {
     expect(ev.filter((e) => e.op === 'getImageData')).toEqual([]);
   });
 
-  it('outside the coverage box the title is drawn straight onto the frame, clipped to the four rectangles around the box', async () => {
+  it('outside the coverage box the title is drawn straight onto the frame, once per rectangle around the box, each its own one-rectangle clip', async () => {
+    // integration 2026-12-02: one clip of a four-rectangle path changed the antialiased edge of a rounded title box by one level in
+    // headless Chromium (20 of 921600 bytes on a 640×360 test, 0 with four one-rectangle clips), so a subject far from the title
+    // was not byte-identical to behind off (proof:behind B11). Each rectangle is now its own clip.
     const g = markByHand(graph(scene({ title: { opacity: 0.6 } })), rectSubject(0, 0, 0.25, 0.5), [0]);
     const ev = await draw(g);
     const direct = ev.filter((e) => e.op === 'fillText' && e.on === 'main');
-    expect(direct).toEqual([expect.objectContaining({ alpha: 0.6, gco: 'source-over', clipped: true })]);
+    expect(direct).toEqual(Array.from({ length: 4 }, () => expect.objectContaining({ alpha: 0.6, gco: 'source-over', clipped: true })));
+    const main = ev.filter((e) => e.on === 'main' && (e.op === 'rect' || e.op === 'clip')).map((e) => e.op);
+    expect(main).toEqual(['rect', 'clip', 'rect', 'clip', 'rect', 'clip', 'rect', 'clip']);
     const rects = ev.filter((e) => e.on === 'main' && e.op === 'rect').map((e) => e.args);
     expect(rects).toEqual([[0, 0, 640, 90], [0, 270, 640, 90], [0, 90, 240, 180], [400, 90, 240, 180]]);
     // the four rectangles tile the frame minus the box exactly
