@@ -86,11 +86,11 @@ describe('planFormatReframe: the camera paths (C7)', () => {
     const s = trackSamplesV(w.doc, w.clipId, w.mt);
     const frame = { width: 1080, height: 1920 }, src = { width: 1920, height: 1080 };
     const u = s.map((x) => ({ u: x.u, conf: 1 })), v = s.map((x) => ({ u: x.v, conf: 1 }));
-    // planAxis = planReframe's rule on edge-padded samples (lead decision 2026-12-02); unpadded it is planReframe exactly
+    // planAxis = planReframe's rule on edge-padded samples (lead decision 2026-12-02); planReframe pads the clip's end only since 2026-12-02 (shorts end-of-clip lag)
     const rx = planAxis({ frame, source: src, framing: 1.3, rate: R, samples: u });
     const ry = planAxis({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v });
-    expect(planAxis({ frame, source: src, framing: 1.3, rate: R, samples: u }, 'none')).toEqual(planReframe({ frame, source: src, framing: 1.3, rate: R, samples: u }));
-    expect(planAxis({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v }, 'none')).toEqual(planReframe({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v }));
+    expect(planAxis({ frame, source: src, framing: 1.3, rate: R, samples: u }, 'none')).toEqual(planReframe({ frame, source: src, framing: 1.3, rate: R, samples: u }, 'none'));
+    expect(planAxis({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v }, 'none')).toEqual(planReframe({ frame: { width: 1920, height: 1080 }, source: { width: 1080, height: 1920 }, framing: 1.3, rate: R, samples: v }, 'none'));
     expect(rx.keys && ry.keys).toBeTruthy();
     expect(keys.x).toEqual(rx.keys);
     expect(keys.y).toEqual(ry.keys);
