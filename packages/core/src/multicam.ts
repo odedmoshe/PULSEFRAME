@@ -16,6 +16,7 @@ import * as T from '@pulseframe/time';
 import { DEFAULT_TEXT_STYLE, type AngleLook, type Clip, type MediaClip, type MulticamAngle, type MulticamGroup, type MulticamPiece, type ProjectDocument, type Sequence, type TextClip, type Track } from './schema.ts';
 import type { RedactRegion } from './tracking.ts';
 import { isTimeEffect } from './effects.ts';
+import { FORMAT_KEYS_DROPPED, hasFormatKeys } from './subjectContract.ts';
 import { findLayout, layoutPlacements } from './layouts.ts';
 import { isFreeze, isRamped, isReverse, sourceEnd, speedOf, toSourceSpan } from './speed.ts';
 import { DEFAULT_DRIFT_TOLERANCE_FRAMES, SOUND_CHUNK_MAX_ERROR_S, SOUND_CHUNK_MAX_SECONDS, SOUND_DRIFT_CHUNK_THRESHOLD_S } from './multicamLimits.ts';
@@ -421,6 +422,8 @@ export function lookOfClip(doc: ProjectDocument, clip: MediaClip): { look: Angle
   });
   const variantTransforms: Record<string, NonNullable<AngleLook['variantTransforms']>[string]> = {};
   for (const v of Object.values(doc.variants ?? {})) { const ov = Object.hasOwn(v.overrides, clip.id) ? v.overrides[clip.id] : undefined; if (ov?.transform && Object.keys(ov.transform).length) variantTransforms[v.id] = structuredClone(ov.transform); }
+  // «עקבו אחרי הדמות» (subject verifier C3): a format's keys follow this segment's subject; an angle's look does not carry them
+  if (hasFormatKeys(doc, clip.id)) dropped.add(FORMAT_KEYS_DROPPED);
   const look: AngleLook = {
     transform: { ...clip.transform },
     ...(effects.length ? { effects } : {}), ...(clip.mask ? { mask: structuredClone(clip.mask) } : {}), ...(clip.blend ? { blend: clip.blend } : {}),

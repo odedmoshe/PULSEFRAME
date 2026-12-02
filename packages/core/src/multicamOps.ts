@@ -41,6 +41,7 @@ import { sequenceOf } from './sequences.ts';
 import { isFreeze, isRamped, isReverse, sourceEnd, speedOf, speedValue, toSourceSpan } from './speed.ts';
 import { isTimeEffect } from './effects.ts';
 import { clipEnd } from './validate.ts';
+import { FORMAT_KEY_PROPS, FORMAT_KEYS_DROPPED, hasFormatKeys } from './subjectContract.ts';
 
 /** True once W1 has built the bodies: the operations fuzz (packages/evals/src/ops-fuzz.gen.ts) then draws the multicam rows. */
 export const MULTICAM_OPS_BUILT = true;
@@ -222,6 +223,8 @@ function applyLook(d: ProjectDocument, clip: MediaClip, angle: MulticamAngle, pi
   for (const v of Object.values(d.variants ?? {})) {
     const ov = own(v.overrides, clip.id), next = look?.variantTransforms ? own(look.variantTransforms, v.id) : undefined;
     if (ov?.transform && Object.keys(ov.transform).length && canonical(ov.transform) !== canonical(next ?? null)) rep.dropped.push({ clipId: clip.id, what: 'variant_transform' });
+    // «עקבו אחרי הדמות» (subject verifier C3): a format's keys followed the old angle's subject; the new angle drops them, as its placement keys
+    if (ov?.keyframes) { if (FORMAT_KEY_PROPS.some((p) => ov.keyframes![p]?.length)) rep.dropped.push({ clipId: clip.id, what: FORMAT_KEYS_DROPPED }); delete ov.keyframes; }
     if (next) { if (ov) ov.transform = structuredClone(next); else v.overrides[clip.id] = { transform: structuredClone(next) }; }
     else if (ov) { delete ov.transform; if (!Object.keys(ov).some((k) => (ov as Record<string, unknown>)[k] !== undefined)) delete v.overrides[clip.id]; }
   }
@@ -564,7 +567,7 @@ function healable(d: ProjectDocument, prev: Clip, cur: Clip, driftStarts: Set<st
   if (prev.type !== 'media' || cur.type !== 'media' || !prev.multicam || !cur.multicam || driftStarts.has(cur.id)) return false;
   if (prev.multicam.groupId !== cur.multicam.groupId || prev.multicam.angleId !== cur.multicam.angleId || prev.assetId !== cur.assetId) return false;
   if (!T.eq(clipEnd(prev), cur.start) || cur.transition || prev.fadeOut || cur.fadeIn || prev.linkGroupId || cur.linkGroupId) return false;
-  for (const c of [prev, cur]) if (c.reverse || c.freeze || c.speedEnd || c.keyframes || c.volume || c.audioFx || c.effects?.some((e) => e.keyframes && Object.keys(e.keyframes).length)) return false;
+  for (const c of [prev, cur]) if (hasFormatKeys(d, c.id) || c.reverse || c.freeze || c.speedEnd || c.keyframes || c.volume || c.audioFx || c.effects?.some((e) => e.keyframes && Object.keys(e.keyframes).length)) return false;
   const sp = speedOf(prev), sc = speedOf(cur);
   if (sp.num * sc.den !== sc.num * sp.den || prev.gain !== cur.gain || !T.eq(cur.sourceIn, sourceEnd(prev))) return false;
   const key = (c: MediaClip) => canonical({ t: c.transform, e: (c.effects ?? []).map(({ id: _id, ...rest }) => rest), m: c.mask ?? null, b: c.blend ?? null, f: c.follow ?? null, r: c.redact ?? null, k: c.keepPitch ?? null,
