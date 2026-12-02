@@ -138,6 +138,24 @@ describe('music fit: plan and apply (builder B)', () => {
     expect([rev(s.pid), calls.makeMusic]).toEqual([before, 0]);
   });
 
+  it('behind ONLY by a background commit (an automatic analysis or import that finished on its own), apply goes ahead as Store.commit would (ADR-0043 amendment); behind by an edit it stays stale', async () => {
+    useDoubles();
+    const s = freeScene('mf-behind-bg', 'builtin');
+    const planned = rev(s.pid);
+    // what the automatic scene-cut run or a finished import commits after the caller read the revision: kind 'background'
+    store.commit({ projectId: s.pid, actor: 'user:local', allowInternal: true, kind: 'background', ops: [{ op: 'import_asset', args: { asset: sound('arrived-later.wav', 5) } }] });
+    expect(rev(s.pid)).toBe(planned + 1);
+    const out = await applyMusicFit(store, gov, USER, s.pid, applyReq(s.pid, { target: { clipId: s.clipId }, music: { keep: true }, tailor: true }, planned));
+    expect([out.madeRevision, out.revision]).toEqual([planned + 2, planned + 3]);
+    expect(clip(doc(s.pid), s.clipId).assetId).toBe(out.madeAssetId);
+    // an edit in between is still a stale revision, as before
+    const t = freeScene('mf-behind-edit', 'builtin');
+    const tPlanned = rev(t.pid);
+    commit(t.pid, [{ op: 'import_asset', args: { asset: sound('typed.wav', 5) } }]);
+    const e = await refusal(applyMusicFit(store, gov, USER, t.pid, applyReq(t.pid, { target: { clipId: t.clipId }, music: { keep: true }, tailor: true }, tPlanned)));
+    expect([e.status, e.code]).toEqual([409, 'stale_revision']);
+  });
+
   it('the plan made twice: a made file that differs from the plan refuses fit_unstable and NOTHING is committed (not even the file)', async () => {
     useDoubles();
     // a deliberately wrong maker: it ignores endFrames and makes the style's shortest track, so the second plan ends earlier
