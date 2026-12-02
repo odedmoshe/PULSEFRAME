@@ -284,7 +284,9 @@ async function main() {
   const s = await startServer({ port: 0, dataDir: path.join(art, 'data'), dropPort: 0, dropAdmitAddresses: ['127.0.0.1'] });
   const h = { authorization: `Bearer ${s.auth.tokens.agent}`, connection: 'close' };
   // the owner's REST calls (status and JSON body), for scenarios whose state needs the owner's own run (a11y-engines.ts engines-result-card)
-  const ownerCall = async (method: string, p: string, body?: unknown) => { const r = await fetch(`${s.url}/api/v1${p}`, { method, headers: { authorization: `Bearer ${s.auth.tokens.owner}`, connection: 'close', ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); return { status: r.status, body: await r.json().catch(() => null) as any }; };
+  // (an owner session, as the editor holds one: the owner key opens it, ownerApi)
+  let ownerSession: Awaited<ReturnType<typeof ownerApi>> | null = null;
+  const ownerCall = async (method: string, p: string, body?: unknown) => { ownerSession ??= await ownerApi(s.url, s.auth.tokens.owner); const r = await ownerSession.call(p, body, method); return { status: r.status, body: Buffer.isBuffer(r.body) ? null : r.body as any }; };
   const post = async (p: string, body: unknown) => (await fetch(`${s.url}/api/v1${p}`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json() as Promise<any>;
   const browser = await chromium.launch();
   const report: any = { ranAt: new Date().toISOString(), machine: { platform: `${os.type()} ${os.release()} ${os.arch()}`, browser: browser.version() }, scope: 'Automated heuristic audit of the editor with all Inspector panels shown and one clip selected, in the dark theme (every state) and the light theme (the main states), in Hebrew and English. Not a WCAG conformance claim; no screen-reader or user testing.', runs: [] };
