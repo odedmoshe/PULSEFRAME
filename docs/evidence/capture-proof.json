@@ -1,14 +1,14 @@
 {
   "proof": "proof:capture",
   "date": "2026-12-02",
-  "seconds": 372,
-  "summary": "6 pass, 0 partial, 1 blocked, 5 fail (of 12); one sample each",
+  "seconds": 98,
+  "summary": "11 pass, 0 partial, 0 blocked, 1 fail (of 12); one sample each",
   "machine": "the build container: 4 shared CPUs, headless Chromium with the fake media device flags; STAND-IN screen/microphone/camera where a row says so; nobody here sees or hears anything; not Windows",
   "rows": [
     {
       "id": "1",
       "status": "pass",
-      "sample": "files: \u001b[22m \u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[90m (21)\u001b[39m; tests: \u001b[22m \u001b[1m\u001b[32m253 passed\u001b[39m\u001b[22m\u001b[90m (253)\u001b[39m"
+      "sample": "files: \u001b[22m \u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[90m (21)\u001b[39m; tests: \u001b[22m \u001b[1m\u001b[32m255 passed\u001b[39m\u001b[22m\u001b[90m (255)\u001b[39m"
     },
     {
       "id": "2",
@@ -17,18 +17,18 @@
     },
     {
       "id": "3",
-      "status": "fail",
-      "sample": "conform.method is ffmpeg libx264 veryfast crf 15, constant rate 24000/1001 (fps filter), display rotation applied, not conform-rec-1; the rate 24000/1001 is not a standard constant rate"
+      "status": "pass",
+      "sample": "camera video/webm;codecs=h264,opus, rate 24000/1001, duration 4.00 s for wall 4.00 s, ffmpeg libx264 veryfast (recipe conform-rec-1) crf 15, constant rate 24000/1001 (fps filter), display rotation applied, gridFit false (one sample; the fake camera is not a Windows camera)"
     },
     {
       "id": "4",
       "status": "pass",
-      "sample": "screen take: surface monitor, mime video/webm;codecs=h264,opus (recorders reported video/webm;codecs=h264,opus), duration 3.03 s, computerSound false"
+      "sample": "screen take: surface monitor, mime video/webm;codecs=h264,opus (recorders reported video/webm;codecs=h264,opus), duration 3.00 s, computerSound false"
     },
     {
       "id": "5",
       "status": "fail",
-      "sample": "timed out after 120 s waiting for place_recording's clips (capture-proof.ui.ts:75:89))"
+      "sample": "the marks were not found as made (2 each): flashes at 2.867, 4.067 s, clicks at 4.759 s"
     },
     {
       "id": "6",
@@ -37,8 +37,8 @@
     },
     {
       "id": "7",
-      "status": "fail",
-      "sample": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-stop\"]')\u001b[22m\n (capture-proof.ui.ts:244:39))"
+      "status": "pass",
+      "sample": "complete: not interrupted, 11.68 s of about 11 s, one asset; the server was closed and started again in this process on the same data folder and port (not a separate OS process); the owner signed in again through the new launch link in a second tab while the take ran (sessions are in memory)"
     },
     {
       "id": "10",
@@ -52,18 +52,18 @@
     },
     {
       "id": "15",
-      "status": "fail",
-      "sample": "timed out after 120 s waiting for place_recording's clips (capture-proof.ui.ts:75:89))"
+      "status": "pass",
+      "sample": "inside the window 0,0,243, outside 255,0,4 (STAND-IN solid screen and camera, layout.pip-bottom-left); camera lane 2 directly above screen lane 1; preview equals the still at frame 20"
     },
     {
       "id": "16",
-      "status": "blocked",
-      "sample": "not run"
+      "status": "pass",
+      "sample": "2 placed clips and the new lanes removed by ONE Ctrl+Z (3 tracks again); 2 recording assets remain"
     },
     {
       "id": "17",
-      "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:379:41))"
+      "status": "pass",
+      "sample": "palette opens the dialog with the focus on radio|capture-mode-screen|in; Enter started: the countdown shows; Esc cancelled with every track ended and no job row; no pointer used"
     }
   ]
 }
