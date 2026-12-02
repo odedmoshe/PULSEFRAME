@@ -22,7 +22,7 @@ export function BackupSettingsView({ lang, st, folder, onFolder, keep, onKeep, b
     <section className="pf-bk-settings" data-testid="backup-settings" aria-labelledby="pf-bk-settings-h">
       <h3 id="pf-bk-settings-h" className="pf-set-h">{S.title}</h3>
       <label className="pf-lib-field" htmlFor="pf-bk-folder"><span>{S.folder}</span>
-        <input id="pf-bk-folder" data-testid="backup-folder" dir="ltr" value={folder} onChange={(e) => onFolder(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="pf-bk-folder-hint" /></label>
+        <input type="text" id="pf-bk-folder" data-testid="backup-folder" dir="ltr" value={folder} onChange={(e) => onFolder(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="pf-bk-folder-hint" /></label>
       <p id="pf-bk-folder-hint" className="pf-set-note">{!st.dir ? S.folderNone : st.dirSource === 'env' ? S.folderFromEnv : S.folderHint}</p>
       <div className="pf-set-row"><span>{S.schedule}{st.schedule === 'custom' && <small className="pf-set-note">{S.custom}</small>}</span>
         <Seg size="sm" label={S.schedule} value={st.schedule === 'custom' ? ('' as never) : st.schedule} semantics="pressed"

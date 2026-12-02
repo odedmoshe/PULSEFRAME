@@ -90,7 +90,7 @@ export function LocalSettingsFields({ lang, form, set, savedPort, check, onCheck
   const t = (k: Parameters<typeof barText>[1], v?: Record<string, string | number>) => barText(lang, k, v);
   const status = { local: savedPort === null ? null : { port: savedPort } };
   const labelled = (id: string, label: string, testId: string, value: string, onChange: (v: string) => void) => (
-    <label className="pf-asst-field" htmlFor={id}><span>{label}</span><input id={id} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} inputMode="numeric" dir="ltr" /></label>
+    <label className="pf-asst-field" htmlFor={id}><span>{label}</span><input type="text" id={id} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} inputMode="numeric" dir="ltr" /></label>
   );
   return (
     <div className="pf-asst" role="group" aria-labelledby="pf-asst-local-h" data-testid={TID.assistantLocalSettings}>
@@ -174,7 +174,7 @@ export function AssistantSettings(): ReactElement | null {
   const date = status?.keyAddedAt ? new Date(status.keyAddedAt).toLocaleDateString(lang === 'he' ? 'he-IL' : 'en-GB') : '';
   const onReleased = (r: { jobId: string; cents: number; gone: boolean }) => { setStatus((s) => (s ? withoutHeld(s, r.jobId) : s)); setReleased(r); };
   const field = (id: string, label: string, testId: string, value: string, onChange: (v: string) => void, extra: { inputMode?: 'numeric' | 'decimal'; dir?: 'ltr' } = {}) => (
-    <label className="pf-asst-field" htmlFor={id}><span>{label}</span><input id={id} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} {...(extra.inputMode ? { inputMode: extra.inputMode } : {})} {...(extra.dir ? { dir: extra.dir } : {})} /></label>
+    <label className="pf-asst-field" htmlFor={id}><span>{label}</span><input type="text" id={id} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} {...(extra.inputMode ? { inputMode: extra.inputMode } : {})} {...(extra.dir ? { dir: extra.dir } : {})} /></label>
   );
 
   return (

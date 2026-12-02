@@ -141,7 +141,7 @@ function Speakers({ doc, group, lang }: { doc: ProjectDocument; group: MulticamG
           <tbody>
             {rows.map((r, i) => (
               <tr key={r.id ?? i} data-testid={ID.speaker} data-speaker-id={r.id}>
-                <td><input value={r.label} aria-label={S.speakerName} maxLength={40} onChange={(e) => set(i, { label: e.target.value })} /></td>
+                <td><input type="text" value={r.label} aria-label={S.speakerName} maxLength={40} onChange={(e) => set(i, { label: e.target.value })} /></td>
                 <td><select value={r.micAngleId} aria-label={S.speakerMic} data-testid={ID.speakerMic} onChange={(e) => set(i, { micAngleId: e.target.value })}>{mics.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></td>
                 <td><select value={r.channel ?? ''} aria-label={S.speakerChannel} data-testid={ID.speakerChannel} onChange={(e) => set(i, { channel: e.target.value === '' ? null : Number(e.target.value) })}>
                   <option value="">{S.channelMix}</option>{[0, 1, 2, 3].map((c) => <option key={c} value={c}>{S.channelN(c + 1)}</option>)}</select></td>

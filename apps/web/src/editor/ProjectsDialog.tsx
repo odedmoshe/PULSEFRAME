@@ -179,7 +179,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
                   <p className="danger" role="alert">{t('projects.delete.warn')}</p>
                   <a className="ghost" href={isOwnerActor(state.actor) ? ownerArchiveHref(p.id) : `/api/v1/projects/${encodeURIComponent(p.id)}/archive`} data-testid="project-archive">{t('projects.delete.archive')}</a>
                   <label>{t('projects.delete.type')} (<bdi dir="auto">{p.name}</bdi>)
-                    <input dir="auto" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="project-delete-confirm" />
+                    <input type="text" dir="auto" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="project-delete-confirm" />
                   </label>
                   <div className="row">
                     <button type="button" className="primary danger" disabled={busy || typed !== p.name} onClick={() => void remove(p)} data-testid="project-delete-apply">{t('projects.delete.apply')}</button>
@@ -192,7 +192,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
         </ul>
         <form className="pf-dlg-section row" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <label>{t('projects.new.name')}
-            <input dir="auto" value={newName} onChange={(e) => setNewName(e.target.value)} data-testid="project-new-name" />
+            <input type="text" dir="auto" value={newName} onChange={(e) => setNewName(e.target.value)} data-testid="project-new-name" />
           </label>
           <button type="submit" className="primary" disabled={busy || !newName.trim()} data-testid="project-new">{t('projects.new.create')}</button>
         </form>
