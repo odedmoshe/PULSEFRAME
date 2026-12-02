@@ -32,6 +32,8 @@ export const EFFECT_PARAM_LABELS: Record<string, L> = {
   // old digicam, CRT
   sharpen: { he: 'חידוד', en: 'Sharpening' }, noise: { he: 'רעש צבעוני', en: 'Colour noise' }, bloom: { he: 'זליגת אורות', en: 'Highlight bloom' }, cool: { he: 'גוון קר', en: 'Cool cast' },
   curvature: { he: 'עקמומיות המסך', en: 'Screen curvature' }, phosphor: { he: 'מסכת זרחן', en: 'Phosphor mask' }, pitch: { he: 'רוחב שלישיית הצבעים', en: 'Triad width' },
+  // living picture (depth.living; the same words as the inspector block, living.ts living.move*)
+  move: { he: 'תנועה', en: 'Move' }, travel: { he: 'התקדמות התנועה', en: 'How far along the move' },
 };
 export const EFFECT_OPTION_LABELS: Record<string, L> = {
   color: { he: 'צבע', en: 'Colour' }, multiply: { he: 'הכפלה', en: 'Multiply' }, screen: { he: 'מסך', en: 'Screen' }, overlay: { he: 'שכבת־על', en: 'Overlay' }, 'soft-light': { he: 'אור רך', en: 'Soft light' },
@@ -52,6 +54,8 @@ export const EFFECT_OPTION_LABELS: Record<string, L> = {
   text: { he: 'טקסט שהוקלד', en: 'Typed text' }, capture: { he: 'מתאריך הצילום', en: 'From the capture date' }, ymd: { he: 'שנה, חודש, יום', en: 'Year, month, day' }, dmy: { he: 'יום, חודש, שנה', en: 'Day, month, year' },
   // CRT
   grille: { he: 'סורג אנכי', en: 'Aperture grille' }, dots: { he: 'נקודות', en: 'Dots' }, slot: { he: 'חריצים', en: 'Slot mask' },
+  // living picture
+  push: { he: 'התקרבות', en: 'Push in' }, slide: { he: 'גלישה הצידה', en: 'Slide sideways' },
 };
 /** Per-effect names where the shared name would carry another effect's meaning (size = "Centre size", density = "share of bands that jump", …). */
 export const EFFECT_PARAM_LABELS_BY_EFFECT: Record<string, Record<string, L>> = {

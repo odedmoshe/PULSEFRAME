@@ -514,8 +514,9 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       () => ({ op: 'update_variant', args: { variantId: variants.length ? pick(variants) : 'var_none', ...(rnd() < 0.5 ? { captionStyle: rnd() < 0.3 ? null : { sizeFrac: 0.08, position: 'top' } } : { fit: pick(['contain', 'cover'] as const) }) } }),
       () => ({ op: 'remove_variant', args: { variantId: variants.length ? pick(variants) : 'var_none' } }),
       () => ({ op: 'add_caption_track', args: { mode: pick(['manual', 'transcript'] as const) } }),
-      // owner report 2026-12-01: the duplicate caption lanes merged in one step (the setup makes one copy; afterwards it is refused: nothing to merge)
-      () => ({ op: 'remove_duplicate_caption_tracks', args: rnd() < 0.1 ? { sequenceId: 'seq_none' } : {} }),
+      // owner report 2026-12-01: the duplicate caption lanes merged in one step (the setup makes one copy; afterwards it is refused: nothing to merge).
+      // Not in the v1 corpus (keyframe-replay, ripple-delete-golden): a new row there shifts every later draw of the seeded run.
+      ...(opts.v1Replay ? [] : [() => ({ op: 'remove_duplicate_caption_tracks', args: rnd() < 0.1 ? { sequenceId: 'seq_none' } : {} })]),
       () => ({ op: 'add_cue', args: { start: at(), duration: dur(), text: pick(['שלום', 'line one\nline two', 'x']) } }),
       () => ({ op: 'update_cue', args: { clipId: cueId(), text: 'עודכן' } }),
       () => ({ op: 'merge_cues', args: { clipId: cueId() } }),
