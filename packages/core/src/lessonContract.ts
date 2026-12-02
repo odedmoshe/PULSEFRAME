@@ -184,7 +184,7 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   add_adjustment: no('placement'), set_adjustment_target: no('other_entities'), add_effect_in_range: no('placement'), replace_clip_media: no('clip_content'),
   add_caption_track: no('structure'), remove_duplicate_caption_tracks: no('structure'), set_caption_style: no('structure'), set_caption_cue_style: no('structure'), reset_caption_cue_style: no('structure'), apply_caption_look: no('structure'),
   add_cue: no('words'), update_cue: no('words'), merge_cues: no('words'), import_captions: no('words'),
-  set_transcript: no('words'), attach_transcript: no('internal'), attach_word_timing: no('internal'), import_transcript: no('words'), correct_transcript: no('words'),
+  set_transcript: no('words'), attach_transcript: no('internal'), attach_word_timing: no('internal'), import_transcript: no('words'), correct_transcript: no('words'), retime_transcript_phrase: no('words'),
   cut_range: no('placement'), insert_gap: no('placement'), close_gaps: no('placement'), delete_transcript_range: no('placement'),
   replace_effect_keyframes: no('hand_drawn'), set_keyframe_curve: no('hand_drawn'),
   portrait_blur: no('clip_content'),

@@ -60,7 +60,10 @@ const ltr = (s: string) => `⁦${s}⁩`;
 const HE: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^transaction would produce an invalid project: title \S+ has live fields, and these brace groups in it are not fields: (.+)$/, (m) => `בכותרת עם שדות חיים יש סוגריים מסולסלים שאינם שדה: ${m[1]}. אפשר לבחור שדה מהתפריט, או להכפיל את הסוגריים כדי שיופיעו כטקסט`],
   [/^transaction would produce an invalid project: title \S+ has live fields, and these brace groups in its wording for format \S+ are not fields: (.+)$/, (m) => `בנוסח של הכותרת לפורמט הזה יש סוגריים מסולסלים שאינם שדה: ${m[1]}. אפשר לבחור שדה מהתפריט, או להכפיל את הסוגריים כדי שיופיעו כטקסט`],
-  [/^range overlaps clip \S+ on track \S+$/, () => 'הטווח תפוס על ידי קליפ אחר באותה רצועה'],
+  [/^the phrase would overlap the phrase (before|after) it$/, (m) => (m[1] === 'before' ? 'המשפט היה עולה על המשפט שלפניו. אפשר להתחיל אותו אחרי סוף המשפט הקודם, או לקצר קודם את המשפט הקודם' : 'המשפט היה עולה על המשפט שאחריו. אפשר לסיים אותו לפני תחילת המשפט הבא, או להזיז קודם את המשפט הבא')],
+  [/^the phrase would reach outside the file$/, () => 'המשפט היה יוצא מגבולות הקובץ. אפשר להשאיר אותו בין תחילת הקובץ לסופו'],
+  [/^the phrase duration must be positive$/, () => 'למשפט צריך להיות אורך'],
+  [/^range overlaps clip \S+ on track \S+$/, () => 'הטווח תפוס על ידי קליפ אחר באותה רצועה. אפשר להניח במקום פנוי או ברצועה אחרת, או להזיז קודם את הקליפ השני'],
   [/^track \S+ is locked$/, () => 'הרצועה נעולה; יש לבטל את הנעילה כדי לערוך בה'],
   [/^trim would leave an empty clip( or start before 0)?$/, () => 'הקיצור היה משאיר קליפ ריק'],
   [/^not enough source material after the clip end$/, () => 'אין בקובץ המקור מספיק חומר אחרי סוף הקליפ'],
@@ -357,6 +360,7 @@ const BOTH: [RegExp, (m: RegExpExecArray) => { he: string; en: string }][] = [
  * HE below. A refusal not listed here is shown as the server wrote it.
  */
 const EN: [RegExp, (m: RegExpExecArray) => string][] = [
+  [/^the phrase would overlap the phrase (before|after) it$/, (m) => (m[1] === 'before' ? 'The phrase would overlap the phrase before it. Start it after that phrase ends, or shorten that phrase first.' : 'The phrase would overlap the phrase after it. End it before that phrase starts, or move that phrase first.')],
   [/^range overlaps clip \S+ on track \S+$/, () => 'That place on the track is taken by another clip. Drop it on a free place or on another track, or move the other clip first.'],
   [/^track \S+ is locked$/, () => 'The track is locked. Unlock it (the lock at the start of the track) to edit it.'],
   [/^closing the gap would put clip \S+ over clip \S+ on track \S+$/, () => 'Closing the gap would put a clip on top of another clip that stays where it is. Delete and keep the gap (Shift+Delete), or move the clip that is in the way first.'],

@@ -90,6 +90,13 @@ describe('Hebrew wording of common refusals', () => {
     const fieldVariant = fielded.results[1]!.output!.variantId as string;
     cases.push(['a brace group that is not a field in a title with fields', fielded.doc, [{ op: 'update_text', args: { clipId: titleId, text: '{date} {weather}' } }]]);
     cases.push(['a brace group that is not a field in a format\'s wording of a title with fields', fielded.doc, [{ op: 'set_variant_override', args: { variantId: fieldVariant, clipId: titleId, text: 'a } b' } }]]);
+    // retime_transcript_phrase (journey audit round 3): three phrases of the file's transcript, the middle one retimed each wrong way
+    const phrased = tx(d, [{ op: 'set_transcript', args: { assetId, language: 'he', origin: 'import', segments: [{ start: f(0), duration: f(30), text: 'א' }, { start: f(40), duration: f(30), text: 'ב' }, { start: f(80), duration: f(30), text: 'ג' }] } }]).doc;
+    const mid = phrased.transcripts[assetId]!.segments[1]!.id;
+    cases.push(['a phrase retimed over the one before', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: mid, start: f(20), duration: f(10) } }]]);
+    cases.push(['a phrase retimed over the one after', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: mid, start: f(40), duration: f(60) } }]]);
+    cases.push(['a phrase retimed outside the file', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: phrased.transcripts[assetId]!.segments[2]!.id, start: f(80), duration: f(100000) } }]]);
+    cases.push(['a phrase retimed to no length', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: mid, start: f(40), duration: f(0) } }]]);
     void bSound;
     const matched = new Set<number>();
     const unrecognised: string[] = [];

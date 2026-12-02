@@ -1327,6 +1327,12 @@ async function main() {
     const missUp: any = await (await fetch(`${s.url}/api/v1/projects/${missPid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'missing.png' }, body: fs.readFileSync(missPng) })).json();
     await post(`/projects/${missPid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: missUp.assetId, start: f(0), duration: f(30) } }] });
     const missHash = ((await (await fetch(`${s.url}/api/v1/projects/${missPid}`, { headers: h })).json()) as any).project.assets[missUp.assetId].contentHash as string;
+    // a transition short on handle (journey audit round 3): two whole clips of the fixture and a dissolve WITHOUT make-room, so the
+    // timeline marks the second clip (clip-warn, computed from the document)
+    const condPid = (await post('/projects', { name: 'a11y-clip-condition', width: 640, height: 360 })).project.id as string;
+    const condUp: any = await (await fetch(`${s.url}/api/v1/projects/${condPid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'fixture.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const condTx = await post(`/projects/${condPid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: condUp.assetId, start: f(0) } }, { op: 'add_clip', args: { assetId: condUp.assetId, start: f(120) } }] });
+    await post(`/projects/${condPid}/transactions`, { ops: [{ op: 'set_transition', args: { clipId: condTx.results[1].output.clipId, type: 'dissolve', frames: 15, makeRoom: false } }] });
     fs.rmSync(path.join(art, 'data', 'blobs', missHash.replace(/^sha256:/, '')));
     console.log(`[a11y] planted on purpose: the stored file of asset ${missUp.assetId} (project a11y-missing) is removed; the server's next "[media] ... missing_media" line is that state, not a broken fixture`);
     for (const lang of ['he', 'en'] as const) {
@@ -1428,6 +1434,14 @@ async function main() {
         const cards = await page.getByTestId(`missing-${missUp.assetId}`).count(), clipsMissing = await page.locator('.clip.missing').count();
         const alerts = await page.locator('.error[role=alert]').allTextContents();
         await auditState('missing-media', { shown: cards === 1 && clipsMissing >= 1 && alerts.length === 0, cards, clipsMissing, alerts });
+      }
+      // a standing condition marked on a clip (journey audit round 3): named for screen readers, in both themes' tokens
+      await open(condPid);
+      await page.getByTestId('clip-warn').first().waitFor({ timeout: 10000 }).catch(() => {});
+      {
+        const marks = await page.getByTestId('clip-warn').count();
+        const named = await page.getByTestId('clip-warn').first().getAttribute('aria-label').catch(() => null);
+        await auditState('clip-condition', { shown: marks === 1 && !!named, marks, named });
       }
       // wave 6 notes in the light theme: the skipped-clip note, the archive import's note, and the Templates bar after a hand delete
       await open(await untimedProject(`a11y-untimed-light-${lang}`));

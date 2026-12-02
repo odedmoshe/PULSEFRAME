@@ -21,6 +21,7 @@ import { Badge, Button, Dialog, ProgressBar } from '../ds/index.ts';
 import { isolate } from '../ds/util.tsx';
 import type { ExportChecks, SoundChecks } from '@pulseframe/core';
 import { translateRefusal, dictionaries, jobStageLabel } from '@pulseframe/i18n';
+import { jobErrorText, type JobErrorLike } from './jobError.ts';
 import * as T from '@pulseframe/time';
 import { api, ApiFailure, type PreflightIssue, type PreflightReport } from '../api.ts';
 import { useEditorState, type Editor } from './store.ts';
@@ -587,7 +588,7 @@ function Done({ editor, S }: { editor: Editor; S: ExportStrings }) {
             <TriangleAlert size={18} aria-hidden="true" />
             <div className="pf-xs-card-text">
               <b>{j.label} · {j.status === 'canceled' ? S.canceledTitle : S.failedTitle}</b>
-              <span dir="auto">{j.status === 'canceled' ? S.canceledNote : `${j.error?.message ? (translateRefusal(state.lang, j.error.message) ?? j.error.message) + '. ' : ''}${S.failedFix}`}</span>
+              <span dir="auto">{j.status === 'canceled' ? S.canceledNote : `${j.error?.message || (j.error as JobErrorLike | null)?.he ? jobErrorText(state.lang, j.error as JobErrorLike) + '. ' : ''}${S.failedFix}`}</span>
               <CacheFailure code={j.error?.code} lang={state.lang} />
             </div>
             {/* a fast export stopped by a privacy change cannot be retried (its snapshot shows what is now hidden): a new export instead */}

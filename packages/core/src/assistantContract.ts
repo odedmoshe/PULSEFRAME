@@ -47,7 +47,7 @@ export const ASSISTANT_EXCLUDED_OPS = [
   // people, capture dates, events and live fields (life line, ADR-0021)
   'add_person', 'update_person', 'remove_person', 'set_asset_capture', 'shift_asset_captures', 'add_event', 'update_event', 'remove_event', 'cluster_events', 'set_text_fields',
   // transcripts, captions and caption wording (never sent, so never edited blind; lead decision after the contracts review)
-  'set_transcript', 'import_transcript', 'correct_transcript', 'delete_transcript_range', 'import_captions',
+  'set_transcript', 'import_transcript', 'correct_transcript', 'retime_transcript_phrase', 'delete_transcript_range', 'import_captions',
   'add_cue', 'update_cue', 'merge_cues', 'set_caption_style', 'set_variant_phrase_text',
   // per-caption style (owner 2026-12-01): like set_caption_style, its caption ids are never sent; on MCP and REST as ordinary reversible edits
   'set_caption_cue_style', 'reset_caption_cue_style',
