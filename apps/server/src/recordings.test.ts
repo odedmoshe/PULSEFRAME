@@ -143,24 +143,46 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
     } finally { await close(w); }
   });
 
-  it('the upload cap (guarded mode; scaled to 100 bytes here) finishes and keeps the take: the part that would pass it answers stopped, later parts 413 recording_cap_reached', async () => {
+  it('the upload cap (guarded mode; scaled to 100 bytes here) finishes and keeps the take: the part that would pass it answers stopped, later parts 413 recording_cap_reached, the page\'s finish imports what arrived with its measurements', async () => {
     const w = world({ cfg: { maxUploadBytes: 100, maxUploadBytesSet: true } });
     try {
       const { recordingId: id } = w.rt.create(owner, w.pid, SCREEN);
       await put(w, id, 0, Buffer.alloc(60, 1));
       const r = await put(w, id, 1, Buffer.alloc(60, 2));
       expect(r.stopped).toEqual({ code: 'recording_cap_reached', maxBytes: 100 });
-      expect(job(w, id).status).toBe('succeeded');
       expect(inputOf(w, id).finish).toMatchObject({ interrupted: true, reason: 'recording_cap_reached' });
-      const imp = job(w, inputOf(w, id).importJobId!);
-      expect((imp.input as { byteSize: number }).byteSize).toBe(60);
       expect(await errOf(put(w, id, 2, Buffer.alloc(10)))).toBe(`413 ${RECORDING_API.capReached.code}`);
+      // the page still finishes (lead, after W2): its measurements go on the record, the answer is the import of what arrived
+      const fin = await w.rt.finish(owner, job(w, id), { parts: 2, bytes: 120, activeMs: 3000, startOffsetUs: 41_000 });
+      expect([fin.interrupted, fin.missing]).toEqual([true, undefined]);
+      expect(job(w, id).status).toBe('succeeded');
+      const imp = job(w, fin.importJob.jobId);
+      expect((imp.input as { byteSize: number }).byteSize).toBe(60);
+      expect((imp.input as { recording: { record: unknown } }).recording.record).toMatchObject({ startOffsetUs: 41_000, interrupted: true });
+      expect(inputOf(w, id).finish).toMatchObject({ reason: 'recording_cap_reached', activeMs: 3000 });
       // the first part alone past the cap: nothing to keep, the take is closed
       const { recordingId: id2 } = w.rt.create(owner, w.pid, SCREEN);
       expect(await errOf(put(w, id2, 0, Buffer.alloc(101)))).toBe(`413 ${RECORDING_API.capReached.code}`);
       expect(job(w, id2).status).toBe('canceled');
       await w.queue.wait(imp.id); // garbage bytes: the import fails in words, the take's bytes stay
       expect(fs.existsSync(w.store.blobPath((imp.input as { originalHash: string }).originalHash))).toBe(true);
+    } finally { await close(w); }
+  });
+
+  it('a take the server stopped (cap) and the page never finished is imported by the idle limit with what arrived; a discard before that discards it', async () => {
+    const w = world({ cfg: { maxUploadBytes: 100, maxUploadBytesSet: true }, idleMs: 150 });
+    try {
+      const { recordingId: id } = w.rt.create(owner, w.pid, SCREEN);
+      await put(w, id, 0, Buffer.alloc(60, 1));
+      expect((await put(w, id, 1, Buffer.alloc(60, 2))).stopped?.code).toBe('recording_cap_reached');
+      await until(() => job(w, id).status !== 'running', 5000);
+      expect(job(w, id).status).toBe('succeeded');
+      const imp = job(w, inputOf(w, id).importJobId!);
+      expect((imp.input as { recording: { record: unknown; activeMs: unknown } }).recording).toMatchObject({ record: { interrupted: true, startOffsetUs: 0 }, activeMs: null });
+      await w.queue.wait(imp.id);
+      const { recordingId: id2 } = w.rt.create(owner, w.pid, SCREEN);
+      await put(w, id2, 0, Buffer.alloc(60, 1)); await put(w, id2, 1, Buffer.alloc(60, 2));
+      expect(w.rt.discard(owner, job(w, id2)).status).toBe('canceled');
     } finally { await close(w); }
   });
 
@@ -181,10 +203,12 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
         expect((e as ApiError).message).toBe(RECORDING_API.diskFull.message());
       }
       expect(w.freeCalls.n).toBe(2);
-      expect(job(w, id).status).toBe('succeeded');
       expect(inputOf(w, id).finish).toMatchObject({ interrupted: true, reason: 'disk_full' });
-      expect((job(w, inputOf(w, id).importJobId!).input as { byteSize: number }).byteSize).toBe(6000 + RECORDING_LIMITS.roomCheckEveryBytes / 2);
-      await w.queue.wait(inputOf(w, id).importJobId!);
+      expect(await errOf(put(w, id, 8, Buffer.alloc(10)))).toBe(`507 ${RECORDING_API.diskFull.code}`);
+      const fin = await w.rt.finish(owner, job(w, id), { parts: 8, bytes: 6000 + RECORDING_LIMITS.roomCheckEveryBytes, activeMs: 9000, startOffsetUs: 0 });
+      expect([fin.interrupted, fin.missing, job(w, id).status]).toEqual([true, undefined, 'succeeded']);
+      expect((job(w, fin.importJob.jobId).input as { byteSize: number }).byteSize).toBe(6000 + RECORDING_LIMITS.roomCheckEveryBytes / 2);
+      await w.queue.wait(fin.importJob.jobId);
       // no room at the first part: nothing kept, the take closed
       const { recordingId: id2 } = w.rt.create(owner, w.pid, SCREEN);
       w.free.bytes = 1000;
@@ -193,7 +217,7 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
     } finally { await close(w); }
   });
 
-  it('a parts/bytes mismatch keeps the take as interrupted with `missing`; no part at all imports nothing (partsMissing / empty_upload)', async () => {
+  it('a parts/bytes mismatch keeps the take as interrupted with `missing`; no part at all imports nothing (partsMissing / recording_empty, a voice take too)', async () => {
     const w = world();
     try {
       const { recordingId: id } = w.rt.create(owner, w.pid, SCREEN);
@@ -206,7 +230,10 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
       expect(await errOf(w.rt.finish(owner, job(w, id2), { parts: 3, bytes: 300, activeMs: 1, startOffsetUs: 0 }))).toBe(`409 ${RECORDING_API.partsMissing.code}`);
       expect(job(w, id2).status).toBe('canceled');
       const { recordingId: id3 } = w.rt.create(owner, w.pid, SCREEN);
-      expect(await errOf(w.rt.finish(owner, job(w, id3), { parts: 0, bytes: 0, activeMs: 1, startOffsetUs: 0 }))).toBe('400 empty_upload');
+      expect(await errOf(w.rt.finish(owner, job(w, id3), { parts: 0, bytes: 0, activeMs: 1, startOffsetUs: 0 }))).toBe(`400 ${RECORDING_API.empty.code}`);
+      const { recordingId: v0 } = w.rt.create(owner, w.pid, VOICE);
+      expect(await errOf(w.rt.finish(owner, job(w, v0), { parts: 0, bytes: 0, activeMs: 1, startOffsetUs: 0 }))).toBe(`400 ${RECORDING_API.empty.code}`);
+      expect([job(w, v0).status, fs.existsSync(recordingPartPath(w.store.tmpDir, v0))]).toEqual(['canceled', false]);
       // a screen-only field on a camera take is refused before anything changes
       const { recordingId: id4 } = w.rt.create(owner, w.pid, { ...SCREEN, kind: 'camera' });
       await put(w, id4, 0, Buffer.alloc(10));

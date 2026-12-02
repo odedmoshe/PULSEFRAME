@@ -161,6 +161,8 @@ export const RECORDING_API = {
   partTooLarge: { status: 413, code: 'part_too_large', message: (max: number) => `a part is at most ${max} bytes`, hint: 'Send shorter slices (the page records 2-second slices).' },
   capReached: { status: 413, code: 'recording_cap_reached', message: (max: number) => `the recording reached this server's upload limit of ${max} bytes; what was recorded up to here is kept`, hint: 'The take was finished and is being imported. Record the rest as a new take, or raise PF_MAX_UPLOAD_BYTES.' },
   diskFull: { status: 507, code: 'disk_full', message: () => 'the disk is full; what was recorded up to here is kept', hint: 'The take was finished and is being imported. Free space on the disk before recording again.' },
+  /** additive (lead, after W2): a take finished with no part at all — nothing is imported */
+  empty: { status: 400, code: 'recording_empty', message: () => 'the recording holds no sound or picture; nothing was imported', hint: 'Check that the microphone, screen or camera was picked and delivering, then record again.' },
   partsMissing: { status: 409, code: 'recording_parts_missing', message: (sent: number, held: number) => `the page sent ${sent} parts but the server holds ${held}`, hint: 'The take was kept as interrupted with the parts that arrived.' },
 } as const;
 export type RecordingApiKey = keyof typeof RECORDING_API;

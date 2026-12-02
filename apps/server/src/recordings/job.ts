@@ -100,7 +100,21 @@ export class Recordings {
   private closedError(row: JobRow): ApiError {
     const i = row.input as RecordingJobInput;
     if (i.finish?.reason === 'recording_cap_reached') { const max = uploadCapFor(this.deps.cfg); return recordingError('capReached', { recordingId: row.id, maxBytes: max }, max); }
+    if (i.finish?.reason === 'disk_full') return recordingError('diskFull', { recordingId: row.id, kept: true });
     return recordingError('closed', { recordingId: row.id, status: row.status }, row.status);
+  }
+  /** A take the SERVER stopped (the upload cap or a full disk) that still waits for the page's finish (lead, after W2). */
+  private serverStopped(row: JobRow): boolean {
+    const i = row.input as RecordingJobInput;
+    return row.status === 'running' && i.stage === 'recording' && (i.finish?.reason === 'recording_cap_reached' || i.finish?.reason === 'disk_full');
+  }
+  /**
+   * The server ends the take (cap or full disk) and keeps what arrived: the reason is written now, the page's finish brings its
+   * measurements (startOffsetUs, activeMs, surface) and the take is imported then; without a finish the idle limit imports it.
+   */
+  private stopTake(jobId: string, input: RecordingJobInput, reason: 'recording_cap_reached' | 'disk_full'): void {
+    this.save(jobId, { ...input, lastSeenAt: Date.now(), finish: { activeMs: null, startOffsetUs: 0, interrupted: true, reason } });
+    this.arm(jobId);
   }
   private assertOpen(row: JobRow): RecordingJobInput {
     const i = row.input as RecordingJobInput;
@@ -152,7 +166,7 @@ export class Recordings {
       const cap = uploadCapFor(this.deps.cfg);
       if (header + input.partBytes + buf.length > cap) {
         if (input.parts === 0) { this.close(job.id, 'canceled'); throw recordingError('capReached', { recordingId: job.id, maxBytes: cap, kept: false }, cap); }
-        await this.finalize(job.id, { activeMs: null, startOffsetUs: 0, interrupted: true, reason: 'recording_cap_reached' });
+        this.stopTake(job.id, input, 'recording_cap_reached');
         return answer({ stopped: { code: 'recording_cap_reached', maxBytes: cap } });
       }
       // free space and the storage ceiling, at the first part and then every roomCheckEveryBytes (C5e, as sources/job.ts)
@@ -184,7 +198,7 @@ export class Recordings {
       this.save(job.id, input);
       this.arm(job.id);
       if (header + after >= cap) {
-        await this.finalize(job.id, { activeMs: null, startOffsetUs: 0, interrupted: true, reason: 'recording_cap_reached' });
+        this.stopTake(job.id, input, 'recording_cap_reached');
         return answer({ stopped: { code: 'recording_cap_reached', maxBytes: cap } });
       }
       return answer();
@@ -192,7 +206,7 @@ export class Recordings {
   }
   /** A full disk ends the take and keeps what arrived (507 disk_full; C5e, plan «מה שהוקלט עד כאן נשמר»). */
   private async diskFull(jobId: string, input: RecordingJobInput, details: Record<string, unknown>): Promise<never> {
-    if (input.parts > 0) await this.finalize(jobId, { activeMs: null, startOffsetUs: 0, interrupted: true, reason: 'disk_full' });
+    if (input.parts > 0) this.stopTake(jobId, input, 'disk_full');
     else this.close(jobId, 'canceled');
     throw recordingError('diskFull', { recordingId: jobId, kept: input.parts > 0, ...details });
   }
@@ -215,22 +229,24 @@ export class Recordings {
         const out = row.output as RecordingJobOutput | null;
         return { recordingId: job.id, importJob: this.deps.imports.view(this.store.getJob(prev.importJobId)), ...(out?.interrupted ? { interrupted: true as const } : {}) };
       }
-      const input = this.assertOpen(row);
+      const stoppedBy = this.serverStopped(row) ? prev.finish!.reason : undefined;
+      const input = stoppedBy ? prev : this.assertOpen(row);
       if (input.kind !== 'screen' && (body.surface !== undefined || body.computerSound !== undefined)) throw new ApiError(400, 'invalid_request', 'only a screen recording reports its surface and computer sound');
       if (input.kind !== 'voice' && body.voiceOver !== undefined) throw new ApiError(400, 'invalid_request', 'only a voice recording is a voice-over');
       if (input.parts === 0) {
         this.close(job.id, 'canceled');
         if (body.parts > 0) throw recordingError('partsMissing', { recordingId: job.id, sent: body.parts, held: 0 }, body.parts, 0);
-        throw new ApiError(400, 'empty_upload', 'the recording holds no bytes; nothing was imported', { recordingId: job.id }, 'Record again.');
+        throw recordingError('empty', { recordingId: job.id, kind: input.kind });
       }
       if (!this.deps.imports) throw new ApiError(503, 'imports_unavailable', 'the import queue is not running in this server', {}, 'The take is kept; finish it again once the server runs its import queue.');
-      const missing = body.parts !== input.parts || body.bytes !== input.partBytes;
-      const interrupted = missing || body.interrupted === true;
+      // after the server's own stop the page may count the part that was refused: that is not a missing part
+      const missing = stoppedBy ? body.parts < input.parts : body.parts !== input.parts || body.bytes !== input.partBytes;
+      const interrupted = missing || body.interrupted === true || stoppedBy !== undefined;
       const fin: Finish = {
         activeMs: body.activeMs, startOffsetUs: body.startOffsetUs,
         ...(body.surface !== undefined ? { surface: body.surface } : {}), ...(body.computerSound !== undefined ? { computerSound: body.computerSound } : {}),
         ...(body.voiceOver ? { voiceOver: body.voiceOver } : {}),
-        ...(interrupted ? { interrupted: true as const, reason: missing ? 'parts_missing' as const : 'page' as const } : {}),
+        ...(interrupted ? { interrupted: true as const, reason: stoppedBy ?? (missing ? 'parts_missing' as const : 'page' as const) } : {}),
       };
       const importJob = await this.finalize(job.id, fin);
       return { recordingId: job.id, importJob: this.deps.imports.view(importJob), ...(interrupted ? { interrupted: true as const } : {}), ...(missing ? { missing: { sent: body.parts, held: input.parts } } : {}) };
@@ -248,7 +264,7 @@ export class Recordings {
   private cancelTake(jobId: string): 'canceled' | 'already-finished' {
     const row = this.store.getJob(jobId);
     const i = row.input as RecordingJobInput;
-    if (!OPEN.has(row.status) || i.stage !== 'recording' || i.finish) return 'already-finished';
+    if (!OPEN.has(row.status) || i.stage !== 'recording' || (i.finish && !this.serverStopped(row))) return 'already-finished';
     this.close(jobId, 'canceled');
     return 'canceled';
   }
@@ -317,13 +333,13 @@ export class Recordings {
     const row = this.row(jobId);
     if (!row || row.status !== 'running') return;
     const i = row.input as RecordingJobInput;
-    if (i.stage !== 'recording' || i.finish) return;
+    if (i.stage !== 'recording' || (i.finish && !this.serverStopped(row))) return;
     if (this.busy.has(jobId)) return this.arm(jobId); // a part is being written: not idle
     const since = Date.now() - i.lastSeenAt;
     if (since < this.idleMs) return this.arm(jobId, this.idleMs - since);
     if (i.parts === 0) { this.close(jobId, 'canceled'); return; }
     this.busy.add(jobId);
-    try { await this.finalize(jobId, { activeMs: null, startOffsetUs: 0, interrupted: true, reason: 'idle' }); } catch { /* the row stays running; recovery or the next start finishes it */ } finally { this.busy.delete(jobId); }
+    try { await this.finalize(jobId, i.finish ? null : { activeMs: null, startOffsetUs: 0, interrupted: true, reason: 'idle' }); } catch { /* the row stays running; recovery or the next start finishes it */ } finally { this.busy.delete(jobId); }
   }
 
   /**
