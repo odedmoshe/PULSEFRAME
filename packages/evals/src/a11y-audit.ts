@@ -283,6 +283,8 @@ async function main() {
   // the phone drop's dialog is audited with a live code: the door may bind loopback for this audit only (startServer's override)
   const s = await startServer({ port: 0, dataDir: path.join(art, 'data'), dropPort: 0, dropAdmitAddresses: ['127.0.0.1'] });
   const h = { authorization: `Bearer ${s.auth.tokens.agent}`, connection: 'close' };
+  // the owner's REST calls (status and JSON body), for scenarios whose state needs the owner's own run (a11y-engines.ts engines-result-card)
+  const ownerCall = async (method: string, p: string, body?: unknown) => { const r = await fetch(`${s.url}/api/v1${p}`, { method, headers: { authorization: `Bearer ${s.auth.tokens.owner}`, connection: 'close', ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); return { status: r.status, body: await r.json().catch(() => null) as any }; };
   const post = async (p: string, body: unknown) => (await fetch(`${s.url}/api/v1${p}`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify(body) })).json() as Promise<any>;
   const browser = await chromium.launch();
   const report: any = { ranAt: new Date().toISOString(), machine: { platform: `${os.type()} ${os.release()} ${os.arch()}`, browser: browser.version() }, scope: 'Automated heuristic audit of the editor with all Inspector panels shown and one clip selected, in the dark theme (every state) and the light theme (the main states), in Hebrew and English. Not a WCAG conformance claim; no screen-reader or user testing.', runs: [] };
@@ -1074,9 +1076,9 @@ async function main() {
       });
       // «מנועים» (wave 8 engines): Settings and the run dialog (a11y-engines.ts)
       for (const sc of enginesA11yScenarios) await guarded([sc.id], async () => {
-        const r = await sc.prepare({ page, lang, pid });
+        const r = await sc.prepare({ page, lang, pid, api: ownerCall });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
-        await sc.leave?.({ page, lang, pid });
+        await sc.leave?.({ page, lang, pid, api: ownerCall });
       });
       // «שמירת הסרט כתבנית» (wave 8 owntemplate): the drawer's own section, the save dialog with its lists, a toast inside it (a11y-owntemplate.ts)
       for (const sc of ownTemplateA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
@@ -1087,23 +1089,8 @@ async function main() {
         await sc.leave?.({ page, lang });
       });
       // «פרסום» (wave 8 publish): the publish step opened from a finished export (modal, inside the export sheet), and Settings ›
-      // «חיבורים» with the YouTube card (no client stored in the audit's data folder: needs_client). Self-contained; added last.
-      await guarded(['publish-dialog', 'publish-youtube-card'], async () => {
-        if (await page.getByTestId('export-sheet').count() === 0) await page.getByTestId('export').click();
-        await page.getByTestId('export-sheet').waitFor({ timeout: 8000 });
-        if (await page.getByTestId('export-download').count() === 0) { await page.getByTestId('export-start').click(); await page.getByTestId('export-download').waitFor({ timeout: 300_000 }); }
-        await page.getByTestId('publish-open').click();
-        await page.getByTestId('publish-step').waitFor({ timeout: 8000 });
-        await page.waitForTimeout(400);
-        await auditState('publish-dialog', { shown: (await page.getByTestId('publish-field-title').count()) === 1 && (await page.getByTestId('publish-send').count()) === 1 }, true);
-        await page.keyboard.press('Escape'); await page.getByTestId('publish-step').waitFor({ state: 'detached', timeout: 5000 });
-        await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
-        await page.getByTestId('rail-settings').click();
-        await page.getByTestId('publish-connect-youtube').waitFor({ timeout: 10_000 });
-        await page.getByTestId('publish-connect-youtube').scrollIntoViewIfNeeded();
-        await auditState('publish-youtube-card', { shown: (await page.getByTestId('publish-connect-client-secret').getAttribute('type')) === 'password' }, true);
-        await page.keyboard.press('Escape'); await page.getByTestId('settings-dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
-      });
+      // «חיבורים» with the YouTube card (no client stored in the audit's data folder: needs_client). Self-contained (publishA11yStates).
+      await publishA11yStates(page, auditState, guarded);
       if (await page.getByTestId('cache-fast-switch').count() === 0) { await page.getByTestId('export').click(); await page.getByTestId('cache-fast-switch').waitFor({ timeout: 8000 }).catch(() => {}); }
       if ((await page.getByTestId('cache-fast-switch').getAttribute('aria-checked').catch(() => null)) === 'true') await page.getByTestId('cache-fast-switch').click();
       if (await page.getByTestId('export-sheet').count()) { await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {}); }
@@ -1540,12 +1527,14 @@ async function main() {
         await sc.leave?.({ page, lang, pid });
       });
       for (const sc of enginesA11yScenarios) await guarded([sc.id], async () => {
-        const r = await sc.prepare({ page, lang, pid });
+        const r = await sc.prepare({ page, lang, pid, api: ownerCall });
         await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal);
-        await sc.leave?.({ page, lang, pid });
+        await sc.leave?.({ page, lang, pid, api: ownerCall });
       });
       // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
       await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
+      // «פרסום» (wave 8 publish) in the light theme: the same two states as the dark pass
+      await publishA11yStates(page, auditState, guarded);
       // «תמונה חיה» (wave 8 living): the block offered, the block on, the depth dialog (modal), on their own scratch project in the light theme (a11y-living.ts)
       for (const sc of livingA11yScenarios) await guarded([sc.id], async () => {
         const r = await sc.prepare({ page, lang });
@@ -1624,4 +1613,28 @@ async function qcA11yStates(c: { page: import('playwright').Page; lang: 'he' | '
   } finally {
     await pg.close();
   }
+}
+
+/**
+ * «פרסום» (wave 8 publish): the publish step opened from a finished export (modal, inside the export sheet), and Settings › «חיבורים»
+ * with the YouTube card (no client stored in the audit's data folder: needs_client; nothing is sent to Google). Used by the dark and the
+ * light pass; a step that throws records both states as not shown (guarded).
+ */
+async function publishA11yStates(page: Page, auditState: (name: string, extra?: Record<string, unknown>, modal?: boolean) => Promise<void>, guarded: (names: string[], run: () => Promise<void>) => Promise<void>): Promise<void> {
+  await guarded(['publish-dialog', 'publish-youtube-card'], async () => {
+    if (await page.getByTestId('export-sheet').count() === 0) await page.getByTestId('export').click();
+    await page.getByTestId('export-sheet').waitFor({ timeout: 8000 });
+    if (await page.getByTestId('export-download').count() === 0) { await page.getByTestId('export-start').click(); await page.getByTestId('export-download').waitFor({ timeout: 300_000 }); }
+    await page.getByTestId('publish-open').click();
+    await page.getByTestId('publish-step').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(400);
+    await auditState('publish-dialog', { shown: (await page.getByTestId('publish-field-title').count()) === 1 && (await page.getByTestId('publish-send').count()) === 1 }, true);
+    await page.keyboard.press('Escape'); await page.getByTestId('publish-step').waitFor({ state: 'detached', timeout: 5000 });
+    await page.keyboard.press('Escape'); await page.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+    await page.getByTestId('rail-settings').click();
+    await page.getByTestId('publish-connect-youtube').waitFor({ timeout: 10_000 });
+    await page.getByTestId('publish-connect-youtube').scrollIntoViewIfNeeded();
+    await auditState('publish-youtube-card', { shown: (await page.getByTestId('publish-connect-client-secret').getAttribute('type')) === 'password' }, true);
+    await page.keyboard.press('Escape'); await page.getByTestId('settings-dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  });
 }
