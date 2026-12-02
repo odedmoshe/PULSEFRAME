@@ -498,8 +498,8 @@ describe('agents (open and guarded mode)', () => {
     const w = await rest(owner, 'GET', '/api/v1/open-warnings');
     const row = JSON.stringify(w.body);
     expect(row).toContain('agent_generate');
-    const entry = (w.body.log ?? w.body.jobs ?? w.body.warnings ?? []).find?.((x: { jobId?: string }) => x.jobId === v.jobId);
-    if (entry) expect(entry.warning).toMatchObject({ code: 'agent_generate', actor: 'agent:local', count: 2, cents: 12, sent: 'Sent to Google Gemini: the words only' });
+    const entry = w.body.entries.find((x: { jobId?: string }) => x.jobId === v.jobId);
+    expect(entry.warning).toMatchObject({ code: 'agent_generate', actor: 'agent:local', count: 2, cents: 12, sent: 'Sent to Google Gemini: the words only' });
     expect(store.getJob(v.jobId).input.openWarnings[0]).toMatchObject({ code: 'agent_generate', he: expect.stringContaining('נשלח ל־Google Gemini: הטקסט בלבד'), en: expect.stringContaining('Sent to Google Gemini: the words only') });
     // the agent applies within the limits too (an op, one undo)
     const ap = await rpc(agent, 'tools/call', { name: 'apply_generation', arguments: { projectId: pid, jobId: v.jobId, candidate: 0 } });
