@@ -11,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
-import { diffEntities, migrateProject, restoreEntities, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
+import { applyTransaction, createProject, diffEntities, migrateProject, restoreEntities, validateProject, type OpCall, type ProjectDocument } from '@pulseframe/core';
 import { f, kitchenSink, R, tx, video } from '../../core/src/crossFeature.testFixture.ts';
 import { evaluate } from './evaluate.ts';
 import { unitPose } from './textAnimation.ts';
@@ -19,6 +19,8 @@ import { unitPose } from './textAnimation.ts';
 
 const allClips = (d: ProjectDocument) => Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips));
 const undone = (before: ProjectDocument, after: ProjectDocument) => { const back = structuredClone(after); restoreEntities(back, diffEntities(before, after).map((c) => ({ id: c.id, state: c.before }))); return back; };
+/** Redo as the server does it: the recorded after-states put back onto the document before the edit. */
+const redone = (before: ProjectDocument, after: ProjectDocument) => { const fwd = structuredClone(before); restoreEntities(fwd, diffEntities(before, after).map((c) => ({ id: c.id, state: c.after }))); return fwd; };
 /** References that name nothing any more. An effect clip's target clip that is gone is a documented, valid state (ADR-0016 target). */
 function dangling(d: ProjectDocument): string[] {
   const issues: string[] = [];
@@ -114,12 +116,13 @@ export const SITES: Site[] = [
 
 describe('cross-feature seams: every optional field at once', () => {
   for (const site of SITES) {
-    it(`${site.name}: validates, undoes exactly, leaves nothing dangling`, () => {
+    it(`${site.name}: validates, undoes and redoes exactly, leaves nothing dangling`, () => {
       const w = kitchenSink();
       const before = dangling(w.doc);
       const r = tx(w.doc, site.ops(w));
       expect(validateProject(r.doc)).toEqual([]);
       expect(undone(w.doc, r.doc)).toEqual(w.doc);
+      expect(redone(w.doc, r.doc)).toEqual(r.doc);
       expect(dangling(r.doc)).toEqual(before);
     });
   }
@@ -188,6 +191,38 @@ describe('split of a picture that plays at another speed, backwards or with a gr
       const r = tx(prep, [{ op: 'split_clip', args: { clipId: w.pic, at: f(at), includeLinked: false } }]);
       expect(validateProject(r.doc)).toEqual([]);
       expect(renderDiffs(prep, r.doc, (k) => k, 420, [w.pic])).toEqual([]);
+    });
+  }
+});
+
+describe('exact time on a long timeline (ADR-0003): no drift at 29.97 and 23.976 after ten hours', () => {
+  for (const rate of [{ num: 30000, den: 1001 }, { num: 24000, den: 1001 }]) {
+    it(`${rate.num}/${rate.den}: frame index, source frame, keyframe value and sound sample of a clip deep into the programme are exact after split, trim and slip`, () => {
+      const F = (k: number) => T.frameTime(k, rate);
+      const hours = Math.floor((10 * 3600 * rate.num) / rate.den); // frames in ten hours
+      const asset = { ...video('7'), duration: F(hours + 10), video: { width: 1280, height: 720, frameRate: rate, codec: 'h264', rotation: 0, frameCount: hours + 10 } };
+      let r = applyTransaction(createProject({ id: 'prj_long', name: 'long', frameRate: rate }), [{ op: 'import_asset', args: { asset } }], { idSeed: 'lg0_', actor: 'test', allowInternal: true });
+      const A = r.results[0]!.output!.assetId as string;
+      const start = hours - 3000, len = 2000, srcIn = hours - 5003;
+      r = applyTransaction(r.doc, [{ op: 'add_clip', args: { assetId: A, start: F(start), duration: F(len), sourceIn: F(srcIn) } }], { idSeed: 'lg1_', actor: 'test' });
+      const pic = r.results[0]!.output!.clipId as string, snd = r.results[0]!.output!.audioClipId as string;
+      r = applyTransaction(r.doc, [
+        { op: 'set_keyframe', args: { clipId: pic, property: 'x', time: F(0), value: 0 } }, { op: 'set_keyframe', args: { clipId: pic, property: 'x', time: F(1000), value: 1 } },
+        { op: 'split_clip', args: { clipId: pic, at: F(start + 777) } }, { op: 'trim_clip', args: { clipId: pic, edge: 'start', to: F(start + 101) } }, { op: 'slip_clip', args: { clipId: pic, by: F(7) } },
+      ], { idSeed: 'lg2_', actor: 'test' });
+      expect(validateProject(r.doc)).toEqual([]);
+      for (const k of [start + 101, start + 500, start + 776, start + 777, start + 1500, start + len - 1]) {
+        const g = evaluate(r.doc, F(k));
+        expect(g.frameIndex).toBe(k);
+        const v = g.layers.find((l) => l.kind === 'video') as { sourceFrameIndex: number; transform: { x: number } };
+        const slipped = k < start + 777 ? 7 : 0; // slip_clip moved the left halves (picture and sound) only
+        expect([k, v.sourceFrameIndex]).toEqual([k, srcIn + (k - start) + slipped]);
+        // the key from 0 to 1 over 1000 frames of the original clip, linear: exactly (k − start) / 1000 up to the float of one division
+        expect(Math.abs(v.transform.x - Math.min(1, (k - start) / 1000))).toBeLessThan(1e-12);
+        expect(g.audio.length).toBe(1);
+        expect(T.eq(g.audio[0]!.sourceTime, F(srcIn + (k - start) + slipped))).toBe(true);
+        expect(k < start + 777 ? g.audio[0]!.clipId === snd : g.audio[0]!.clipId !== snd).toBe(true);
+      }
     });
   }
 });
