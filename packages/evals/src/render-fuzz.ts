@@ -273,7 +273,7 @@ async function main() {
             const worst = (x: Buffer, y: Buffer) => { if (x.length !== n || y.length !== n) return 999; let m = 0; for (let k = 0; k < n; k++) { const dd = Math.abs(x[k]! - y[k]!); if (dd > m) m = dd; } return m; };
             parity.push({ frame: i, features: featuresAt(i), stillMeanLevel: Number(level(still).toFixed(1)), painted, previewSize: `${b64.w}x${b64.h}`, previewVsStill: { mean: mad(preview, still), worst: worst(preview, still) }, exportVsStill: { mean: mad(exported, still) } });
           }
-        } catch (e) { problems.push(`parity check did not run: ${String(e).slice(0, 140)}`); }
+        } catch (e) { problems.push(`parity check did not run: ${String(e).slice(0, 400)}`); }
         finally { await ep.close(); fs.rmSync(row._export, { force: true }); }
         row.parity = parity;
         // the preview and the still are the same code and both lossless: they must agree almost exactly; the export is lossy H.264
