@@ -91,7 +91,9 @@ describe('wording rows, labels, stubs', () => {
   it('skillOpVersions reads the registry; the built functions answer (the core is built: SKILLS_BUILT.core)', () => {
     expect(skillOpVersions([look])).toEqual({ apply_look: getOp('apply_look')!.version });
     expect(() => validateSkillParts([look, gain], {}, { rehearse: false })).not.toThrow(SkillsNotBuiltError);
-    expect(validateSkillParts([look, gain], {}, { rehearse: false }).parts.map((x) => x.key)).toEqual(['look', 'gain']);
+    const v = validateSkillParts([look, gain], {}, { rehearse: false });
+    // no stored op versions: every part is rehearsed; `warm` is not a look of the catalogue, so the look part is dropped alone (not_found), the gain part kept (C8)
+    expect({ kept: v.parts.map((x) => x.key), dropped: v.dropped.map((d) => [d.key, d.code]) }).toEqual({ kept: ['gain'], dropped: [['look', 'rehearsal']] });
     expect(SKILLS_BUILT).toEqual({ core: true, server: true, ui: true, proof: false });
   });
 });
