@@ -79,22 +79,62 @@ export function ownAddresses(): Set<string> {
   for (const list of Object.values(os.networkInterfaces())) for (const i of list ?? []) { const n = normaliseAddress(i.address); if (n) out.add(n.address); }
   return out;
 }
-/** The default policy (see the header). `address` is normalised. */
+/**
+ * IPv4 ranges by verdict (IANA IPv4 Special-Purpose Address Registry, checked 2026-12-02; whole-system audit round 2). `refuse`: this
+ * machine, not reachable on the internet, documentation and benchmarking ranges, multicast, reserved and broadcast. `private`: home
+ * and carrier networks (a NAS), allowed with the warning link_private_network. Ranges the registry marks globally reachable (AS112,
+ * AMT, 192.31.196.0/24 …) stay public.
+ */
+export const V4_REFUSED: readonly (readonly [string, number])[] = [
+  ['0.0.0.0', 8], ['127.0.0.0', 8], ['169.254.0.0', 16], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['198.18.0.0', 15],
+  ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
+];
+export const V4_PRIVATE: readonly (readonly [string, number])[] = [['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['100.64.0.0', 10]];
+/** IPv6 prefixes refused outright (beyond ::, ::1, link-local and multicast): not globally reachable or documentation (same registry). */
+const V6_REFUSED: readonly (readonly [number[], number])[] = [
+  [[0x0064, 0xff9b, 0x0001], 48], // local-use IPv4/IPv6 translation (RFC 8215)
+  [[0x0100, 0, 0, 0], 64], // discard-only
+  [[0x2001, 0x0002, 0], 48], // benchmarking
+  [[0x2001, 0x0db8], 32], // documentation
+  [[0x2001, 0x0010], 28], // ORCHID (deprecated)
+  [[0x3fff, 0], 20], // documentation (RFC 9637)
+  [[0x5f00], 16], // segment routing (SRv6) SIDs
+  [[0xfec0], 10], // site-local (deprecated)
+];
+const inV6 = (g: number[], prefix: number[], bits: number) => {
+  for (let i = 0, left = bits; left > 0; i++, left -= 16) {
+    const m = left >= 16 ? 0xffff : (0xffff << (16 - left)) & 0xffff;
+    if (((g[i]! ^ (prefix[i] ?? 0)) & m) !== 0) return false;
+  }
+  return true;
+};
+function classifyV4(address: string): 'refuse' | 'private' | 'public' {
+  if (V4_REFUSED.some(([b, n]) => inV4(address, b, n))) return 'refuse';
+  if (V4_PRIVATE.some(([b, n]) => inV4(address, b, n))) return 'private';
+  return 'public';
+}
+/** IPv4 addresses an IPv6 address carries to a router that unwraps them: 6to4 (2002::/16) and Teredo (2001::/32, server and client). */
+export function embeddedV4(g: number[]): string[] {
+  if (g[0] === 0x2002) return [v4FromGroups(g[1]!, g[2]!)];
+  if (g[0] === 0x2001 && g[1] === 0) return [v4FromGroups(g[2]!, g[3]!), v4FromGroups(g[6]! ^ 0xffff, g[7]! ^ 0xffff)];
+  return [];
+}
+/** The default policy (see the header). `address` is normalised (IPv4-mapped, -compatible and NAT64 64:ff9b::/96 are IPv4 by then). */
 export const defaultAddressPolicy: AddressPolicy = {
   classify(address, family) {
     if (ownAddresses().has(address)) return 'refuse';
-    if (family === 4) {
-      if (inV4(address, '0.0.0.0', 8) || inV4(address, '127.0.0.0', 8) || inV4(address, '169.254.0.0', 16) || inV4(address, '224.0.0.0', 4) || inV4(address, '240.0.0.0', 4)) return 'refuse';
-      if (inV4(address, '10.0.0.0', 8) || inV4(address, '172.16.0.0', 12) || inV4(address, '192.168.0.0', 16) || inV4(address, '100.64.0.0', 10)) return 'private';
-      return 'public';
-    }
+    if (family === 4) return classifyV4(address);
     const g = v6Groups(address);
     if (!g) return 'refuse';
     if (g.every((x) => x === 0)) return 'refuse'; // ::
     if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return 'refuse'; // ::1
     if ((g[0]! & 0xffc0) === 0xfe80) return 'refuse'; // link-local
     if ((g[0]! & 0xff00) === 0xff00) return 'refuse'; // multicast
-    if ((g[0]! & 0xfe00) === 0xfc00) return 'private'; // ULA
+    if (V6_REFUSED.some(([p, n]) => inV6(g, p, n))) return 'refuse';
+    // 6to4 and Teredo carry an IPv4 address a relay unwraps: as strict as the strictest one it carries
+    const carried = embeddedV4(g).map((a) => (ownAddresses().has(a) ? 'refuse' : classifyV4(a)));
+    if (carried.includes('refuse')) return 'refuse';
+    if ((g[0]! & 0xfe00) === 0xfc00 || carried.includes('private')) return 'private'; // ULA, or a home address inside
     return 'public';
   },
 };
