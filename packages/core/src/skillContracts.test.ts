@@ -1,13 +1,12 @@
 /**
- * The core contract of «מיומנויות» (wave 8 skills; skillContract.ts, skill.ts). The lead's rows are real tests; the `todo` rows are
- * what W1 makes pass IN ITS OWN test files (skill.test.ts, skill.property.test.ts): this file is frozen after the pre-pass and the
- * integrator deletes the todo rows.
+ * The core contract of «מיומנויות» (wave 8 skills; skillContract.ts, skill.ts). The lead's rows are real tests; W1's rows live in
+ * skill.test.ts and skill.property.test.ts (the integrator deleted the todo rows that stood here).
  */
 import { describe, expect, it } from 'vitest';
 import {
   cleanSkillName, getOp, summarizeNotUndone, TOOL_EFFECTS, LESSON_OP, SKILL_API, SKILL_LIMITS, SKILL_MCP_TOOLS, SKILL_WARNINGS, SkillDefSchema, SkillExportSchema, skillExportOf,
   skillFileName, skillLabel, skillOpVersions, skillPromptLine, SkillRunBodySchema, SkillSaveBodySchema, SkillsFileSchema, SkillsNotBuiltError,
-  validateSkillParts, type LessonPart, type SkillSummary,
+  SKILLS_BUILT, validateSkillParts, type LessonPart, type SkillSummary,
 } from './index.ts';
 
 const look: LessonPart = { key: 'look', kind: 'look', steps: [{ op: 'apply_look', args: { clipId: { $slot: 'clip' }, lookId: 'warm' } }] };
@@ -89,19 +88,13 @@ describe('wording rows, labels, stubs', () => {
     expect(skillLabel('skl_aaaaaaaa')).toBe('Skill skl_aaaaaaaa');
     expect(SKILL_MCP_TOOLS).toEqual(['list_skills', 'run_skill', 'save_skill', 'delete_skill', 'export_skill', 'import_skill']);
   });
-  it('skillOpVersions reads the registry; the unbuilt functions throw the typed error', () => {
+  it('skillOpVersions reads the registry; the built functions answer (the core is built: SKILLS_BUILT.core)', () => {
     expect(skillOpVersions([look])).toEqual({ apply_look: getOp('apply_look')!.version });
-    expect(() => validateSkillParts([look, gain], {}, { rehearse: false })).toThrow(SkillsNotBuiltError);
+    expect(() => validateSkillParts([look, gain], {}, { rehearse: false })).not.toThrow(SkillsNotBuiltError);
+    const v = validateSkillParts([look, gain], {}, { rehearse: false });
+    // no stored op versions: every part is rehearsed; `warm` is not a look of the catalogue, so the look part is dropped alone (not_found), the gain part kept (C8)
+    expect({ kept: v.parts.map((x) => x.key), dropped: v.dropped.map((d) => [d.key, d.code]) }).toEqual({ kept: ['gain'], dropped: [['look', 'rehearsal']] });
+    expect(SKILLS_BUILT).toEqual({ core: true, server: true, ui: true, proof: true });
   });
 });
 
-describe('W1 rows (made real in skill.test.ts / skill.property.test.ts)', () => {
-  it.todo('validateSkillParts: a part with a retired kind, an unknown op or a LEARN `no` op is dropped alone; the other parts are kept (C8)');
-  it.todo('validateSkillParts: an op-version mismatch rehearses the part and keeps it when the rehearsal passes (opChanged), drops it `rehearsal` when not');
-  it.todo('validateSkillParts refuses every LEARN `no` op as a step, a literal clip id, $assetHash, update_text.text, a font outside the catalogue, add_clip (proof check 9 a–e)');
-  it.todo('rehearseSkillPart passes for every LESSON_STEP_OPS op with a valid step on rehearsalDocument(), and fails only on invalid_args / forbidden_op / unknown_op');
-  it.todo('foldLinkGroups / selectSkillTargets: no link group appears twice among the targets, for explicit targets and for every selector (property, C3)');
-  it.todo('selectSkillTargets kind: video/picture by asset kind (never lut), title = clip.type text (never drawn), sound = audio-track clip with no picture partner; timeline order; cap with left count');
-  it.todo('skillLessonArgs: sourceClipId = learnedFrom.clipId in its own project else the skill id; learnedFrom.clipId never among the targets');
-  it.todo('skillIdOf is deterministic over canonical {selector, parts}; skillFromLesson strips fromTx/detail and picks the title-kind default only for all-title skills');
-});

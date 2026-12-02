@@ -154,7 +154,12 @@ export const SkillSaveBodySchema = z.object({
 }).strict();
 export type SkillSaveBody = z.infer<typeof SkillSaveBodySchema>;
 export interface SkillSaveAnswer { outcome: 'saved' | 'draft'; skillId: string | null; skill: SkillFull; notLearned: NotLearnedRow[]; warnings: SkillWarningRow[] }
-export interface SkillDeleteAnswer { skillId: string; deleted: true; /** an agent's delete is outside «ביטול הכול»: the file to import it back */ undoable: false; export: SkillExport }
+export interface SkillDeleteAnswer {
+  skillId: string; deleted: true; /** an agent's delete is outside «ביטול הכול»: the file to import it back */ undoable: false;
+  /** null for an entry this build could not read (a future format, a broken entry): then `stored` holds the entry as it was */
+  export: SkillExport | null; stored?: unknown;
+  /** `not_undoable`, always */ warnings: SkillWarningRow[];
+}
 export const SkillImportQuerySchema = z.object({ dryRun: z.enum(['1', 'true']).optional() }).strict();
 export interface SkillImportAnswer { outcome: 'imported' | 'already_saved' | 'planned'; skillId: string | null; kept: string[]; dropped: SkillDroppedPart[]; warnings: SkillWarningRow[] }
 /** POST /api/v1/projects/:id/skills/:skillId/run (MCP run_skill adds projectId and skillId; C4: the key is in the MCP schema). */
@@ -170,11 +175,16 @@ export interface SkillRunAnswer {
   outcome: (typeof SKILL_RUN_OUTCOMES)[number];
   /** unchanged for planned and nothing_matched */
   revision: number; transactionId: string | null;
+  /** CLIPS: `targets` = the clips the run was asked for (after the link-group fold and the cap); `applied` = the clips at least one
+   * step changed (distinct clip ids of apply_lesson's `applied` rows). Skipped steps are rows (clip × part) in `skipped`/`skippedByCode`. */
   targets: number; applied: number;
   /** the first SKILL_LIMITS.skippedRows rows; every skip counted in skippedByCode */
   skipped: LessonSkip[]; skippedByCode: Record<string, number>;
   rounded: number; opChanged: string[];
   cap?: { left: number };
+  /** version 1 walks the MAIN sequence only: with a `kind` selector, no named targets and other sequences in the project, the main
+   * sequence's id and how many sequences were not searched (the editor says so beside the dry run) */
+  sequence?: { searched: string; notSearched: number };
   warnings: SkillWarningRow[];
 }
 /** What selectSkillTargets answers (skill.ts). */
@@ -268,7 +278,7 @@ export const skillFileName = (name: string): string => `${(name.replace(/[\\/:*?
 
 // ---------- built flags ----------
 /** Flipped by the integrator when each part passes (core W1, server W2, interface W3, proof). */
-export const SKILLS_BUILT = { core: false, server: false, ui: false, proof: false } as const;
+export const SKILLS_BUILT = { core: true, server: true, ui: true, proof: true } as const;
 
 /** Thrown by a pure function of this track that is not built yet (skill.ts stubs). */
 export class SkillsNotBuiltError extends Error {

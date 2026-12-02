@@ -1,13 +1,15 @@
 /**
  * proof:skills — «מיומנויות» end to end (wave 8 skills), against the real server (startServer, port 0), in BOTH server modes like
- * proof:teach. Plan §5 as corrected by skills-verify C1–C11 and the lead's cuts (no consensus distiller, no run-view draft, no
- * import/export interface). Fixtures made at proof time (ffmpeg testsrc2 + sine 2 s 320x180 as teach-proof.server.ts, a still, a
- * title, an audio-only clip, a 25 fps second project, a second data folder), deleted at the end. Model calls only through a LABELLED
- * scripted adapter or a LABELLED spy provider; never a real model. Until SKILLS_BUILT.server it prints every check as todo and exits
- * 2 (blocked: not built). Exit 0 only when every check passes; 1 on a failure; 2 when a check could not run here.
- * Run through /home/user/PULSEFRAME/.artifacts/heavy. Evidence: docs/evidence/skills-proof.json. W2 writes checks 1–15, W3 check 16.
+ * proof:teach (PF_MODE; proof-mode.ts makes it guarded unless set; `PF_MODE=open pnpm proof:skills` runs the open entry). Plan §5 as
+ * corrected by skills-verify C1–C11 and the lead's cuts (no consensus distiller, no run-view draft, no import/export interface).
+ * Checks 1–15: skills-proof.server.ts (W2). Check 16: W3's skills-proof.ui.ts (loaded when it is there; else the check waits).
+ * Fixtures made at proof time (ffmpeg testsrc2 + sine 2 s 320x180, a still, a tone, a 25 fps project, a second data folder), deleted
+ * at the end. Model calls only through a LABELLED scripted adapter wrapped in a LABELLED spy; never a real model.
+ * Exit 0 only when every check passes; 1 on a failure; 2 when none failed but a check is BLOCKED or waits (never counted as a pass).
+ * Run through /home/user/PULSEFRAME/.artifacts/heavy. Evidence: docs/evidence/skills-proof.json (one entry per server mode).
  */
-import { SKILLS_BUILT } from '@pulseframe/core';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export const SKILLS_PROOF_CHECKS = [
   '1 save from a clip: three owner edits (look, gain, fades) on A → POST /skills → skills.json holds one skill with 3 parts; a word planted in A\'s title, the project id and the asset ids are absent from the file bytes',
@@ -29,8 +31,36 @@ export const SKILLS_PROOF_CHECKS = [
 ] as const;
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const built = SKILLS_BUILT.server;
-  for (const c of SKILLS_PROOF_CHECKS) console.log(`${built ? 'TODO-WRITE' : 'todo'} ${c}`);
-  if (!built) { console.log(`\nproof:skills — blocked: saved skills are not built in this build (${SKILLS_PROOF_CHECKS.length} checks named)`); process.exit(2); }
-  console.error('proof:skills: the checks are named but not written yet (W2, W3)'); process.exit(1);
+  const { SKILLS_PROOF_SERVER, SKILLS_PROOF_SERVER_BUILT, stopSkillsProofServers } = await import('./skills-proof.server.ts');
+  if (!SKILLS_PROOF_SERVER_BUILT) {
+    for (const c of SKILLS_PROOF_CHECKS) console.log(`todo ${c}`);
+    console.log(`\nproof:skills — blocked: saved skills are not built in this build (${SKILLS_PROOF_CHECKS.length} checks named)`);
+    process.exit(2);
+  }
+  // check 16 is W3's (skills-proof.ui.ts); until it is merged the check waits, never a pass
+  let ui: (() => Promise<true | string>) | null = null;
+  const uiFile = path.join(import.meta.dirname, 'skills-proof.ui.ts');
+  if (fs.existsSync(uiFile)) { const mod = await import(uiFile) as { runSkillsUiCheck?: () => Promise<true | string> }; ui = mod.runSkillsUiCheck ?? null; }
+  const mode = process.env.PF_MODE === 'open' ? 'open' : 'guarded';
+  const results: { id: string; status: 'pass' | 'fail' | 'blocked'; detail: string; check: string }[] = [];
+  console.log(`proof:skills in ${mode} server mode`);
+  for (const check of SKILLS_PROOF_CHECKS) {
+    const id = check.split(' ')[0]!;
+    const run = id === '16' ? ui : SKILLS_PROOF_SERVER[id];
+    let r: true | string;
+    try { r = run ? await run() : id === '16' ? 'waits for W3 (skills-proof.ui.ts is not in this build)' : 'error: this check has no implementation'; } catch (e) { r = `error: ${(e as Error).message}`; }
+    const status = r === true ? 'pass' : /^(BLOCKED|waits)/.test(r) ? 'blocked' : 'fail';
+    results.push({ id, status, detail: r === true ? '' : r, check });
+    console.log(`${status.toUpperCase()} ${id}${r === true ? '' : `: ${r}`}`);
+  }
+  await stopSkillsProofServers();
+  const count = (s: string) => results.filter((x) => x.status === s).length;
+  console.log(`proof:skills (${mode}): ${count('pass')} passed, ${count('fail')} failed, ${count('blocked')} blocked or waiting, of ${results.length}`);
+  const file = path.resolve(import.meta.dirname, '../../../docs/evidence/skills-proof.json');
+  let prior: { modes?: Record<string, unknown> } = {};
+  try { prior = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first run */ }
+  const modes = { ...(prior.modes ?? {}), [mode]: { passed: count('pass'), failed: count('fail'), blocked: count('blocked'), of: results.length, checks: results } };
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify({ proof: 'proof:skills', note: 'one entry per server mode (PF_MODE), each written by its own run; every model call is the LABELLED MOCK scripted model; check 13\'s crash point is simulated (labelled)', modes }, null, 2)}\n`);
+  process.exit(count('fail') ? 1 : count('blocked') ? 2 : 0);
 }

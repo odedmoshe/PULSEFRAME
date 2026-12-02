@@ -11,4 +11,4 @@ export const skillsSurface = {
   subscribe(l: () => void): () => void { listeners.add(l); return () => listeners.delete(l); },
 };
 /** True once «שמירה כמיומנות…», the run dialog and the palette entry are built (W3). Until then nothing of skills is shown. */
-export const SKILLS_UI_BUILT: boolean = false;
+export const SKILLS_UI_BUILT: boolean = true;
