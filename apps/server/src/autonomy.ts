@@ -214,4 +214,9 @@ export const OPEN_GATES: readonly OpenGate[] = [
   { id: 'E2', file: 'engines/routes.ts', needle: "if (!actsAsOwner(p) && r.submittedBy !== p.actor) throw engineError('notYours', { jobId });", decision: 'O' },
   // «פרסום» (wave 8 publish; publish/contract.ts): guarded mode keeps publishing and setting the folder to whoever acts as the owner
   { id: 'P1', file: 'publish/routes.ts', needle: "if (!actsAsOwner(p)) throw publishError('guarded', { mode: 'guarded' });", decision: 'O' },
+  // «הצעות סאונד» (wave 8 sounddesign; re-decision 2026-12-02): open mode lets every stamped agent apply and read heard/unheard; guarded
+  // keeps both to the owner. Unheard sounds read the SERVER mode: placed with a warning in open mode, refused in guarded mode.
+  { id: 'S1', file: 'soundDesign/routes.ts', needle: "if (!actsAsOwner(p)) throw soundDesignError('ownerRequired', { mode: 'guarded' }); // S1", decision: 'O' },
+  { id: 'S2', file: 'soundDesign/routes.ts', needle: 'const ownerView = actsAsOwner(p); // S2', decision: 'O' },
+  { id: 'S3', file: 'soundDesign/routes.ts', needle: 'const unheardAllowed = warnsOpen(modeCfg); // S3', decision: 'W', reads: 'mode' },
 ];

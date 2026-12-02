@@ -85,7 +85,7 @@ defineOp({
 defineOp({
   name: 'set_audience_keep',
   version: 1,
-  description: 'In a version for an audience, keep one rule as in the master on one clip («להשאיר כמו במקור»), or give the change back (keep false). Rules: effect, modulator (beat kicks), transition, text_loop; title_size in a grandparents version. The rule keeps applying to every other clip, and to clips added later.',
+  description: 'In a version for an audience, keep one rule as in the master on one clip («להשאיר כמו במקור»), or give the change back (keep false). Rules: effect, modulator (beat kicks), transition, text_loop; title_size in a grandparents version; transition_sound on a sound clip of sound suggestions that a calm version silences. The rule keeps applying to every other clip, and to clips added later.',
   args: SetAudienceKeepArgsSchema,
   apply(d, a) {
     notBuilt('set_audience_keep');
@@ -93,7 +93,9 @@ defineOp({
     if (!KEEPABLE[v.audience.profile].includes(a.rule)) throw audienceRefusal('notKeepable', { variantId: v.id, rule: a.rule, profile: v.audience.profile }, a.rule, v.audience.profile);
     const f = findClip(d, a.clipId);
     if (!f) throw audienceRefusal('clipNotFound', { clipId: a.clipId }, a.clipId);
-    if (f.track.kind === 'audio') throw audienceRefusal('clipIsSound', { clipId: a.clipId }, a.clipId);
+    if (f.track.kind === 'audio' && a.rule !== 'transition_sound') throw audienceRefusal('clipIsSound', { clipId: a.clipId }, a.clipId);
+    // transition_sound (wave 8 sounddesign, C7) is kept on a sound clip only
+    if (a.rule === 'transition_sound' && !(f.track.kind === 'audio' && f.clip.type === 'media')) throw audienceRefusal('ruleNotForClip', { clipId: a.clipId, rule: a.rule }, a.rule, a.clipId);
     const fits = a.rule === 'title_size' || a.rule === 'text_loop' ? f.clip.type === 'text' : a.rule === 'transition' ? f.clip.type === 'media' : true;
     if (!fits) throw audienceRefusal('ruleNotForClip', { clipId: a.clipId, rule: a.rule }, a.rule, a.clipId);
     const cur = v.overrides[a.clipId] ?? {};

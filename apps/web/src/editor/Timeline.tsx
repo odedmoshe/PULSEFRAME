@@ -34,6 +34,7 @@ import { TL_STRINGS, type TlStrings } from './timeline.strings.ts';
 import { assetHasBeats, timelineTempo } from './pulse.logic.ts';
 import { assetDisplayName } from './assetLabel.ts';
 import { RenderCacheLane } from './RenderCacheLane.tsx';
+import { SoundSuggestionLane } from './sounddesign/SoundSuggestionLane.tsx';
 import { captionPickAt, duplicateCaptions, laneCues } from './captionSource.logic.ts';
 import { CAP_STRINGS } from './captions.strings.ts';
 import { FilmBar } from './FilmBar.tsx';
@@ -919,6 +920,7 @@ export function Timeline() {
               </div>
               {/* the render cache's lane (ADR-0024): under the flash lane, only while the viewer's fast export is on */}
               <RenderCacheLane plan={state.segmentPlan} pxPerSecond={pps} frameRate={rate} lang={lang} onSeek={(f) => editor.seek(f)} onRefresh={() => editor.refreshPlan()} />
+              <SoundSuggestionLane pxPerSecond={pps} frameRate={rate} lang={lang} onSeek={(f) => editor.seek(f)} />
               <PlayheadCap pps={pps} beatSeconds={pulse.beatSeconds} markerFrames={markerFrames} />
             </div>
           </div>

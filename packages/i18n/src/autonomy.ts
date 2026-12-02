@@ -29,6 +29,7 @@ export const AUTONOMY_HE = {
   'autonomy.warn.upload_uncapped': 'אין תקרה לגודל של קובץ שמעלים (PF_MAX_UPLOAD_BYTES לא הוגדר). מה שקובע הוא המקום הפנוי בדיסק ותקרת האחסון, אם הוגדרה.',
   'autonomy.warn.script_long': 'בתסריט {n} משפטים, יותר מ־{max}. כל משפט הוא עבודה משלו, והן רצות בזו אחר זו; אפשר לעצור כל אחת.',
   'autonomy.warn.agent_publish': 'הסוכן {actor} פרסם את «{title}» אל {destination}. פרסום יוצא מהעורך ולא מתבטל כאן.',
+  'autonomy.warn.sound_unheard': 'נוספו {count} צלילים של הצעות הסאונד שעוד לא סומנו „טוב“ בתא הבדיקה במחשב הזה ({sounds}). אפשר לבטל ב־Ctrl+Z.',
 } as const;
 
 export const AUTONOMY_EN: Record<keyof typeof AUTONOMY_HE, string> = {
@@ -56,4 +57,5 @@ export const AUTONOMY_EN: Record<keyof typeof AUTONOMY_HE, string> = {
   'autonomy.warn.upload_uncapped': 'There is no size limit for an uploaded file (PF_MAX_UPLOAD_BYTES is not set). What counts is the free disk space and the storage ceiling, if one is set.',
   'autonomy.warn.script_long': 'The script has {n} sentences, more than {max}. Each sentence is its own job, and they run one after another; each can be stopped.',
   'autonomy.warn.agent_publish': 'The agent {actor} published "{title}" to {destination}. A publish leaves the editor and cannot be undone here.',
+  'autonomy.warn.sound_unheard': 'Added {count} sound-suggestion sounds not yet marked good in the review booth on this computer ({sounds}). Undo with Ctrl+Z.',
 };

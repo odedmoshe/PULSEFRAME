@@ -307,6 +307,9 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   'GET /api/v1/sources/:provider/search': ['no-document'], 'GET /api/v1/source-previews/:handle': ['no-document'],
   'PUT /api/v1/sources/:provider/credentials': ['owner-only'], 'DELETE /api/v1/sources/:provider/credentials': ['owner-only'],
   [`POST ${P}/sources/import`]: ['write'], [`POST ${P}/sources/link`]: ['write'],
+  // «הצעות סאונד» (wave 8 sounddesign): the sounds are catalogue facts and booth states (no document); the plan reads the reader
+  // document (clip ids, times, track names); apply plans on the whole stored document and commits
+  'GET /api/v1/sound-design/sounds': ['no-document'], [`GET ${P}/sound-suggestions`]: ['reader-document'], [`POST ${P}/sound-suggestions/apply`]: ['reader-document', 'write'],
   // «פרסום» (wave 8 publish; publish/contract.ts): destination states and settings hold no document; the plan reads the project's name
   // and the export's credit lines (no person field); a publish sends the export file and the meta given, writes no document
   'GET /api/v1/publish/destinations': ['no-document'], 'GET /api/v1/publish/settings': ['no-document'], 'PUT /api/v1/publish/settings': ['no-document'],
@@ -384,6 +387,8 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
   list_engines: ['no-document'], run_engine: ['write'], view_engine_run: ['no-document'], apply_engine_run: ['write'], get_engine_recipe: ['reader-document'], import_video_link: ['write'],
   // «מאגר» (wave 8 sources): services' answers hold no document; imports write through use_source_item and add_clip
   list_sources: ['no-document'], search_sources: ['no-document'], import_source: ['write'], import_from_link: ['write'],
+  // «הצעות סאונד» (wave 8 sounddesign): the plan from the reader document with the sounds; apply commits
+  get_sound_suggestions: ['reader-document'], apply_sound_suggestions: ['reader-document', 'write'],
   // «פרסום» (wave 8 publish): states, a plan and a job id; no document is written
   list_destinations: ['no-document'], plan_publish: ['no-document'], publish_video: ['no-document'], set_publish_folder: ['no-document'],
   // «מה יש בקליפ» (wave 8 understand): read from the reader document and the notes table; the job writes through internal ops

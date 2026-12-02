@@ -3,6 +3,7 @@
  * used by the core-level fuzz (ops-fuzz.test.ts) and the store-level fuzz (store-fuzz.test.ts).
  */
 import * as T from '@pulseframe/time';
+import { CUE_KINDS, SOUND_DESIGN_SOUNDS, soundDesignRunOf, soundGainCap } from '@pulseframe/core';
 import { animatableParams, LIVING_BUILT, MOMENTS_ALGO, AUDIO_EFFECTS, AUDIO_PRESETS, encodeNoiseProfile, GENERIC_NOISE_PROFILE, knownGridOf, LIFE_OPS_BUILT, MUSIC_GENERATOR, musicLayout, musicProvenanceParams, sha256Hex, transitionDef, type Capture, type OpCall, type ProjectDocument, fingerprint, PEOPLE_OPS_BUILT, SEQUENCE_OPS_BUILT, SEQUENCE_OPS, EASINGS, KEYFRAME_OPS, KEYFRAME_OPS_BUILT, MULTICAM_OPS, MULTICAM_OPS_BUILT, LIBRARY_OPS_BUILT, CRAFT_OPS_BUILT, ATTRIBUTE_GROUPS, STEADY_OPS_BUILT, SST, SOURCE_RANGE_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, KEEP_RULES, GRADE_CURVE_PRESETS, LESSON_OPS_BUILT, LESSON_PART_ORDER, MAP_OPS_BUILT, MAP_MODES, MAP_LOOKS, musicAt, sourceAt, type MediaClip } from '@pulseframe/core';
 
 export const RATES = [{ num: 30, den: 1 }, { num: 25, den: 1 }, { num: 24000, den: 1001 }, { num: 30000, den: 1001 }, { num: 60, den: 1 }];
@@ -863,6 +864,37 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     return { op: 'attach_footage_notes', args: { method: 'fuzz notes', createdAt: '2026-11-26T00:00:00Z', items } };
   };
   /**
+   * «הצעות סאונד» (wave 8 sounddesign; internal: the apply route commits it with allowInternal). `genSoundDesign(doc)` returns a random
+   * apply_sound_suggestions call: one to three of the ten sounds as generated assets (sometimes a procedural id that is not one of the
+   * ten, a music asset, or a placement whose sound has no asset), the run's track or a new one, one to four placements anchored on clips
+   * of the main sequence (sometimes a missing clip, a key given twice, a start off the frame grid, a gain above the cap), the run's id
+   * when one exists (sometimes a wrong one). Not drawn by `gen`.
+   */
+  const genSoundDesign = (doc: ProjectDocument): OpCall => {
+    const seq = doc.sequences[doc.mainSequenceId]!;
+    const clips = seq.tracks.flatMap((t) => t.clips);
+    const run = soundDesignRunOf(doc);
+    const sounds = Array.from({ length: 1 + int(3) }, () => pick(SOUND_DESIGN_SOUNDS));
+    const peak = () => (rnd() < 0.1 ? null : -int(30) - rnd());
+    const assets = [...new Map(sounds.map((s) => [s.id, s])).values()].map((s) => {
+      const pid = rnd() < 0.05 ? 'sfx.boom' : rnd() < 0.03 ? 'music.calm' : s.id;
+      return { sfxId: s.id, peakDbfs: peak(), asset: { kind: 'audio' as const, name: `${s.id}.wav`, contentHash: `sha256:${sha256Hex(`sd${s.id}${int(2)}`)}`, byteSize: 1, container: 'wav', mimeType: 'audio/wav', duration: s.seconds, audio: { sampleRate: 48000, channels: 2, codec: 'pcm_s16le' }, provenance: { origin: 'generated' as const, importedAt: '2026-12-02T00:00:00Z', importedBy: 'fuzz', procedural: { id: pid, version: 1, generator: 'ffmpeg lavfi formula; no third-party content' } } } };
+    });
+    const n = 1 + int(4);
+    const placements = Array.from({ length: n }, (_, k) => {
+      const anchor = clips.length && rnd() < 0.92 ? pick(clips).id : 'clp_none';
+      const kind = pick(CUE_KINDS);
+      const s = rnd() < 0.05 ? pick(SOUND_DESIGN_SOUNDS) : pick(sounds);
+      const a = assets.find((x) => x.sfxId === s.id);
+      const cap = soundGainCap(a?.peakDbfs ?? null);
+      const at = int(300);
+      return { key: k > 0 && rnd() < 0.08 ? `${kind}:dup` : `${kind}:${anchor}${k}`, kind, anchorClipId: anchor, cueAt: f(at), sfxId: s.id, start: rnd() < 0.95 ? f(at) : T.rt(1, 1000), gain: rnd() < 0.9 ? Math.round(cap * rnd() * 1e4) / 1e4 : Math.min(1, cap + 0.1) };
+    });
+    const track = run && rnd() < 0.85 ? { trackId: rnd() < 0.95 ? run.params.trackId : 'trk_none' } : { create: true as const, name: 'אפקטים קוליים' };
+    const audio = seq.tracks.filter((t) => t.kind === 'audio').map((t) => t.id);
+    return { op: 'apply_sound_suggestions', args: { ...(run ? { runId: rnd() < 0.95 ? run.run.id : 'rrn_none' } : {}), assets, track, duck: 'create' in track && audio.length && rnd() < 0.4 ? { sourceTrackIds: [pick(audio)] } : null, placements, steps: ['fuzz sound suggestions'] } };
+  };
+  /**
    * Stock sources (wave 8 `sources`; internal: the source_fetch job commits it with allowInternal). `genSource()` returns a random
    * use_source_item call: a fetched file with a source record — licences CC0, PDM, CC BY with and without credit, CC BY-NC with and
    * without its marks, CC BY-SA, CC BY-ND, provider:pixabay, unknown with and without its mark, an id outside the table — a link record on a non-link provider, a hash that differs from
@@ -1173,5 +1205,5 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     for (let i = 0; i < 400 && !ops.includes(call.op); i++) call = gen(doc);
     return call;
   };
-  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine };
+  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign };
 }

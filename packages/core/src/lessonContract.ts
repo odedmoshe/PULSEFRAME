@@ -202,6 +202,8 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   apply_engine_result: no('internal'),
   // «מה יש בקליפ» (wave 8 understand): an internal op the describe job issues (like attach_moments)
   attach_footage_notes: no('internal'),
+  // «הצעות סאונד» (wave 8 sounddesign): an internal op the server issues from its own plan
+  apply_sound_suggestions: no('internal'),
   create_multicam: no('multicam'), attach_multicam_sync: no('internal'), set_multicam_sync: no('multicam'), update_multicam: no('multicam'), set_angle_look: no('multicam'),
   place_multicam: no('multicam'), switch_angles: no('multicam'), detach_from_multicam: no('multicam'), remove_multicam: no('multicam'),
   apply_take: no('internal'), use_library_item: no('internal'),

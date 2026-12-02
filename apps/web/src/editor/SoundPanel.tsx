@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SOUND_DESIGN_UI_BUILT, SoundDesignCard } from './sounddesign/SoundDesignCard.tsx';
 import * as T from '@pulseframe/time';
 import { findClip, splitSentences, volumeLevelAt, type Clip, type ProjectDocument } from '@pulseframe/core';
 import { api, type LoudnessResult, type SpeechStatus } from '../api.ts';
@@ -411,6 +412,7 @@ export function SoundPanel() {
   const setLimiter = (ceiling: number | null) => void editor.commit([{ op: 'set_master_limiter', args: { ceiling } }], 'Master limiter');
   return (
     <div className="fields sound" data-testid="sound-panel">
+      {SOUND_DESIGN_UI_BUILT && <Section id="sound-design" title={t('sounddesign.name')} help><SoundDesignCard /></Section>}
       <div className="mix" role="group" aria-label={t('sound.tracks')}>
         {tracks.length === 0 ? <p className="muted">{t('sound.noTracks')}</p> : (
           <ul className="sound-tracks" style={{ '--n': tracks.length } as React.CSSProperties}>

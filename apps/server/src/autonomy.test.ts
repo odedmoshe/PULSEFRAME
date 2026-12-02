@@ -42,6 +42,7 @@ const RAW_ALLOWED: readonly { file: string; frag: string; why: string }[] = [
   { file: 'engines/routes.ts', frag: 'if (p.kind === \'agent\' && gov.isPaused(projectId)) throw engineError(\'agentsPaused\'', why: 'A6 pause: the owner\'s brake, kept (K)' },
   { file: 'made/job.ts', frag: 'if (kind === \'user\') return;', why: 'capacity, not permission (decision 2): the owner\'s own renders go first on the compute lane; open agents still yield' },
   { file: 'musicfit/routes.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
+  { file: 'soundDesign/routes.ts', frag: '.mode === \'propose\') throw', why: 'A25 fact: a proposal cannot carry internal steps (propose credentials are never stamped open)' },
   { file: 'agent/undoAll.ts', frag: 'if (!opts.dryRun && p.kind === \'agent\') d.gov.assertMayAct(p, projectId, \'edit\');', why: 'an agent\'s «ביטול הכול» passes the same governance check as its edits (pause 423, a read-only credential): not a gate' },
 ];
 /** Policy sites not swapped yet (this list is emptied family by family; an entry here is a gate still shut in open mode). */
@@ -100,7 +101,7 @@ describe('autonomy source walk (C1, C2)', () => {
     for (const g of rows) expect(g.decision, `${g.id} ${g.file}`).toBe('W');
     const listed = rows.map((g) => { const f = FILES.find((x) => x.rel === g.file)!; return `${g.file}:${f.lines.findIndex((l) => l.includes(g.needle)) + 1}`; });
     expect(uses.sort()).toEqual([...new Set(listed)].sort());
-    expect(new Set(rows.map((g) => g.id))).toEqual(new Set(['D1', 'D5', 'D6', 'D8', 'H1', 'H2', 'I9', 'I11']));
+    expect(new Set(rows.map((g) => g.id))).toEqual(new Set(['D1', 'D5', 'D6', 'D8', 'H1', 'H2', 'I9', 'I11', 'S3']));
   });
 });
 

@@ -258,5 +258,10 @@ export * from './understandContract.ts';
 export * from './understand.ts';
 export * from './understandReply.ts';
 export * from './understandOps.ts';
+// «הצעות סאונד» (wave 8 sounddesign track): the contract (cue kinds, the ten sounds, the transition table, limits, levels, the run record,
+// wire types, refusals) and apply_sound_suggestions' registration are lead-built; soundDesignPlan.ts and the op body are W1's
+export * from './soundDesignContract.ts';
+export * from './soundDesignPlan.ts';
+export * from './soundDesignOps.ts';
 // «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): shapes, limits and words, lead-built and complete
 export * from './pickupView.ts';

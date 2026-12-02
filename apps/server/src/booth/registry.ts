@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import {
   AUDIO_EFFECTS, BOOTH_FIRST_MUSIC, BOOTH_FIRST_TRANSITIONS, BOOTH_GROUPS, BOOTH_MUSIC_BARS, BOOTH_MUSIC_SEED, BOOTH_PROBLEMS, BOOTH_SCENE_VERSION,
-  BoothItemSchema, canonical, EFFECTS, effectChangesLight, MOVES, MUSIC_STYLES, PACKS, TEMPLATES, transitionDef, TRANSITIONS,
+  BoothItemSchema, canonical, EFFECTS, effectChangesLight, MOVES, MUSIC_STYLES, PACKS, SOUND_DESIGN_SOUNDS, TEMPLATES, transitionDef, TRANSITIONS,
   type BoothItem, type BoothProblem, type BoothSource, type EffectDef,
 } from '@pulseframe/core';
 import { GPU_EFFECTS, GPU_TRANSITIONS } from '@pulseframe/engine';
@@ -67,13 +67,16 @@ export const musicSource: BoothSourceDef = {
 };
 
 // ------------------------------------------------------------------------------------------------------------------------- sounds
-/** Where an SFX id is placed without the owner choosing it: pack sound lists, template (and pack template) cues, perform pads. */
-export function autoUsedSfx(): Map<string, Set<'pack' | 'template' | 'perform'>> {
-  const m = new Map<string, Set<'pack' | 'template' | 'perform'>>();
-  const add = (id: string, by: 'pack' | 'template' | 'perform') => { if (!m.has(id)) m.set(id, new Set()); m.get(id)!.add(by); };
+type SfxUse = 'pack' | 'template' | 'perform' | 'sounddesign';
+/** Where an SFX id is placed without the owner choosing it: pack sound lists, template (and pack template) cues, perform pads, and the
+ * ten sounds of sound suggestions (wave 8 sounddesign, verify C13: they move from more.sounds to more.auto-sounds). */
+export function autoUsedSfx(): Map<string, Set<SfxUse>> {
+  const m = new Map<string, Set<SfxUse>>();
+  const add = (id: string, by: SfxUse) => { if (!m.has(id)) m.set(id, new Set()); m.get(id)!.add(by); };
   for (const p of PACKS) for (const id of p.sfxIds) add(id, 'pack');
   for (const t of TEMPLATES) for (const cue of t.sfx ?? []) add(cue.sfxId, 'template');
   for (const mv of MOVES) if (mv.kind === 'sound') add(mv.source.sfxId, 'perform');
+  for (const s of SOUND_DESIGN_SOUNDS) add(s.id, 'sounddesign');
   return m;
 }
 export const sfxSource: BoothSourceDef = {
@@ -86,7 +89,7 @@ export const sfxSource: BoothSourceDef = {
         id: `sfx:${d.id}`, source: 'sfx', group: by ? 'more.auto-sounds' : 'more.sounds', kind: 'audio', title: words(d.name), what: words(BOOTH_WHAT.sfx),
         recipe: recipeOf({ source: 'sfx', id: d.id, version: d.version, seconds: d.seconds, graph: d.graph, ffmpeg: env.ffmpegLine }),
         make: { route: 'sfx', sfxId: d.id }, changesLight: false, exportStrip: false,
-        usedBy: by ? (['perform', 'pack', 'template'] as const).filter((u) => by.has(u)) : [], minutes: 0.2, problems: problems('audio'),
+        usedBy: by ? (['perform', 'pack', 'template', 'sounddesign'] as const).filter((u) => by.has(u)) : [], minutes: 0.2, problems: problems('audio'),
       } satisfies BoothItem;
     });
   },
