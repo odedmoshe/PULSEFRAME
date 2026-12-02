@@ -288,7 +288,7 @@ function Presence() {
   return (
     <div className="pf-top-presence" role="group" aria-label={S.presence} ref={root}>
       <span className="pf-top-avatar is-owner" title={S.owner}><User size={16} strokeWidth={1.75} aria-hidden="true" /><span className="pf-sr">{S.owner}</span></span>
-      <button ref={btn} type="button" className={`pf-top-avatar is-agent${paused ? ' is-paused' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-label={`${S.agentMenu}: ${paused ? S.agentPaused : S.agentReady}`} disabled={!doc} onClick={() => setOpen((o) => !o)} data-testid="agent-menu">
+      <button ref={btn} type="button" className={`pf-top-avatar is-agent${paused ? ' is-paused' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-label={`${S.agentMenu}: ${paused ? S.agentPaused : S.agentReady}`} title={`${S.agentMenu}: ${paused ? S.agentPaused : S.agentReady}`} disabled={!doc} onClick={() => setOpen((o) => !o)} data-testid="agent-menu">
         <Bot size={16} strokeWidth={1.75} aria-hidden="true" /><i className="pf-top-dot" aria-hidden="true" />
       </button>
       {paused && <span className="pf-top-paused" role="status" data-testid="agents-paused">{S.agentPaused}</span>}

@@ -9,7 +9,7 @@ import { Button, Seg } from '../ds/index.ts';
 import { BACKUP_STRINGS, backupFailureText, formatSize } from './backupSettings.strings.ts';
 import { useEditorState } from './store.ts';
 
-const when = (ms: number) => <bdi dir="ltr">{new Date(ms).toLocaleString()}</bdi>;
+const when = (ms: number, lang: 'he' | 'en') => <bdi dir="ltr">{new Date(ms).toLocaleString(lang === 'he' ? 'he-IL' : 'en-GB')}</bdi>;
 
 /** The presentational part (also rendered by the test): what the owner reads for a given status. */
 export function BackupSettingsView({ lang, st, folder, onFolder, keep, onKeep, busy, note, onSave, onSchedule, onNow }: {
@@ -22,7 +22,7 @@ export function BackupSettingsView({ lang, st, folder, onFolder, keep, onKeep, b
     <section className="pf-bk-settings" data-testid="backup-settings" aria-labelledby="pf-bk-settings-h">
       <h3 id="pf-bk-settings-h" className="pf-set-h">{S.title}</h3>
       <label className="pf-lib-field" htmlFor="pf-bk-folder"><span>{S.folder}</span>
-        <input id="pf-bk-folder" data-testid="backup-folder" dir="ltr" value={folder} onChange={(e) => onFolder(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="pf-bk-folder-hint" /></label>
+        <input type="text" id="pf-bk-folder" data-testid="backup-folder" dir="ltr" value={folder} onChange={(e) => onFolder(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="pf-bk-folder-hint" /></label>
       <p id="pf-bk-folder-hint" className="pf-set-note">{!st.dir ? S.folderNone : st.dirSource === 'env' ? S.folderFromEnv : S.folderHint}</p>
       <div className="pf-set-row"><span>{S.schedule}{st.schedule === 'custom' && <small className="pf-set-note">{S.custom}</small>}</span>
         <Seg size="sm" label={S.schedule} value={st.schedule === 'custom' ? ('' as never) : st.schedule} semantics="pressed"
@@ -33,8 +33,8 @@ export function BackupSettingsView({ lang, st, folder, onFolder, keep, onKeep, b
       <p className="pf-set-note">{S.keepNote}</p>
       <div className="row"><Button size="sm" variant="primary" data-testid="backup-save" busy={busy} onClick={onSave}>{S.save}</Button>{note && <span role="status" className="pf-set-note">{note}</span>}</div>
       <dl className="sound-result">
-        <dt>{S.lastOk}</dt><dd data-testid="backup-settings-last">{st.lastOkAt ? <>{when(st.lastOkAt)}{st.lastBytes ? <> · {S.size}: <bdi dir="ltr">{formatSize(st.lastBytes)}</bdi></> : null}</> : S.never}</dd>
-        {st.nextAt && <><dt>{S.next}</dt><dd>{when(st.nextAt)}</dd></>}
+        <dt>{S.lastOk}</dt><dd data-testid="backup-settings-last">{st.lastOkAt ? <>{when(st.lastOkAt, lang)}{st.lastBytes ? <> · {S.size}: <bdi dir="ltr">{formatSize(st.lastBytes)}</bdi></> : null}</> : S.never}</dd>
+        {st.nextAt && <><dt>{S.next}</dt><dd>{when(st.nextAt, lang)}</dd></>}
       </dl>
       {failed && <p className="muted danger" role="alert" dir="auto" data-testid="backup-settings-failed">{backupFailureText(lang, st.lastErrorCode)}</p>}
       {st.waiting && <p className="muted" role="status" data-testid="backup-settings-waiting">{S.waiting}</p>}

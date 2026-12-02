@@ -44,4 +44,8 @@ describe('BackupSettingsView schedule choice', () => {
     expect(h).not.toMatch(/pf-btn-primary[^>]*backup-schedule/);
     expect(h).not.toMatch(/backup-schedule[^>]*pf-btn-primary/);
   });
+  it('prints the dates in the interface language, not the system locale (visual audit 2026-12-02: «12/2/2026, 6:12 PM» in Hebrew)', () => {
+    expect(view('he', base)).toContain(new Date(base.lastOkAt!).toLocaleString('he-IL'));
+    expect(view('en', base)).toContain(new Date(base.lastOkAt!).toLocaleString('en-GB'));
+  });
 });

@@ -39,6 +39,9 @@
 .pf-xs-fmt { position: relative; display: flex; align-items: center; gap: var(--pf-sp-4); padding: var(--pf-sp-3) var(--pf-sp-5); min-block-size: 64px; flex: 1 1 150px; max-inline-size: 240px; background: var(--pf-surface-2); border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); cursor: pointer; }
 .pf-xs-fmt.is-on { border-color: var(--pf-frame); background: var(--pf-frame-soft); }
 .pf-xs-fmt input { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; inline-size: 18px; block-size: 18px; margin: 0; accent-color: var(--pf-frame); }
+/* the check box sits in the card's end corner: the text keeps out of its column (visual audit 2026-12-02: «1920×1080» ran under the box of a
+   narrow card at 1536×864) */
+.pf-xs-fmt { padding-inline-end: calc(8px + 18px + var(--pf-sp-3)); }
 .pf-xs-fmt:focus-within { outline: 2px solid var(--pf-focus); outline-offset: 2px; }
 .pf-xs-fmt-box { position: relative; flex: none; block-size: 46px; max-inline-size: 64px; overflow: hidden; border-radius: var(--pf-r-xs); background: var(--pf-surface-4); }
 .pf-xs-fmt-box img, .pf-xs-pv-frame img, .pf-xs-card-thumb img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; transition: opacity var(--pf-dur-base); }

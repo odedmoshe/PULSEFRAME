@@ -72,7 +72,7 @@ export function AccessPanel() {
         <div className="access-token" role="group" aria-label={t('access.token.title')}>
           <strong>{t('access.token.title')}</strong>
           <p className="danger">{t('access.token.once')}</p>
-          <input readOnly dir="ltr" value={token} onFocus={(e) => e.currentTarget.select()} aria-label={t('access.token.title')} data-testid="grant-token" />
+          <input type="text" readOnly dir="ltr" value={token} onFocus={(e) => e.currentTarget.select()} aria-label={t('access.token.title')} data-testid="grant-token" />
           <div className="row">
             <button type="button" className="ghost" onClick={() => void copy()} data-testid="grant-token-copy">{copied ? t('access.token.copied') : t('access.token.copy')}</button>
             <button type="button" className="primary" onClick={() => { setToken(null); setCopied(false); }} data-testid="grant-token-dismiss">{t('access.token.dismiss')}</button>
@@ -100,7 +100,7 @@ export function AccessPanel() {
       <form className="fields" onSubmit={(e) => { e.preventDefault(); void create(); }}>
         <h4>{t('access.create')}</h4>
         <label>{t('access.name')}
-          <input dir="auto" value={name} onChange={(e) => setName(e.target.value)} data-testid="grant-name" />
+          <input type="text" dir="auto" value={name} onChange={(e) => setName(e.target.value)} data-testid="grant-name" />
         </label>
         <label>{t('access.mode')}
           <select value={mode} onChange={(e) => setMode(e.target.value as GrantMode)} data-testid="grant-mode">

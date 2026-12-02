@@ -179,7 +179,8 @@ export interface FindGroup { key: string; label: string; items: number[] }
 export function groupMatches(doc: ProjectDocument, matches: readonly TextMatch[], lang: Lang): FindGroup[] {
   const out: FindGroup[] = [];
   matches.forEach((m, i) => {
-    const seq = m.sequenceId ? doc.sequences[m.sequenceId]?.name ?? m.sequenceId : say(lang, 'findGroupOutside');
+    // the main sequence is named in the interface language, as the sequence tabs name it (its stored name is the schema's «Main»)
+    const seq = m.sequenceId ? (m.sequenceId === doc.mainSequenceId ? dictionaries[lang]['sequence.main'] : doc.sequences[m.sequenceId]?.name ?? m.sequenceId) : say(lang, 'findGroupOutside');
     const fmt = m.variantId ? doc.variants[m.variantId]?.name ?? m.variantId : null;
     const kind = say(lang, `findKind_${m.kind}` as CraftStringKey);
     const key = `${m.sequenceId ?? ''}|${m.kind}|${m.variantId ?? ''}`;

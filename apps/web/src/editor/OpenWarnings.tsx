@@ -27,7 +27,7 @@ export function OpenWarningsView({ lang, entries, standing, onClear }: { lang: '
             {entries.map((e, i) => (
               <li key={`${e.jobId}-${i}`} data-testid="open-warning-row">
                 <span dir="auto">{e.warning[lang] ?? e.warning.code}</span>
-                <span className="muted">{S.done}: {whatWords(lang, e) ?? <bdi dir="ltr">{e.capabilityId ?? e.type}</bdi>} · {S.by}: {actorWords(lang, e.actor) ?? <bdi dir="ltr">{e.actor}</bdi>} · {S.when}: <bdi dir="ltr">{new Date(e.at).toLocaleString()}</bdi></span>
+                <span className="muted">{S.done}: {whatWords(lang, e) ?? <bdi dir="ltr">{e.capabilityId ?? e.type}</bdi>} · {S.by}: {actorWords(lang, e.actor) ?? <bdi dir="ltr">{e.actor}</bdi>} · {S.when}: <bdi dir="ltr">{new Date(e.at).toLocaleString(lang === 'he' ? 'he-IL' : 'en-GB')}</bdi></span>
               </li>
             ))}
           </ul>

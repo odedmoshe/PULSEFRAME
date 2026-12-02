@@ -72,6 +72,12 @@ kbd { background: #0d1014; border-color: var(--pf-border); border-bottom-width: 
 input[type='checkbox'], input[type='radio'] { accent-color: var(--pf-accent); }
 input[type='range'] { accent-color: var(--pf-accent); cursor: pointer; }
 fieldset { border-color: var(--pf-border); border-radius: var(--pf-r-md); }
+/* The light theme: the field and key-cap surfaces above are fixed dark colours, so in the light theme a field showed the theme's dark
+   text on near-black (Settings «כמה גיבויים נשמרים»: the value 7 could not be seen; visual audit 2026-12-02 — audit:a11y reads text
+   nodes, not a field's value). Zero specificity (:where), so every component's own field rule still wins, as it does in the dark theme. */
+:where(:root[data-theme='light']) :where(input[type='text'], input[type='number'], input[type='search'], select, textarea) { background: var(--pf-surface-1); }
+:where(:root[data-theme='light']) :is(.fields select, .transcript select, .fields input[type=number], .transcript input[type=number], .fields input[type=text]) { background: var(--pf-surface-1); }
+:where(:root[data-theme='light']) kbd { background: var(--pf-surface-3); }
 
 /* ---- shell ---- */
 /* the shell grid (.app) is in ds/shell.css */

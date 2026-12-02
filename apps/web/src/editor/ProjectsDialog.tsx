@@ -62,7 +62,7 @@ function StoragePanel() {
 }
 
 function BackupPanel() {
-  const { t } = useEditorState();
+  const { t, state } = useEditorState();
   const [st, setSt] = useState<BackupStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -72,7 +72,7 @@ function BackupPanel() {
     setBusy(true); setErr(null);
     try { setSt(await api.backupNow()); } catch (e) { setErr(describeError(e)); await refresh(); } finally { setBusy(false); }
   };
-  const when = (ms: number) => <bdi dir="ltr">{new Date(ms).toLocaleString()}</bdi>;
+  const when = (ms: number) => <bdi dir="ltr">{new Date(ms).toLocaleString(state.lang === 'he' ? 'he-IL' : 'en-GB')}</bdi>;
   return (
     <section className="pf-dlg-section" data-testid="backup" aria-labelledby="pf-backup-h">
       <h3 id="pf-backup-h">{t('backup.title')}</h3>
@@ -179,7 +179,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
                   <p className="danger" role="alert">{t('projects.delete.warn')}</p>
                   <a className="ghost" href={isOwnerActor(state.actor) ? ownerArchiveHref(p.id) : `/api/v1/projects/${encodeURIComponent(p.id)}/archive`} data-testid="project-archive">{t('projects.delete.archive')}</a>
                   <label>{t('projects.delete.type')} (<bdi dir="auto">{p.name}</bdi>)
-                    <input dir="auto" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="project-delete-confirm" />
+                    <input type="text" dir="auto" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="project-delete-confirm" />
                   </label>
                   <div className="row">
                     <button type="button" className="primary danger" disabled={busy || typed !== p.name} onClick={() => void remove(p)} data-testid="project-delete-apply">{t('projects.delete.apply')}</button>
@@ -192,7 +192,7 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
         </ul>
         <form className="pf-dlg-section row" onSubmit={(e) => { e.preventDefault(); void create(); }}>
           <label>{t('projects.new.name')}
-            <input dir="auto" value={newName} onChange={(e) => setNewName(e.target.value)} data-testid="project-new-name" />
+            <input type="text" dir="auto" value={newName} onChange={(e) => setNewName(e.target.value)} data-testid="project-new-name" />
           </label>
           <button type="submit" className="primary" disabled={busy || !newName.trim()} data-testid="project-new">{t('projects.new.create')}</button>
         </form>

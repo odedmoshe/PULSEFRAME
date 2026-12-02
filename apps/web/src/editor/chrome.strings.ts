@@ -6,7 +6,7 @@ const he = {
   keys: { title: 'קיצורי מקלדת', play: 'ניגון ועצירה', split: 'פיצול בסמן', delete: 'מחיקה', undo: 'ביטול', range: 'תחילת וסוף טווח', frames: 'פריים אחורה / קדימה', palette: 'חיפוש פקודה', modes: 'מעבר בין המצבים', all: 'כל הקיצורים' },
   modeLabel: 'מצב עבודה', modeIs: (m: string) => `מצב: ${m}`, modes: { pro: 'עריכה', color: 'מראה', sound: 'סאונד', captions: 'כתוביות', deliver: 'מסירה', shorts: 'קטעים קצרים', perform: 'הופעה' },
   cmdPlaceholder: 'מה עושים? פקודה, אפקט, מעבר — או בקשה לעוזר', cmdShort: 'חיפוש פקודה', cmdOpen: 'פתיחת חיפוש הפקודות',
-  presence: 'נוכחים בפרויקט', owner: 'את/ה', agent: 'העוזר', agentMenu: 'העוזר',
+  presence: 'נוכחים בפרויקט', owner: 'אתם', agent: 'העוזר', agentMenu: 'העוזר',
   agentReady: 'מוכן ומחכה', agentPaused: 'מושהה', pauseAgent: 'השהיית העוזר', resumeAgent: 'חידוש העוזר', undoAgent: 'ביטול כל השינויים שלו', undoAgentWhy: 'עדיין לא זמין',
   undoTip: 'ביטול', redoTip: 'ביצוע מחדש', language: 'שפת הממשק',
   exportRing: 'ייצוא ברקע', exportOpen: 'פתיחת חלון הייצוא', exportFailed: 'הייצוא נכשל', exportCanceled: 'הייצוא בוטל', exportDone: 'הייצוא הסתיים', exportCancel: 'ביטול הייצוא', exportRetry: 'ניסיון חוזר בייצוא', exportDownload: 'הורדת הסרטון',

@@ -128,12 +128,22 @@ export function exportTargets(doc: ProjectDocument): ExportTarget[] {
   const s = doc.settings;
   const out: ExportTarget[] = [{ key: 'master', kind: 'master', variantId: null, profileId: null, width: s.width, height: s.height, fit: s.fit ?? 'contain', name: aspectName(s.width, s.height) }];
   const variants = Object.values(doc.variants ?? {});
-  for (const v of variants) out.push({ key: variantTargetKey(v.id), kind: 'variant', variantId: v.id, profileId: v.profileId ?? null, width: v.width, height: v.height, fit: v.fit, name: aspectName(v.width, v.height, v.name) });
+  for (const v of variants) out.push({ key: variantTargetKey(v.id), kind: 'variant', variantId: v.id, profileId: v.profileId ?? null, width: v.width, height: v.height, fit: v.fit, name: variantName(v) });
   for (const p of FORMAT_PROFILES) {
     const taken = variants.some((v) => v.profileId === p.id) || (p.width === s.width && p.height === s.height);
     if (!taken) out.push({ key: `profile:${p.id}`, kind: 'profile', variantId: null, profileId: p.id, width: p.width, height: p.height, fit: p.fit, name: aspectName(p.width, p.height) });
   }
   return out;
+}
+/**
+ * A format's name in both languages. A format added from a profile and never renamed carries the profile's name in one language (the
+ * editor stores the interface language's, an agent or the API with no name stores the English one), so it is shown in the profile's
+ * words for the interface language (visual audit 2026-12-02: «Vertical 9:16» in the Hebrew export sheet). A name the owner gave wins.
+ */
+export function variantName(v: { width: number; height: number; name: string; profileId?: string | null }): { he: string; en: string } {
+  const p = v.profileId ? FORMAT_PROFILES.find((x) => x.id === v.profileId) : undefined;
+  if (p && (v.name === p.name.he || v.name === p.name.en)) return { he: p.name.he, en: p.name.en };
+  return aspectName(v.width, v.height, v.name);
 }
 /** "אנכי 9:16" style words for a size, by its shape. A given name (a custom linked format) wins. */
 export function aspectName(w: number, h: number, given?: string): { he: string; en: string } {

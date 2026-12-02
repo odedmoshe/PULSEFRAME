@@ -132,3 +132,12 @@ describe('the loudness row measures the chosen output (wave 8 qc, verifier C2)',
     expect(short.fix(-14)).toEqual([{ op: 'update_sequence', args: { sequenceId: 'seq_s', format: { width: 720, height: 1280, fit: 'cover', profileId: null, safeArea: null, loudness: { target: -14, truePeak: -2 } } } }]);
   });
 });
+
+describe('format names (visual audit 2026-12-02)', () => {
+  it('a profile format that was never renamed is named in both languages, whichever language stored it; a given name wins', async () => {
+    const { variantName } = await import('./exportSheet.logic.ts');
+    expect(variantName({ width: 1080, height: 1920, name: 'Vertical 9:16', profileId: 'vertical-9x16' })).toEqual({ he: 'אנכי 9:16', en: 'Vertical 9:16' });
+    expect(variantName({ width: 1080, height: 1920, name: 'אנכי 9:16', profileId: 'vertical-9x16' }).en).toBe('Vertical 9:16');
+    expect(variantName({ width: 1080, height: 1920, name: 'לאינסטגרם', profileId: 'vertical-9x16' })).toEqual({ he: 'לאינסטגרם', en: 'לאינסטגרם' });
+  });
+});

@@ -136,3 +136,12 @@ describe('what stayed behind a cut', () => {
     void groupMatches; void replacePlanOf; void say;
   });
 });
+
+describe('find groups (visual audit 2026-12-02)', () => {
+  it('names the main sequence in the interface language, not the stored «Main»', () => {
+    const doc: ProjectDocument = createProject({ id: 'p', name: 't' });
+    const m = { at: { kind: 'title' }, sequenceId: doc.mainSequenceId, kind: 'title', variantId: null, text: 'נעה', spans: [[0, 3]] } as unknown as Parameters<typeof groupMatches>[1][number];
+    expect(groupMatches(doc, [m], 'he')[0]!.label.startsWith('ראשי · ')).toBe(true);
+    expect(groupMatches(doc, [m], 'en')[0]!.label.startsWith('Main · ')).toBe(true);
+  });
+});

@@ -239,10 +239,16 @@ describe('strings', () => {
       for (const g of TEMPLATE_GENRES) expect(TEMPLATE_STRINGS[lang].genre[g], `${lang} genre ${g}`).toBeTruthy();
       for (const c of TEMPLATE_WARNING_CODES) expect(TEMPLATE_STRINGS[lang].warning[c], `${lang} warning ${c}`).toBeTruthy();
     }
-    expect(ADJUST_STRINGS.he.coverEdit).toBe('כסה את כל העריכה');
+    expect(ADJUST_STRINGS.he.coverEdit).toBe('כיסוי כל העריכה');
     expect(ADJUST_STRINGS.he.replaceMedia).toBe('החלפת מדיה…');
-    expect([ADJUST_STRINGS.he.applyTo, ADJUST_STRINGS.he.applyToClip, ADJUST_STRINGS.he.applyToEdit]).toEqual(['החל על', 'קליפ זה', 'כל העריכה']);
-    expect([TEMPLATE_STRINGS.he.measure, TEMPLATE_STRINGS.he.use, TEMPLATE_STRINGS.he.shuffle, TEMPLATE_STRINGS.he.otherTempo, WELCOME_STRINGS.he.s4]).toEqual(['מדוד קצב (ללא בינה מלאכותית)', 'השתמש', 'ערבב', 'קצב אחר', 'התחל מתבנית']);
+    expect([ADJUST_STRINGS.he.applyTo, ADJUST_STRINGS.he.applyToClip, ADJUST_STRINGS.he.applyToEdit]).toEqual(['החלה על', 'קליפ זה', 'כל העריכה']);
+    expect([TEMPLATE_STRINGS.he.measure, TEMPLATE_STRINGS.he.use, TEMPLATE_STRINGS.he.shuffle, TEMPLATE_STRINGS.he.otherTempo, WELCOME_STRINGS.he.s4]).toEqual(['מדידת קצב (ללא בינה מלאכותית)', 'שימוש בתבנית', 'ערבוב', 'קצב אחר', 'התחלה מתבנית']);
+  });
+  it('the Hebrew is plural or impersonal, never a singular (gendered) imperative (visual audit 2026-12-02: «התחל מתבנית», «השתמש», «ערבב», «מדוד», «כסה», «החל על»)', () => {
+    const texts: string[] = [];
+    const walk = (v: unknown) => { if (typeof v === 'string') texts.push(v); else if (typeof v === 'function') { try { const r = (v as (...a: unknown[]) => unknown)('x', 1, 1); if (typeof r === 'string') texts.push(r); } catch { /* a template needing other arguments */ } } else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+    walk(TEMPLATE_STRINGS.he); walk(ADJUST_STRINGS.he); walk(WELCOME_STRINGS.he);
+    for (const t of texts) expect(t).not.toMatch(/(^|[\s«(])(התחל|השתמש|ערבב|מדוד|כסה|החל|בחר|לחץ|שמור|נסה|הוסף|גרור|בטל|הסר|צור)(?=[\s.,:;»)]|$)/);
   });
   it('initialMedia includes the first N pictures only (wave 8 owntemplate C8: a library over 120 is no 400)', () => {
     const assets: Record<string, unknown> = {};

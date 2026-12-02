@@ -62,7 +62,7 @@ function LibrarySettingsOwner({ lang }: { lang: Lang }): ReactElement {
       {notBuilt ? <p className="pf-lib-state" role="status" data-testid={TID.settingsState} data-state="not_built">{L.notBuilt}</p> : (
         <>
           <label className="pf-lib-field" htmlFor="pf-lib-root"><span>{L.root}</span>
-            <input id="pf-lib-root" data-testid={TID.settingsRoot} dir="ltr" value={root} onChange={(e) => setRoot(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="pf-lib-root-hint" /></label>
+            <input type="text" id="pf-lib-root" data-testid={TID.settingsRoot} dir="ltr" value={root} onChange={(e) => setRoot(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="pf-lib-root-hint" /></label>
           <p id="pf-lib-root-hint" className="pf-lib-muted">{L.rootHint}</p>
           <div className="row">
             <Button variant="primary" size="sm" data-testid={TID.settingsSave} busy={busy} onClick={() => void run(() => api.setLibraryRoot(root.trim() || null))}>{L.save}</Button>

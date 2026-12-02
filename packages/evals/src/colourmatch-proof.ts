@@ -298,7 +298,7 @@ async function main() {
       };
       await openClip(page, ref);
       const dir = await page.evaluate(() => ({ html: document.documentElement.dir, lang: document.documentElement.lang, panel: getComputedStyle(document.querySelector('[data-testid=colour-match]')!).direction }));
-      // wait for this browser's adapter check: «מדוד» stays disabled until it has passed
+      // wait for this browser's adapter check: «מדידה» stays disabled until it has passed
       for (let i = 0; i < 100 && (await page.getByTestId('colour-match-unavailable').count()); i++) await sleep(200);
       const refTextBefore = await page.getByTestId('colour-match-reference').textContent();
       const reachedRef = await tabTo(page, 'colour-match-set-reference');
@@ -359,7 +359,7 @@ async function main() {
       const afterApply = await A.doc(pid);
       const grade = gradeOf(A.clipOf(afterApply.project, target));
       measurements.m10 = { dir, reached: { setReference: reachedRef, radio: reachedRadio, measure: reachedMeasure, apply: reachedApply }, referenceTextBefore: refTextBefore, referenceText: refText, referenceSet: refSet, playingAfterSpace: playing, started, ended, progressText, statusRole, rows, measured: measured && { verdict: measured.verdict, verified: r2(measured.residual.verified) }, tiles, sameTilePixels: still, motion, revisions: { before: revBefore, after: afterApply.revision }, unnamed: names.filter((x) => !x.name), errors };
-      check('M10 the panel in Hebrew, right to left; Space on «קבע כייחוס» sets the reference (and does not start playback), the method and «מדוד» are reached and pressed by keyboard and the measurement starts; the measuring status is a polite live region', dir.html === 'rtl' && dir.lang === 'he' && dir.panel === 'rtl' && reachedRef && refSet && !playing && reachedRadio && reachedMeasure && started && /[֐-׿]/.test(refText ?? '') && statusRole.role === 'status' && statusRole.live === 'polite' && names.every((x) => x.name) && errors.length === 0, measurements.m10);
+      check('M10 the panel in Hebrew, right to left; Space on «קביעה כייחוס» sets the reference (and does not start playback), the method and «מדידה» are reached and pressed by keyboard and the measurement starts; the measuring status is a polite live region', dir.html === 'rtl' && dir.lang === 'he' && dir.panel === 'rtl' && reachedRef && refSet && !playing && reachedRadio && reachedMeasure && started && /[֐-׿]/.test(refText ?? '') && statusRole.role === 'status' && statusRole.live === 'polite' && names.every((x) => x.name) && errors.length === 0, measurements.m10);
       check('M10 the results show still tiles (drawn once, identical a moment later, nothing animated in the panel)', hasResults && tiles.length >= 3 && tiles.every((x) => x === 'drawn') && still && motion.running === 0 && motion.moving === 0, { ended, tiles, same: still, motion });
       check('M10 the result row says what was measured: the verdict word follows the difference verified in a render, the number shown is that difference, and it never reads as no difference', rows.length === 1 && rows.every(rowOk), { rows, measured: measured && { verdict: measured.verdict, verified: measured.residual.verified } });
       check('M10 «החל» by keyboard adds exactly one revision and gives the clip the proposed grade', reachedApply && afterApply.revision === revBefore + 1 && !!grade, { revisions: measurements.m10 && (measurements.m10 as any).revisions, grade: grade?.params });
@@ -371,7 +371,7 @@ async function main() {
       await openClip(p2, target);
       await sleep(1500);
       const noGpu = { reason: await p2.getByTestId('colour-match-unavailable').textContent().catch(() => null), measureDisabled: await p2.getByTestId('colour-match-measure').isDisabled() };
-      check('M10 without a graphics adapter in the browser: the panel says why and «מדוד» is disabled', !!noGpu.reason && /[֐-׿]/.test(noGpu.reason) && noGpu.measureDisabled, noGpu);
+      check('M10 without a graphics adapter in the browser: the panel says why and «מדידה» is disabled', !!noGpu.reason && /[֐-׿]/.test(noGpu.reason) && noGpu.measureDisabled, noGpu);
       await p2.close();
     }
   } finally {

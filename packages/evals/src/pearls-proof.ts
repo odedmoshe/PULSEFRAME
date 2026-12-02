@@ -31,7 +31,7 @@ export const PEARLS_PROOF_BUILT = true;
 export const PEARLS_CHECKS: Readonly<Record<string, string>> = {
   P1: 'a new project\'s JSON has no sourceRanges key; stored fixtures and op logs replay; add-then-undo returns the stored JSON, also for a document imported with sourceRanges: {}; frame keys of 10 frames are equal before and after a pearl and a presence tag',
   P2: 'the three ops give equal revisions and events through REST, MCP and the editor; every refusal is worded in Hebrew and English',
-  P3: 'viewer by keyboard: I at 30, O at 74, P, a name, Enter → one commit whose span is exactly [30/30, 75/30) s; Escape in the form closes the form only, the viewer stays open, focus is on «שמור כפנינה», nothing is committed',
+  P3: 'viewer by keyboard: I at 30, O at 74, P, a name, Enter → one commit whose span is exactly [30/30, 75/30) s; Escape in the form closes the form only, the viewer stays open, focus is on «שמירה כפנינה», nothing is committed',
   P4: 'transcript words 3–6 → the span is exactly first-word start to last-word end; verbatim is true; one letter changed → false',
   P5: '«הכנס במקום הסמן» is one transaction; stills at the clip\'s first and last frame read barcodes 30 and 74; one undo restores the hash; a word-aligned pearl is placed snapped outward',
   P6: 'usage equals the picture: the frames rangeUsage reports equal the frames whose barcode, read from each rendered frame, lies in [kLo, kHi) — forward, reversed, 2×, ramped and freeze clips, a span marked on 30 fps frames over the 29.97 file, and a word-edge span',

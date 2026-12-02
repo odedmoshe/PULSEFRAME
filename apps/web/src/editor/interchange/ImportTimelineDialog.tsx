@@ -106,8 +106,9 @@ export function ImportTimelineDialog(): ReactElement | null {
     <Dialog open onClose={() => closeInterchange()} title={S.importTitle} size="lg" closeLabel={S.own('close')} dismissOnBackdrop={false} footer={footer} testId={TID.importDialog} className="pf-ix-dialog">
       <div className="pf-ix-body" dir={rtl ? 'rtl' : 'ltr'} lang={state.lang}>
         <div className={`pf-ix-drop${over ? ' is-over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
-          <label htmlFor="pf-ix-file">{S.chooseFile}</label>
-          <input id="pf-ix-file" type="file" accept=".otio,application/json" data-testid={TID.file} onChange={(e) => { const f = e.target.files?.[0]; void take(f); e.target.value = ''; }} />
+          {/* a button, as every other file picker of the editor (styles.css .file): the browser's own «No file chosen / Choose File» is English in a Hebrew dialog (visual audit 2026-12-02) */}
+          <label className="ghost file" htmlFor="pf-ix-file">{S.chooseFile}
+            <input id="pf-ix-file" type="file" accept=".otio,application/json" data-testid={TID.file} onChange={(e) => { const f = e.target.files?.[0]; void take(f); e.target.value = ''; }} /></label>
           <span className="pf-ix-muted">{S.dropHere}</span>
           {file && <span className="pf-ix-muted">{S.own('fileChosen')}: <bdi dir="ltr" className="pf-ix-name">{cleanIxName(file.name, IX_LIMITS.maxFileName)}</bdi></span>}
         </div>

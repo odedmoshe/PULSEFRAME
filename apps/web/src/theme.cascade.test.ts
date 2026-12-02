@@ -172,6 +172,20 @@ describe('editor stylesheets', () => {
     expect(win?.rule.decls.color).toMatch(/--pf-danger/);
   });
 
+  it('in the light theme a plain field and a key cap sit on a light token surface, not the dark theme\'s fixed colour (visual audit 2026-12-02: Settings «כמה גיבויים נשמרים» showed its value on near-black)', () => {
+    const dark = pick(theme, (s) => /^:where\(input\[type='text'\]/.test(s) || s === 'kbd');
+    expect(dark.some((d) => /#0e1116/i.test(d.rule.decls.background ?? ''))).toBe(true); // the dark theme's look is unchanged
+    for (const [what, re] of [['fields', /^:where\(:root\[data-theme='light'\]\) :where\(input\[type='text'\]/], ['legacy fields', /^:where\(:root\[data-theme='light'\]\) :is\(\.fields select/], ['key caps', /^:where\(:root\[data-theme='light'\]\) kbd$/]] as const) {
+      const light = pick(theme, (s) => re.test(s));
+      expect(light.length, what).toBe(1);
+      expect(light[0]!.rule.decls.background, what).toMatch(/^var\(--pf-surface-\d\)$/);
+      // later in the sheet than the dark rule it overrides, with no more specificity than it (so component rules still win)
+      const base = what === 'key caps' ? pick(theme, (s) => s === 'kbd')[0]! : what === 'fields' ? dark.find((d) => d.selector.startsWith(':where(input'))! : pick(theme, (s) => s === '.fields input[type=number]')[0]!;
+      expect(light[0]!.rule.order).toBeGreaterThan(base.rule.order);
+      expect(cmp(specificity(light[0]!.selector), specificity(base.selector))).toBeLessThanOrEqual(0);
+    }
+  });
+
   it('a toggle button that is on has a visible state: the pressed rule outranks the base button rule', () => {
     const pressed = pick(theme, (s) => /^button\[aria-pressed='true'\]/.test(s));
     expect(pressed.length).toBe(1);
