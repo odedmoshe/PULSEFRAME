@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  cleanSkillName, getOp, LESSON_OP, SKILL_API, SKILL_LIMITS, SKILL_MCP_TOOLS, SKILL_WARNINGS, SkillDefSchema, SkillExportSchema, skillExportOf,
+  cleanSkillName, getOp, summarizeNotUndone, TOOL_EFFECTS, LESSON_OP, SKILL_API, SKILL_LIMITS, SKILL_MCP_TOOLS, SKILL_WARNINGS, SkillDefSchema, SkillExportSchema, skillExportOf,
   skillFileName, skillLabel, skillOpVersions, skillPromptLine, SkillRunBodySchema, SkillSaveBodySchema, SkillsFileSchema, SkillsNotBuiltError,
   validateSkillParts, type LessonPart, type SkillSummary,
 } from './index.ts';
@@ -24,6 +24,14 @@ describe('apply_lesson tells agents the truth about open mode (skills-verify C1;
     expect(d).toContain('open server mode');
     expect(d).toContain('guarded mode');
     expect(d).toContain('run_skill');
+  });
+});
+
+describe('«ביטול הכול» lists what it cannot reach (C9; existing table changed in the pre-pass)', () => {
+  it('saving, importing and deleting skills are listed under notUndone', () => {
+    for (const t of ['save_skill', 'import_skill', 'delete_skill']) expect(TOOL_EFFECTS[t], t).toBe('skill_store');
+    const step = (tool: string) => ({ kind: 'tool' as const, status: 'done' as const, tool: { tool, isError: false, jobIds: [] }, model: null });
+    expect(summarizeNotUndone([step('save_skill'), step('delete_skill'), step('list_skills')])).toContainEqual({ kind: 'skill_store', count: 2 });
   });
 });
 

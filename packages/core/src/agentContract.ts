@@ -277,7 +277,7 @@ export interface UndoAllAnswer {
 
 // ---------- what «ביטול הכול» cannot undo (C7) ----------
 /** Effects of tools that are not ops. Tool names of Part 1 (versions, storage, library, downloads, engine) are as planned in C3. */
-export const AGENT_EFFECT_CLASSES = ['export_file', 'library_file', 'model_download', 'engine_install', 'version_deleted', 'storage_freed', 'library_folder', 'money_spent', 'data_sent'] as const;
+export const AGENT_EFFECT_CLASSES = ['export_file', 'library_file', 'model_download', 'engine_install', 'version_deleted', 'storage_freed', 'library_folder', 'money_spent', 'data_sent', 'skill_store'] as const;
 export type AgentEffectClass = (typeof AGENT_EFFECT_CLASSES)[number];
 export const TOOL_EFFECTS: Readonly<Record<string, AgentEffectClass>> = Object.freeze({
   export_project: 'export_file', export_batch: 'export_file', retry_job: 'export_file',
@@ -285,6 +285,8 @@ export const TOOL_EFFECTS: Readonly<Record<string, AgentEffectClass>> = Object.f
   add_graphic_element: 'library_file', run_capability: 'library_file', apply_music_fit: 'library_file', use_library_item: 'library_file',
   start_model_download: 'model_download', install_speech_engine: 'engine_install',
   delete_version: 'version_deleted', free_storage: 'storage_freed', set_library_folder: 'library_folder',
+  // saved skills (wave 8 skills, verify C9): the skills file is not a project, so «ביטול הכול» does not reach it (a dry run is counted too)
+  save_skill: 'skill_store', import_skill: 'skill_store', delete_skill: 'skill_store',
 });
 export interface NotUndoneItem { kind: AgentEffectClass; count: number; /** money_spent: cents (null = no prices entered); data_sent: the provider id */ cents?: number | null; providerId?: string }
 /** The step fields summarizeNotUndone reads. */
