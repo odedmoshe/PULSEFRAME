@@ -46,4 +46,22 @@ describe('skills wording', () => {
     for (const f of fs.readdirSync(dir).filter((n) => /\.tsx?$/.test(n) && !/test|testids/.test(n))) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/'(skills\.[a-zA-Z_.]+[a-zA-Z_])'/g)) used.add(m[1]!);
     for (const k of used) { expect(Object.keys(SKILLS_HE), k).toContain(k); expect(Object.keys(SKILLS_EN), k).toContain(k); }
   });
+  it('every key the interface reads through sk(lang, \'key\') exists in both languages, and the dialog reads the words the brief names', () => {
+    const dir = path.resolve(import.meta.dirname, '../../../apps/web/src/editor/teach');
+    const used = new Set<string>();
+    for (const f of fs.readdirSync(dir).filter((n) => /\.tsx?$/.test(n) && !/test|testids/.test(n))) {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8');
+      for (const m of src.matchAll(/\bsk\(\s*\w+\s*,\s*'([a-zA-Z_.]+)'/g)) used.add(`skills.${m[1]}`);
+      for (const m of src.matchAll(/\bsk\(\s*\w+\s*,\s*`([a-zA-Z_.]+)\$\{/g)) used.add(`skills.${m[1]}*`);
+    }
+    for (const k of ['skills.saveAs', 'skills.nameField', 'skills.save', 'skills.saved', 'skills.run', 'skills.applyTo', 'skills.apply', 'skills.delete', 'skills.empty', 'skills.notChecked', 'skills.nothingMatched']) expect([...used], k).toContain(k);
+    for (const k of used) if (!k.endsWith('*')) { expect(Object.keys(SKILLS_HE), k).toContain(k); expect(Object.keys(SKILLS_EN), k).toContain(k); }
+    // the dynamic names: selector.<kind> and warn.<code> have every member
+    for (const kind of SKILL_CLIP_KINDS) expect(SKILLS_HE[`skills.selector.${kind}` as keyof typeof SKILLS_HE]).toBeTruthy();
+    for (const code of Object.keys(SKILL_WARNINGS)) expect(SKILLS_HE[`skills.warn.${code}` as keyof typeof SKILLS_HE]).toBeTruthy();
+  });
+  it('every Hebrew string has Hebrew script and the singular forms exist beside the plural ones', () => {
+    for (const [k, v] of Object.entries(SKILLS_HE)) expect(/[א-ת]/.test(v), k).toBe(true);
+    for (const k of ['skills.apply', 'skills.done']) expect(SKILLS_HE[`${k}One` as keyof typeof SKILLS_HE], k).toBeTruthy();
+  });
 });
