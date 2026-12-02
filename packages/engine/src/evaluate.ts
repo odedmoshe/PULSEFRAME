@@ -104,7 +104,7 @@ export interface VideoLayer extends LayerLook {
  * without a depth is unchanged).
  */
 export interface ImageLayer extends LayerLook { kind: 'image'; clipId: string; trackId: string; assetId: string; sourceWidth: number; sourceHeight: number; transform: Transform; depth?: ClipDepth; /** «מאחורי הדמות»: the still's subject shape (source frame 0; never tracked, C7). */ subject?: ResolvedSubject }
-export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; trackId: string; text: string; style: TextStyle; transform: Transform; /** Letter/word/line animation with where this frame is in the clip (seconds from its start, and the clip's length). */ animation?: TextAnimation & { local: number; total: number; fps: number; clock?: number }; /** «מאחורי הדמות»: set by markBehind only when a subject is under it on this frame. */ behind?: BehindMark }
+export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; trackId: string; text: string; style: TextStyle; transform: Transform; /** Letter/word/line animation with where this frame is in the clip (seconds from its start, and the clip's length). */ animation?: TextAnimation & { local: number; total: number; fps: number; clock?: number; enter?: number; exit?: number }; /** «מאחורי הדמות»: set by markBehind only when a subject is under it on this frame. */ behind?: BehindMark }
 /**
  * «מאחורי הדמות» (wave 8 behind): a title or drawing with `behind` knocked out by the subjects under it on this frame. Set by
  * markBehind (engine behind.ts) after resolveFollows, and ONLY when `under` is non-empty, so a frame without a subject under the
@@ -242,7 +242,10 @@ const withSteady = (steady: VideoLayer['steady']) => (steady ? { steady } : {});
 const textAnimationAt = (clip: Extract<Clip, { type: 'text' }>, time: T.RationalTime, rate: T.Rate): Pick<TextLayer, 'animation'> =>
   clip.animation ? { animation: { ...clip.animation, local: T.toSeconds(T.sub(time, clip.start)), total: T.toSeconds(clip.duration), fps: rate.num / rate.den,
     // a loop's phase reads the clip-local clock, which goes on across a cut (core clipClock.ts, D1); present only on a part of a cut title
-    ...(clip.clockOffset && clip.animation.loop ? { clock: T.toSeconds(clockAt(clip, T.sub(time, clip.start))) } : {}) } } : {};
+    ...(clip.clockOffset && clip.animation.loop ? { clock: T.toSeconds(clockAt(clip, T.sub(time, clip.start))) } : {}),
+    // the entrance and exit clocks in exact rationals, converted once (D6; textAnimation.ts entranceTime, exitTime)
+    ...(clip.animation.in ? { enter: T.toSeconds(T.add(T.sub(time, clip.start), T.frameTime(1, rate))) } : {}),
+    ...(clip.animation.out ? { exit: T.toSeconds(T.add(T.sub(T.sub(time, clip.start), clip.duration), T.frameTime(clip.animation.outFrames + 1, rate))) } : {}) } } : {};
 /**
  * The words of a title at `time`: its text, or for a title with live fields (life line, ADR-0021) the text with each field
  * resolved from the capture date of the picture under it (core fields.ts resolveFields). This is the one place a title's

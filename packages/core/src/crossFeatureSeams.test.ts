@@ -116,3 +116,38 @@ describe('a transition left without enough handle: warn, never refuse (D5)', () 
     expect(TRANSITION_HANDLE_WARNING.en).toMatch(/Shorten the transition or move the cut/);
   });
 });
+
+describe('merge_cues keeps the first cue and says what of the second goes (D6)', () => {
+  it('the first cue\'s own style and format wording stay; the second\'s style and format wording are named in a warning', async () => {
+    const { kitchenSink, f: F, tx: X } = await import('./crossFeature.testFixture.ts');
+    const { findClip, MERGE_CUES_DROPPED } = await import('./index.ts');
+    const w = kitchenSink();
+    const trk = findClip(w.doc, w.cue)!.track.id;
+    const r0 = X(w.doc, [{ op: 'add_cue', args: { trackId: trk, start: F(80), duration: F(20), text: 'שני' } }]);
+    const second = r0.results[0]!.output!.clipId as string;
+    const r1 = X(r0.doc, [
+      { op: 'set_caption_cue_style', args: { trackId: trk, cueId: second, style: { color: '#00FF00' } } },
+      { op: 'set_variant_override', args: { variantId: w.fmt, clipId: w.cue, text: 'ראשון בפורמט' } },
+      { op: 'set_variant_override', args: { variantId: w.fmt, clipId: second, text: 'שני בפורמט' } },
+    ]);
+    const r = X(r1.doc, [{ op: 'merge_cues', args: { clipId: w.cue } }]);
+    expect(validateProject(r.doc)).toEqual([]);
+    const merged = findClip(r.doc, w.cue)!.clip;
+    expect(merged.type === 'caption' && merged.style).toEqual({ color: '#FF0000' });
+    expect(r.doc.variants[w.fmt]!.overrides[w.cue]!.text).toBe('ראשון בפורמט');
+    expect(r.results[0]!.output!.warnings).toEqual([{ code: MERGE_CUES_DROPPED.code, clipId: second, dropped: ['style', 'format_text'], variantIds: [w.fmt] }]);
+    // nothing of the second set: no warning
+    const plain = X(r0.doc, [{ op: 'merge_cues', args: { clipId: w.cue } }]);
+    expect(plain.results[0]!.output).toBeUndefined();
+  });
+  it('no locale-dependent case mapping in core or engine (a Turkish system would lowercase I to ı)', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const hits: string[] = [];
+    for (const dir of ['packages/core/src', 'packages/engine/src']) {
+      const walk = (p: string) => { for (const e of readdirSync(p, { withFileTypes: true })) { const q = join(p, e.name); if (e.isDirectory()) walk(q); else if (q.endsWith('.ts') && !q.includes('.test.')) { if (/\.toLocale(Lower|Upper)Case\(/.test(readFileSync(q, 'utf8'))) hits.push(q); } } };
+      walk(join(new URL('../../..', import.meta.url).pathname, dir));
+    }
+    expect(hits).toEqual([]);
+  });
+});

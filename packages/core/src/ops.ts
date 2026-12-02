@@ -3879,6 +3879,12 @@ defineOp({
   },
 });
 
+/** merge_cues' warning (D6): what of the second cue the merged cue does not keep, in Hebrew and English with the next step. */
+export const MERGE_CUES_DROPPED = {
+  code: 'merge_dropped',
+  he: 'הכתובית המאוחדת שומרת על העיצוב ועל הנוסח בפורמטים של הכתובית הראשונה; מה שהוגדר רק לשנייה לא נשמר. אפשר לעצב אותה שוב או לבטל את האיחוד.',
+  en: 'The merged caption keeps the first caption\'s own style and its wording in the formats; what was set only on the second one was not kept. Style it again, or undo the merge.',
+} as const;
 defineOp({
   name: 'merge_cues',
   version: 1,
@@ -3892,7 +3898,10 @@ defineOp({
     f.clip.duration = T.sub(clipEnd(next), f.clip.start);
     delete f.clip.words;
     f.track.clips.splice(f.index + 1, 1);
-    return { affectedIds: [f.clip.id, next.id], summary: 'Merged two captions' };
+    // the merged cue keeps the FIRST cue's own style and per-format wording (D6); what of the second goes is said, not dropped silently
+    const formats = Object.values(d.variants ?? {}).filter((v) => Object.hasOwn(v.overrides, next.id) && v.overrides[next.id]!.text !== undefined).map((v) => v.id);
+    const dropped = [...(next.style && Object.keys(next.style).length ? ['style'] : []), ...(formats.length ? ['format_text'] : [])];
+    return { affectedIds: [f.clip.id, next.id], summary: 'Merged two captions', ...(dropped.length ? { output: { warnings: [{ code: MERGE_CUES_DROPPED.code, clipId: next.id, dropped, ...(formats.length ? { variantIds: formats } : {}) }] } } : {}) };
   },
 });
 

@@ -269,6 +269,19 @@ describe('an effect clip limited to one clip follows that clip when an edit divi
   });
 });
 
+describe('a title\'s exit is worked out exactly to the frame (D6)', () => {
+  it('after a split the right part fades out with exactly the alpha the whole title had (was 0.49999999999999745 vs 0.5000000000000004: 127 vs 128 of 255)', () => {
+    const w = kitchenSink();
+    const r = tx(w.doc, [{ op: 'split_clip', args: { clipId: w.title, at: f(77) } }]);
+    const alpha = (d: ProjectDocument, k: number) => { const t = evaluate(d, f(k)).layers.find((l) => l.kind === 'text') as { animation?: Parameters<typeof unitPose>[0] }; return [0, 1, 2].map((i) => unitPose({ ...t.animation!, loop: null }, i, 3, true).alpha); };
+    for (let k = 150; k < 170; k++) {
+      const a = alpha(w.doc, k), b = alpha(r.doc, k);
+      expect([k, b.map((x) => Math.round(x * 255))]).toEqual([k, a.map((x) => Math.round(x * 255))]);
+      for (let i = 0; i < 3; i++) expect([k, i, Object.is(a[i], b[i])]).toEqual([k, i, true]);
+    }
+  });
+});
+
 describe('freeze_frame keeps what the frozen picture does to the layers above it', () => {
   it('a title behind the subject stays behind it through the hold (the held clip carries the subject)', () => {
     const w = kitchenSink();

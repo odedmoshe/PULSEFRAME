@@ -60,11 +60,14 @@ export function unitProgress(index: number, count: number, t: number, length: nu
  * is one frame ahead of the time since the phase began. The typewriter is the exception: it shows whole units only,
  * the first one on the first frame and all of them from frame n on.
  */
-const entranceTime = (a: TextAnimation & { local: number; fps: number }) => a.local + 1 / a.fps;
-const exitTime = (a: TextAnimation & { local: number; total: number; fps: number; clock?: number }) => a.local - (a.total - a.outFrames / a.fps) + 1 / a.fps;
+// `enter` and `exit`, when the evaluator gives them, are these same times worked out in exact rationals and converted once (D6): the
+// float sums below depend on where the clip starts and how long it is, so a split title's exit could differ in the last bits (and,
+// once in a while, by one 8-bit step of alpha) from the whole title's
+const entranceTime = (a: TextAnimation & { local: number; fps: number; enter?: number }) => a.enter ?? a.local + 1 / a.fps;
+const exitTime = (a: TextAnimation & { local: number; total: number; fps: number; clock?: number; exit?: number }) => a.exit ?? a.local - (a.total - a.outFrames / a.fps) + 1 / a.fps;
 
 /** True when nothing animates at this moment: the title is then drawn exactly like a title without animation. */
-export function textAtRest(a: TextAnimation & { local: number; total: number; fps: number; clock?: number }): boolean {
+export function textAtRest(a: TextAnimation & { local: number; total: number; fps: number; clock?: number; enter?: number; exit?: number }): boolean {
   if (a.loop) return false;
   if (a.in && (a.in === 'typewriter' ? a.local : entranceTime(a)) < a.inFrames / a.fps - 1e-9) return false;
   if (a.out && exitTime(a) > 1e-9) return false;
@@ -76,7 +79,7 @@ export function textAtRest(a: TextAnimation & { local: number; total: number; fp
  * (the right for Hebrew) and leaves toward the side reading ends on. `widths`: the measured widths of all `count` units in
  * reading order, for the write-on entrance (equal shares without them).
  */
-export function unitPose(a: TextAnimation & { local: number; total: number; fps: number; clock?: number }, index: number, count: number, rtl: boolean, widths?: readonly number[]): UnitPose {
+export function unitPose(a: TextAnimation & { local: number; total: number; fps: number; clock?: number; enter?: number; exit?: number }, index: number, count: number, rtl: boolean, widths?: readonly number[]): UnitPose {
   const p: UnitPose = { ...REST };
   const startSide = rtl ? 1 : -1;
   if (a.in) {
