@@ -1175,10 +1175,22 @@ async function main() {
         const shortId = made?.results?.[0]?.output?.sequenceId as string | undefined;
         if (shortId) {
           await page.getByTestId('sequence-switcher').waitFor({ timeout: 8000 }).catch(() => {});
-          await auditState('shorts-switcher', { shown: (await page.getByTestId('sequence-switcher').count()) === 1 && (await page.locator('[data-testid=sequence-switcher] [role=tab]').count()) === 2 });
-          await page.locator(`[data-testid=sequence-tab][data-sequence-id="${shortId}"]`).click();
-          await page.getByTestId('sequence-tab-delete').waitFor({ timeout: 5000 }).catch(() => {});
-          const sd = await dialogBehaviour('sequence-delete-dialog', async () => { await page.getByTestId('sequence-tab-delete').click(); }, '[data-testid=sequence-tab-delete]');
+          // the sequence tabs sit in the transport bar while it has room; on a narrower bar they are in its «⋯» menu (transportFit.ts, visual
+          // audit round 2 V3): the state is then the open menu listing both sequences, and the short is chosen and deleted from it
+          const inBar = (await page.getByTestId('sequence-switcher').count()) === 1;
+          if (inBar) {
+            await auditState('shorts-switcher', { shown: (await page.locator('[data-testid=sequence-switcher] [role=tab]').count()) === 2, where: 'bar' });
+            await page.locator(`[data-testid=sequence-tab][data-sequence-id="${shortId}"]`).click();
+            await page.getByTestId('sequence-tab-delete').waitFor({ timeout: 5000 }).catch(() => {});
+          } else {
+            await page.getByTestId('transport-more').click();
+            await page.getByTestId('transport-more-seq-main').waitFor({ timeout: 5000 }).catch(() => {});
+            await auditState('shorts-switcher', { shown: (await page.getByTestId('transport-more-seq-main').count()) === 1 && (await page.getByTestId(`transport-more-seq-${shortId}`).count()) === 1, where: 'menu' });
+            await page.getByTestId(`transport-more-seq-${shortId}`).click();
+          }
+          const sd = inBar
+            ? await dialogBehaviour('sequence-delete-dialog', async () => { await page.getByTestId('sequence-tab-delete').click(); }, '[data-testid=sequence-tab-delete]')
+            : await dialogBehaviour('sequence-delete-dialog', async () => { await page.getByTestId('transport-more').click(); await page.getByTestId('transport-more-seq-delete').click(); }, '[data-testid=transport-more]');
           await auditState('shorts-delete-dialog', { startsInside: sd.startsInside, tabStepsThatLeftTheDialog: sd.tabStepsThatLeftTheDialog }, true);
           Object.assign(states.at(-1), await sd.close());
           await shApi.tx(pid, [{ op: 'remove_sequence', args: { sequenceId: shortId, withContents: true } }]).catch(() => null);
