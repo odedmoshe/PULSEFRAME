@@ -1,6 +1,6 @@
 # ADR-0049 «הקלטה» capture: screen, camera and microphone recorded in the page, uploaded during the take
 
-Status: **Accepted as built (integration, 2026-12-02; branch `wt/cap-int`). Run only in headless Linux Chromium with fake devices; never seen or heard; nothing checked on Windows.**
+Status: **Accepted as built (integration, 2026-12-02; branch `wt/cap-int`). Run only in headless Linux Chromium with fake devices; never seen or heard; nothing checked on Windows.** Amends ADR-0023 (the import queue: an `adopt` entry and a recording branch). Cites ADR-0002 (credentials), ADR-0003 (exact time), ADR-0005 (one evaluator), ADR-0036 (open by default).
 
 ## Context
 Creators record tutorials, reactions, talking heads and narration. Before this track they had to record in another program and import
