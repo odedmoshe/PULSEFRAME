@@ -71,5 +71,5 @@ describe('the seeded fuzz corpus without the new curves replays byte-identically
     }
     console.log(`keyframe replay: ${docs} accepted steps over ${SEEDS} seeds, every document byte-identical to the recording`);
     expect(docs).toBeGreaterThan(SEEDS * 20);
-  });
+  }, 30_000); // audit 2026-12-02 (X1): honest work: 24 seeds × 90 steps replayed and hashed; 3.7 s alone under load 16, 6.0 s in a busy batch
 });
