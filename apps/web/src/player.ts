@@ -969,4 +969,14 @@ export class Player {
     this.monitorCache.set(assetId, pending);
   }
   // ---- end of the perform block ----
+  // ---- «הקלטה» voice-over (wave 8 capture; editor/capture/capture.contract.ts PlayerCapturePort). LEAD STUBS: W2 builds the three
+  // methods (verify C10: prepareCapture runs ensureAudio(doc.settings.sampleRate) BEFORE the mic opens; captureClock gives the live
+  // session's context and integer origin K only after its ready; setMonitorGainDb is output only and re-applied on every new session) ----
+  /** Until W2 builds it: null (no context is prepared; the voice-over is not offered while CAPTURE_ENGINE_BUILT is false). */
+  async prepareCapture(): Promise<AudioContext | null> { return null; }
+  /** Until W2 builds it: null (no clock). */
+  captureClock(): { ctx: AudioContext; K: number; sampleRate: number } | null { return null; }
+  /** Until W2 builds it: nothing (the film plays normally). */
+  setMonitorGainDb(db: number | null): void { void db; }
+  // ---- end of the capture block ----
 }

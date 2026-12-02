@@ -22,6 +22,8 @@ import { playControl } from './playControl.ts';
 import { STAGE_STRINGS } from './stage.strings.ts';
 import { TimecodeButton } from './craft/TimecodeButton.tsx';
 import { StageTools } from './StageHeader.tsx';
+import { CAPTURE_UI_BUILT, CaptureHost } from './capture/CaptureDialog.tsx';
+import { VoiceOverButton } from './capture/VoiceOverButton.tsx';
 import './stage.css';
 
 const run = (editor: Editor, id: string) => { const c = COMMANDS.find((x) => x.id === id)!; if (!c.enabled || c.enabled(editor)) void c.run(editor); };
@@ -95,6 +97,8 @@ export function Transport() {
       {state.workspace === 'color' && wide && <aside className="stage-side pf-ds pf-insp pf-force-dark" aria-label={S.scopes} data-testid="stage-scopes"><Scopes /></aside>}
       {/* multicam (ADR-0020): the docked angle panel takes the same side slot whenever the scopes do not */}
       {!(state.workspace === 'color' && wide) && <MulticamPanel />}
+      {/* «הקלטה» (wave 8 capture): the dialog, countdown and bars, only once built */}
+      {CAPTURE_UI_BUILT && <CaptureHost />}
       <div className="transport pf-ds pf-force-dark" dir="ltr" role="group" aria-label={t('cmd.playPause')}>
         <div className="tp-time">
           <TimecodeButton text={T.toTimecode(editor.playhead, rate)} />
@@ -107,6 +111,7 @@ export function Transport() {
           <button className="tp-btn" onClick={() => run(editor, 'transport.nextFrame')} aria-label={t('frame.next')} title={t('frame.next')}><IconNextFrame /></button>
           <button className="tp-btn tp-outer" onClick={() => run(editor, 'transport.end')} aria-label={S.toEnd} title={S.toEnd} data-testid="to-end"><SkipForward size={16} strokeWidth={1.75} aria-hidden="true" /></button>
           <button className="tp-btn tp-outer" onClick={() => run(editor, 'transport.loop')} aria-pressed={!!p?.loop} aria-label={t('cmd.loop')} title={t('cmd.loop')} data-testid="loop"><IconLoop /></button>
+          {CAPTURE_UI_BUILT && <VoiceOverButton />}
           {!!p?.shuttleRate && <span className="shuttle num" role="status" data-testid="shuttle" aria-label={`${t(p.shuttleRate < 0 ? 'cmd.shuttleBack' : 'cmd.shuttleForward')} ×${Math.abs(p.shuttleRate)}`}>{p.shuttleRate < 0 ? '◀◀' : '▶▶'} ×{Math.abs(p.shuttleRate)}</span>}
         </div>
         <div className="tp-end">

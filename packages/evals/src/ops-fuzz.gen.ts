@@ -4,6 +4,7 @@
  */
 import * as T from '@pulseframe/time';
 import { cueStyleOverrides, type Track, CUE_KINDS, SOUND_DESIGN_SOUNDS, soundDesignRunOf, soundGainCap } from '@pulseframe/core';
+import { CAPTURE_LAYOUTS, CAPTURE_OPS_BUILT } from '@pulseframe/core';
 import { animatableParams, LIVING_BUILT, MOMENTS_ALGO, AUDIO_EFFECTS, AUDIO_PRESETS, encodeNoiseProfile, GENERIC_NOISE_PROFILE, knownGridOf, LIFE_OPS_BUILT, MUSIC_GENERATOR, musicLayout, musicProvenanceParams, sha256Hex, transitionDef, type Capture, type OpCall, type ProjectDocument, fingerprint, PEOPLE_OPS_BUILT, SEQUENCE_OPS_BUILT, SEQUENCE_OPS, EASINGS, KEYFRAME_OPS, KEYFRAME_OPS_BUILT, MULTICAM_OPS, MULTICAM_OPS_BUILT, LIBRARY_OPS_BUILT, CRAFT_OPS_BUILT, ATTRIBUTE_GROUPS, STEADY_OPS_BUILT, SST, SOURCE_RANGE_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, KEEP_RULES, GRADE_CURVE_PRESETS, LESSON_OPS_BUILT, LESSON_PART_ORDER, MAP_OPS_BUILT, MAP_MODES, MAP_LOOKS, musicAt, sourceAt, type MediaClip } from '@pulseframe/core';
 
 export const RATES = [{ num: 30, den: 1 }, { num: 25, den: 1 }, { num: 24000, den: 1001 }, { num: 30000, den: 1001 }, { num: 60, den: 1 }];
@@ -639,6 +640,8 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       ...(MAP_OPS_BUILT && !opts.v1Replay ? [() => genTripMap(doc)] : []),
       // «למדו אותי פעם אחת» (wave 8 teach): apply_lesson, once W1 has built lesson.ts (never in the v1 corpus)
       ...(LESSON_OPS_BUILT && !opts.v1Replay ? [() => genLesson(doc)] : []),
+      // «הקלטה» (wave 8 capture, verifier C8c): place_recording, once W1 has built the body (never in the v1 corpus)
+      ...(CAPTURE_OPS_BUILT && !opts.v1Replay ? [() => genCapture()] : []),
       // «תמונה חיה» (wave 8 living): set_clip_depth always (lead-built), set_living_picture once W1 has built it (never in the v1 corpus)
       ...(opts.v1Replay ? [] : [() => genLiving(doc)]),
       // «ציור חי» (wave 8 ink): add_ink and edit_ink (never in the v1 corpus)
@@ -914,6 +917,28 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     const track = run && rnd() < 0.85 ? { trackId: rnd() < 0.95 ? run.params.trackId : 'trk_none' } : { create: true as const, name: 'אפקטים קוליים' };
     const audio = seq.tracks.filter((t) => t.kind === 'audio').map((t) => t.id);
     return { op: 'apply_sound_suggestions', args: { ...(run ? { runId: rnd() < 0.95 ? run.run.id : 'rrn_none' } : {}), assets, track, duck: 'create' in track && audio.length && rnd() < 0.4 ? { sourceTrackIds: [pick(audio)] } : null, placements, steps: ['fuzz sound suggestions'] } };
+  };
+  /**
+   * «הקלטה» (wave 8 capture; public). `genCapture()` returns a random place_recording call: one to three takes — screen and camera on the
+   * fuzz video, voice on the fuzz music (sometimes a role on the wrong kind, or a role given twice), each at a frame-aligned start
+   * (sometimes off the grid), with an exact sourceIn at timescale 10⁶ (sometimes past the file's end) and now and then an explicit
+   * duration; a picture-in-picture layout with one screen and one camera mostly, sometimes without the pair; lane names now and then.
+   * Drawn by `gen` behind CAPTURE_OPS_BUILT and never in the v1 replay corpus.
+   */
+  const genCapture = (): OpCall => {
+    const roles = (['screen', 'camera', 'voice'] as const).filter(() => rnd() < 0.6);
+    if (roles.length === 0) roles.push(pick(['screen', 'camera', 'voice'] as const));
+    if (roles.length < 3 && rnd() < 0.05) roles.push(roles[0]!);
+    const at = int(300);
+    const takes = roles.map((role) => ({
+      assetId: rnd() < 0.05 ? (role === 'voice' ? vid : aud) : role === 'voice' ? aud : vid,
+      role,
+      start: rnd() < 0.95 ? f(at) : T.rt(1, 1000),
+      ...(rnd() < 0.7 ? { sourceIn: T.rt(int(rnd() < 0.95 ? 2_000_000 : 40_000_000), 1_000_000) } : {}),
+      ...(rnd() < 0.3 ? { duration: f(1 + int(90)) } : {}),
+    }));
+    const pair = roles.includes('screen') && roles.includes('camera');
+    return { op: 'place_recording', args: { takes, ...((pair && rnd() < 0.6) || rnd() < 0.05 ? { layoutId: pick(CAPTURE_LAYOUTS) } : {}), ...(rnd() < 0.2 ? { laneNames: { screen: 'Screen', camera: 'Camera', voice: 'Voice' } } : {}) } };
   };
   /**
    * Stock sources (wave 8 `sources`; internal: the source_fetch job commits it with allowInternal). `genSource()` returns a random
@@ -1226,5 +1251,5 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
     for (let i = 0; i < 400 && !ops.includes(call.op); i++) call = gen(doc);
     return call;
   };
-  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign };
+  return { rate, f, int, importOps, setup, aiSetup, setupInternal, gen, genFocused, genInternal, genLiving, genLife, genMusic, genPeople, genSequence, genKeyframes, genMulticam, genTake, genLibrary, genLibraryUse, genCraft, genCameraMotion, genStabilise, genPearls, genMusicFit, genAudience, genInk, genLesson, genTripMap, genMade, genSource, genFootageNotes, genEngine, genSoundDesign, genCapture };
 }

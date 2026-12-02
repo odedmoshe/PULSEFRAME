@@ -11,7 +11,7 @@
  * Every persistent edit stays the server's (the import's own commit) or an operation through Editor.commit (placement).
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { ChevronDown, FolderOpen, Smartphone, X } from 'lucide-react';
+import { ChevronDown, FolderOpen, Smartphone, Video, X } from 'lucide-react';
 import type { DropAddress } from '@pulseframe/core';
 import { Menu } from '../ds/index.ts';
 import { dropApi } from './imports.api.ts';
@@ -19,6 +19,10 @@ import { IMPORT_TESTIDS, PHONE_DROP_TESTIDS } from './imports.testids.ts';
 import { formatClock, PhoneDrop } from './PhoneDrop.tsx';
 import { PHONE_DROP_STRINGS } from './phoneDrop.strings.ts';
 import { useEditorState, type Editor } from './store.ts';
+import { CAPTURE_UI_BUILT } from './capture/CaptureDialog.tsx';
+import { openCapture } from './capture/capture.open.ts';
+import { CAPTURE_TESTIDS } from './capture/capture.testids.ts';
+import { captureStrings } from './capture/capture.strings.ts';
 
 const IMPORT_MENU = {
   he: { more: 'דרכים נוספות לייבוא', folder: 'תיקייה…', phone: 'מהטלפון…' },
@@ -34,8 +38,8 @@ export function ImportMenu(): ReactElement {
   const S = IMPORT_MENU[state.lang];
   const owner = state.actor === 'user:local';
   return (
-    <Menu label={S.more} onSelect={(id) => (id === 'folder' ? pickFolder() : editor.openPhoneDrop())}
-      items={[{ id: 'folder', label: S.folder, disabled: !state.doc, icon: <FolderOpen size={16} strokeWidth={1.75} aria-hidden="true" />, testId: 'import-folder' }, ...(owner ? [{ id: 'phone', label: S.phone, disabled: !state.doc, icon: <Smartphone size={16} strokeWidth={1.75} aria-hidden="true" />, testId: IMPORT_TESTIDS.phoneDropOpen }] : [])]}
+    <Menu label={S.more} onSelect={(id) => (id === 'folder' ? pickFolder() : id === 'record' ? openCapture('record') : editor.openPhoneDrop())}
+      items={[{ id: 'folder', label: S.folder, disabled: !state.doc, icon: <FolderOpen size={16} strokeWidth={1.75} aria-hidden="true" />, testId: 'import-folder' }, ...(owner ? [{ id: 'phone', label: S.phone, disabled: !state.doc, icon: <Smartphone size={16} strokeWidth={1.75} aria-hidden="true" />, testId: IMPORT_TESTIDS.phoneDropOpen }] : []), ...(CAPTURE_UI_BUILT ? [{ id: 'record', label: captureStrings(state.lang).menuItem, disabled: !state.doc, icon: <Video size={16} strokeWidth={1.75} aria-hidden="true" />, testId: CAPTURE_TESTIDS.menuItem }] : [])]}
       trigger={(t) => (
         <button {...t} type="button" className="pf-btn pf-btn-primary pf-btn-sm pf-bw-import-more" aria-label={S.more} title={S.more} data-testid="import-more">
           <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" />

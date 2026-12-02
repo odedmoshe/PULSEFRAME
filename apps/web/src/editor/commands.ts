@@ -25,6 +25,7 @@ import { STABILISE_CHANGES_SELECTION, STABILISE_COMMANDS } from './stabilise/sta
 import { TEACH_CHANGES_SELECTION, TEACH_COMMANDS } from './teach/teach.commands.ts';
 import { SOUND_DESIGN_COMMANDS } from './sounddesign/sounddesign.commands.ts';
 import { SKILLS_COMMANDS } from './teach/skills.commands.ts';
+import { CAPTURE_COMMANDS } from './capture/capture.commands.ts';
 import { PEARLS_COMMANDS } from './pearls/pearls.commands.ts';
 import { MUSICFIT_COMMANDS } from './musicfit/musicFit.commands.ts';
 import { INK_COMMANDS } from './ink/ink.commands.ts';
@@ -557,6 +558,8 @@ export const COMMANDS: Command[] = [
   // «הצעות סאונד» (wave 8 sounddesign): opens the card in the Sound tab (sounddesign/sounddesign.commands.ts; empty until builder W3)
   ...SOUND_DESIGN_COMMANDS,
   ...SKILLS_COMMANDS,
+  // «הקלטה» (wave 8 capture): «הקלטה…» and «קריינות על הסרט» (capture/capture.commands.ts; empty until builder W3)
+  ...CAPTURE_COMMANDS,
 ];
 
 /** Canonical chord for an event: modifiers in fixed order + physical key code. */
