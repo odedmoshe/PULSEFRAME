@@ -126,7 +126,9 @@ async function main() {
     const frame10 = ff(['-i', fr, '-vf', 'select=eq(n\\,10),scale=640:360', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
     const now = (await call(`/projects/${big}`)).body;
     measurements.longExport = { frames: Number(vr.nb_frames), size: `${vr.width}x${vr.height}`, wallSeconds: rj.output.wallSeconds, realtimeFactor: rj.output.realtimeFactor, renderStageMs: rj.output.renderStageMs, bytes: rj.output.bytes, estimateBytes: rj.output.estimate.bytes };
-    check('retry renders the same immutable snapshot (revision before the mid-export edit), although the project moved on', rj.status === 'succeeded' && rj.revision === before.revision && edit.body.revision === before.revision + 1 && now.revision > rj.revision && Number(vr.nb_frames) === 600 && readBarcode(frame10, 640, 3, rect) === 10, measurements.longExport);
+    // The edit lands after the snapshot; a background commit (the scene-cut analysis that every import starts) may land in
+    // between under load, so the edit's revision is later than the snapshot's, not necessarily the next one (sweep1, 2026-12-02).
+    check('retry renders the same immutable snapshot (revision before the mid-export edit), although the project moved on', rj.status === 'succeeded' && rj.revision === before.revision && edit.body.revision > before.revision && now.revision > rj.revision && Number(vr.nb_frames) === 600 && readBarcode(frame10, 640, 3, rect) === 10, measurements.longExport);
     check('the retried output records the manifest it was rendered from', rj.output.manifest.assets[0].contentHash === up2.asset.contentHash && rj.output.options.format === 'mp4-h264-aac' && rj.retryOf === run.jobId);
 
     // Cancel at the very moment the picture render starts (the render page is still being opened): it must stop just as promptly.
