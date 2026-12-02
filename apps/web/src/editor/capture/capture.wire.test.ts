@@ -1,6 +1,6 @@
 /** The engine wiring and the commands (wave 8 capture): the engines are imported statically (integrator); the two palette commands only ask the host to open. */
 import { describe, expect, it } from 'vitest';
-import { ENGINES, browserPorts } from './capture.wire.ts';
+import { ENGINES, browserPorts, proofCountdownSeconds } from './capture.wire.ts';
 import { createCaptureEngine } from './capture.engine.ts';
 import { createVoiceOverEngine } from './voiceOver.engine.ts';
 import { CAPTURE_COMMANDS } from './capture.commands.ts';
@@ -17,7 +17,9 @@ describe('engines', () => {
     const g = globalThis as { __pfCaptureTest?: unknown };
     expect(browserPorts(() => {}).test).toBeUndefined();
     g.__pfCaptureTest = { timesliceMs: 500 };
-    try { expect(browserPorts(() => {}).test).toEqual({ timesliceMs: 500 }); } finally { delete g.__pfCaptureTest; }
+    try { expect(browserPorts(() => {}).test).toEqual({ timesliceMs: 500 }); expect(proofCountdownSeconds()).toBeUndefined(); } finally { delete g.__pfCaptureTest; }
+    g.__pfCaptureTest = { countdownSeconds: 30 };
+    try { expect(proofCountdownSeconds()).toBe(30); expect(browserPorts(() => {}).test).toEqual({}); } finally { delete g.__pfCaptureTest; }
   });
 });
 describe('palette commands', () => {

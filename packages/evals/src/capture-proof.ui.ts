@@ -291,7 +291,11 @@ async function check11(w: World): Promise<CaptureRow> {
       await page.locator(sel(TID.countdown)).waitFor({ state: 'detached', timeout: 8000 }); const left = await allEnded(page); rows.push('countdown cancelled'); if (left) why.push(`countdown cancel: ${left}`); } finally { await ctx.close(); } }
   // e: the voice-over (needs a film to play; reported partial when the page cannot start it here)
   let partial = '';
-  { const pid = await newProject(w, 'cap-11-vo'); const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
+  { const pid = await newProject(w, 'cap-11-vo');
+    // the voice-over plays the film: an empty project has nothing to play and the button is disabled with its reason (integrator), so the
+    // project gets a 6 s title to play against
+    await fetch(`${w.server.url}/api/v1/projects/${pid}/transactions`, { method: 'POST', headers: { ...bearer(w), 'content-type': 'application/json' }, body: JSON.stringify({ ops: [{ op: 'add_text', args: { text: 'קריינות', start: { value: '0', timescale: 1 }, duration: { value: '6', timescale: 1 } } }] }) });
+    const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
     try {
       const btn = page.locator(sel(TID.voiceOverButton));
       if (!(await btn.count())) partial = 'voice-over: no button'; else {

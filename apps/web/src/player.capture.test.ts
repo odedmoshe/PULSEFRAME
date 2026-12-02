@@ -111,4 +111,29 @@ describe('Player capture methods (C10)', () => {
     expect(ctx.gains.at(-1)!.gain.value).toBeCloseTo(0.501187, 5);
     expect(p.doc!.settings).toEqual(doc().settings); // never an edit
   });
+
+  it('a player that never captures is untouched: no own startSound, and a session builds exactly the same graph with the same values as one after a finished voice-over (monitor back to normal)', async () => {
+    // the graph of one session as a log of every node made, every connection and every gain value at the end (labelled stand-in device)
+    const graphOf = async (setup: (p: Player) => Promise<void>) => {
+      const { p, i } = mk();
+      await setup(p);
+      const ctx = new FakeContext({ sampleRate: 48000 });
+      i.actx = ctx; i.nodes = [];
+      const log: string[] = [];
+      const wrap = <T extends FakeNode>(n: T, name: string): T => { const id = `${name}#${log.filter((l) => l.startsWith('make ')).length}`; log.push(`make ${id}`); const c = n.connect.bind(n); n.connect = (x: unknown) => { log.push(`${id} -> ${(x as { __id?: string }).__id ?? (x === ctx.destination ? 'destination' : '?')}`); return c(x); }; (n as unknown as { __id: string }).__id = id; return n; };
+      const cg = ctx.createGain.bind(ctx), ca = ctx.createAnalyser.bind(ctx);
+      ctx.createGain = () => wrap(cg(), 'gain');
+      ctx.createAnalyser = () => wrap(ca(), 'analyser');
+      await session(i, 48_000);
+      return { own: Object.prototype.hasOwnProperty.call(p, 'startSound'), log, gains: ctx.gains.map((g) => g.gain.value) };
+    };
+    const fresh = await graphOf(async () => {});
+    expect(fresh.own).toBe(false); // the class's own method: the capture block never ran
+    const after = await graphOf(async (p) => { await p.prepareCapture(); p.setMonitorGainDb(-Infinity); p.setMonitorGainDb(null); });
+    expect(after.own).toBe(true); // wrapped once a voice-over was prepared
+    expect(after.log).toEqual(fresh.log);
+    expect(after.gains).toEqual(fresh.gains);
+    expect(fresh.gains).toEqual([1]);
+  });
 });
+
