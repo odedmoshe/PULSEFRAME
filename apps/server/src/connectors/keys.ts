@@ -28,7 +28,7 @@ export const CONNECTORS_FILE = 'connectors.json' as const;
  * track's (wave 8 publish pre-pass): the owner's Google OAuth client (one-line JSON {clientId, clientSecret}) and the YouTube
  * refresh token from the owner's own sign-in (access tokens live in memory only). Both publish rows are the key floor (C9d).
  */
-export const CONNECTOR_KEY_IDS = ['source.pixabay', 'source.openverse.client', 'source.wikimedia.contact', 'publish.youtube.client', 'publish.youtube.token'] as const;
+export const CONNECTOR_KEY_IDS = ['source.pixabay', 'source.openverse.client', 'source.wikimedia.contact', 'publish.youtube.client', 'publish.youtube.token', /* «יצירה» (wave 8 generate; providers generatorKeyId): the owner's own Gemini key, the key floor C9e */ 'generate.gemini'] as const;
 export type ConnectorKeyId = (typeof CONNECTOR_KEY_IDS)[number];
 export interface ConnectorKeyState { keySet: boolean; keyAddedAt: string | null }
 /** The longest value stored (a key, a client as JSON, a contact line). */
