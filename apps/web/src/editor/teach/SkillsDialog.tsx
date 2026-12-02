@@ -2,7 +2,7 @@
  * The palette's «הפעלת מיומנות…» dialog (wave 8 skills; skills-plan §3.6 skill source without import/export, W3). Mounted by TeachHost
  * (SkillsDialogHost); renders nothing until SKILLS_UI_BUILT.
  *  1. The saved skills (skillsApi.list), one radio row each: the name in <bdi>, the part words, «על מה להפעיל», and a mark for an
- *     unavailable skill (never run) or one whose step was checked again (still runs).
+ *     unavailable skill (never run; it can still be picked, by keyboard too, to reach «מחיקה») or one whose step was checked again (still runs).
  *  2. «על אילו קליפים»: the selection on the timeline (a tick per clip), or, with nothing selected, the skill's saved kind in words;
  *     the server's answer decides which clips (a dry run: skillsApi.run with dryRun) and its rows are shown per clip.
  *  3. «החלה על N קליפים» (Enter): skillsApi.run with expectedRevision and a key; a 409 plans again; nothing_matched says so; then the
@@ -19,7 +19,7 @@ import './skills.css';
 import { useEditorState } from '../store.ts';
 import { clipLabel } from '../Timeline.tsx';
 import { withBdi } from './TeachChip.tsx';
-import { applySkill, countSkipped, deletedTitle, failureText, needsNotChecked, partWord, partWords, planSkill, rowState, runRows, selectorText, targetsFor, type PlanResult } from './skills.logic.ts';
+import { applySkill, canRun, countSkipped, deletedTitle, failureText, needsNotChecked, partWord, partWords, planSkill, rowState, runRows, selectorText, targetsFor, type PlanResult } from './skills.logic.ts';
 import { SKILLS_UI_BUILT, skillsSurface } from './skills.state.ts';
 import { isolate, sk } from './skills.strings.ts';
 import { SKILLS_TESTIDS as TID } from './skills.testids.ts';
@@ -78,7 +78,7 @@ export function SkillsBody({ v }: { v: SkillsViewProps }) {
               return (
                 <li key={s.id} data-testid={TID.row} data-skill-id={s.id} data-state={state}>
                   <label htmlFor={id}>
-                    <input id={id} type="radio" name="pf-skill" checked={v.picked === s.id} disabled={state === 'unavailable'} aria-describedby={`${id}-d`} data-testid={TID.pick} onChange={() => v.onPick(s.id)} />
+                    <input id={id} type="radio" name="pf-skill" checked={v.picked === s.id} aria-describedby={`${id}-d`} data-testid={TID.pick} onChange={() => v.onPick(s.id)} />
                     <span>
                       <strong><bdi dir="auto">{s.name}</bdi></strong>
                       <span className="pf-skill-detail" id={`${id}-d`}>
@@ -93,7 +93,14 @@ export function SkillsBody({ v }: { v: SkillsViewProps }) {
               );
             })}
           </ul>
-          {picked && (
+          {picked && !picked.available && (
+            <>
+              {/* an unavailable skill can be picked (keyboard too) only to be deleted: it is never planned or run (the run stays disabled) */}
+              <p role="status" className="pf-skill-hint">{sk(lang, 'unavailable')}. {sk(lang, 'unavailableNext')}</p>
+              <p><button type="button" className="ghost" data-testid={TID.remove} data-skill-id={picked.id} onClick={v.onRemove}>{sk(lang, 'delete')}</button></p>
+            </>
+          )}
+          {picked && picked.available && (
             <>
               <h3 id="pf-skills-targets">{sk(lang, 'targets')}</h3>
               {v.selection.length > 0 ? (
@@ -202,7 +209,7 @@ export function SkillsDialog({ targets: initial }: { targets: string[] }) {
   const label = (id: string) => { const f = findClip(doc, id); const t = f ? clipLabel(doc, f.clip, lang).replace(/\s+/g, ' ').trim() : id; return (t.length > 40 ? `${t.slice(0, 39)}…` : t) || id; };
   const planned = plan && plan !== 'loading' && plan.kind === 'planned' ? plan.answer : null;
   const n = planned?.targets ?? 0;
-  const applies = !!skill && !!planned && n > 0 && !busy;
+  const applies = canRun(skill, planned, busy);
   const pick = (id: string) => { setPicked(id); setUnticked(new Set()); setStale(false); setError(null); };
   const tick = (id: string) => { const next = new Set(unticked); if (next.has(id)) next.delete(id); else next.add(id); setUnticked(next); setStale(false); setError(null); };
   const apply = async () => {

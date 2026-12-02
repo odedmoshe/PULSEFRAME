@@ -1,6 +1,6 @@
 /**
  * The drawn body of the run dialog (W3), rendered to static markup (no browser): every element carries its SKILLS_TESTIDS id, names
- * sit in <bdi>, RTL follows lang, an unavailable skill cannot be picked, «לא נבדק» appears with a look, the empty list says so, and a
+ * sit in <bdi>, RTL follows lang, an unavailable skill can be picked only to be deleted (never run), «לא נבדק» appears with a look, the empty list says so, and a
  * dry run's rows and summary are shown with the answer's own numbers. The palette command's rules are checked beside it.
  * The skills are literal test data (LABELLED); no server is involved.
  */
@@ -11,6 +11,7 @@ import type { SkillRunAnswer, SkillSummary } from '@pulseframe/core';
 import type { Editor } from '../store.ts';
 import { SkillsBody, type SkillsViewProps } from './SkillsDialog.tsx';
 import { SKILLS_COMMANDS } from './skills.commands.ts';
+import { canRun } from './skills.logic.ts';
 import { SKILLS_UI_BUILT, skillsSurface } from './skills.state.ts';
 import { SKILLS_TESTIDS as TID } from './skills.testids.ts';
 
@@ -33,11 +34,27 @@ describe('SkillsBody', () => {
     expect(h).toContain('dir="rtl"');
     expect(html(base({ lang: 'en' }))).toContain('dir="ltr"');
   });
-  it('an unavailable skill cannot be picked; nothing below the list shows until one is picked', () => {
+  it('nothing below the list shows until a skill is picked; an unavailable skill\'s radio is NOT disabled (it must reach «מחיקה», keyboard too)', () => {
     const h = html(base());
-    expect(h.match(/<input[^>]*disabled[^>]*>/g)).toHaveLength(1);
+    expect(h.match(/<input[^>]*disabled[^>]*>/g)).toBeNull();
+    expect(h).toMatch(/<input id="sk-skl_cccccccc" type="radio"(?![^>]*disabled)[^>]*>/);
     expect(has(h, TID.targets)).toBe(false);
     expect(has(h, TID.remove)).toBe(false);
+  });
+  it('a picked unavailable skill shows why it is not run and «מחיקה», and nothing that plans or runs it', () => {
+    const h = html(base({ picked: s3.id, selection: [{ id: 'c1', label: 'one' }], needClips: true }));
+    expect(has(h, TID.remove)).toBe(true);
+    expect(h).toContain('data-skill-id="skl_cccccccc">מחיקה</button>');
+    expect(h).toContain('לא ניתן לקרוא את המיומנות הזו במלואה, ולכן היא לא מופעלת. אפשר למחוק אותה כאן ולשמור אותה שוב');
+    for (const id of [TID.targets, TID.targetsKind, TID.needClips, TID.summary, TID.rows, TID.loading]) expect(has(h, id), id).toBe(false);
+    expect(html(base({ lang: 'en', picked: s3.id }))).toContain('You can delete it here and save it again');
+  });
+  it('the run is never enabled for an unavailable skill, even with a plan (canRun)', () => {
+    expect(canRun(s3, { targets: 2 }, false)).toBe(false);
+    expect(canRun(s1, { targets: 2 }, false)).toBe(true);
+    expect(canRun(s1, { targets: 0 }, false)).toBe(false);
+    expect(canRun(s1, { targets: 2 }, true)).toBe(false);
+    expect(canRun(null, { targets: 2 }, false)).toBe(false);
   });
   it('the empty list says so (and shows no list); a read in progress and a failure have their own lines', () => {
     const e = html(base({ skills: [] }));
