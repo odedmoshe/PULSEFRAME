@@ -55,13 +55,13 @@ export function createGenerateService(store: Store, gov: Governance, dataDir: st
       return generateLimitsAnswer(store, dataDir);
     },
     setKey: (p: Principal, service: string, raw: unknown) => {
-      if (!isOwnerFloor(p)) throw generateError('ownerRequired'); // C9e
+      if (!isOwnerFloor(p)) throw generateError('ownerRequired'); // C9e: storing the key
       const d = keyedService(service);
       const b = parse(GenerateCredentialsBodySchema, raw);
       return { service: d.id, ...keys.write(generatorKeyId(d.id) as ConnectorKeyId, b.key) };
     },
     deleteKey: (p: Principal, service: string) => {
-      if (!isOwnerFloor(p)) throw generateError('ownerRequired'); // C9e
+      if (!isOwnerFloor(p)) throw generateError('ownerRequired'); // C9e: forgetting the key
       const d = keyedService(service);
       return { service: d.id, ...keys.delete(generatorKeyId(d.id) as ConnectorKeyId) };
     },

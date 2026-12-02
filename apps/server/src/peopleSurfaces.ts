@@ -328,6 +328,13 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   // «ייצוא/ייבוא ציר זמן» (wave 8 interchange): export writes the reader document (forPrincipal) into a file; the plan reads the file and the
   // reader document's asset names; import plans on the stored document and commits
   [`GET ${P}/timeline-export`]: ['reader-document'], [`POST ${P}/timeline-import/plan`]: ['reader-document'], [`POST ${P}/timeline-import`]: ['reader-document', 'write'],
+  // «יצירה» (wave 8 generate): the catalog, limits and key are machine settings (the key and the limits PUT answer the owner's session only); the
+  // estimate reads the input picture's asset of the reader document; start and apply commit (apply_generation through governance); the rest read job rows
+  'GET /api/v1/generate': ['no-document'], 'GET /api/v1/generate/limits': ['no-document'], 'PUT /api/v1/generate/limits': ['owner-only'],
+  'PUT /api/v1/generate/:service/credentials': ['owner-only'], 'DELETE /api/v1/generate/:service/credentials': ['owner-only'],
+  [`POST ${P}/generate/estimate`]: ['reader-document'], [`POST ${P}/generate`]: ['write'], [`GET ${P}/generate/:jobId`]: ['no-document'],
+  [`POST ${P}/generate/:jobId/cancel`]: ['no-document'], [`GET ${P}/generate/:jobId/candidates/:index`]: ['no-document'],
+  [`POST ${P}/generate/:jobId/apply`]: ['write'], [`POST ${P}/generate/:jobId/dismiss`]: ['no-document'],
   // «מה יש בקליפ» (wave 8 understand; understand/contract.ts): shots and notes are read from the credential's reader document and the
   // notes table (a model's descriptions of what is seen; the describer is never given a name, a date or the transcript); the job writes
   // through attach_analysis and attach_footage_notes; the settings are machine settings, no document. No owner-only route (decision 6).
@@ -407,6 +414,8 @@ export const PEOPLE_MCP_TOOLS: Readonly<Record<string, readonly PeopleFilter[]>>
   list_skills: ['no-document'], run_skill: ['write'], save_skill: ['no-document'], delete_skill: ['no-document'], export_skill: ['no-document'], import_skill: ['no-document'],
   // «ייצוא/ייבוא ציר זמן» (wave 8 interchange): as the REST routes
   export_timeline: ['reader-document'], plan_timeline_import: ['reader-document'], import_timeline: ['reader-document', 'write'],
+  // «יצירה» (wave 8 generate): as the REST routes
+  list_generators: ['no-document'], estimate_generation: ['reader-document'], generate: ['write'], get_generation: ['no-document'], apply_generation: ['write'], dismiss_generation: ['no-document'],
   // «מה יש בקליפ» (wave 8 understand): read from the reader document and the notes table; the job writes through internal ops
   get_shots: ['reader-document'], describe_clip: ['reader-document'], understand_footage: ['write'],
 };

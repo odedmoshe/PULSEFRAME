@@ -13,7 +13,7 @@ export const parseMode = (v: unknown): ServerMode | undefined => (v === 'open' |
  */
 export const warnsOpen = (cfg: { mode: ServerMode; liveMode?: () => ServerMode }): boolean => (cfg.liveMode?.() ?? cfg.mode) === 'open';
 
-export const OPEN_WARNING_CODES = ['host_not_listed', 'comfyui_remote', 'assistant_host_not_listed', 'egress', 'licence', 'licence_unknown', 'search_licence', 'upload_uncapped', 'script_long', 'agent_publish', 'sound_unheard'] as const;
+export const OPEN_WARNING_CODES = ['host_not_listed', 'comfyui_remote', 'assistant_host_not_listed', 'egress', 'licence', 'licence_unknown', 'search_licence', 'upload_uncapped', 'script_long', 'agent_publish', 'sound_unheard', 'agent_generate'] as const;
 export type OpenWarningCode = (typeof OPEN_WARNING_CODES)[number];
 /** What open mode did instead of refusing, in Hebrew and English (packages/i18n/src/autonomy.ts `autonomy.warn.*`), with its facts. */
 export interface OpenWarning { code: OpenWarningCode; he: string; en: string; [fact: string]: string | number }

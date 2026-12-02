@@ -116,6 +116,8 @@ export const FLOOR_SITES: readonly { id: string; file: string; needle: string; w
   { id: 'C9b', file: 'agent/routes.ts', needle: "if (!isOwnerFloor(p)) throw new ApiError(AGENT_REFUSAL_CODES.ownerRequired.status", why: 'the in-editor agent\'s provider keys and base URLs (a readable key spends the owner\'s money elsewhere)' },
   { id: 'C9c', file: 'sources/routes.ts', needle: "if (!isOwnerFloor(p)) throw sourcesError('ownerRequired')", why: 'a source connector\'s key or contact line (typed by the owner; a readable key is used elsewhere in the owner\'s name)' },
   { id: 'C9d', file: 'publish/routes.ts', needle: "if (!isOwnerFloor(p)) throw publishError('ownerRequired')", why: 'the owner\'s Google client and YouTube sign-in (wave 8 publish): a readable client or refresh token uploads to the owner\'s channel from anywhere' },
+  { id: 'C9e', file: 'generate/routes.ts', needle: "if (!isOwnerFloor(p)) throw generateError('ownerRequired'); // C9e: storing the key", why: 'the owner\'s key of a picture-generating service (wave 8 generate): a readable key spends the owner\'s money elsewhere' },
+  { id: 'C9e', file: 'generate/routes.ts', needle: "if (!isOwnerFloor(p)) throw generateError('ownerRequired'); // C9e: forgetting the key", why: 'the owner\'s key of a picture-generating service (wave 8 generate): removing it stops the owner\'s requests' },
   { id: 'A23', file: 'drop.ts', needle: "only the owner can open uploading from a phone", why: 'a door for another device on the home network' },
   { id: 'A23', file: 'importRoutes.ts', needle: "only the owner can issue, see or close a code for a phone", why: 'a door for another device on the home network' },
   { id: 'A23', file: 'pickupContracts.ts', needle: "if (!isOwnerFloor(p)) throw pickupError('ownerOnly')", why: 'the phone pickup door (ADR-0035): opening, seeing or closing a link that lets a phone on the home network fetch an export' },
@@ -222,4 +224,7 @@ export const OPEN_GATES: readonly OpenGate[] = [
   // «מיומנויות» (wave 8 skills; skills/contract.ts): saving, importing and deleting skills — open mode every stamped editing agent, guarded the
   // owner's own session (C10). Running reads the existing A13 rule (lessons/guard.ts).
   { id: 'SK1', file: 'skills/routes.ts', needle: "const skillsOwner = (p: Principal): Principal => { if (!actsAsOwner(p)) throw skillsError('ownerRequired'); return p; };", decision: 'O' },
+  // «יצירה» (wave 8 generate; decisions «generate» Open mode): open mode lets every stamped editing agent estimate, generate and apply within the
+  // owner's limits (logged agent_generate in the open warnings); guarded keeps generating to the owner's session
+  { id: 'G1', file: 'generate/routes.ts', needle: "if (!actsAsOwner(p)) throw generateError('guarded', { mode: 'guarded' });", decision: 'O' },
 ];

@@ -81,6 +81,9 @@ import { collectGarbage, storageReport } from './storage.ts';
 import { deriveLessonFor } from './lessons/routes.ts';
 import { createSkillsService } from './skills/routes.ts';
 import { createInterchangeService } from './interchange/routes.ts';
+import { createGenerateService } from './generate/routes.ts';
+import type { GenerateRuntime } from './generate/contract.ts';
+import { GenerateApplyBodySchema, GenerateRequestBodySchema } from '@pulseframe/core';
 import { TimelineExportQuerySchema, TimelineImportBodySchema, TimelineImportPlanBodySchema } from '@pulseframe/core';
 
 export const SERVER_INFO = { name: 'pulseframe-studio', version: '0.0.0' };
@@ -95,6 +98,7 @@ export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabili
   const soundDesign = createSoundDesignService(store, gov, { mode: auth.serverMode(), liveMode: () => auth.serverMode() }, extras.soundDesign ?? notBuiltSoundDesignRuntime); // the same checks as the REST routes (soundDesign/routes.ts)
   const skills = createSkillsService(store, gov); // «מיומנויות» (wave 8 skills): the same checks as the REST routes (skills/routes.ts)
   const interchange = createInterchangeService(store, gov); // «ייצוא/ייבוא ציר זמן» (wave 8 interchange): the same checks as the REST routes (interchange/routes.ts)
+  const generate = createGenerateService(store, gov, store.dataDir, (extras as { generate?: GenerateRuntime }).generate); // «יצירה» (wave 8 generate): the same checks as the REST routes (generate/routes.ts); typed extras field at integration
   const understandView = createUnderstandView(store.db);
   /**
    * The assistant's job controls (ADR-0027), handed over by createApp once it has made them (bindAssistant below): cancel_job
@@ -493,6 +497,20 @@ export function createMcp(store: Store, auth: Auth, exporter: Exporter, capabili
       run('observe', () => interchange.plan(principal, projectId, b, true)));
     server.registerTool('import_timeline', { description: 'Import an OpenTimelineIO (.otio) file as ONE new sequence in one undoable step: the server reads and plans the file again (content at most 2 MB), binds media by content hash, by name or by your bindings (ref → assetId, or null to leave it missing), snaps every cut to the project frames, and leaves a red marker «חסר: name» where a file is missing. A clip that cannot be placed is skipped and listed, never the whole import. Call plan_timeline_import first; pass its revision as expectedRevision.', inputSchema: z.object({ projectId: pid, ...TimelineImportBodySchema.shape }) }, ({ projectId, ...b }) =>
       run('edit', () => interchange.apply(principal, projectId, b, true)));
+    // «יצירה» (wave 8 generate; core GENERATE_MCP_TOOLS): the same service as the REST routes; 501 generate_not_built until W1. apply_generation is a
+    // SERVER tool (it commits the internal op of the same name from a held candidate); a held amount is released by the owner (existing budget/release route).
+    server.registerTool('list_generators', { description: 'List the picture-generating services («יצירה»: a picture from words, a still changed by words) with their state (ready, not_connected), models, sizes, prices with the date each was read, the terms lines and whether the service was ever tried here. No call to any service. Read-only.', inputSchema: z.object({}), annotations: ro }, () =>
+      run('observe', () => generate.list(principal)));
+    server.registerTool('estimate_generation', { description: 'Estimate a picture request before sending it: the price in cents (null when the model has no price: such a request is refused), the spending limit it would pass if any, and exactly what would be sent to the service (the words, and for image-edit the one picture named, with its hash). No call to any service. Read-only.', inputSchema: z.object({ projectId: pid, ...GenerateRequestBodySchema.shape }), annotations: ro }, ({ projectId, ...b }) =>
+      run('observe', () => generate.estimate(principal, projectId, b)));
+    server.registerTool('generate', { description: 'Make 1–4 candidate pictures with a connected service: a picture from words (task image) or a still of the project changed by words (task image-edit, inputAssetId). COSTS MONEY; calling it is the request, within the owner\'s per-request and monthly limits. Sends the words and the picture named to the service. Returns the job; candidates are held (nothing enters the project) until apply_generation. Never retried by itself.', inputSchema: z.object({ projectId: pid, ...GenerateRequestBodySchema.shape }) }, ({ projectId, ...b }) =>
+      run('edit', () => generate.start(principal, projectId, b)));
+    server.registerTool('get_generation', { description: 'Read a picture request: its state and stage, what was sent, the estimated and actual cost with the ledger rows, a provider\'s refusal quoted as it came, and the held candidates with a small still of each. Read-only.', inputSchema: z.object({ projectId: pid, jobId: z.string() }), annotations: ro }, ({ projectId, jobId }) =>
+      run('observe', () => generate.get(principal, projectId, jobId)));
+    server.registerTool('apply_generation', { description: 'Bring one held candidate into the project in ONE undoable step with its generation record (service, model, the words, what was sent, the cost): place it (start, optional trackId and duration), replace one picture clip (replaceClipId), or neither to keep it in the library only.', inputSchema: z.object({ projectId: pid, jobId: z.string(), ...GenerateApplyBodySchema.shape }) }, ({ projectId, jobId, ...b }) =>
+      run('edit', () => generate.apply(principal, projectId, jobId, b)));
+    server.registerTool('dismiss_generation', { description: 'Let go of held candidates of a picture request (all, or the indexes given) so they are not kept for 7 days. Applied candidates stay in the project.', inputSchema: z.object({ projectId: pid, jobId: z.string(), candidates: z.array(z.number().int().min(0).max(3)).min(1).max(4).optional() }) }, ({ projectId, jobId, candidates }) =>
+      run('edit', () => generate.dismiss(principal, projectId, jobId, candidates === undefined ? {} : { candidates })));
     server.registerTool('cancel_job', { description: 'Request cancellation of a job (export, capability, analysis, transcription, narration, model download, motion tracking, moments measurement, import, a «קליפ מקוד» render made with submit_made_clip, an engine run made with run_engine or import_video_link (the whole process tree is stopped), a publish made with publish_video (an upload YouTube already took stays there), a language-assistant request). The result states what actually happened (removed from queue, interrupt requested, already finished). Agents cancel jobs they started; an export the owner\'s editor tab renders (route browser) may also be stopped with a grant that runs jobs on the whole project: the tab stops at its next heartbeat, publishes nothing and the job ends canceled. A language-assistant request (type assistant.propose) is cancelled from the owner\'s own session only: an agent credential is refused with owner_required and asks the owner. A reservation left unresolved after a cancel is released by the owner only (no tool does it).', inputSchema: z.object({ jobId: z.string() }) }, ({ jobId }) =>
       run('edit', () => {
         const j = store.getJob(jobId);

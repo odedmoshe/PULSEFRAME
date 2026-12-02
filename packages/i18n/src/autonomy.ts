@@ -30,6 +30,7 @@ export const AUTONOMY_HE = {
   'autonomy.warn.script_long': 'בתסריט {n} משפטים, יותר מ־{max}. כל משפט הוא עבודה משלו, והן רצות בזו אחר זו; אפשר לעצור כל אחת.',
   'autonomy.warn.agent_publish': 'הסוכן {actor} פרסם את «{title}» אל {destination}. פרסום יוצא מהעורך ולא מתבטל כאן.',
   'autonomy.warn.sound_unheard': 'נוספו {count} צלילים של הצעות הסאונד שעוד לא סומנו „טוב“ בתא הבדיקה במחשב הזה ({sounds}). אפשר לבטל ב־Ctrl+Z.',
+  'autonomy.warn.agent_generate': 'הסוכן {actor} ביקש מ־{service} {count} תמונות (משוער {cents} סנט). {sent}. בקשה בתשלום לא מתבטלת כאן; הסכום נספר במגבלות של «יצירה».',
 } as const;
 
 export const AUTONOMY_EN: Record<keyof typeof AUTONOMY_HE, string> = {
@@ -58,4 +59,5 @@ export const AUTONOMY_EN: Record<keyof typeof AUTONOMY_HE, string> = {
   'autonomy.warn.script_long': 'The script has {n} sentences, more than {max}. Each sentence is its own job, and they run one after another; each can be stopped.',
   'autonomy.warn.agent_publish': 'The agent {actor} published "{title}" to {destination}. A publish leaves the editor and cannot be undone here.',
   'autonomy.warn.sound_unheard': 'Added {count} sound-suggestion sounds not yet marked good in the review booth on this computer ({sounds}). Undo with Ctrl+Z.',
+  'autonomy.warn.agent_generate': 'The agent {actor} asked {service} for {count} pictures (estimated {cents} cents). {sent}. A paid request cannot be undone here; the amount counts against the «יצירה» limits.',
 };
