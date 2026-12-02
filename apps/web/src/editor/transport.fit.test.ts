@@ -47,3 +47,13 @@ describe('icon-only controls of the transport and the top bar name themselves on
   it('play / pause', () => expect(tag('./Transport.tsx', 'className="tp-play"')).toMatch(/\btitle=/));
   it('the assistant avatar', () => expect(tag('./Header.tsx', 'pf-top-avatar is-agent')).toMatch(/\btitle=/));
 });
+
+describe('the format view (subject row shown)', () => {
+  it('puts the end group on a second row of the whole width, so the format chips and full screen stay inside the stage', () => {
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!] as const);
+    const end = rules.find(([sel]) => sel === '.transport:has(.subject-row) > .tp-end');
+    expect(end?.[1]).toMatch(/grid-column:\s*1 \/ -1/);
+    expect(end?.[1]).toMatch(/grid-row:\s*2/);
+    expect(rules.find(([sel]) => sel === '.transport.pf-ds:has(.subject-row)')?.[1]).toMatch(/grid-template-rows:\s*auto auto/);
+  });
+});

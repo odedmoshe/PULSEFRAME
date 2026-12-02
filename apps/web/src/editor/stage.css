@@ -225,6 +225,12 @@
 @container (max-width: 900px) { .transport .tp-facts { display: none; } }
 @container (max-width: 820px) { .transport .stage-quality { display: none; } }
 @container (max-width: 760px) { .transport:has(.stage-view) .tp-jump { display: none; } }
+/* While a format is viewed the subject row («לחצו על הדמות», «עקבו אחרי הדמות», «כמה קרוב») joins the end group: the one row was
+   916 px in an 826 px stage at 1536×864 (832 in 688 at 1366×768), so the format chips were cut to a sliver, the row's second line hung
+   under the transport and full screen fell outside the stage (visual audit 2026-12-02, format view). The end group then takes a second
+   row of its own, the whole width of the transport; the time, the keys and their order stay as they are. */
+.transport.pf-ds:has(.subject-row) { grid-template-rows: auto auto; row-gap: var(--pf-sp-2); }
+.transport:has(.subject-row) > .tp-end { grid-column: 1 / -1; grid-row: 2; justify-content: center; flex-wrap: wrap; row-gap: var(--pf-sp-2); }
 /* a narrow transport (≤ 820 px): each format chip shows its shape only; its ratio stays its accessible name and its tooltip, so a
    project with several formats and shorts keeps the end group inside the stage (wave 8D integration; audit:a11y at 1440×900) */
 @container (max-width: 820px) {
