@@ -6,7 +6,9 @@
  *     moves the playhead to it, and says why it cannot be dragged;
  *  C  a project made before the fix, with three caption tracks following the same transcript (two hidden, named «דובר …»): the
  *     lanes say what they are, the hidden ones look hidden, the copies are named, «איחוד כתוביות כפולות» merges them in ONE commit
- *     that one undo gives back; and adding captions again (REST, as the agent and MCP do) reuses the track.
+ *     that one undo gives back; and adding captions again (REST, as the agent and MCP do) reuses the track;
+ *  D  per-caption style (owner 2026-12-01): a caption chosen on the picture gets a colour of its own (its neighbour keeps the track
+ *     style, compared in the still's pixels), one undo takes it back, and «החלה על כל הכתוביות במסלול» gives it to the whole track.
  * Runs on its own server and browser. Called by editor-interactions-proof.ts; alone:
  *   pnpm build && tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/caption-select.ui.ts
  * The transcript is typed (a fixture): no speech model ran.
@@ -125,12 +127,16 @@ export async function runCaptionSelectUi(check: (name: string, ok: boolean, deta
     const ids = ['caption-preset', 'caption-look', 'caption-font', 'caption-weight', 'caption-size', 'caption-color', 'caption-highlight', 'caption-bg-on', 'caption-bg-color', 'caption-bg-opacity', 'caption-outline-on', 'caption-align', 'caption-position', 'caption-margin', 'caption-lines', 'caption-chars', 'caption-direction', 'caption-entrance'];
     const shown: Record<string, string> = {};
     for (const id of ids) { const l = page.getByTestId(id); shown[id] = `${await l.count()}/${(await l.count()) === 1 && (await l.isVisible()) ? 'v' : '-'}`; }
+    // per-caption style (owner 2026-12-01): the chosen caption's panel opens on «הכתובית הזו»; these rows style the whole track
+    const scopeDefault = await page.getByTestId('caption-scope-choice').getAttribute('data-scope').catch(() => null);
+    const cueLine = await page.getByTestId('caption-scope-line').textContent().catch(() => null);
+    await page.getByTestId('caption-scope-track').click();
     const scope = await page.getByTestId('caption-scope-line').textContent().catch(() => null);
     const pic = await page.getByTestId('caption-on-picture').getAttribute('data-chosen');
     const picBg = await page.getByTestId('caption-on-picture').evaluate((el) => { const cs = getComputedStyle(el); return cs.backgroundColor; });
     await page.screenshot({ path: path.join(artDir, 'caption-selected-panel.png') });
-    check('A1 a click on the caption on the picture chooses it (drawn chosen, its box stays see-through so the caption is seen) and the inspector opens on its style tab with every style control of the track, each once and visible (look, behaviour, font, weight, size, colours, background and its opacity, outline, alignment, position, margin, lines, line length, direction, word entrance), with the line «השינויים כאן חלים על כל הכתוביות במסלול…»',
-      pic === 'true' && picBg === 'rgba(0, 0, 0, 0)' && Object.values(shown).every((v) => v === '1/v') && /כל הכתוביות במסלול/.test(scope ?? ''), { pic, picBg, shown, scope });
+    check('A1 a click on the caption on the picture chooses it (drawn chosen, its box stays see-through so the caption is seen) and the inspector opens on its style tab with every style control of the track, each once and visible (look, behaviour, font, weight, size, colours, background and its opacity, outline, alignment, position, margin, lines, line length, direction, word entrance), opened on «הכתובית הזו» (its line says the change is this caption\'s only); «כל הכתוביות במסלול» gives the line «השינויים כאן חלים על כל הכתוביות במסלול…»',
+      pic === 'true' && picBg === 'rgba(0, 0, 0, 0)' && Object.values(shown).every((v) => v === '1/v') && scopeDefault === 'cue' && /רק על הכתובית הזו/.test(cueLine ?? '') && /כל הכתוביות במסלול/.test(scope ?? ''), { pic, picBg, shown, scopeDefault, cueLine, scope });
     // a colour and a weight: each one set_caption_style commit on the track
     const r5 = (await doc()).revision;
     await page.getByTestId('caption-weight').selectOption('900');
@@ -156,6 +162,60 @@ export async function runCaptionSelectUi(check: (name: string, ok: boolean, deta
     // the screenshot again, on the style tab, for the report
     await page.getByTestId('inspector-tab-clip').click().catch(() => {});
     await page.screenshot({ path: path.join(artDir, 'caption-selected-style.png') });
+
+    // ---- D: per-caption style (owner 2026-12-01): one caption's colour, its neighbour unchanged, undo, then every caption ----
+    // pixels from the still route (render_frame: the same evaluate + compositor as preview and export), decoded to RGBA
+    const rgba = async (index: number) => {
+      const r = await fetch(`${s.url}/api/v1/projects/${pid}/frame?index=${index}`, { headers: h });
+      if (r.status !== 200) throw new Error(`still ${index}: ${r.status}`);
+      return execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { input: Buffer.from(await r.arrayBuffer()), maxBuffer: 1 << 26 });
+    };
+    const differ = (a: Buffer, b: Buffer) => { let k = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) k++; return a.length === b.length ? k : -1; };
+    const waitRev = async (after: number) => { let d = await doc(); for (let i = 0; i < 50 && d.revision === after; i++) { await sleep(100); d = await doc(); } return d; };
+    const segId = (await doc()).project.transcripts[up.assetId].segments[1].id as string;
+    const NEIGHBOUR = 15, STYLED = 75; // the first phrase (0–2 s) and the second (2–4 s)
+    const still0 = { n: await rgba(NEIGHBOUR), s: await rgba(STYLED) };
+    await seekTo(page, STYLED);
+    await page.getByTestId('caption-on-picture').click();
+    await page.getByTestId('inspector-tab-clip').click().catch(() => {});
+    await page.getByTestId('caption-scope-choice').waitFor({ timeout: 5000 });
+    // the panel keeps the choice made for this caption in A1 («כל הכתוביות במסלול»); back to «הכתובית הזו»
+    await page.getByTestId('caption-scope-cue').click();
+    const dScope = await page.getByTestId('caption-scope-choice').getAttribute('data-scope');
+    const r8 = (await doc()).revision;
+    await page.getByTestId('caption-color').fill('#ff3366');
+    await page.getByTestId('caption-color').blur();
+    const d8 = await waitRev(r8);
+    const t8 = capTracks(d8.project)[0];
+    await page.getByTestId('caption-own-style').waitFor({ timeout: 5000 }).catch(() => {});
+    const ownShown = await page.getByTestId('caption-own-style').isVisible().catch(() => false);
+    const still1 = { n: await rgba(NEIGHBOUR), s: await rgba(STYLED) };
+    check('D1 a click on a caption on the picture opens its panel; with «הכתובית הזו» chosen, a new text colour there is ONE commit (set_caption_cue_style) on that caption only: the track keeps its colour, the panel says the caption has a style of its own, and in the still (render_frame, the shared compositor) the styled caption\'s frame changes while its neighbour\'s frame is byte-identical',
+      dScope === 'cue' && d8.revision === r8 + 1 && t8.caption.style.color === '#00FF88' && t8.caption.cueStyles?.[segId]?.color === '#FF3366' && Object.keys(t8.caption.cueStyles ?? {}).length === 1 && ownShown
+        && differ(still0.s, still1.s) > 0 && differ(still0.n, still1.n) === 0,
+      { dScope, revisions: [r8, d8.revision], track: t8.caption.style.color, cueStyles: t8.caption.cueStyles, ownShown, styledDiff: differ(still0.s, still1.s), neighbourDiff: differ(still0.n, still1.n) });
+    // one undo gives the caption its track style back (the still is the one before, byte for byte)
+    await page.keyboard.press('Control+z');
+    let d9 = await doc(); for (let i = 0; i < 50 && capTracks(d9.project)[0].caption.cueStyles; i++) { await sleep(100); d9 = await doc(); }
+    const still2 = await rgba(STYLED);
+    check('D2 one Ctrl+Z takes the caption\'s own colour away: no caption has a style of its own and the styled frame is byte-identical to the frame before',
+      !capTracks(d9.project)[0].caption.cueStyles && differ(still0.s, still2) === 0, { cueStyles: capTracks(d9.project)[0].caption.cueStyles ?? null, styledDiff: differ(still0.s, still2) });
+    // the colour again, then «החלה על כל הכתוביות במסלול»: ONE commit, the track takes it and the caption keeps nothing of its own
+    await page.getByTestId('caption-scope-cue').click().catch(() => {});
+    const r10 = (await doc()).revision;
+    await page.getByTestId('caption-color').fill('#ff3366');
+    await page.getByTestId('caption-color').blur();
+    const d10 = await waitRev(r10);
+    await page.getByTestId('caption-apply-all').click({ timeout: 5000 });
+    const d11 = await waitRev(d10.revision);
+    const t11 = capTracks(d11.project)[0];
+    await page.waitForFunction(() => !document.querySelector('[data-testid=caption-own-style]'), undefined, { timeout: 5000 }).catch(() => {});
+    const ownGone = (await page.getByTestId('caption-own-style').count()) === 0;
+    const still3 = { n: await rgba(NEIGHBOUR), s: await rgba(STYLED) };
+    check('D3 «החלה על כל הכתוביות במסלול» is ONE commit: the track wears the caption\'s colour, no caption keeps a style of its own, the line goes; in the still the neighbour now changes too and the styled caption looks as it did with its own colour',
+      d10.revision === r10 + 1 && d11.revision === d10.revision + 1 && t11.caption.style.color === '#FF3366' && !t11.caption.cueStyles && ownGone && differ(still0.n, still3.n) > 0 && differ(still1.s, still3.s) === 0,
+      { revisions: [r10, d10.revision, d11.revision], track: t11.caption.style.color, cueStyles: t11.caption.cueStyles ?? null, ownGone, neighbourDiff: differ(still0.n, still3.n), styledVsOwn: differ(still1.s, still3.s) });
+    await page.screenshot({ path: path.join(artDir, 'caption-own-style.png') });
     check('no page errors in the caption rows', errors.length === 0, errors.slice(0, 3));
     await ctx.close();
   } finally {
