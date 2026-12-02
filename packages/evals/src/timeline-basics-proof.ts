@@ -108,9 +108,13 @@ async function main() {
       await page.mouse.click(lx, vy);
       await sleep(250);
       const selected = await page.locator(`.clip[data-clip-id="${videoClip}"]`).getAttribute('aria-pressed');
-      check(`a1 the playhead drags by its cap: grab area ≥ 24 px; the playhead follows the pointer frame by frame (180 px at ${Math.round(pps)} px/s = ${fr(180)} frames), the picture shows the frame it ends on, no transaction is posted and the revision is unchanged; over the lanes a click at the playhead reaches the clip under it and selects it`,
-        gb.width >= 24 && Math.abs(end - fr(180)) <= 1 && new Set(mid).size >= 8 && pic === end && posts === p0 && (await rev()) === r0 && under === videoClip && selected === 'true',
-        { pps, grabWidth: gb.width, mid, end, painted: pic, posts: posts - p0, revision: [r0, await rev()], hitAtPlayhead: under, selected });
+      // the revision may move by the automatic analysis of the imported file ("Find scene cuts", kind 'background', ADR-0043
+      // amendment), which lands on its own schedule; what the drag must not make is an edit commit (nor a POST, counted above)
+      const since = ((await call(`/projects/${pid}/history?since=${r0}`)).body.events ?? []) as any[];
+      const edits = since.filter((e) => e.kind !== 'background');
+      check(`a1 the playhead drags by its cap: grab area ≥ 24 px; the playhead follows the pointer frame by frame (180 px at ${Math.round(pps)} px/s = ${fr(180)} frames), the picture shows the frame it ends on, no transaction is posted and no edit is committed (an automatic analysis commit may land meanwhile); over the lanes a click at the playhead reaches the clip under it and selects it`,
+        gb.width >= 24 && Math.abs(end - fr(180)) <= 1 && new Set(mid).size >= 8 && pic === end && posts === p0 && edits.length === 0 && under === videoClip && selected === 'true',
+        { pps, grabWidth: gb.width, mid, end, painted: pic, posts: posts - p0, revision: [r0, await rev()], commitsSince: since.map((e: any) => `${e.revision} ${e.kind} ${e.label}`), hitAtPlayhead: under, selected });
     }
     {
       const p0 = posts;
@@ -518,8 +522,8 @@ async function main() {
         const items = await pg.evaluate(() => [...document.querySelectorAll('[data-testid=file-menu-panel] [role=menuitem]')].map((e) => ({ id: e.getAttribute('data-testid'), text: e.textContent, off: (e as HTMLButtonElement).disabled })));
         await pg.screenshot({ path: path.join(shots, `after-file-menu-${w}.png`) });
         const note = await pg.getByTestId('file-saved-auto').textContent();
-        check(`f8 ${tag} the «קובץ» menu lists «פרויקט חדש», «פתיחת פרויקט…», «שכפול הפרויקט» (on), «שינוי שם», «ייצוא…» and says «נשמר אוטומטית»`,
-          items.map((i) => i.text).join('|') === 'פרויקט חדש|פתיחת פרויקט…|שכפול הפרויקט|שינוי שם|ייצוא…' && items.find((i) => i.id === 'file-duplicate')?.off === false && !!note?.includes('נשמר אוטומטית'), { items, note });
+        check(`f8 ${tag} the «קובץ» menu lists «פרויקט חדש», «פתיחת פרויקט…», «שכפול הפרויקט» (on), «שינוי שם», «ייצוא…», «גדלים מול העיניים» (wave 8 growing, 2026-12-01) and says «נשמר אוטומטית»`,
+          items.map((i) => i.text).join('|') === 'פרויקט חדש|פתיחת פרויקט…|שכפול הפרויקט|שינוי שם|ייצוא…|גדלים מול העיניים' && items.find((i) => i.id === 'file-duplicate')?.off === false && !!note?.includes('נשמר אוטומטית'), { items, note });
         await pg.getByTestId('file-open').click();
         await pg.getByTestId('projects-dialog').waitFor();
         await pg.getByTestId('projects-close').click();
