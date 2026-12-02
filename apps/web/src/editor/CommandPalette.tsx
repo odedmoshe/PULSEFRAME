@@ -141,7 +141,7 @@ function PaletteDialog({ keymap }: { keymap: Keymap }) {
   const runKey = (key: string | null) => {
     if (!key) return;
     if (barKeys.includes(key)) { bar.activate(key); return; }
-    if (key === 'generate:image') { close(); setTimeout(() => { setRail('ai'); requestCreate({ task: 'image' }); }, 0); return; }
+    if (key === 'generate:image') { close(); setRail('ai'); requestCreate({ task: 'image' }); return; } // the request waits in the channel until the tab draws (generate.requests.ts): no timer
     if (key.startsWith('media:')) { close(); const id = key.slice(6); setTimeout(() => void editor.addAsset(id), 0); return; }
     const cat = catById.get(key);
     if (cat) {

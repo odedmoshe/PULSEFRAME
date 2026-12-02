@@ -43,6 +43,34 @@ async function uiPart(): Promise<Part | null> {
   return m.GENERATE_PROOF_UI ?? null;
 }
 
+/**
+ * G18 reads the evidence of the two audits (they run on their own: `pnpm audit:a11y`, `pnpm audit:testids`; this proof does not start
+ * them). Pass: the a11y report shows each of the four generate states shown with no finding in the dark AND the light theme runs (both
+ * languages where the audit ran them), and the test-id inventory passed and lists the generate ids. Absent → BLOCKED (never a pass).
+ */
+const GEN_STATES = ['generate-empty', 'generate-running', 'generate-candidates', 'generate-refused'] as const;
+const evidencePart: Part = {
+  name: 'audit evidence', evidence: {},
+  checks: {
+    async G18() {
+      const read = (f: string): any => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'evidence', f), 'utf8')); } catch { return null; } };
+      const a11y = read('a11y-audit.json'), ids = read('testid-inventory.json');
+      if (!a11y || !ids) return 'BLOCKED: run `pnpm audit:a11y` and `pnpm audit:testids` (their evidence files are absent)';
+      const rows: Record<string, unknown>[] = [];
+      for (const run of (a11y.runs ?? []) as any[]) for (const st of (run.states ?? []) as any[]) if ((GEN_STATES as readonly string[]).includes(st.state)) rows.push({ lang: run.uiLanguage, theme: run.theme ?? 'dark', state: st.state, shown: st.shown, findings: ['unnamed', 'lowContrast', 'tabIssues', 'noFocusRing'].reduce((n, k) => n + ((st[k] as unknown[] | undefined)?.length ?? 0), 0) });
+      if (!rows.length) return 'BLOCKED: the a11y report has no generate state: run `pnpm audit:a11y` with this build';
+      for (const theme of ['dark', 'light']) for (const id of GEN_STATES) if (!rows.some((r) => r.theme === theme && r.state === id)) return `the a11y report lacks ${id} in the ${theme} theme`;
+      const bad = rows.filter((r) => r.shown !== true || r.findings !== 0);
+      if (bad.length) return `a11y: ${JSON.stringify(bad).slice(0, 400)}`;
+      if (ids.result !== 'PASS') return `audit:testids: ${ids.result}`;
+      const genIds = ((ids.ids ?? []) as any[]).filter((x) => /^generate-/.test(String(x.id)));
+      if (!genIds.length) return 'the test-id inventory lists no generate id';
+      evidencePart.evidence = { a11yRanAt: a11y.ranAt, a11yRows: rows, testidsRanAt: ids.ranAt, generateIds: genIds.length };
+      return true;
+    },
+  },
+};
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const built = GEMINI_ADAPTER_BUILT && GENERATE_RUNTIME_BUILT;
   if (!built) {
@@ -55,7 +83,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     for (const named of GENERATE_PROOF_CHECKS) {
       const id = named.split(' ')[0]!;
-      const part: Part | null = id in GENERATE_PROOF_SERVER.checks ? GENERATE_PROOF_SERVER : ui && id in ui.checks ? ui : null;
+      const part: Part | null = id in GENERATE_PROOF_SERVER.checks ? GENERATE_PROOF_SERVER : ui && id in ui.checks ? ui : id in evidencePart.checks ? evidencePart : null;
       const t = Date.now();
       let out: CheckResult;
       if (!part) out = `BLOCKED: no part runs ${id} in this build (${id === 'G17' || id === 'G18' ? 'W3\'s generate-proof.ui.ts' : 'unknown check'})`;
@@ -71,7 +99,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     proof: 'proof:generate', at: new Date().toISOString(), host: { cpus: os.cpus().length, load: os.loadavg()[0] },
     note: 'labelled double gemini-gen only; no provider was contacted; every wire shape is from documentation or W2\'s reading, not verified',
     summary: { pass, fail, blocked, total: results.length }, results,
-    evidence: { server: GENERATE_PROOF_SERVER.evidence, ui: ui?.evidence ?? null },
+    evidence: { server: GENERATE_PROOF_SERVER.evidence, ui: ui?.evidence ?? null, audits: evidencePart.evidence },
   }, null, 2)}\n`);
   console.log(`\nproof:generate — ${pass}/${results.length} pass, ${fail} fail, ${blocked} blocked (evidence docs/evidence/generate-proof.json)`);
   process.exit(fail ? 1 : blocked ? 2 : 0);

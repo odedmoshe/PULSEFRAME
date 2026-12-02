@@ -31,7 +31,7 @@ import { Presence } from '../presence.ts';
 import { jobPins } from '../storage.ts';
 import { Store } from '../store.ts';
 import { GENERATE_OWNER_LEDGER } from './contract.ts';
-import { generationLedger, writeGenerateLimits } from './limits.ts';
+import { generationLedger, generationMonthSpend, writeGenerateLimits } from './limits.ts';
 import { writeGeneratePrice } from './prices.ts';
 import { createGenerateRuntime, GENERATE_RUNTIME_BUILT, type GenerateRuntimeImpl } from './runtime.ts';
 import { STANDIN_LABEL, standinAdapter, standinTransport, type StandinStep } from './testStandin.ts';
@@ -543,5 +543,61 @@ describe('agents (open and guarded mode)', () => {
       expect(logged.join('\n')).not.toContain(k);
     }
     expect(transport.sends.at(-1)!.key).toBe(OWN_KEY); // it was used — in the transport's header only
+  });
+});
+
+describe('integration review (2026-12-02)', () => {
+  it('two concurrent requests against a monthly limit with room for one: exactly one is reserved and sent, the other 402 with nothing sent (REST and MCP at once)', async () => {
+    connectOwnKey();
+    mode = 'open';
+    script(pics(pngA), pics(pngB));
+    const m = generationMonthSpend(store);
+    writeGenerateLimits(cfg.dataDir, { monthlyCents: m.spentCents + m.heldCents + 12 }); // room for one 12-cent request
+    try {
+      const sends = transport.sends.length;
+      const [a, b] = await Promise.all([
+        rest(owner, 'POST', P(), BODY),
+        rpc(agent, 'tools/call', { name: 'generate', arguments: { projectId: pid, ...BODY } }),
+      ]);
+      const restOk = a.status === 202;
+      const mcpOk = !b.result?.isError;
+      expect([restOk, mcpOk].filter(Boolean).length).toBe(1);
+      const refused = restOk ? JSON.stringify(b) : JSON.stringify(a.body);
+      expect(refused).toContain('spend_limit_reached');
+      const okJob = restOk ? a.body.jobId as string : (JSON.parse(b.result.content[0].text) as GenerationJobView).jobId;
+      await settled(okJob);
+      expect(transport.sends.length - sends).toBe(2); // the one request's two provider requests, nothing of the refused one
+      const after = generationMonthSpend(store);
+      expect(after.spentCents + after.heldCents).toBeLessThanOrEqual(m.spentCents + m.heldCents + 12);
+    } finally { writeGenerateLimits(cfg.dataDir, { monthlyCents: null }); }
+  });
+  it('undo and redo of an applied candidate still work after the 7-day clean-up has collected the request\'s other candidates', async () => {
+    connectOwnKey();
+    // two fresh pictures nobody else in this file uses, so the clean-up's effect is visible
+    const media = path.join(dir, 'media');
+    ff('-f', 'lavfi', '-i', 'color=c=yellow:s=40x30', '-frames:v', '1', path.join(media, 'y.png'));
+    ff('-f', 'lavfi', '-i', 'color=c=purple:s=40x30', '-frames:v', '1', path.join(media, 'p.png'));
+    const [y, pu] = [fs.readFileSync(path.join(media, 'y.png')), fs.readFileSync(path.join(media, 'p.png'))];
+    script(pics(y), pics(pu));
+    const v = await settled((await rest(owner, 'POST', P(), BODY)).body.jobId);
+    expect(v.candidates.length).toBe(2);
+    const ap = await rest(owner, 'POST', `${P()}/${v.jobId}/apply`, { candidate: 0, place: { start: { value: '0', timescale: 1 } } });
+    expect(ap.status).toBe(200);
+    const kept = v.candidates[0]!.contentHash, other = v.candidates[1]!.contentHash;
+    const { collectGarbage } = await import('../storage.ts');
+    const later = Date.now() + 8 * 86_400_000; // past the 7 days: the unapplied sibling is no longer pinned
+    collectGarbage(store, OWNER_P, true, later);
+    expect(fs.existsSync(store.blobPath(other))).toBe(false); // the clean-up ran
+    expect(fs.existsSync(store.blobPath(kept))).toBe(true); // the document holds the applied one
+    const u = await rest(owner, 'POST', `/api/v1/projects/${pid}/undo`, {});
+    expect(u.status).toBe(200);
+    expect(store.getProject(pid).doc.assets[ap.body.assetId]).toBeUndefined();
+    collectGarbage(store, OWNER_P, true, later + 86_400_000); // undone: the hash is in the operation history, still kept
+    expect(fs.existsSync(store.blobPath(kept))).toBe(true);
+    const r = await rest(owner, 'POST', `/api/v1/projects/${pid}/redo`, {});
+    expect(r.status).toBe(200);
+    expect(store.getProject(pid).doc.assets[ap.body.assetId]?.contentHash).toBe(kept);
+    expect(fs.existsSync(store.blobPath(kept))).toBe(true);
+    expect((await rest(owner, 'GET', `${P()}/${v.jobId}/candidates/1`)).status).toBe(410); // the collected one is gone, said so
   });
 });

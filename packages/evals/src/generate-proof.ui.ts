@@ -150,6 +150,14 @@ async function G17(): Promise<true | string> {
     const seen0 = c.dbl.seen.length;
     const posts = () => c.dbl.seen.length - seen0;
     if (!(await has(page, TID.panel))) return 'the «יצירה» tab shows no panel';
+    // the palette's «יצירת תמונה…» from another rail opens the «יצירה» tab (no timer: the request waits in its channel until the tab draws)
+    await page.getByTestId('rail-media').click().catch(() => undefined);
+    await page.getByTestId('open-palette').click();
+    await page.getByTestId('palette-input').fill('יצירת תמונה');
+    await page.getByTestId('palette-generate').waitFor({ timeout: 8000 });
+    await page.getByTestId('palette-generate').click();
+    if (!(await has(page, TID.panel))) return 'the palette\'s «יצירת תמונה…» did not open the «יצירה» tab';
+    if ((await page.locator('[data-testid=ai-tab][data-tab=create]').getAttribute('aria-selected')) !== 'true') return 'after the palette row the «יצירה» tab is not the selected one';
     if ((await page.getByTestId(TID.prompt).getAttribute('dir')) !== 'auto') return 'the prompt box is not dir="auto"';
     if ((await page.getByTestId(TID.panel).evaluate((el) => getComputedStyle(el).direction)) !== 'rtl') return 'the panel is not right-to-left in Hebrew';
     const words = 'סירה קטנה בשקיעה';

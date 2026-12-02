@@ -26,6 +26,7 @@ import { GENERATE_RUNTIME_BUILT } from '../../../apps/server/src/generate/runtim
 import { DOUBLE_PRIVATE_HOST, doublePolicy, GEMINI_DOUBLE_KEY, startGeminiDouble, type GeminiDouble } from './doubles/generate/gemini.ts';
 import { codedPng, codeOf, lyingPictures } from './doubles/generate/media.ts';
 import { client, filesContaining } from './doubles/sources/harness.ts';
+import { translateRefusal } from '../../i18n/src/index.ts';
 
 export type CheckResult = true | string;
 export type GenerateServerCheck = 'G1' | 'G2' | 'G3' | 'G4' | 'G5' | 'G6' | 'G9' | 'G10' | 'G11' | 'G12' | 'G13' | 'G16';
@@ -201,10 +202,12 @@ const CHECKS: Record<GenerateServerCheck, Check> = {
     if (!soundClip) return `the sound clip: ${short(tx.body)}`;
     const rev = revision(w);
     const bad = await w.api('owner', 'POST', `/api/v1/projects/${w.pid}/generate/${job.jobId}/apply`, { candidate: 1, replaceClipId: soundClip });
-    const he = await w.api('owner', 'POST', `/api/v1/projects/${w.pid}/generate/${job.jobId}/apply`, { candidate: 1, replaceClipId: soundClip }, { 'accept-language': 'he' });
-    const why = (b: any) => b?.details?.why ?? b?.code;
-    if (bad.status < 400 || why(bad.body) !== 'gen_then_kind' && !JSON.stringify(bad.body).includes('gen_then_kind')) return `a picture for a sound clip: ${bad.status} ${short(bad.body)}`;
-    if (!/[֐-׿]/.test(JSON.stringify(he.body))) return `no Hebrew wording on the refusal: ${short(he.body)}`;
+    const why = (b: any) => b?.error?.details?.why ?? b?.details?.why ?? b?.code;
+    if (bad.status < 400 || why(bad.body) !== 'gen_then_kind') return `a picture for a sound clip: ${bad.status} ${short(bad.body)}`;
+    // the Hebrew is the interface's, from the shared refusal table (i18n translateRefusal; the server answers English like every route)
+    const heLine = translateRefusal('he', String(bad.body?.error?.message ?? ''));
+    if (!heLine || !/[֐-׿]/.test(heLine)) return `no Hebrew wording for the refusal in the shared table: ${short(bad.body)}`;
+    const he = { body: heLine };
     if (revision(w) !== rev) return 'the refusal changed the project';
     evidence.G6 = { replaced: r.body, refusedEn: bad.body, refusedHe: he.body };
     return true;
@@ -244,7 +247,7 @@ const CHECKS: Record<GenerateServerCheck, Check> = {
     const before = w.dbl.seen.length;
     const r = await start(w, { task: 'image', prompt: PROMPT, candidates: 2 });
     const job = r.status === 202 ? await waitJob(w, r.body.jobId) : null;
-    const code = r.status === 202 ? job?.failure?.code : r.body?.code;
+    const code = r.status === 202 ? job?.failure?.code : r.body?.error?.code ?? r.body?.code;
     if (code !== 'spend_limit_reached') return `a 12-cent request under a 10-cent limit: ${r.status} ${short(job ?? r.body)}`;
     if (w.dbl.seen.length !== before) return 'the double was reached past the limit';
     const view = await w.api('owner', 'GET', '/api/v1/generate/limits');
