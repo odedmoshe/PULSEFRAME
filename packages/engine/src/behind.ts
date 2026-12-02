@@ -25,19 +25,49 @@
  * describeMoment (evaluate.ts) adds `subject: { source: 'shape', state, active }` on pictures and `behind: { under: clipIds }` on
  * overlays — never points (C15).
  */
-import type { Asset, MediaClip, ProjectDocument, ResolvedSubject, Sequence } from '@pulseframe/core';
+import { lossFlags, subjectPlacement, subjectPolygon, SUBJECT_RULE, TRACK_STATES, trackSampleAt, type Asset, type MediaClip, type MotionTrack, type ProjectDocument, type ResolvedSubject, type Sequence } from '@pulseframe/core';
 import type { RenderGraph } from './evaluate.ts';
-import { BehindNotBuilt } from './subjectCoverage.ts';
 
 /** True once W1 has built resolveSubject and markBehind and wired them into evaluate.ts. */
-export const BEHIND_GRAPH_BUILT = false;
+export const BEHIND_GRAPH_BUILT = true;
 
+const motionTrackOf = (doc: ProjectDocument, id: string): MotionTrack | undefined => (Object.hasOwn(doc.motionTracks ?? {}, id) ? doc.motionTracks[id] : undefined);
+
+/**
+ * The clip's subject at the picture of source frame `sourceFrame` (see the file comment). A document validation would refuse never
+ * makes this throw (the fuzz evaluates every accepted document): a track named on a still is ignored (the shape stays as drawn,
+ * C7), and a track that is missing or belongs to another file gives an inactive subject (state 'unknown': shown in front).
+ */
 export function resolveSubject(doc: ProjectDocument, clip: MediaClip, asset: Asset, sourceFrame: number): ResolvedSubject {
-  void doc; void clip; void asset; void sourceFrame;
-  throw new BehindNotBuilt('resolveSubject');
+  const s = clip.subject!;
+  const base = { v: SUBJECT_RULE, shape: s.shape, feather: s.feather, sourceFrame } as const;
+  const video = asset.kind === 'image' ? undefined : asset.video;
+  if (s.motionTrackId === null || !video) return { ...base, polygon: subjectPolygon(s.shape, subjectPlacement(s, null, null)), state: 'fixed', active: true };
+  const t = motionTrackOf(doc, s.motionTrackId);
+  if (!t || t.assetId !== asset.id) return { ...base, polygon: [], state: 'unknown', active: false };
+  const sample = trackSampleAt(t, sourceFrame, 0);
+  const state: ResolvedSubject['state'] = sample.outside ? 'outside' : TRACK_STATES[sample.st] ?? 'unknown';
+  // C5: the asset's own video rate; weak is NOT lost; outside the track is inactive
+  const lost = sample.outside || lossFlags(t, video.frameRate.num / video.frameRate.den, false)[sourceFrame - t.from] === 1;
+  if (lost) return { ...base, polygon: [], state, active: false };
+  return { ...base, polygon: subjectPolygon(s.shape, subjectPlacement(s, t, sample)), state, active: true };
 }
+
 /** Sets `behind` on the overlays of `graph` (mutates it); see the file comment. */
 export function markBehind(doc: ProjectDocument, seq: Sequence, graph: RenderGraph): void {
-  void doc; void seq; void graph;
-  throw new BehindNotBuilt('markBehind');
+  const flagged = new Set<string>();
+  for (const track of seq.tracks) for (const c of track.clips) if ((c.type === 'text' || c.type === 'drawn') && c.behind) flagged.add(c.id);
+  if (!flagged.size) return;
+  void doc;
+  const layers = graph.layers;
+  for (let i = 0; i < layers.length; i++) {
+    const l = layers[i]!;
+    if ((l.kind !== 'text' && l.kind !== 'drawn') || !flagged.has(l.clipId)) continue;
+    const under: number[] = [];
+    for (let j = 0; j < i; j++) {
+      const p = layers[j]!;
+      if ((p.kind === 'video' || p.kind === 'image') && p.subject?.active && !p.transition) under.push(j);
+    }
+    if (under.length) l.behind = { under };
+  }
 }

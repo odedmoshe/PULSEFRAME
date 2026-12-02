@@ -20,6 +20,7 @@ import { beatSwitchFrame, lightEnvelope, makeFieldIndex, resolveFields, stampTex
 import { clipSourceFrames, drawnSummary, limitToCover, steadyPose, type Asset, type ClipDepth, type DrawnPayload, type GradeCurves, type MediaClip, type ResolvedSubject } from '@pulseframe/core';
 import { audioPlan, soundEnd, type AudioPlan } from './audio.ts';
 import { resolveFollows, resolveRegions, type Follower } from './follow.ts';
+import { markBehind, resolveSubject } from './behind.ts';
 
 /**
  * One picture a time effect of kind 'taps' merges (ADR-0011). Built by the same path as the clip's own layer, at `time`.
@@ -214,7 +215,7 @@ function barePicture(doc: ProjectDocument, track: Track, clip: Extract<Clip, { t
   if (!asset) return null;
   const sourceTime = pictureSourceAt(clip, time, T.frameTime(1, doc.settings.frameRate)); // a reversed clip mirrors the frame order here, for preview, stills and export alike
   if (asset.kind === 'image' && asset.image)
-    return { kind: 'image', clipId: clip.id, trackId: track.id, assetId: asset.id, sourceWidth: asset.image.width, sourceHeight: asset.image.height, transform: transformAt(clip, time), ...(clip.depth ? { depth: clip.depth } : {}) }; // «תמונה חיה»: the drawn depth as stored, so the frame key covers every stroke
+    return { kind: 'image', clipId: clip.id, trackId: track.id, assetId: asset.id, sourceWidth: asset.image.width, sourceHeight: asset.image.height, transform: transformAt(clip, time), ...(clip.depth ? { depth: clip.depth } : {}), ...(clip.subject ? { subject: resolveSubject(doc, clip, asset, 0) } : {}) }; // «תמונה חיה»: the drawn depth as stored, so the frame key covers every stroke
   if (!asset.video) return null;
   const rate = asset.video.frameRate;
   // Frames are counted from the first picture in the file. When that picture does not sit at time 0, it is shown that many
@@ -228,6 +229,8 @@ function barePicture(doc: ProjectDocument, track: Track, clip: Extract<Clip, { t
     sourceWidth: asset.video.width, sourceHeight: asset.video.height, transform: transformAt(clip, time),
     // privacy regions (ADR-0015) at THIS picture's source frame: a time tap or the stutter picture is built here too, with its own
     ...(clip.redact ? { regions: resolveRegions(doc, clip, { video: asset.video }, idx) } : {}),
+    // «מאחורי הדמות» (wave 8 behind): the subject shape at THIS picture's source frame too, exactly as the regions
+    ...(clip.subject ? { subject: resolveSubject(doc, clip, asset, idx) } : {}),
     // stabilisation (wave 7) at THIS picture's source frame too: a tap, the stutter picture and a ramp's picture carry their own
     ...(clip.stabilise ? withSteady(steadyOf(doc, clip, { ...asset, video: asset.video }, idx)) : {}),
   };
@@ -413,6 +416,8 @@ export function evaluate(doc: ProjectDocument, time: T.RationalTime, sequenceId 
   // an effect clip limited to one track or clip (core AdjustmentTargetSchema) draws nothing in a frame where that target shows
   // nothing (deleted, hidden, or not playing now): left out, so the frame key, the flash guard and describeMoment agree with the picture
   graph.layers = graph.layers.filter((l) => l.kind !== 'adjust' || !l.only || graph.layers.some((m) => adjustTargets(l, m)));
+  // «מאחורי הדמות» (wave 8 behind): which titles and drawings pass behind which pictures; the graph's indices are final only now
+  markBehind(doc, seq, graph);
   holdOverlays(doc, seq.tracks, graph);
   return graph;
 }
@@ -495,6 +500,10 @@ export function describeMoment(doc: ProjectDocument, time: T.RationalTime) {
     const e = effects?.find((x) => x.type === 'color.grade');
     return e ? { grade: { params: e.params, ...(e.curves ? { curves: e.curves } : {}) } } : {};
   };
+  /** «מאחורי הדמות» (wave 8 behind, C15): a picture's subject as its source and state only, never a point or a shape number. */
+  const subjectOfLayer = (l: PlacedLayer) => ((l.kind === 'video' || l.kind === 'image') && l.subject ? { subject: { source: 'shape' as const, state: l.subject.state, active: l.subject.active } } : {});
+  /** The pictures a title or drawing passes behind on this frame, by clip id (graph order). */
+  const behindOfLayer = (l: PlacedLayer) => ((l.kind === 'text' || l.kind === 'drawn') && l.behind ? { behind: { under: l.behind.under.map((j) => (g.layers[j] as PlacedLayer).clipId) } } : {});
   const lookOf = (l: Exclude<Layer, CaptionLayer | AdjustLayer>) => {
     // the effect instances behind the layer's effects: the clip's enabled effects, without the time effect the evaluator took out
     const clip = clipOf(l);
@@ -507,7 +516,8 @@ export function describeMoment(doc: ProjectDocument, time: T.RationalTime) {
       ...(l.follow ? { follow: { ...l.follow, transform: l.transform } } : {}),
       ...(l.kind === 'video' && l.regions ? { regions: l.regions.map(regionOf) } : {}),
       ...(l.kind === 'video' ? steadyOfLayer(l) : {}),
-      ...(l.time ? { time: { type: l.time.type, taps: l.time.taps.map((t) => ({ lane: t.lane, ...(t.layer.kind === 'video' ? { sourceFrameIndex: t.layer.sourceFrameIndex, ...(t.layer.regions ? { regions: t.layer.regions.map(regionOf) } : {}), ...steadyOfLayer(t.layer) } : {}), weight: t.weight })) } } : {}),
+      ...subjectOfLayer(l), ...behindOfLayer(l),
+      ...(l.time ? { time: { type: l.time.type, taps: l.time.taps.map((t) => ({ lane: t.lane, ...(t.layer.kind === 'video' ? { sourceFrameIndex: t.layer.sourceFrameIndex, ...(t.layer.regions ? { regions: t.layer.regions.map(regionOf) } : {}), ...steadyOfLayer(t.layer), ...subjectOfLayer(t.layer) } : {}), weight: t.weight })) } } : {}),
       ...(l.remap ? { remap: { type: l.remap.type, shownFrame: l.remap.shownFrame } } : {}),
       ...(l.effects ? { effects: l.effects.map((e) => e.type) } : {}), ...gradeOfLayer(l.effects), ...(modulated.length ? { modulated } : {}), ...(l.blend ? { blend: l.blend } : {}), ...(l.mask ? { mask: l.mask.shape } : {}),
       ...(l.transition ? { transition: { type: l.transition.type, role: l.transition.role, progress: Number(l.transition.progress.toFixed(4)) } } : {}),
