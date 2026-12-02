@@ -713,6 +713,18 @@ export class Exporter {
     }
   }
 
+  /** True once the server is stopping (stop()): no export starts, and one interrupted by the stop is left open for the next start. */
+  private stopping = false;
+  /**
+   * The server is stopping (index.ts close(), BEFORE the render host closes its browser). An export rendering now loses its browser
+   * under it; that is not a failure of the export, so its row stays 'running' and the next start's recovery re-queues it, exactly as
+   * after a crash. Journey audit 2026-12-02 (round 2): a resumed export was written 'failed' («Target page, context or browser has
+   * been closed») because the server was stopped normally while it ran, and the next start had nothing to resume.
+   */
+  async stop(): Promise<void> {
+    this.stopping = true;
+  }
+
   enqueue(job: JobRow) {
     // One export at a time in the local profile (bounded CPU/memory); order preserved.
     this.queue = this.queue.then(() => this.run(job.id)).catch(() => {});
@@ -761,6 +773,7 @@ export class Exporter {
   }
 
   private async run(jobId: string) {
+    if (this.stopping) return; // stays queued: the next start runs it
     const job = this.store.getJob(jobId);
     if (job.status !== 'queued') return;
     const attempt = job.attempt + 1;
@@ -949,6 +962,8 @@ export class Exporter {
       });
     } catch (e: any) {
       if (canceled()) this.store.updateJob(jobId, { status: 'canceled', stage: null, error: { code: 'canceled', message: 'export was canceled; partial output was discarded', retryable: true } });
+      // the server stopped under it (stop()): left open, so the next start's recovery runs it again (a fresh attempt, a fresh browser)
+      else if (this.stopping) this.store.updateJob(jobId, { status: 'running', stage: 'interrupted: the server stopped' });
       // A typed failure says itself whether a retry can help (the fast export's job errors carry details.retryable, ADR-0024).
       else this.store.updateJob(jobId, { status: 'failed', stage: null, error: e instanceof ApiError ? { ...e.toJSON().error, ...(typeof e.details?.retryable === 'boolean' ? { retryable: e.details.retryable } : {}) } : { code: 'export_failed', message: String(e?.message ?? e), retryable: true } });
     } finally {

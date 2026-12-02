@@ -336,7 +336,22 @@ const HE_CAPTION_TRACKS: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^caption track (.+) already shows this transcript and is locked$/, () => 'הכתוביות של התמלול הזה כבר קיימות ברצועה נעולה. אפשר לבטל את הנעילה כדי לשנות אותה; היא כבר מציגה את הכתוביות האלה'],
 ];
 /** The refusal's detail in the interface language when it is one of the common ones, else undefined (show the server's own text). */
+/**
+ * Refusals and failures that reach a person in BOTH languages with their next step (journey audit 2026-12-02, round 2). The server's
+ * English messages are written for agents and logs (ids, tool words, no next step); these are the ones a creator meets most, each
+ * worded for a person. Hebrew first, English second; a pattern here wins over the Hebrew-only table below.
+ */
+const BOTH: [RegExp, (m: RegExpExecArray) => { he: string; en: string }][] = [
+  [/^render page failed: /, () => ({
+    he: 'הדפדפן הפנימי שמצייר את הסרטון נעצר באמצע הייצוא (נסגר או קרס). הקובץ החלקי נמחק; נסו שוב, ואם זה חוזר, הפעילו מחדש את העורך.',
+    en: 'The built-in browser that draws the film stopped in the middle of the export (it closed or crashed). The partial file was deleted; try again, and if it happens again, restart the editor.',
+  })],
+];
+/** The English sentences of BOTH, for the guard test. */
+export const BOTH_REFUSAL_PATTERNS: readonly RegExp[] = BOTH.map(([re]) => re);
+
 export function translateRefusal(lang: 'he' | 'en', message: string): string | undefined {
+  for (const [re, say] of BOTH) { const m = re.exec(message); if (m) return say(m)[lang]; }
   if (lang !== 'he') return undefined;
   for (const [re, say] of [...HE, ...HE_AUDIO_FX, ...HE_AI, ...HE_TREND, ...HE_PORTRAIT, ...HE_MONTAGE, ...HE_TRACKING, ...HE_TEMPLATES, ...HE_LIFE, ...HE_PACKS, ...HE_PEOPLE, ...HE_TIMELINE, ...HE_RENDER_CACHE, ...HE_RENDER_CACHE_PURGE, ...HE_IMPORT_QUEUE, ...HE_FAMILY_FILM, ...HE_SHORTS, ...HE_KEYFRAMES, ...HE_MULTICAM, ...HE_MULTICAM_W1, ...HE_PERFORM, ...HE_ASSISTANT, ...HE_MEDIA, ...HE_LIBRARY, ...HE_SEND, ...HE_CRAFT, ...HE_STABILISE, ...HE_DRAWN, ...HE_INK, ...HE_TRIPMAP, ...HE_PEARLS, ...HE_STORY, ...HE_MUSICFIT, ...HE_AUDIENCES, ...HE_FOOTAGE, ...HE_INSTRUMENTS, ...HE_BOOTH, ...HE_COVER, ...HE_GROWING, ...HE_GRADE, ...HE_LIVING, ...HE_MADE, ...HE_ENGINES, ...HE_SOURCES, ...HE_PUBLISH, ...HE_SOUND_DESIGN, ...HE_UNDERSTAND, ...HE_TEACH, ...HE_OWNTEMPLATE, ...HE_PICMODELS, ...HE_PICKUP, ...HE_CAPTION_TRACKS, ...HE_SKILLS, ...HE_CAPTURE, ...HE_INTERCHANGE, ...HE_SUBJECT, ...HE_GENERATE, ...HE_BEHIND]) { const m = re.exec(message); if (m) return say(m); }
   for (const [re, say] of HE_PEOPLE_SERVER) { const m = re.exec(message); if (m) return say(m, (inner) => translateRefusal('he', inner)); }

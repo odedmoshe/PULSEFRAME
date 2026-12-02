@@ -20,3 +20,18 @@ describe('transition refusals carry the next step', () => {
     expect(he).toMatch(/קצרו את סוף הקליף הקודם ב־26 פריימים לפחות, או בחרו מהירות נמוכה יותר או מעבר קצר יותר/);
   });
 });
+
+describe('a render page that died under an export (journey audit round 2)', () => {
+  const raw = 'render page failed: page.evaluate: Target page, context or browser has been closed';
+  it('is worded in Hebrew and English with the next step, never shown raw', () => {
+    const he = translateRefusal('he', raw)!;
+    expect(he).toMatch(/הדפדפן הפנימי/);
+    expect(he).toMatch(/נסו שוב/);
+    expect(he).not.toMatch(/page\.evaluate|Target page/);
+    const en = translateRefusal('en', raw)!;
+    expect(en).toMatch(/try again/i);
+    expect(en).not.toMatch(/page\.evaluate|Target page/);
+    // with page errors appended, as RenderHost writes them
+    expect(translateRefusal('he', `${raw} | page errors: TypeError: x`)).toBe(he);
+  });
+});

@@ -239,6 +239,7 @@ export async function startServer(overrides: Partial<Config> = {}, deps: { /** t
   return {
     url, ownerUrl: `${url}/?key=${auth.tokens.owner}`, cfg, store, auth, derivatives, governance, backup, imports, door, pickup, renderCache, made: { host: madeHost, runner: made }, sources, engines, publish, generate,
     async close() {
+      await exporter.stop(); // first: an export rendering now is left open for the next start, not failed when the render host closes below
       (app as any).browserExport?.stop();
       await agentService.stop(); // the agent's steps in flight finish their write; its runs stay running for recover
       await understand.stop(); // a describe call in flight is aborted at its span; the job row stays running for recover()
