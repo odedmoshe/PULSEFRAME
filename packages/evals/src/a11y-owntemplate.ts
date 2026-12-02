@@ -74,6 +74,9 @@ export const ownTemplateA11yScenarios: OwnTemplateA11yScenario[] = [
     async prepare(ctx) {
       const m = await ensure(ctx);
       await openDrawer(ctx, m.pid);
+      // the drawer lists the templates once the list request answers (TemplatesDrawer.tsx): the state is read when the own card is there.
+      // Counted straight away it read 0 cards in one run of the full audit under load (2026-12-02) and passed 10/10 alone.
+      await ctx.page.locator('[data-testid=template-card][data-own=true]').first().waitFor({ timeout: 15000 }).catch(() => undefined);
       const cards = await ctx.page.locator('[data-testid=template-card][data-own=true]').count();
       const badge = await ctx.page.getByTestId(ID.badge).count();
       const del = await ctx.page.getByTestId(ID.del).count();

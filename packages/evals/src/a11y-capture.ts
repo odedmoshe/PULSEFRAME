@@ -207,6 +207,9 @@ export const captureA11yScenarios: CaptureA11yScenario[] = [
     async prepare(ctx) {
       await freshEditor(ctx);
       const b = ctx.page.locator(sel(TID.voiceOverButton));
+      // the button is disabled, with its reason, until the project has loaded (VoiceOverButton.tsx): the state is read once it has. Read
+      // straight after the timecode it was disabled in one run of the full audit under load (2026-12-02) and passed 10/10 alone.
+      await ctx.page.waitForFunction((s) => { const el = document.querySelector<HTMLButtonElement>(s); return !!el && !el.disabled; }, sel(TID.voiceOverButton), { timeout: 15000 }).catch(() => undefined);
       await b.focus().catch(() => undefined);
       return { shown: (await b.count()) === 1 && (await b.isEnabled()), modal: false };
     },
