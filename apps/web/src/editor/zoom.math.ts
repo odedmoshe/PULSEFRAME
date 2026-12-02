@@ -1,5 +1,8 @@
 /** Pure calculations of the timeline zoom (pixels per second). No DOM, no React. */
+/** The lower zoom limit for a film that fits the screen at 10 px/s or more; a longer film's limit is its fitted zoom (minPpsFor). */
 export const MIN_PPS = 10;
+/** The lowest zoom at all (about 50 hours across a 900 px timeline). */
+export const ABS_MIN_PPS = 0.005;
 export const MAX_PPS = 720;
 /** Step of the zoom buttons: the same factor as the `=` / `-` keyboard commands. */
 export const ZOOM_STEP = 1.5;
@@ -11,17 +14,28 @@ export const FIT_MARGIN_S = 1;
 /** Space kept on the right of a fitted timeline, in pixels. */
 const FIT_PAD_PX = 12;
 
-export const clampPps = (pps: number): number => (Number.isFinite(pps) ? Math.min(MAX_PPS, Math.max(MIN_PPS, pps)) : MIN_PPS);
+export const clampPps = (pps: number, min = MIN_PPS): number => (Number.isFinite(pps) ? Math.min(MAX_PPS, Math.max(min, pps)) : min);
+
+/**
+ * The lower zoom limit for a film of `durationS` seconds in a scroll area `viewWidth` wide (journey audit 2026-12-02, round 2): MIN_PPS,
+ * or lower when the whole film only fits below it, so «הכול» (fit all), zoom out and the slider's low end show the whole film of any
+ * length. Never under ABS_MIN_PPS.
+ */
+export function minPpsFor(durationS: number, viewWidth: number, gutter = GUTTER_PX): number {
+  const avail = viewWidth - gutter - FIT_PAD_PX;
+  if (!(durationS > 0) || !(avail > 0)) return MIN_PPS;
+  return Math.max(ABS_MIN_PPS, Math.min(MIN_PPS, avail / (durationS + FIT_MARGIN_S)));
+}
 
 /** Slider position 0..SLIDER_MAX on a logarithmic scale to pixels per second. */
-export function sliderToPps(v: number): number {
+export function sliderToPps(v: number, min = MIN_PPS): number {
   const u = Math.min(1, Math.max(0, v / SLIDER_MAX));
-  return clampPps(MIN_PPS * Math.pow(MAX_PPS / MIN_PPS, u));
+  return clampPps(min * Math.pow(MAX_PPS / min, u), min);
 }
 
 /** Pixels per second to the slider position (inverse of `sliderToPps`). */
-export function ppsToSlider(pps: number): number {
-  return (Math.log(clampPps(pps) / MIN_PPS) / Math.log(MAX_PPS / MIN_PPS)) * SLIDER_MAX;
+export function ppsToSlider(pps: number, min = MIN_PPS): number {
+  return (Math.log(clampPps(pps, min) / min) / Math.log(MAX_PPS / min)) * SLIDER_MAX;
 }
 
 /**
@@ -32,7 +46,7 @@ export function fitPps(durationS: number, viewWidth: number, defaultPps: number,
   if (!(durationS > 0)) return clampPps(defaultPps);
   const avail = viewWidth - gutter - FIT_PAD_PX;
   if (!(avail > 0)) return MIN_PPS;
-  return clampPps(avail / (durationS + FIT_MARGIN_S));
+  return clampPps(avail / (durationS + FIT_MARGIN_S), minPpsFor(durationS, viewWidth, gutter));
 }
 
 /**

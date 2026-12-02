@@ -328,7 +328,8 @@ describe('ruler and trim chip text', () => {
     expect(rulerStep(45)).toBe(2);
     expect(rulerStep(720)).toBe(0.1);
     expect(rulerStep(10)).toBe(10);
-    expect(rulerStep(0.01)).toBe(600);
+    expect(rulerStep(0.01)).toBe(3600); // INTENDED CHANGE (journey audit round 2): the ladder goes on to an hour for films of hours; was 600
+    expect(rulerStep(0.1)).toBe(900);
   });
   it('writes labels as m:ss, with tenths below a second', () => {
     expect(rulerLabel(0, 1)).toBe('0:00');

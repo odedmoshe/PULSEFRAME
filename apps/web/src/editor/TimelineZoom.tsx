@@ -7,7 +7,7 @@ import type { Lang } from '@pulseframe/i18n';
 import type { Editor } from './store.ts';
 import { useEditor } from './store.ts';
 import { TL_STRINGS } from './timeline.strings.ts';
-import { clampPps, fitPps, ppsToSlider, scrollLeftAfterZoom, SLIDER_MAX, sliderToPps, wheelFactor, ZOOM_STEP, zoomAnchorX } from './zoom.math.ts';
+import { clampPps, fitPps, minPpsFor, ppsToSlider, scrollLeftAfterZoom, SLIDER_MAX, sliderToPps, wheelFactor, ZOOM_STEP, zoomAnchorX } from './zoom.math.ts';
 import './timelineZoom.css';
 
 /** The zoom the store starts with, read from the first editor state seen here (before anything could change it). */
@@ -23,9 +23,11 @@ const gutterOf = (el: Element | null): number => {
 };
 
 /** Set the zoom and keep `anchorX` (relative to the scroll area) on the same time. */
+/** The lowest zoom now: the whole film on screen, however long it is (minPpsFor; journey audit round 2). */
+const lowestPps = (editor: Editor, el: HTMLElement | null) => minPpsFor(editor.doc ? T.toSeconds(editor.duration) : 0, el?.clientWidth ?? 0, gutterOf(el));
 function zoomTo(editor: Editor, el: HTMLElement | null, next: number, anchorX?: number) {
   const oldPps = editor.getState().pxPerSecond;
-  const newPps = clampPps(next);
+  const newPps = clampPps(next, lowestPps(editor, el));
   if (newPps === oldPps) return;
   if (!el) { editor.set({ pxPerSecond: newPps }); return; }
   const gutter = gutterOf(el);
@@ -94,6 +96,7 @@ export const TimelineZoom = memo(function TimelineZoom({ pps, lang }: { pps: num
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [fit]);
+  const lo = lowestPps(editor, el()); // the slider's low end: the whole film
   // what the slider says to assistive technology: how much time one screen shows, not a pixel count
   const across = (() => { const sc = el(); const w = sc ? sc.clientWidth - gutterOf(sc) : 0; return w > 0 ? String(Math.round(w / pps)) : String(Math.round(1200 / pps)); })();
   return (
@@ -101,8 +104,8 @@ export const TimelineZoom = memo(function TimelineZoom({ pps, lang }: { pps: num
       {/* the one zoom button with a word (DESIGN_REVIEW WP1): it shows the whole film */}
       <Button size="sm" variant="ghost" className="tl-zoom-btn tl-act" data-testid="tl-zoom-fit" keys={['Shift', 'Z']} icon={<Maximize2 size={15} strokeWidth={1.75} aria-hidden="true" />} onClick={fit}>{s.fitWord}</Button>
       <IconButton size="sm" className="tl-zoom-btn" data-testid="tl-zoom-out" label={s.zoomOut} keys={['-']} icon={<ZoomOut size={15} strokeWidth={1.75} aria-hidden="true" />} onClick={() => zoomTo(editor, el(), pps / ZOOM_STEP)} />
-      <input type="range" className="tl-zoom-slider" data-testid="tl-zoom-slider" min={0} max={SLIDER_MAX} step={1} value={Math.round(ppsToSlider(pps))} style={{ '--v': `${(ppsToSlider(pps) / SLIDER_MAX) * 100}%` } as React.CSSProperties}
-        aria-label={s.zoomSlider} aria-valuetext={s.zoomValue(across)} onChange={(e) => zoomTo(editor, el(), sliderToPps(Number(e.target.value)))} />
+      <input type="range" className="tl-zoom-slider" data-testid="tl-zoom-slider" min={0} max={SLIDER_MAX} step={1} value={Math.round(ppsToSlider(pps, lo))} style={{ '--v': `${(ppsToSlider(pps, lo) / SLIDER_MAX) * 100}%` } as React.CSSProperties}
+        aria-label={s.zoomSlider} aria-valuetext={s.zoomValue(across)} onChange={(e) => zoomTo(editor, el(), sliderToPps(Number(e.target.value), lowestPps(editor, el())))} />
       <IconButton size="sm" className="tl-zoom-btn" data-testid="tl-zoom-in" label={s.zoomIn} keys={['=']} icon={<ZoomIn size={15} strokeWidth={1.75} aria-hidden="true" />} onClick={() => zoomTo(editor, el(), pps * ZOOM_STEP)} />
     </span>
   );
