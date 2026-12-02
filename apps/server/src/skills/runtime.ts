@@ -83,6 +83,12 @@ const opErrorToApi = (e: unknown): never => {
   throw e;
 };
 
+/**
+ * The saved skills of this machine as summaries (no principal: the agent loop reads them once per loop() call for its prompt line,
+ * core skillPromptLine, which keeps ids and part kinds only). An unreadable file is set aside as on any read.
+ */
+export function skillSummaries(dataDir: string): SkillSummary[] { return readSkills(dataDir).entries.map((e) => brief(entrySummary(e))); }
+
 /** The runtime REST and MCP share (stateless over the file store: one per caller is fine). */
 export function createSkillsRuntime(deps: SkillsDeps): SkillsRuntime {
   const { store, gov } = deps;
