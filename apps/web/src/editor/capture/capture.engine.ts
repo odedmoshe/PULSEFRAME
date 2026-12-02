@@ -252,7 +252,7 @@ export function createCaptureEngine(ports: CapturePorts, setup: CaptureEngineSet
         ...(t.kind === 'screen' ? { computerSound, ...(surface ? { surface } : {}) } : {}),
         ...(interrupted ? { interrupted: true as const } : {}),
       })));
-      const importJobIds = answers.flatMap((a) => (a ? [a.importJob.id] : []));
+      const importJobIds = answers.flatMap((a) => (a ? [a.importJob.jobId] : []));
       gen++;
       if (!importJobIds.length && fatal) emit({ kind: 'failed', problem: fatal });
       else emit({ kind: 'done', session, importJobIds, interrupted: interrupted || answers.some((a) => !!a?.interrupted) });

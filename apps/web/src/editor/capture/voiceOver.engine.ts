@@ -199,7 +199,7 @@ export function createVoiceOverEngine(ports: VoiceOverPorts): VoiceOverHandle {
       let serverInterrupted = false;
       if (record) {
         const a = await up.finish({ activeMs: Math.max(0, Math.min(24 * 3600_000, Math.round(stopAt - startedAt))), startOffsetUs: 0, voiceOver: record, ...(interrupted ? { interrupted: true as const } : {}) });
-        importJobId = a?.importJob.id ?? null;
+        importJobId = a?.importJob.jobId ?? null;
         serverInterrupted = !!a?.interrupted;
       } else await up.discard(); // nothing after playback began, or no placement: no take to keep
       uploader = null;

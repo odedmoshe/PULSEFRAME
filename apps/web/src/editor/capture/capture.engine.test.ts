@@ -78,7 +78,7 @@ function fakeApi(opts: { stopAtPart?: number } = {}) {
     async create(_p, body) { const id = `job_${++n}`; kindOf.set(id, body.kind); creates.push(body); calls.push(`create ${body.kind}`); return { recordingId: id, parts: 0, partBytes: 0 }; },
     async part(id, seq, b) { const size = b instanceof Uint8Array ? b.byteLength : b.size; (parts[kindOf.get(id)!] ??= []).push(size); calls.push(`part ${kindOf.get(id)} ${seq}`); return { recordingId: id, seq, parts: seq + 1, partBytes: 0 }; },
     async alive(id) { return { recordingId: id, idleMs: 0 }; },
-    async finish(id, body) { finishes[kindOf.get(id)!] = body; calls.push(`finish ${kindOf.get(id)}`); return { recordingId: id, importJob: { id: `imp_${kindOf.get(id)}` } as never }; },
+    async finish(id, body) { finishes[kindOf.get(id)!] = body; calls.push(`finish ${kindOf.get(id)}`); return { recordingId: id, importJob: { jobId: `imp_${kindOf.get(id)}` } as never }; },
     async discard(id) { calls.push(`discard ${kindOf.get(id)}`); return { recordingId: id, status: 'canceled' }; },
   };
   void opts;

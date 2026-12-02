@@ -57,7 +57,7 @@ function fakeApi() {
     async create(_p, body) { creates.push(body); calls.push('create'); return { recordingId: 'job_v', parts: 0, partBytes: 0 }; },
     async part(id, seq, b) { bytes.push(b instanceof Uint8Array ? b.byteLength : b.size); calls.push(`part ${seq}`); return { recordingId: id, seq, parts: seq + 1, partBytes: 0 }; },
     async alive(id) { return { recordingId: id, idleMs: 0 }; },
-    async finish(id, body) { finishes.push(body); calls.push('finish'); return { recordingId: id, importJob: { id: 'imp_v' } as never }; },
+    async finish(id, body) { finishes.push(body); calls.push('finish'); return { recordingId: id, importJob: { jobId: 'imp_v' } as never }; },
     async discard(id) { calls.push('discard'); return { recordingId: id, status: 'canceled' }; },
   };
   return { api, calls, creates, finishes, bytes };

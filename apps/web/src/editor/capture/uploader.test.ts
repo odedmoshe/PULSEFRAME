@@ -42,7 +42,7 @@ function fakeApi(opts: { script?: Script; createFails?: Error[] } = {}) {
     async finish(id, body) {
       calls.push(`finish ${id}`);
       finishes.push(body);
-      return { recordingId: id, importJob: { id: 'imp_1' } as never };
+      return { recordingId: id, importJob: { jobId: 'imp_1' } as never };
     },
     async discard(id) { calls.push(`discard ${id}`); return { recordingId: id, status: 'canceled' }; },
   };
@@ -74,7 +74,7 @@ describe('the upload queue of one take', () => {
     expect(Buffer.concat(r.parts.map((p) => p.bytes))).toEqual(Buffer.concat([bytes(100, 1), bytes(50, 2), bytes(25, 3)]));
     expect(maxInFlight).toBe(1);
     expect(r.finishes).toEqual([{ ...measured, parts: r.parts.length, bytes: 175 }]);
-    expect(answer?.importJob.id).toBe('imp_1');
+    expect(answer?.importJob.jobId).toBe('imp_1');
     expect(r.up.savedBytes()).toBe(175);
     expect(r.up.backlogBytes()).toBe(0);
   });
