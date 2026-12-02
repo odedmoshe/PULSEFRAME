@@ -13,4 +13,8 @@ describe('a transition added in the editor makes room for itself (D7)', () => {
     expect(transitionRoomNotice([{ op: 'set_transition', output: { warnings: [{ code: TRANSITION_HANDLE_WARNING.code }] } }], 'he')).toEqual({ kind: 'info', title: TRANSITION_HANDLE_WARNING.he });
     expect(transitionRoomNotice([{ op: 'set_transition', output: { previousClipId: 'a' } }], 'he')).toBeNull();
   });
+  it('several cuts in one commit (transitions between all clips, apply to all cuts): one notice that sums the frames trimmed (X2)', () => {
+    const results = [{ op: 'set_transition', output: { madeRoom: [{ clipId: 'a', edge: 'end', frames: 12 }] } }, { op: 'set_transition', output: { previousClipId: 'b' } }, { op: 'set_transition', output: { madeRoom: [{ clipId: 'c', edge: 'end', frames: 15 }] } }];
+    expect(transitionRoomNotice(results, 'en', 'tx9')).toEqual({ kind: 'undo', title: expect.stringMatching(/^To give the transition real pictures, 27 frames/), undoes: 'tx9' });
+  });
 });

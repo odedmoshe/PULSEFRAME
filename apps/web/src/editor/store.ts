@@ -1025,6 +1025,9 @@ export class Editor {
       const r = await api.commitExact(doc.id, expectedRevision, ops, label, idempotencyKey);
       await this.load(doc.id);
       this.set({ save: 'save.saved' });
+      // «transitions between all clips» makes room at cuts without spare video (X2): one notice sums what was trimmed
+      const room = r.replayed ? null : transitionRoomNotice(r.results, this.state.lang, r.transactionId);
+      if (room) this.notify(room);
       return { kind: 'committed', result: r, replayed: !!r.replayed };
     } catch (e) {
       this.set({ save: 'save.saved' });
