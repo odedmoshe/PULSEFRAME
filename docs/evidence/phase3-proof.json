@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-02T01:29:50.282Z",
+  "ranAt": "2026-12-02T09:19:32.209Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1045 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -161,9 +161,9 @@
       "name": "visual baselines: screenshots match the committed baselines (SSIM ≥ 0.98), or were written on first run",
       "ok": true,
       "detail": {
-        "editor-he": "baseline written",
-        "editor-en": "baseline written",
-        "palette-en": "baseline written"
+        "editor-he": 0.995503,
+        "editor-en": 0.995502,
+        "palette-en": 1
       }
     },
     {
@@ -629,17 +629,12 @@
       "detail": {
         "sampled": 40,
         "movingFramesCompared": 38,
-        "differentSourceFrames": 30,
+        "differentSourceFrames": 29,
         "firstFrames": [
           {
-            "frame": 3,
+            "frame": 4,
             "quality": "draft",
-            "code": 3
-          },
-          {
-            "frame": 7,
-            "quality": "draft",
-            "code": 7
+            "code": 4
           },
           {
             "frame": 8,
@@ -647,9 +642,14 @@
             "code": 8
           },
           {
-            "frame": 15,
+            "frame": 10,
             "quality": "draft",
-            "code": 15
+            "code": 10
+          },
+          {
+            "frame": 16,
+            "quality": "draft",
+            "code": 16
           },
           {
             "frame": 19,
@@ -657,9 +657,9 @@
             "code": 19
           },
           {
-            "frame": 22,
+            "frame": 23,
             "quality": "draft",
-            "code": 22
+            "code": 23
           }
         ],
         "mismatches": []
