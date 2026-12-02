@@ -55,7 +55,10 @@ export function interchangeStrings(lang: Lang): InterchangeStrings {
     card: (f) => t(`card.${f}`), notTried: t('notTried'), notTriedImport: t('notTriedImport'), relinkThere: t('relinkThere'), sequence: t('sequence'), variant: t('variant'), whatCarries: t('whatCarries'),
     download: t('download'), downloadCaptions: t('downloadCaptions'), jump: t('jump'), level: (l) => t(`level.${l}`), note: (code) => d[`interchange.note.${code}`] ?? String(code),
     chooseFile: t('chooseFile'), dropHere: t('dropHere'),
-    summary: (n, tr, rate) => fill(t('summary'), { n, t: tr, rate }), rateDiffers: (file, project, k) => fill(t('rateDiffers'), { file, project, k }),
+    summary: (n, tr, rate) => (n === 1 || tr === 1
+      // one clip or one track reads as one, not «1 clips» / «1 קליפים» (visual audit 2026-12-02); other counts keep the dictionary's sentence
+      ? `${lang === 'he' ? (n === 1 ? 'קליפ אחד' : `${n} קליפים`) : `${n} clip${n === 1 ? '' : 's'}`}${lang === 'he' ? (tr === 1 ? ' במסלול אחד' : ` ב־${tr} מסלולים`) : ` on ${tr} track${tr === 1 ? '' : 's'}`} · ${rate}`
+      : fill(t('summary'), { n, t: tr, rate })), rateDiffers: (file, project, k) => fill(t('rateDiffers'), { file, project, k }),
     found: (found, total) => fill(t('found'), { found, total }), byHash: t('byHash'), byName: t('byName'), byOwner: t('byOwner'), missing: t('missing'), durationOff: (k) => fill(t('durationOff'), { k }),
     chooseAsset: t('chooseAsset'), leaveMissing: t('leaveMissing'), addViaLibrary: t('addViaLibrary'), checkAgain: t('checkAgain'), importAsNew: t('importAsNew'),
     imported: (name) => fill(t('imported'), { name }), notBuilt: t('notBuilt'),

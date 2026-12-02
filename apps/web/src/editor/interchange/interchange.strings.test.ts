@@ -19,6 +19,8 @@ describe('interchange strings', () => {
     });
     it(`${lang}: filled sentences keep their numbers and leave no placeholder`, () => {
       expect(S.summary(3, 2, '30')).toBe(lang === 'he' ? '3 קליפים ב־2 מסלולים · 30' : '3 clips on 2 tracks · 30');
+      expect(S.summary(1, 1, '25')).toBe(lang === 'he' ? 'קליפ אחד במסלול אחד · 25' : '1 clip on 1 track · 25');
+      expect(S.summary(4, 1, '25')).toBe(lang === 'he' ? '4 קליפים במסלול אחד · 25' : '4 clips on 1 track · 25');
       expect(S.rateDiffers('23.976', '30', 1)).not.toMatch(/\{/);
       expect(S.found(1, 2)).not.toMatch(/\{/);
       expect(S.durationOff(3)).toContain('3');
