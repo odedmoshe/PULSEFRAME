@@ -67,7 +67,7 @@ export const AGENT_HE = {
   'agent.undoConflict': '{count} פריטים שונו בינתיים בידי מישהו אחר; הם לא יימחקו', 'agent.undoPartial': 'ביטול מה שאפשר',
   'agent.undone': 'הריצה בוטלה', 'agent.notUndone': 'לא בוטל:',
   'agent.notUndone.export_file': '{count} קבצי ייצוא נשמרו', 'agent.notUndone.library_file': '{count} קבצים שנוצרו נשארו בספרייה',
-  'agent.notUndone.model_download': '{count} הורדות של מודלים', 'agent.notUndone.engine_install': 'מנוע שהותקן', 'agent.notUndone.version_deleted': '{count} גרסאות שמורות שנמחקו',
+  'agent.notUndone.model_download': '{count} הורדות של מודלים', 'agent.notUndone.engine_install': 'מנוע שהותקן', 'agent.notUndone.version_deleted': '{count} גרסאות שמורות שנמחקו', 'agent.notUndone.skill_store': '{count} קריאות לשמירה, ייבוא או מחיקה של מיומנויות (בדיקה בלבד לא שינתה כלום)',
   'agent.notUndone.storage_freed': 'מקום שפונה בדיסק', 'agent.notUndone.library_folder': 'תיקיית הספרייה שהוחלפה',
   'agent.notUndone.money_spent': '{cost}$ שהוצאו', 'agent.notUndone.money_unpriced': '{count} בקשות למודל (בלי מחיר)', 'agent.notUndone.data_sent': 'מה שנשלח אל {provider}',
   // the tab's own layout strings (builder W3)
@@ -149,7 +149,7 @@ export const AGENT_EN: Record<keyof typeof AGENT_HE, string> = {
   'agent.undoConflict': '{count} items were changed meanwhile by someone else; they will not be overwritten', 'agent.undoPartial': 'Undo what can be undone',
   'agent.undone': 'The run was undone', 'agent.notUndone': 'Not undone:',
   'agent.notUndone.export_file': '{count} export files were saved', 'agent.notUndone.library_file': '{count} files it made stay in the library',
-  'agent.notUndone.model_download': '{count} model downloads', 'agent.notUndone.engine_install': 'an engine that was installed', 'agent.notUndone.version_deleted': '{count} saved versions deleted',
+  'agent.notUndone.model_download': '{count} model downloads', 'agent.notUndone.engine_install': 'an engine that was installed', 'agent.notUndone.version_deleted': '{count} saved versions deleted', 'agent.notUndone.skill_store': '{count} calls that save, import or delete skills (a check only changed nothing)',
   'agent.notUndone.storage_freed': 'disk space that was freed', 'agent.notUndone.library_folder': 'the library folder that was changed',
   'agent.notUndone.money_spent': '${cost} spent', 'agent.notUndone.money_unpriced': '{count} model requests (no price)', 'agent.notUndone.data_sent': 'what was sent to {provider}',
   'agent.connect.save': 'Save', 'agent.connect.saved': 'Saved', 'agent.connect.probing': 'Testing…', 'agent.connect.use': 'Use this provider', 'agent.connect.loading': 'Loading providers…',

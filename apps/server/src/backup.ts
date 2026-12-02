@@ -8,7 +8,7 @@ import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { OWN_TEMPLATE_STORE, UNDERSTAND_SETTINGS_FILE } from '@pulseframe/core';
+import { OWN_TEMPLATE_STORE, SKILLS_FILE, SKILLS_UNREADABLE_FILE, UNDERSTAND_SETTINGS_FILE } from '@pulseframe/core';
 import { CONNECTORS_FILE } from './connectors/keys.ts';
 
 /** The owner's own templates file (apps/server/src/ownTemplates.ts OWN_TEMPLATES_FILE; core OWN_TEMPLATE_STORE.file). */
@@ -132,6 +132,18 @@ export async function backupDataDir(src: string, dest: string): Promise<BackupRe
     try { fs.chmodSync(part, 0o600); } catch { /* Windows */ }
     finalizeFile(part, undOut);
   } else fs.rmSync(undOut, { force: true });
+  // 3f. the saved skills «מיומנויות» (wave 8 skills, verify C9: core SKILLS_FILE; owner work, no words of a clip, no secret) and every
+  //     unreadable store the server set aside (`skills.unreadable-<n>.json`, kept for the owner): copied every time like 3b; a
+  //     destination copy whose source is gone is removed, so a restore never brings back a deleted skill.
+  const skillNames = (dir: string) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n === SKILLS_FILE || SKILLS_UNREADABLE_FILE.test(n)) : []);
+  const skillSrc = new Set(skillNames(src));
+  for (const n of skillNames(dest)) if (!skillSrc.has(n)) fs.rmSync(path.join(dest, n), { force: true });
+  for (const n of skillSrc) {
+    const out = path.join(dest, n), part = `${out}.part`;
+    fs.copyFileSync(path.join(src, n), part);
+    try { fs.chmodSync(part, 0o600); } catch { /* Windows */ }
+    finalizeFile(part, out);
+  }
   // 4. never: the language assistant's key and config (ADR-0027, lead decision 9) — the owner enters them again after a restore.
   //    Nothing above copies them; a copy left in the destination by hand is removed so a backup never holds one.
   for (const name of NEVER_BACKED_UP) fs.rmSync(path.join(dest, name), { force: true, recursive: true }); // 'agent', 'connectors' and 'engines' are folders (C12; sources C1; engines: run folders, caches and the speech engine's install are machine state)

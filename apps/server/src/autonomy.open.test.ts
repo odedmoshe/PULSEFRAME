@@ -46,6 +46,10 @@ export const FAMILY_A: Case[] = [
   { family: 'A', id: 'A14 version rename', method: 'PUT', path: '/api/v1/projects/{pid}/versions/ver_none', body: { name: 'x' }, guarded: 'owner_required' },
   { family: 'A', id: 'A14 version delete', method: 'DELETE', path: '/api/v1/projects/{pid}/versions/ver_none', guarded: 'owner_required' },
   { family: 'A', id: 'A13 lesson of a clip', method: 'GET', path: '/api/v1/projects/{pid}/clips/clip_none/lesson', guarded: 'owner_required' },
+  { family: 'A', id: 'SK1 save a skill', method: 'POST', path: '/api/v1/skills', body: {}, guarded: 'owner_required' },
+  { family: 'A', id: 'SK1 delete a skill', method: 'DELETE', path: '/api/v1/skills/skl_none0000', guarded: 'owner_required' },
+  { family: 'A', id: 'SK1 import a skill', method: 'POST', path: '/api/v1/skills/import', body: {}, guarded: 'owner_required' },
+  { family: 'A', id: 'A13 run a skill', method: 'POST', path: '/api/v1/projects/{pid}/skills/skl_none0000/run', body: {}, guarded: 'lesson_owner_only' },
 ];
 
 export async function modeServer(mode: 'open' | 'guarded') {

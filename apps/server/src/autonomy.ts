@@ -219,4 +219,7 @@ export const OPEN_GATES: readonly OpenGate[] = [
   { id: 'S1', file: 'soundDesign/routes.ts', needle: "if (!actsAsOwner(p)) throw soundDesignError('ownerRequired', { mode: 'guarded' }); // S1", decision: 'O' },
   { id: 'S2', file: 'soundDesign/routes.ts', needle: 'const ownerView = actsAsOwner(p); // S2', decision: 'O' },
   { id: 'S3', file: 'soundDesign/routes.ts', needle: 'const unheardAllowed = warnsOpen(modeCfg); // S3', decision: 'W', reads: 'mode' },
+  // «מיומנויות» (wave 8 skills; skills/contract.ts): saving, importing and deleting skills — open mode every stamped editing agent, guarded the
+  // owner's own session (C10). Running reads the existing A13 rule (lessons/guard.ts).
+  { id: 'SK1', file: 'skills/routes.ts', needle: "const skillsOwner = (p: Principal): Principal => { if (!actsAsOwner(p)) throw skillsError('ownerRequired'); return p; };", decision: 'O' },
 ];

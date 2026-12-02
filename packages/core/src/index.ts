@@ -263,5 +263,9 @@ export * from './understandOps.ts';
 export * from './soundDesignContract.ts';
 export * from './soundDesignPlan.ts';
 export * from './soundDesignOps.ts';
+// «מיומנויות» saved skills (wave 8 skills track): the contract (limits, stored format, selector, wire types, refusals, the prompt line)
+// is lead-built; skill.ts is W1's
+export * from './skillContract.ts';
+export * from './skill.ts';
 // «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): shapes, limits and words, lead-built and complete
 export * from './pickupView.ts';

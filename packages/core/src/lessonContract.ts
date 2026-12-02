@@ -303,7 +303,8 @@ export type LessonStep = z.infer<typeof LessonStepSchema>;
 export const LessonPartSchema = z.object({ key: BindName, kind: z.enum(LESSON_PART_ORDER), steps: z.array(LessonStepSchema).min(1).max(LESSON_LIMITS.stepsPerPart) }).strict();
 export type LessonPart = z.infer<typeof LessonPartSchema>;
 export const ApplyLessonArgsSchema = z.object({
-  /** the clip the lesson was learned from: refused when it is among the targets (it already has these steps) */
+  /** the clip the lesson was learned from: refused when it is among the targets (it already has these steps). NOT looked up by the op
+   *  (any string 1–64): a saved skill passes its learnedFrom.clipId in its own project, else its skill id (skillContract.ts, C11) */
   sourceClipId: z.string().min(1).max(64),
   parts: z.array(LessonPartSchema).min(1).max(LESSON_LIMITS.parts),
   /** targets named twice count once; applied in timeline order (track index, then start) */
