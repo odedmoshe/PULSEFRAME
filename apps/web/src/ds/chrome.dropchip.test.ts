@@ -10,10 +10,9 @@ const css = readFileSync(new URL('./chrome.css', import.meta.url), 'utf8').repla
 const rule = (sel: string) => { for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) if (m[1]!.trim() === sel) return m[2]!; return null; };
 
 describe('the import group with the phone code chip', () => {
-  it('wraps, may shrink, and puts the chip on a row of its own', () => {
-    const group = rule('.pf-bw-import-group:has(.pf-pd-chip-wrap)');
-    expect(group).toMatch(/flex-wrap:\s*wrap/);
-    expect(group).toMatch(/min-inline-size:\s*0/);
+  it('the head wraps and the chip takes a row of its own, the head\'s whole width (not over the title)', () => {
+    expect(rule('.pf-bw-head:has(.pf-pd-chip-wrap)')).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule('.pf-bw-import-group:has(.pf-pd-chip-wrap)')).toMatch(/display:\s*contents/);
     expect(rule('.pf-bw-import-group > .pf-pd-chip-wrap')).toMatch(/flex-basis:\s*100%/);
   });
 });

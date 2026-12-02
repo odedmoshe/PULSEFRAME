@@ -315,10 +315,14 @@
 
 /* ---- the import queue and the phone drop (ADR-0023): «ייבוא» with its menu of other ways in, the live-code chip ---- */
 .pf-bw-import-group { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-/* the phone code's chip takes a row of its own under «ייבוא»: beside it the head was wider than the 300 px drawer, and the drawer's
-   title, its tabs and its first file card slid out of view (visual audit 2026-12-02, phone-drop-chip at 1536×864) */
-.pf-bw-import-group:has(.pf-pd-chip-wrap) { flex-wrap: wrap; justify-content: flex-end; row-gap: var(--pf-sp-2); flex: 1 1 0; min-inline-size: 0; }
-.pf-bw-import-group > .pf-pd-chip-wrap { order: 2; flex-basis: 100%; justify-content: flex-end; margin-inline-end: 0; }
+/* the phone code's chip takes a row of its own under the drawer's head (the title, «ייבוא» and its menu stay on the first row): beside
+   «ייבוא» the head was wider than the 300 px drawer, and the drawer's title, its tabs and its first file card slid out of view (visual
+   audit 2026-12-02, phone-drop-chip at 1536×864); the group's own items join the head's flex row (display: contents) so the chip can
+   take the head's whole width */
+.pf-bw-head:has(.pf-pd-chip-wrap) { flex-wrap: wrap; row-gap: var(--pf-sp-2); }
+.pf-bw-import-group:has(.pf-pd-chip-wrap) { display: contents; }
+.pf-bw-import-group:has(.pf-pd-chip-wrap) > .pf-bw-import { margin-inline-start: auto; }
+.pf-bw-import-group > .pf-pd-chip-wrap { order: 3; flex-basis: 100%; justify-content: flex-end; margin-inline-end: 0; }
 .pf-bw-import-more { background: var(--pf-surface-3); color: var(--pf-text); box-shadow: 0 0 0 1px var(--pf-line-strong); padding-inline: 6px; min-inline-size: 28px; }
 .pf-bw-import-more:hover { background: var(--pf-surface-4); }
 .pf-bw-import-more svg { color: var(--pf-frame); }
