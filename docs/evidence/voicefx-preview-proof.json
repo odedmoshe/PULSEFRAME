@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T05:51:45.039Z",
+  "ranAt": "2026-12-02T23:11:28.212Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cores": 4,
     "gpu": "none"
   },
@@ -67,43 +67,43 @@
       "detail": {
         "points": [
           {
-            "t": 0.540667,
+            "t": 0.53,
             "preview": 1,
             "previewBeforeTheSpeaker": 1.1848,
             "export": 1
           },
           {
-            "t": 1.540667,
+            "t": 1.53,
             "preview": 0.6003,
             "previewBeforeTheSpeaker": 0.6003,
             "export": 0.609
           },
           {
-            "t": 2.540667,
+            "t": 2.53,
             "preview": 0.4799,
             "previewBeforeTheSpeaker": 0.4799,
             "export": 0.48
           },
           {
-            "t": 3.540667,
-            "preview": 0.4739,
-            "previewBeforeTheSpeaker": 0.4739,
-            "export": 0.475
+            "t": 3.53,
+            "preview": 0.468,
+            "previewBeforeTheSpeaker": 0.468,
+            "export": 0.468
           },
           {
-            "t": 4.540667,
+            "t": 4.53,
             "preview": 0.5065,
             "previewBeforeTheSpeaker": 0.5065,
             "export": 0.507
           },
           {
-            "t": 5.540667,
-            "preview": 0.4764,
-            "previewBeforeTheSpeaker": 0.4764,
-            "export": 0.478
+            "t": 5.53,
+            "preview": 0.4913,
+            "previewBeforeTheSpeaker": 0.4913,
+            "export": 0.491
           }
         ],
-        "windows": 207
+        "windows": 208
       }
     },
     {
@@ -114,12 +114,12 @@
         "worstDb": 0.2700000000000031,
         "sample": [
           {
-            "t": 2.640667,
-            "previewDb": -44.152,
-            "exportDb": -44.116
+            "t": 2.63,
+            "previewDb": -44.013,
+            "exportDb": -44.032
           },
           {
-            "t": 3.140667,
+            "t": 3.13,
             "previewDb": -52.765,
             "exportDb": -52.693
           }
@@ -130,7 +130,7 @@
       "name": "D4 starting the preview 20 s into a clip with a 3 s hall reverb: the effects are rendered ahead (their whole warm-up) in at most 500 ms, and the first sound is on time",
       "ok": true,
       "detail": {
-        "fxPrimeMs": 253,
+        "fxPrimeMs": 324,
         "fxPrimeTimedOut": false,
         "fxLateStarts": 0,
         "warmUpSeconds": 11.281
@@ -142,63 +142,63 @@
       "detail": [
         {
           "type": "cleanup.dehum",
-          "realtime": 213,
-          "kernelRealtime": 448
+          "realtime": 190,
+          "kernelRealtime": 367
         },
         {
           "type": "cleanup.denoise",
-          "realtime": 66,
-          "kernelRealtime": 82
+          "realtime": 55,
+          "kernelRealtime": 58
         },
         {
           "type": "cleanup.speech",
-          "realtime": 137,
-          "kernelRealtime": 173
+          "realtime": 105,
+          "kernelRealtime": 127
         },
         {
           "type": "tone.bassboost",
-          "realtime": 356,
-          "kernelRealtime": 1175
+          "realtime": 251,
+          "kernelRealtime": 885
         },
         {
           "type": "voice.telephone",
-          "realtime": 116,
-          "kernelRealtime": 162
+          "realtime": 97,
+          "kernelRealtime": 219
         },
         {
           "type": "voice.megaphone",
-          "realtime": 220,
-          "kernelRealtime": 253
+          "realtime": 185,
+          "kernelRealtime": 184
         },
         {
           "type": "voice.radio",
-          "realtime": 182,
-          "kernelRealtime": 221
+          "realtime": 138,
+          "kernelRealtime": 168
         },
         {
           "type": "voice.robot",
-          "realtime": 306,
-          "kernelRealtime": 812
+          "realtime": 265,
+          "kernelRealtime": 420
         },
         {
           "type": "texture.8bit",
-          "realtime": 336,
-          "kernelRealtime": 468
+          "realtime": 417,
+          "kernelRealtime": 426
         },
         {
           "type": "space.echo",
-          "realtime": 385,
-          "kernelRealtime": 797
+          "realtime": 316,
+          "kernelRealtime": 659
         },
         {
           "type": "space.reverb",
-          "realtime": 99,
-          "kernelRealtime": 133
+          "realtime": 85,
+          "kernelRealtime": 105
         },
         {
           "type": "utility.width",
-          "realtime": 626,
-          "kernelRealtime": 3449
+          "realtime": 508,
+          "kernelRealtime": 3184
         }
       ]
     },
@@ -208,23 +208,23 @@
       "detail": {
         "withEffects": {
           "fxVoices": 4,
-          "fxPrimeMs": 107,
+          "fxPrimeMs": 148,
           "fxLateStarts": 0,
           "fxLateSkips": 0,
-          "audioScheduledAheadMaxMs": 1485.9,
-          "longTasks": 0,
-          "longTaskMs": 0,
-          "longestTaskMs": 0,
+          "audioScheduledAheadMaxMs": 1435.2,
+          "longTasks": 10,
+          "longTaskMs": 596,
+          "longestTaskMs": 104,
           "paintLatenessMs": {
-            "median": 13.33,
-            "p95": 25.33,
-            "max": 41.33
+            "median": 14.67,
+            "p95": 33.33,
+            "max": 70.67
           }
         },
         "baseline": {
           "fxVoices": 0,
-          "longTasks": 1,
-          "longTaskMs": 79,
+          "longTasks": 35,
+          "longTaskMs": 2364,
           "audioScheduledAheadMaxMs": 1552
         }
       }
@@ -235,23 +235,23 @@
       "detail": {
         "withEffects": {
           "fxVoices": 4,
-          "fxPrimeMs": 107,
+          "fxPrimeMs": 148,
           "fxLateStarts": 0,
           "fxLateSkips": 0,
-          "audioScheduledAheadMaxMs": 1485.9,
-          "longTasks": 0,
-          "longTaskMs": 0,
-          "longestTaskMs": 0,
+          "audioScheduledAheadMaxMs": 1435.2,
+          "longTasks": 10,
+          "longTaskMs": 596,
+          "longestTaskMs": 104,
           "paintLatenessMs": {
-            "median": 13.33,
-            "p95": 25.33,
-            "max": 41.33
+            "median": 14.67,
+            "p95": 33.33,
+            "max": 70.67
           }
         },
         "baseline": {
           "fxVoices": 0,
-          "longTasks": 1,
-          "longTaskMs": 79,
+          "longTasks": 35,
+          "longTaskMs": 2364,
           "audioScheduledAheadMaxMs": 1552
         }
       }
@@ -321,62 +321,62 @@
     "levels": {
       "points": [
         {
-          "t": 0.540667,
+          "t": 0.53,
           "preview": 1,
           "previewBeforeTheSpeaker": 1.1848,
           "export": 1
         },
         {
-          "t": 1.540667,
+          "t": 1.53,
           "preview": 0.6003,
           "previewBeforeTheSpeaker": 0.6003,
           "export": 0.609
         },
         {
-          "t": 2.540667,
+          "t": 2.53,
           "preview": 0.4799,
           "previewBeforeTheSpeaker": 0.4799,
           "export": 0.48
         },
         {
-          "t": 3.540667,
-          "preview": 0.4739,
-          "previewBeforeTheSpeaker": 0.4739,
-          "export": 0.475
+          "t": 3.53,
+          "preview": 0.468,
+          "previewBeforeTheSpeaker": 0.468,
+          "export": 0.468
         },
         {
-          "t": 4.540667,
+          "t": 4.53,
           "preview": 0.5065,
           "previewBeforeTheSpeaker": 0.5065,
           "export": 0.507
         },
         {
-          "t": 5.540667,
-          "preview": 0.4764,
-          "previewBeforeTheSpeaker": 0.4764,
-          "export": 0.478
+          "t": 5.53,
+          "preview": 0.4913,
+          "previewBeforeTheSpeaker": 0.4913,
+          "export": 0.491
         }
       ],
-      "windows": 207
+      "windows": 208
     },
     "tailAfterSeek": {
       "windows": 17,
       "worstDb": 0.2700000000000031,
       "sample": [
         {
-          "t": 2.640667,
-          "previewDb": -44.152,
-          "exportDb": -44.116
+          "t": 2.63,
+          "previewDb": -44.013,
+          "exportDb": -44.032
         },
         {
-          "t": 3.140667,
+          "t": 3.13,
           "previewDb": -52.765,
           "exportDb": -52.693
         }
       ]
     },
     "priming": {
-      "fxPrimeMs": 253,
+      "fxPrimeMs": 324,
       "fxPrimeTimedOut": false,
       "fxLateStarts": 0,
       "warmUpSeconds": 11.281
@@ -384,85 +384,85 @@
     "nodeCost": [
       {
         "type": "cleanup.dehum",
-        "realtime": 213,
-        "kernelRealtime": 448
+        "realtime": 190,
+        "kernelRealtime": 367
       },
       {
         "type": "cleanup.denoise",
-        "realtime": 66,
-        "kernelRealtime": 82
+        "realtime": 55,
+        "kernelRealtime": 58
       },
       {
         "type": "cleanup.speech",
-        "realtime": 137,
-        "kernelRealtime": 173
+        "realtime": 105,
+        "kernelRealtime": 127
       },
       {
         "type": "tone.bassboost",
-        "realtime": 356,
-        "kernelRealtime": 1175
+        "realtime": 251,
+        "kernelRealtime": 885
       },
       {
         "type": "voice.telephone",
-        "realtime": 116,
-        "kernelRealtime": 162
+        "realtime": 97,
+        "kernelRealtime": 219
       },
       {
         "type": "voice.megaphone",
-        "realtime": 220,
-        "kernelRealtime": 253
+        "realtime": 185,
+        "kernelRealtime": 184
       },
       {
         "type": "voice.radio",
-        "realtime": 182,
-        "kernelRealtime": 221
+        "realtime": 138,
+        "kernelRealtime": 168
       },
       {
         "type": "voice.robot",
-        "realtime": 306,
-        "kernelRealtime": 812
+        "realtime": 265,
+        "kernelRealtime": 420
       },
       {
         "type": "texture.8bit",
-        "realtime": 336,
-        "kernelRealtime": 468
+        "realtime": 417,
+        "kernelRealtime": 426
       },
       {
         "type": "space.echo",
-        "realtime": 385,
-        "kernelRealtime": 797
+        "realtime": 316,
+        "kernelRealtime": 659
       },
       {
         "type": "space.reverb",
-        "realtime": 99,
-        "kernelRealtime": 133
+        "realtime": 85,
+        "kernelRealtime": 105
       },
       {
         "type": "utility.width",
-        "realtime": 626,
-        "kernelRealtime": 3449
+        "realtime": 508,
+        "kernelRealtime": 3184
       }
     ],
     "previewCost": {
       "withEffects": {
         "fxVoices": 4,
-        "fxPrimeMs": 107,
+        "fxPrimeMs": 148,
         "fxLateStarts": 0,
         "fxLateSkips": 0,
-        "audioScheduledAheadMaxMs": 1485.9,
-        "longTasks": 0,
-        "longTaskMs": 0,
-        "longestTaskMs": 0,
+        "audioScheduledAheadMaxMs": 1435.2,
+        "longTasks": 10,
+        "longTaskMs": 596,
+        "longestTaskMs": 104,
         "paintLatenessMs": {
-          "median": 13.33,
-          "p95": 25.33,
-          "max": 41.33
+          "median": 14.67,
+          "p95": 33.33,
+          "max": 70.67
         }
       },
       "baseline": {
         "fxVoices": 0,
-        "longTasks": 1,
-        "longTaskMs": 79,
+        "longTasks": 35,
+        "longTaskMs": 2364,
         "audioScheduledAheadMaxMs": 1552
       }
     },
@@ -472,168 +472,168 @@
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 14.1
+        "chromiumMs": 27.4
       },
       {
         "type": "cleanup.dehum",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 13.1
+        "chromiumMs": 12.3
       },
       {
         "type": "cleanup.denoise",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 39.6
+        "chromiumMs": 80.4
       },
       {
         "type": "cleanup.denoise",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 31.6
+        "chromiumMs": 62.2
       },
       {
         "type": "cleanup.speech",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 34.2
+        "chromiumMs": 53.1
       },
       {
         "type": "cleanup.speech",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 22.2
+        "chromiumMs": 34.6
       },
       {
         "type": "tone.bassboost",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 20.8
+        "chromiumMs": 34.7
       },
       {
         "type": "tone.bassboost",
         "params": "{\"gainDb\":15,\"freqHz\":150}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 5.3
+        "chromiumMs": 14.7
       },
       {
         "type": "voice.telephone",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 14.4
+        "chromiumMs": 23.3
       },
       {
         "type": "voice.telephone",
         "params": "{\"grit\":1,\"hiss\":1}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 15.3
+        "chromiumMs": 30.3
       },
       {
         "type": "voice.megaphone",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 17.4
+        "chromiumMs": 18.4
       },
       {
         "type": "voice.megaphone",
         "params": "{\"drive\":1,\"amount\":0.7}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 14
+        "chromiumMs": 12
       },
       {
         "type": "voice.radio",
         "params": "{}",
         "maxAbsDiff": 3.3306690738754696e-16,
         "bitEqual": false,
-        "chromiumMs": 18.5
+        "chromiumMs": 30.9
       },
       {
         "type": "voice.radio",
         "params": "{\"noise\":1}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 16.2
+        "chromiumMs": 20.3
       },
       {
         "type": "voice.robot",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 8.5
+        "chromiumMs": 25.6
       },
       {
         "type": "voice.robot",
         "params": "{\"pitchHz\":200,\"metal\":1}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 5.7
+        "chromiumMs": 18.9
       },
       {
         "type": "texture.8bit",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 3
+        "chromiumMs": 7
       },
       {
         "type": "texture.8bit",
         "params": "{\"bits\":3,\"rateKhz\":3}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 4.8
+        "chromiumMs": 21.8
       },
       {
         "type": "space.echo",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 8.8
+        "chromiumMs": 12.1
       },
       {
         "type": "space.echo",
         "params": "{\"pingPong\":true,\"tone\":0.6,\"repeats\":8,\"delayMs\":120}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 9.9
+        "chromiumMs": 55.2
       },
       {
         "type": "space.reverb",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 50.3
+        "chromiumMs": 53.7
       },
       {
         "type": "space.reverb",
         "params": "{\"room\":\"cave\",\"decaySeconds\":3,\"damping\":1,\"spread\":0.3,\"predelayMs\":100,\"amount\":1}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 28.3
+        "chromiumMs": 43.6
       },
       {
         "type": "utility.width",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 2
+        "chromiumMs": 2.4
       },
       {
         "type": "utility.width",
         "params": "{\"stereoWidth\":0}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 1.3
+        "chromiumMs": 1.2
       }
     ]
   }

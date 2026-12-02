@@ -172,6 +172,11 @@ async function main() {
 
     console.log('\n# editor: analysis panel and timeline markers');
     const ep = (await call('/projects', { name: 'phase9-editor', width: 640, height: 360 })).body.project.id;
+    // Since understand W2 (7f71293, 2026-12-01) every import runs the shot finder by itself, so the markers could be on the
+    // timeline before the button is pressed; this step is about the button, so the automatic run is switched off first
+    // (a setting any editing credential may change) and switched back on after (stale proof step, sweep1 2026-12-02).
+    const autoOff = await fetch(`${s.url}/api/v1/understand/settings`, { method: 'PUT', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ auto: false }) });
+    if (autoOff.status !== 200) throw new Error(`understand settings refused: ${autoOff.status}`);
     const ea = await upload(ep, cutsFile);
     const ec = (await txs(ep, [{ op: 'add_clip', args: { assetId: ea.assetId, start: f(0) } }])).results[0].output.clipId;
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 2400 }, reducedMotion: 'reduce' })).newPage();
@@ -190,10 +195,11 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('[data-testid=beat-marker]').length > 3, undefined, { timeout: 60000 }).catch(() => {});
     const beatMarkers = await page.getByTestId('beat-marker').count();
     await page.getByTestId('analysis-split-scenes').click();
+    await fetch(`${s.url}/api/v1/understand/settings`, { method: 'PUT', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ auto: true }) });
     let shots = 0;
     for (let i = 0; i < 100 && shots !== 6; i++) { shots = (await doc(ep)).sequences.seq_main.tracks.filter((t: any) => t.kind === 'video').flatMap((t: any) => t.clips).length; if (shots !== 6) await sleep(100); }
     await page.screenshot({ path: path.join(art, 'editor-analysis.png') });
-    check('editor: "find scene cuts" draws 5 markers on the exact frames; "split into shots" makes 6 clips; no page errors', noMarkers === 0 && JSON.stringify(markerFrames) === JSON.stringify(cutsTruth) && shots === 6 && errors.length === 0, { markerFrames, shots, beatMarkersOnASineTone: beatMarkers, errors: errors.slice(0, 3) });
+    check('editor: "find scene cuts" draws 5 markers on the exact frames; "split into shots" makes 6 clips; no page errors', noMarkers === 0 && JSON.stringify(markerFrames) === JSON.stringify(cutsTruth) && shots === 6 && errors.length === 0, { markersBeforeTheButton: noMarkers, markerFrames, shots, beatMarkersOnASineTone: beatMarkers, errors: errors.slice(0, 3) });
     // bars in the editor: an accented loop analysed through the API appears with taller markers on its bar starts, and the panel says how many
     const loop = await upload(ep, path.join(art, 'bars-4-120.wav'));
     const lc = (await txs(ep, [{ op: 'add_clip', args: { assetId: loop.assetId, start: f(600) } }])).results[0].output.clipId;

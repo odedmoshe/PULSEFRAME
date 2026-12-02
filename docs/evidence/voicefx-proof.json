@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T05:49:59.090Z",
+  "ranAt": "2026-12-02T23:09:28.696Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "gpu": "none"
   },
   "scope": "Synthetic signals only (ffmpeg lavfi: tone steps, tones, beeps, an impulse, silence, a buzzy formant signal). Each wave-1 sound effect measured on the server export (16-bit WAV, or the same server mix in floating point where a measurement needs it), range exports against full exports, the browser export against the server export (the browser mix compared before lossy encoding, the encoded file for onsets and band levels), sync over 60 s, loudness normalisation, cuts and null tests. No speech, no music, and nobody has listened: this shows the effects are what the plan specifies and that every route makes the same sound, not that they sound good.",
@@ -37,7 +37,7 @@
       "name": "A voice.telephone hiss 0.3 on silence: RMS within ± 1.5 dB of its calibrated level (-60 + 24·hiss dBFS added before the band filters, so band-limited by the measured response; or that level at the output); the same seed gives the same bytes, another seed differs",
       "ok": true,
       "detail": {
-        "measuredDbfs": -52.764,
+        "measuredDbfs": -52.812,
         "generatedDbfs": -52.8,
         "bandLimitedDbfs": -61.61,
         "sameSeedSameBytes": true,
@@ -69,9 +69,9 @@
           "hi": 4713.688
         },
         "amDepthDb": 0.5,
-        "cracklesFull": 12,
-        "cracklesRange": 12,
-        "perSecond": 4.022
+        "cracklesFull": 6,
+        "cracklesRange": 6,
+        "perSecond": 2.011
       }
     },
     {
@@ -482,13 +482,13 @@
       "ok": true,
       "detail": {
         "codec": "mp4/opus",
-        "crackleServer": 14,
-        "crackleBrowser": 14,
+        "crackleServer": 11,
+        "crackleBrowser": 11,
         "worstCrackleOffset": 0,
         "telephoneBands": 27,
-        "worstBandDifferenceDb": 0.225,
-        "encodedBands": 19,
-        "worstEncodedBandDifferenceDb": 1.315
+        "worstBandDifferenceDb": 0.235,
+        "encodedBands": 18,
+        "worstEncodedBandDifferenceDb": 1.325
       }
     },
     {
@@ -647,7 +647,7 @@
         "at8kHzDb": -32.534
       },
       "telephoneHiss": {
-        "measuredDbfs": -52.764,
+        "measuredDbfs": -52.812,
         "generatedDbfs": -52.8,
         "bandLimitedDbfs": -61.61,
         "sameSeedSameBytes": true,
@@ -671,9 +671,9 @@
           "hi": 4713.688
         },
         "amDepthDb": 0.5,
-        "cracklesFull": 12,
-        "cracklesRange": 12,
-        "perSecond": 4.022
+        "cracklesFull": 6,
+        "cracklesRange": 6,
+        "perSecond": 2.011
       },
       "robot": {
         "strongestLinesHz": [
@@ -1024,13 +1024,13 @@
       },
       "radio": {
         "codec": "mp4/opus",
-        "crackleServer": 14,
-        "crackleBrowser": 14,
+        "crackleServer": 11,
+        "crackleBrowser": 11,
         "worstCrackleOffset": 0,
         "telephoneBands": 27,
-        "worstBandDifferenceDb": 0.225,
-        "encodedBands": 19,
-        "worstEncodedBandDifferenceDb": 1.315
+        "worstBandDifferenceDb": 0.235,
+        "encodedBands": 18,
+        "worstEncodedBandDifferenceDb": 1.325
       }
     },
     "E": {

@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T05:53:28.364Z",
+  "ranAt": "2026-12-02T23:13:31.276Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cores": 4,
     "gpu": "none"
   },
@@ -61,11 +61,11 @@
           {
             "op": "clean_voice",
             "args": {
-              "clipId": "clp_bccec669420",
+              "clipId": "clp_de8b53a4690",
               "includeLinked": false,
               "strength": 0.6,
               "profile": "KtKlLDL6M1NiOZO3PRPiPkPjPdPYPPPEPAO_PDPOPhP5QWQ3",
-              "source": "ast_d701c80cec0",
+              "source": "ast_6533df1e9c0",
               "mainsHz": "50"
             }
           }
@@ -231,11 +231,11 @@
         ],
         "weakestNormalisedCorrelation": 0.981,
         "cleanVoice": {
-          "clipId": "clp_39d96468120",
+          "clipId": "clp_cb29b86e610",
           "includeLinked": false,
           "strength": 0.6,
           "profile": "F9F8GiLyMyNkOQO1PPPiPqPpPkPYPNPFO_O-PEPOPhP5QWQ4",
-          "source": "ast_1660ff13f60",
+          "source": "ast_50d8c29df70",
           "mainsHz": "50"
         }
       }
@@ -246,19 +246,19 @@
       "detail": [
         {
           "effects": "cleanup.dehum",
-          "realtime": 224
+          "realtime": 152
         },
         {
           "effects": "cleanup.denoise",
-          "realtime": 57
+          "realtime": 54
         },
         {
           "effects": "cleanup.speech",
-          "realtime": 143
+          "realtime": 91
         },
         {
           "effects": "cleanup.dehum + cleanup.denoise + cleanup.speech",
-          "realtime": 42
+          "realtime": 34
         }
       ]
     },
@@ -334,22 +334,22 @@
         "machineLoad": {
           "cores": 4,
           "loadAverageBefore": [
-            1.06,
-            1.75,
-            2.12
+            5.53,
+            8.21,
+            9.07
           ],
           "loadAverageAfter": [
-            1.85,
-            1.84,
-            2.13
+            6.18,
+            7.89,
+            8.91
           ]
         },
         "comparedRun": {
           "fxVoices": 4,
-          "fxPrimeMs": 103,
+          "fxPrimeMs": 170,
           "fxLateStarts": 0,
           "fxLateSkips": 0,
-          "firstWindowAtSeconds": -0.112
+          "firstWindowAtSeconds": -0.12
         },
         "scheduledSamples": {
           "captured": true,
@@ -363,74 +363,74 @@
         "windows": 229,
         "worstWindowDb": 0.02,
         "worstWindow": {
-          "t": 7.238,
-          "previewDb": -34.7,
-          "exportDb": -34.72
+          "t": 1.03,
+          "previewDb": -31.63,
+          "exportDb": -31.65
         },
         "sample": [
           {
-            "t": 0.588,
-            "previewDb": -25.83,
-            "exportDb": -25.83
+            "t": 0.58,
+            "previewDb": -33.03,
+            "exportDb": -33.04
           },
           {
-            "t": 1.588,
-            "previewDb": -18.34,
-            "exportDb": -18.34
+            "t": 1.58,
+            "previewDb": -18.49,
+            "exportDb": -18.49
           },
           {
-            "t": 2.588,
-            "previewDb": -15.66,
-            "exportDb": -15.66
+            "t": 2.58,
+            "previewDb": -19.16,
+            "exportDb": -19.16
           },
           {
-            "t": 3.588,
+            "t": 3.58,
             "previewDb": -16.06,
             "exportDb": -16.06
           },
           {
-            "t": 4.588,
+            "t": 4.58,
             "previewDb": -10.77,
             "exportDb": -10.77
           },
           {
-            "t": 5.588,
+            "t": 5.58,
             "previewDb": -11.5,
             "exportDb": -11.5
           },
           {
-            "t": 6.588,
+            "t": 6.58,
             "previewDb": -11.72,
             "exportDb": -11.72
           },
           {
-            "t": 7.588,
-            "previewDb": -12.28,
-            "exportDb": -12.29
+            "t": 7.58,
+            "previewDb": -10.87,
+            "exportDb": -10.87
           },
           {
-            "t": 8.588,
+            "t": 8.58,
             "previewDb": -13.85,
             "exportDb": -13.85
           },
           {
-            "t": 9.588,
+            "t": 9.58,
             "previewDb": -10.61,
             "exportDb": -10.61
           },
           {
-            "t": 10.588,
+            "t": 10.58,
             "previewDb": -12.46,
             "exportDb": -12.46
           },
           {
-            "t": 11.588,
-            "previewDb": -13.61,
-            "exportDb": -13.61
+            "t": 11.58,
+            "previewDb": -16.13,
+            "exportDb": -16.13
           }
         ],
         "prime": {
-          "fxPrimeMs": 274,
+          "fxPrimeMs": 299,
           "fxPrimeTimedOut": false,
           "fxLateStarts": 0
         },
@@ -444,8 +444,8 @@
           },
           "bypassed": {
             "fxVoices": 0,
-            "longTaskMs": 0,
-            "longTasks": 0
+            "longTaskMs": 636,
+            "longTasks": 9
           }
         }
       }
@@ -551,11 +551,11 @@
         {
           "op": "clean_voice",
           "args": {
-            "clipId": "clp_bccec669420",
+            "clipId": "clp_de8b53a4690",
             "includeLinked": false,
             "strength": 0.6,
             "profile": "KtKlLDL6M1NiOZO3PRPiPkPjPdPYPPPEPAO_PDPOPhP5QWQ3",
-            "source": "ast_d701c80cec0",
+            "source": "ast_6533df1e9c0",
             "mainsHz": "50"
           }
         }
@@ -709,30 +709,30 @@
       ],
       "weakestNormalisedCorrelation": 0.981,
       "cleanVoice": {
-        "clipId": "clp_39d96468120",
+        "clipId": "clp_cb29b86e610",
         "includeLinked": false,
         "strength": 0.6,
         "profile": "F9F8GiLyMyNkOQO1PPPiPqPpPkPYPNPFO_O-PEPOPhP5QWQ4",
-        "source": "ast_1660ff13f60",
+        "source": "ast_50d8c29df70",
         "mainsHz": "50"
       }
     },
     "C6": [
       {
         "effects": "cleanup.dehum",
-        "realtime": 224
+        "realtime": 152
       },
       {
         "effects": "cleanup.denoise",
-        "realtime": 57
+        "realtime": 54
       },
       {
         "effects": "cleanup.speech",
-        "realtime": 143
+        "realtime": 91
       },
       {
         "effects": "cleanup.dehum + cleanup.denoise + cleanup.speech",
-        "realtime": 42
+        "realtime": 34
       }
     ],
     "C8": {
@@ -792,22 +792,22 @@
       "machineLoad": {
         "cores": 4,
         "loadAverageBefore": [
-          1.06,
-          1.75,
-          2.12
+          5.53,
+          8.21,
+          9.07
         ],
         "loadAverageAfter": [
-          1.85,
-          1.84,
-          2.13
+          6.18,
+          7.89,
+          8.91
         ]
       },
       "comparedRun": {
         "fxVoices": 4,
-        "fxPrimeMs": 103,
+        "fxPrimeMs": 170,
         "fxLateStarts": 0,
         "fxLateSkips": 0,
-        "firstWindowAtSeconds": -0.112
+        "firstWindowAtSeconds": -0.12
       },
       "scheduledSamples": {
         "captured": true,
@@ -821,74 +821,74 @@
       "windows": 229,
       "worstWindowDb": 0.02,
       "worstWindow": {
-        "t": 7.238,
-        "previewDb": -34.7,
-        "exportDb": -34.72
+        "t": 1.03,
+        "previewDb": -31.63,
+        "exportDb": -31.65
       },
       "sample": [
         {
-          "t": 0.588,
-          "previewDb": -25.83,
-          "exportDb": -25.83
+          "t": 0.58,
+          "previewDb": -33.03,
+          "exportDb": -33.04
         },
         {
-          "t": 1.588,
-          "previewDb": -18.34,
-          "exportDb": -18.34
+          "t": 1.58,
+          "previewDb": -18.49,
+          "exportDb": -18.49
         },
         {
-          "t": 2.588,
-          "previewDb": -15.66,
-          "exportDb": -15.66
+          "t": 2.58,
+          "previewDb": -19.16,
+          "exportDb": -19.16
         },
         {
-          "t": 3.588,
+          "t": 3.58,
           "previewDb": -16.06,
           "exportDb": -16.06
         },
         {
-          "t": 4.588,
+          "t": 4.58,
           "previewDb": -10.77,
           "exportDb": -10.77
         },
         {
-          "t": 5.588,
+          "t": 5.58,
           "previewDb": -11.5,
           "exportDb": -11.5
         },
         {
-          "t": 6.588,
+          "t": 6.58,
           "previewDb": -11.72,
           "exportDb": -11.72
         },
         {
-          "t": 7.588,
-          "previewDb": -12.28,
-          "exportDb": -12.29
+          "t": 7.58,
+          "previewDb": -10.87,
+          "exportDb": -10.87
         },
         {
-          "t": 8.588,
+          "t": 8.58,
           "previewDb": -13.85,
           "exportDb": -13.85
         },
         {
-          "t": 9.588,
+          "t": 9.58,
           "previewDb": -10.61,
           "exportDb": -10.61
         },
         {
-          "t": 10.588,
+          "t": 10.58,
           "previewDb": -12.46,
           "exportDb": -12.46
         },
         {
-          "t": 11.588,
-          "previewDb": -13.61,
-          "exportDb": -13.61
+          "t": 11.58,
+          "previewDb": -16.13,
+          "exportDb": -16.13
         }
       ],
       "prime": {
-        "fxPrimeMs": 274,
+        "fxPrimeMs": 299,
         "fxPrimeTimedOut": false,
         "fxLateStarts": 0
       },
@@ -902,8 +902,8 @@
         },
         "bypassed": {
           "fxVoices": 0,
-          "longTaskMs": 0,
-          "longTasks": 0
+          "longTaskMs": 636,
+          "longTasks": 9
         }
       }
     },
@@ -913,42 +913,42 @@
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 15.2
+        "chromiumMs": 29.2
       },
       {
         "type": "cleanup.dehum",
         "params": "{\"mainsHz\":\"60\",\"harmonics\":8,\"width\":1}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 15.4
+        "chromiumMs": 31.1
       },
       {
         "type": "cleanup.denoise",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 41.8
+        "chromiumMs": 102.6
       },
       {
         "type": "cleanup.denoise",
         "params": "{\"reductionDb\":30,\"sensitivityDb\":10,\"profile\":\"MgMgMgMgMgMgMgMgMgMgMgMgMgMgMgMg",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 29.6
+        "chromiumMs": 94.4
       },
       {
         "type": "cleanup.speech",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 44.6
+        "chromiumMs": 120.2
       },
       {
         "type": "cleanup.speech",
         "params": "{\"lowCutHz\":150,\"presence\":1,\"levelDb\":15,\"targetDb\":-12,\"ceilingDb\":-6}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 28.2
+        "chromiumMs": 43.5
       }
     ]
   }

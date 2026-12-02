@@ -113,7 +113,7 @@ async function main() {
     await b.close();
     if (!has) { await s.close(); console.error('BLOCKED: the browser gives no WebGPU adapter on this machine, even with WebGPU enabled (see `pnpm probe:gpu`)'); process.exit(2); }
   }
-  const api = (srv: { url: string; auth: { tokens: { agent: string } } }) => {
+  const api = (srv: { url: string; auth: { tokens: { agent: string } }; store: { openJobs(type: string): unknown[] } }) => {
     const h = { authorization: `Bearer ${srv.auth.tokens.agent}`, connection: 'close' };
     const call = async (p: string, body?: unknown) => {
       const r = await fetch(`${srv.url}/api/v1${p}`, { method: body === undefined ? 'GET' : 'POST', headers: { ...h, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -136,6 +136,9 @@ async function main() {
     const clips = async (pid: string, files: string[]) => {
       const out: string[] = [];
       for (const [i, file] of files.entries()) out.push((await tx(pid, [{ op: 'add_clip', args: { assetId: await upload(pid, file), start: T.rt(i * SECONDS, 1), duration: T.rt(SECONDS, 1) } }])).results[0].output.clipId as string);
+      // Each import starts a background scene-cut analysis that commits when it ends; under load it landed during M2's match and
+      // moved the revision the check pins (sweep1, 2026-12-02). Let it finish, so the revision checks see only what the proof does.
+      for (let i = 0; i < 600 && srv.store.openJobs('understand').length > 0; i++) await sleep(100);
       return out;
     };
     const doc = async (pid: string) => (await call(`/projects/${pid}`)).body as { project: any; revision: number };
