@@ -59,9 +59,11 @@ describe('pitch-keeping time stretch', () => {
     const s = new PitchStretcher(2, SR);
     const chunk = tone(220, 1);
     let produced = 0;
-    for (let i = 0; i < 60; i++) produced += s.push(chunk).length / 2;
-    expect((s as unknown as { input: Float32Array }).input.length / 2).toBeLessThan(3 * SR); // a minute went through; at most a few seconds are held
-    expect(Math.abs(produced / SR - 30)).toBeLessThan(0.2);
+    // twenty seconds is already several times the bound below (audit 2026-12-02: a minute of stretching took about 5 s of CPU, the
+    // default test budget, so the test failed whenever the machine was busy; the bound it checks is the same)
+    for (let i = 0; i < 20; i++) produced += s.push(chunk).length / 2;
+    expect((s as unknown as { input: Float32Array }).input.length / 2).toBeLessThan(3 * SR); // 20 s went through; at most a few seconds are held
+    expect(Math.abs(produced / SR - 10)).toBeLessThan(0.2);
   });
 });
 

@@ -37,10 +37,7 @@ export class PitchStretcher {
   /** Feed more source (interleaved stereo). Returns the output that is now final (interleaved stereo, possibly empty). */
   push(chunk: Float32Array): Float32Array {
     if (chunk.length) {
-      const merged = new Float32Array(this.input.length + chunk.length);
-      merged.set(this.input);
-      merged.set(chunk, this.input.length);
-      this.input = merged;
+      this.input = appendSamples(this.input, chunk);
       this.have += chunk.length >> 1;
     }
     return this.run();
@@ -138,6 +135,24 @@ export const rampSpanOf = (c: { speed: number; speedEnd?: number; length: number
  * `startFrame`: the first clip frame wanted; the source given must then begin at source frame floor(position of that frame).
  * Limit: no low-pass filter before reading faster than normal, so speeds well above 1 can alias high frequencies.
  */
+/**
+ * `input` followed by `chunk`, as a view of a buffer that grows by doubling (audit 2026-12-02): copying the whole held input on every
+ * push made a source fed in small pieces (an AudioWorklet's 128 frames, or 2) cost the held length per piece, quadratic in all. The
+ * view has exactly the samples a copy would have, so every output is bit-for-bit what it was.
+ */
+function appendSamples(input: Float32Array, chunk: Float32Array): Float32Array {
+  const len = input.length + chunk.length;
+  const room = input.buffer.byteLength / Float32Array.BYTES_PER_ELEMENT - input.byteOffset / Float32Array.BYTES_PER_ELEMENT;
+  if (input.buffer instanceof ArrayBuffer && room >= len) {
+    const out = new Float32Array(input.buffer, input.byteOffset, len);
+    out.set(chunk, input.length);
+    return out;
+  }
+  const store = new Float32Array(Math.max(len, 2 * input.length, 4096));
+  store.set(input);
+  store.set(chunk, input.length);
+  return store.subarray(0, len);
+}
 export class RampResampler {
   private input = new Float32Array(0);
   private base: number;   // source frame (after the clip's first) of input[0]
@@ -156,10 +171,7 @@ export class RampResampler {
   static sourceFrames(span: RampSpan): number { return Math.ceil(rampSourceFrames(span.v0, span.v1, span.total, span.offset + span.length, span.curve) - rampSourceFrames(span.v0, span.v1, span.total, span.offset, span.curve)) + 3; }
   push(chunk: Float32Array): Float32Array {
     if (chunk.length) {
-      const merged = new Float32Array(this.input.length + chunk.length);
-      merged.set(this.input);
-      merged.set(chunk, this.input.length);
-      this.input = merged;
+      this.input = appendSamples(this.input, chunk);
       this.have += chunk.length >> 1;
     }
     return this.run();
