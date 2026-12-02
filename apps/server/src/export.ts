@@ -10,6 +10,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
+import { moveFileSync } from './fsMove.ts';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
@@ -923,7 +924,7 @@ export class Exporter {
       const checks = picture ? explainFindings(doc, output.firstFrame, assembleChecks(picture.result(output.firstFrame), soundChecksOf(audioMix)))
         : options.format === 'wav' && audioMix ? explainFindings(doc, output.firstFrame, assembleChecks(WAV_NO_PICTURE, soundChecksOf(audioMix))) : null;
       if (canceled()) throw new Error('canceled');
-      fs.renameSync(publish, final);
+      moveFileSync(publish, final); // Windows: a scanner holds the fresh film for a moment; never fail a finished encode on that (fsMove.ts)
       let captionsOut: { file: string; format: string; cues: number } | null = null;
       if (job.input.sidecar) {
         const file = `${jobId}.captions.${job.input.sidecar.format}`;
