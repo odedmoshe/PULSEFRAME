@@ -4,20 +4,22 @@
  * "BLOCKED: …", never a pass. No browser and no web bundle: the exports are WAV, mixed by the server (ADR-0005's audio half).
  *
  * SYNTHETIC fixtures only, made here and deleted at the end: one 36 s 320×180 testsrc video at 25 fps with a 440 Hz sine (ffmpeg lavfi),
- * a 4 s 300 Hz sine WAV (the "speech", with a TYPED transcript phrase 0.5–3.5 s: nobody spoke), owner-review answers written through the
+ * a 4 s SILENT WAV (the "speech", with a TYPED transcript phrase 0.5–3.5 s: nobody spoke; silent so that it adds nothing to the export), owner-review answers written through the
  * booth's own PUT route (LABELLED synthetic answers: nobody listened). The film (25 fps): six 6 s clips of the video on V1 with their
  * linked sound on A1 (no transcript, so A1 is not a speech source), transitions whip-left 8 f at 6 s, flash 6 f at 12 s, dissolve 10 f at
  * 18 s, dip-black 10 f at 24 s; titles at 1 s (2 s), 20 s (1 s) and 33 s (2 s); the speech clip at 19 s on its own track (phrase
- * 19.5–22.5 s on the timeline). D3 uses its own 30 fps project of 41 half-second clips with 40 whips. The fixture differs from the
+ * 19.5–22.5 s on the timeline); a track «mixed» holding the transcribed speech at 0 s and 4 s of camera sound at 30 s (partly transcribed). D3 uses its own 30 fps project of 41 half-second clips with 40 whips. The fixture differs from the
  * pre-pass header's six 2 s clips: the film cap (one sound per 8 s) would leave a 12 s film one or two sounds, too few to measure D6–D8.
  *
  * Nothing is listened to: onsets by cross-correlation with the stored bytes, levels as least-squares scales and sample peaks, all from the
  * exported WAV. The loudness target and the master limiter are absent on every proof project (checked), so the WAV is the mix as planned.
+ * D6–D8 export a WAV: the export refuses to start without the web bundle (`pnpm build`), so they answer BLOCKED without it.
  * D10's rebuild half (a family film or story rebuild does not count the sounds as its own edits) is NOT written here: it answers BLOCKED
  * for that half after its other assertions pass (lead note after W1: the integrator checks the rebuild code).
  * Run alone: `tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/sounddesign-proof.server.ts` (0 pass, 1 fail, 2 blocked).
  */
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,6 +34,8 @@ import { SFX, sfxFfmpegArgs } from '../../../apps/server/src/sfx.ts';
 import { SOUND_DESIGN_RUNTIME_BUILT } from '../../../apps/server/src/soundDesign/runtime.ts';
 
 export const SOUND_DESIGN_SERVER_BUILT = SOUND_DESIGN_PLAN_BUILT && SOUND_DESIGN_OPS_BUILT && SOUND_DESIGN_RUNTIME_BUILT;
+const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../apps/web/dist');
+const NO_WEB = 'BLOCKED: the web bundle is missing (`pnpm build`): the export refuses to start without its render page, even for a WAV';
 const NOT_BUILT = 'BLOCKED: the planner (W1), the op body (W1) or the server runtime (W2) is not built in this build';
 const R25 = { num: 25, den: 1 }, R30 = { num: 30, den: 1 };
 const W = 320, H = 180, SR = 48000;
@@ -52,9 +56,11 @@ async function makeWorld(): Promise<World | string> {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-sounddesign-proof-'));
   const video = path.join(base, 'film.mp4'), speech = path.join(base, 'speech.wav');
   ff(['-f', 'lavfi', '-i', `testsrc=size=${W}x${H}:rate=25:duration=36`, '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=36', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', video]);
-  ff(['-f', 'lavfi', '-i', 'sine=frequency=300:sample_rate=48000:duration=4', '-ac', '1', '-c:a', 'pcm_s16le', speech]);
+  // the speech is SILENT with a typed phrase: the engine ducks under phrases of clips with gain > 0 (packages/engine/src/audio.ts
+  // speechRanges), and a silent speech clip at gain 1 adds nothing to the effects-only export
+  ff(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', '4', '-ac', '1', '-c:a', 'pcm_s16le', speech]);
   evidence.fixtureBytes = { video: fs.statSync(video).size, speech: fs.statSync(speech).size };
-  const s = await startServer({ port: 0, dataDir: path.join(base, 'data'), speechPython: null, voicePython: null, backupDir: null });
+  const s = await startServer({ port: 0, dataDir: path.join(base, 'data'), webDist: WEB, speechPython: null, voicePython: null, backupDir: null });
   const cookie = s.auth.issueSession(new Request(`${s.url}/api/v1/session`, { headers: { origin: s.url, 'x-pf-owner-key': s.auth.tokens.owner } })).split(';')[0]!;
   return { s, base, video, speech, owner: { origin: s.url, cookie, connection: 'close' }, agent: { authorization: `Bearer ${s.auth.tokens.agent}`, connection: 'close' } };
 }
@@ -106,6 +112,11 @@ async function film(w: World, name: string): Promise<Film> {
   tracks.speech = (await tx(w, pid, [{ op: 'add_track', args: { kind: 'audio', name: 'speech' } }])).results[0]!.output!.trackId;
   ids.speech = (await tx(w, pid, [{ op: 'add_clip', args: { assetId: sp, trackId: tracks.speech, start: sec(19) } }])).results[0]!.output!.clipId;
   await tx(w, pid, [{ op: 'set_transcript', args: { assetId: sp, language: 'he', origin: 'manual', segments: [{ start: sec(0.5), duration: sec(3), text: 'טקסט מוקלד לבדיקה' }] } }]);
+  // a PARTLY transcribed track (C5): the transcribed speech at 0 s and the camera sound 30–34 s (its picture removed)
+  tracks.mixed = (await tx(w, pid, [{ op: 'add_track', args: { kind: 'audio', name: 'mixed' } }])).results[0]!.output!.trackId;
+  ids.mixedSpeech = (await tx(w, pid, [{ op: 'add_clip', args: { assetId: sp, trackId: tracks.mixed, start: T.ZERO } }])).results[0]!.output!.clipId;
+  const pic = (await tx(w, pid, [{ op: 'add_clip', args: { assetId: vid, start: sec(30), sourceIn: sec(30), duration: sec(4), audioTrackId: tracks.mixed } }])).results[0]!.output!.clipId;
+  await tx(w, pid, [{ op: 'delete_clip', args: { clipId: pic, includeLinked: false } }]);
   const d = doc(w, pid);
   tracks.camera = clips(d).find(({ c, t }) => t.kind === 'audio' && c.type === 'media' && c.assetId === vid)?.t.id ?? '';
   return { pid, ids, tracks, phrase: [19.5, 22.5] };
@@ -299,6 +310,7 @@ let mixP: Promise<{ rows: Measured[]; outsideMax: number; plan: SoundDesignPlanV
 const mixed = () => (mixP ??= measureMix().catch((e) => `threw: ${String((e as Error)?.stack ?? e).slice(0, 600)}`));
 async function measureMix() {
   const w = await world(); if (typeof w === 'string') return w;
+  if (!fs.existsSync(path.join(WEB, 'render.html'))) return NO_WEB;
   await answer(w, ALL_OK);
   const f = await film(w, 'levels');
   const plan = await planOf(w, w.owner, f.pid);
@@ -307,8 +319,8 @@ async function measureMix() {
   const d0 = doc(w, f.pid);
   const settings = { loudness: (d0.settings as { loudness?: unknown }).loudness ?? null, limiter: (d0.settings as { limiter?: unknown }).limiter ?? null };
   if (settings.loudness !== null || settings.limiter !== null) return fail('the proof copy must have no loudness target and no limiter', settings);
-  // the proof copy: every other sound clip at gain 0 (not muted: a muted track is not a ducking source)
-  const others = clips(d0).filter(({ c, t }) => t.kind === 'audio' && t.id !== r.body.trackId && c.type === 'media').map(({ c }) => c.id);
+  // the proof copy: every other sound clip at gain 0, except the silent speech (a clip at gain 0, or a muted track, is no ducking source)
+  const others = clips(d0).filter(({ c, t }) => t.kind === 'audio' && t.id !== r.body.trackId && t.id !== f.tracks.speech && c.type === 'media').map(({ c }) => c.id);
   await tx(w, f.pid, others.map((clipId) => ({ op: 'set_clip_gain', args: { clipId, gain: 0 } })));
   const x = await exportWav(w, f.pid, 'effects-only');
   if (typeof x === 'string') return x;
@@ -339,7 +351,7 @@ async function measureMix() {
   }
   let outsideMax = 0;
   for (let i = 0; i < mask.length; i++) if (!mask[i]) outsideMax = Math.max(outsideMax, Math.abs(x[2 * i]!), Math.abs(x[2 * i + 1]!));
-  return { rows, outsideMax, plan, duck: effects.audio?.duck ?? null, settings, leftOut: { sources: plan.plan.speechSources, leftOut: plan.plan.speechLeftOut, speechTrack: f.tracks.speech, cameraTrack: f.tracks.camera } };
+  return { rows, outsideMax, plan, duck: effects.audio?.duck ?? null, settings, leftOut: { sources: plan.plan.speechSources, leftOut: plan.plan.speechLeftOut, speechTrack: f.tracks.speech, cameraTrack: f.tracks.camera, mixedTrack: f.tracks.mixed } };
 }
 async function d6(): Promise<true | string> {
   const m = await mixed(); if (typeof m === 'string') return m;
@@ -353,11 +365,11 @@ async function d7(): Promise<true | string> {
 }
 async function d8(): Promise<true | string> {
   const m = await mixed(); if (typeof m === 'string') return m;
-  const lo = m.leftOut as { sources: string[]; leftOut: { trackId: string }[]; speechTrack: string; cameraTrack: string };
+  const lo = m.leftOut as { sources: string[]; leftOut: { trackId: string }[]; speechTrack: string; cameraTrack: string; mixedTrack: string };
   const duck = m.duck as { sourceTrackIds?: string[]; reductionDb?: number } | null;
   const under = m.rows.filter((r) => r.where === 'under'), outside = m.rows.filter((r) => r.where === 'outside');
   evidence.D8 = { note: 'scale = least-squares gain of the exported sound against stored bytes × stored gain; under the typed phrase expected −10 dB (±0.5), outside 0 (±0.5); sounds across a ramp edge are not judged', duck, sources: lo, under: under.map((r) => [r.key, r.scaleDb]), outside: outside.map((r) => [r.key, r.scaleDb]), edge: m.rows.filter((r) => r.where === 'edge').map((r) => r.key) };
-  const good = lo.sources.length === 1 && lo.sources[0] === lo.speechTrack && lo.leftOut.some((x) => x.trackId === lo.cameraTrack) && duck?.sourceTrackIds?.length === 1 && duck.sourceTrackIds[0] === lo.speechTrack && duck.reductionDb === SOUND_DESIGN_LIMITS.speechDuckDb
+  const good = lo.sources.length === 1 && lo.sources[0] === lo.speechTrack && lo.leftOut.some((x) => x.trackId === lo.mixedTrack) && !lo.sources.includes(lo.cameraTrack) && duck?.sourceTrackIds?.length === 1 && duck.sourceTrackIds[0] === lo.speechTrack && duck.reductionDb === SOUND_DESIGN_LIMITS.speechDuckDb
     && under.length >= 1 && outside.length >= 1 && under.every((r) => r.scaleDb !== null && Math.abs(r.scaleDb + SOUND_DESIGN_LIMITS.speechDuckDb) <= 0.5) && outside.every((r) => r.scaleDb !== null && Math.abs(r.scaleDb) <= 0.5);
   return good ? true : fail('ducking under the transcript (D3 holds the no-transcript half)', evidence.D8);
 }
