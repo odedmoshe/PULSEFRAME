@@ -72,7 +72,9 @@ async function open(c: Ctx, lang: 'he' | 'en', name: string, allFormats: boolean
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
   if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click();
   await page.waitForFunction(() => document.querySelectorAll('.clip').length >= 2, undefined, { timeout: 15000 });
-  await page.locator('[data-testid=workspace-switch] [role=radio], [data-testid=workspace-switch] button').nth(4).click(); // «Deliver», the fifth mode (Header.tsx MODES)
+  // «Deliver»: the modes are a menu since the header change of 2026-12-01 (workspace-menu opens workspace-switch; each mode workspace-<mode>)
+  await page.getByTestId('workspace-menu').click();
+  await page.getByTestId('workspace-deliver').click();
   return { pid, page, close: () => ctx.close() };
 }
 const addVersion = async (page: Page, id: string) => { await page.getByTestId('prism-add').click(); await page.getByTestId(id).click(); };
