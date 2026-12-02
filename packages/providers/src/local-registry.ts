@@ -42,12 +42,20 @@ const translateInputs = [
 ];
 const translationOutput = [{ name: 'translation', role: 'primary' as const, mediaType: 'data' as const, nodeId: null, encoding: 'display' as const, expectSize: null, expectFrames: null, dataSchema: 'translation.v1' as const, reviewed: true }];
 const translateLimitations = [
-  'Machine translation: it needs a human review before publishing. Nothing is called reviewed until the owner marks it so.',
-  'Phrase-timed: each translated phrase keeps the master phrase\'s times; words are never mapped one by one (SPEC §16).',
-  'Stored as a language format (variant); one export shows one language. Two languages at once cannot be burned in yet.',
-  'Runs on the CPU unless the tools environment has a CUDA device; speed has not been measured on any profile.',
-  'A phrase longer than the model reads at once (512 tokens) is refused, not cut.',
-  'Credit: OPUS-MT is CC-BY 4.0 and must be credited in the notices.',
+  "Machine translation: it needs a person's review before publishing. Nothing is called reviewed until the owner marks it so.",
+  "Timed by phrase: each translated phrase keeps the original phrase's times; words are never matched one by one.",
+  "Stored as a language format; one export shows one language. Two languages at once cannot be burned in yet.",
+  "Runs on the processor unless the tools have an NVIDIA graphics card; speed has not been measured on any computer.",
+  "A phrase longer than the model reads at once (512 tokens) is refused, not cut.",
+  "Credit: OPUS-MT is CC-BY 4.0 and must be credited.",
+];
+const translateLimitationsHe = [
+  "תרגום מכונה: צריך בדיקה של אדם לפני פרסום. שום דבר לא נחשב בדוק עד שבעל הפרויקט מסמן אותו כבדוק.",
+  "תזמון לפי משפט: כל משפט מתורגם שומר את הזמנים של המשפט המקורי; מילים לא מותאמות אחת לאחת.",
+  "נשמר כפורמט שפה; כל ייצוא מציג שפה אחת. עוד אי אפשר לצרוב שתי שפות יחד.",
+  "רץ על המעבד, אלא אם לכלים יש כרטיס מסך של NVIDIA; המהירות לא נמדדה על אף מחשב.",
+  "משפט ארוך ממה שהמודל קורא בבת אחת (512 יחידות) לא מתקבל, ולא נחתך.",
+  "קרדיט: OPUS-MT ברישיון CC-BY 4.0 וחובה לתת לו קרדיט.",
 ];
 function translator(from: 'he' | 'en', to: 'he' | 'en', models: CapabilityModel[], digest: string): LocalToolDescriptor {
   const he = { he: 'עברית', en: 'אנגלית' }, en = { he: 'Hebrew', en: 'English' };
@@ -75,6 +83,7 @@ function translator(from: 'he' | 'en', to: 'he' | 'en', models: CapabilityModel[
     egress: 'none',
     languages: [from, to],
     limitations: translateLimitations,
+    limitationsHe: translateLimitationsHe,
     qualification: {
       schemaValid: { status: 'pass', evidence: 'LocalToolDescriptorSchema + code digest' },
       dependencyReady: { status: 'pass', evidence: 'pinned files verified by size and SHA-256 at run time; the tools environment is probed (torch, transformers, sentencepiece) before every run' },
@@ -126,11 +135,18 @@ export const VOICE_CLEAN = LocalToolDescriptorSchema.parse({
   egress: 'none',
   languages: [],
   limitations: [
-    'Made for speech: steady tones and music under the voice can be removed as noise.',
-    'The result is mono, 48 kHz.',
-    'Up to 30 minutes per run.',
-    'Not quality-reviewed: nobody has listened to a reviewed set of results.',
-    'Runs on the CPU; the engine reports no progress while it works.',
+    "Made for speech: steady tones and music under the voice can be removed as noise.",
+    "The result is mono, 48 kHz.",
+    "Up to 30 minutes per run.",
+    "Not quality-reviewed: nobody has listened to a reviewed set of results.",
+    "Runs on the processor; it reports no progress while it works.",
+  ],
+  limitationsHe: [
+    "מיועד לדיבור: צלילים קבועים ומוזיקה מתחת לקול עלולים להימחק כרעש.",
+    "התוצאה מונו, ‏48 kHz.",
+    "עד 30 דקות בכל הרצה.",
+    "האיכות לא נבדקה: אף אחד עוד לא האזין לסדרת תוצאות בדוקה.",
+    "רץ על המעבד; הוא לא מדווח על התקדמות בזמן העבודה.",
   ],
   qualification: {
     schemaValid: { status: 'pass', evidence: 'LocalToolDescriptorSchema + code digest' },
@@ -169,9 +185,14 @@ export const VOCALS_CLASSIC = LocalToolDescriptorSchema.parse({
   egress: 'none',
   languages: [],
   limitations: [
-    'Classic, not AI: it removes everything mixed exactly to the centre (often also bass, kick drum and speech) and keeps reverb that is not centred.',
-    'Needs a stereo recording whose channels differ; an effectively mono recording (left and right more than 98% alike) is refused.',
-    'The result is stereo, 48 kHz; up to 30 minutes per run.',
+    "Classic, not AI: it removes everything mixed exactly to the centre (often also bass, kick drum and speech) and keeps reverb that is not centred.",
+    "Needs a stereo recording whose channels differ; a recording that is practically mono (left and right more than 98% alike) is refused.",
+    "The result is stereo, 48 kHz; up to 30 minutes per run.",
+  ],
+  limitationsHe: [
+    "שיטה קלאסית, לא AI: מוחק את כל מה שממוקס בדיוק במרכז (לרוב גם בס, תוף בס ודיבור) ומשאיר הדהוד שאינו במרכז.",
+    "צריך הקלטת סטריאו שהערוצים שלה שונים; הקלטה שהיא בפועל מונו (שמאל וימין דומים ביותר מ־98%) לא מתקבלת.",
+    "התוצאה סטריאו, ‏48 kHz; עד 30 דקות בכל הרצה.",
   ],
   qualification: {
     schemaValid: { status: 'pass', evidence: 'LocalToolDescriptorSchema + code digest' },

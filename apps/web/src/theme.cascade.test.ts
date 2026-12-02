@@ -254,7 +254,8 @@ describe('editor stylesheets', () => {
     const areas = decl('grid-template-areas')!;
     for (const area of ['top', 'err', 'rail', 'browser', 'stage', 'inspector', 'split', 'tl', 'status']) expect(areas, area).toMatch(new RegExp(`\\b${area}\\b`));
     const placed = Object.fromEntries(shell.flatMap((r) => r.selectors.filter((sel) => sel.startsWith('.app > ') && r.decls['grid-area']).map((sel) => [sel.slice(7), r.decls['grid-area']])));
-    expect(placed).toEqual({ '.pf-top': 'top', '.error': 'err', "[data-shell-slot='rail']": 'rail', '.library': 'browser', '.stage': 'stage', '.inspector': 'inspector', "[data-shell-slot='splitter']": 'split', '.timeline': 'tl', "[data-shell-slot='status']": 'status' });
+    // INTENDED CHANGE (journey audit 2026-12-02, round 2): the error bar is an overlay now, not placed in the 'err' row (tested below)
+    expect(placed).toEqual({ '.pf-top': 'top', "[data-shell-slot='rail']": 'rail', '.library': 'browser', '.stage': 'stage', '.inspector': 'inspector', "[data-shell-slot='splitter']": 'split', '.timeline': 'tl', "[data-shell-slot='status']": 'status' });
     const elsewhere = [...styles, ...components.filter((r) => r.file !== './ds/shell.css'), ...theme];
     expect(elsewhere.filter((r) => 'grid-area' in r.decls && r.selectors.some((sel) => ['.header', '.error', '.library', '.inspector', '.stage', '.timeline'].includes(sel))).map((r) => `${r.file}: ${r.selectors.join(', ')}`)).toEqual([]);
     expect(pick(elsewhere, (s) => s === '.app')).toEqual([]); // the grid rules left styles.css and theme.css
@@ -426,5 +427,20 @@ describe('top bar: a long project name', () => {
     expect(minW((s) => s === '.pf-top-name')).toBe('0');
     expect(minW((s) => s === '.pf-top-nameText')).toBe('0');
     expect(winner(pick(rules, (s) => s === '.pf-top-nameText'), 'text-overflow')?.rule.decls['text-overflow']).toBe('ellipsis');
+  });
+});
+
+describe('the error bar is an overlay (journey audit 2026-12-02, round 2)', () => {
+  // it was a grid row under the top bar: appearing, it pushed the whole editor down ~47 px, and a drag in progress landed on the
+  // wrong target. Now it is out of the flow (absolute in the fixed shell), above the panes, under the top bar, at the top centre:
+  // it never covers the transport (bottom of the stage) or the timeline's ruler.
+  it('is out of the flow, layered above the panes and placed under the top bar', () => {
+    const rules = [...components, ...styles, ...theme];
+    const at = (prop: string) => winner(pick(rules, (s) => s === '.app > .error'), prop)?.rule.decls[prop];
+    expect(at('position')).toBe('absolute');
+    expect(at('grid-area')).toBeUndefined();
+    expect(at('inset-block-start')).toMatch(/var\(--pf-shell-top\)/);
+    expect(Number(at('z-index'))).toBeGreaterThanOrEqual(30);
+    expect(at('max-inline-size')).toBeDefined();
   });
 });

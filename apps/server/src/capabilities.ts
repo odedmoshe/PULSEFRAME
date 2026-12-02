@@ -263,7 +263,7 @@ export class Capabilities implements CapabilityService {
           id: d.id, version: d.version, provider: d.provider, state: d.state, title: d.title, description: d.description, graphDigest: logicDigest(d), logicDigest: logicDigest(d),
           inputs: d.inputs.map(({ binding: _b, reviewed: _r, ...i }) => i), outputs: d.outputs.map((o) => ({ name: o.name, role: o.role, mediaType: o.mediaType, encoding: o.encoding, expectFrames: o.expectFrames })),
           frames: d.provider === 'comfyui' ? d.frames : null, task: d.provider === 'local' ? d.task : null,
-          models: d.models.map((m, i) => ({ ...m, status: modelStatus[i] })), modelsReady, missingDownloadBytes: modelStatus.reduce((n, m) => n + (m.state === 'ready' ? 0 : m.missingBytes), 0), resources: d.resources, limits: d.limits, limitations: d.limitations, qualification: d.qualification,
+          models: d.models.map((m, i) => ({ ...m, status: modelStatus[i] })), modelsReady, missingDownloadBytes: modelStatus.reduce((n, m) => n + (m.state === 'ready' ? 0 : m.missingBytes), 0), resources: d.resources, limits: d.limits, limitations: d.limitations, limitationsHe: d.limitationsHe ?? null, qualification: d.qualification,
           blockers, setup, runnable: engineAvailable && modelsReady && this.split(d, this.executionBlockers(blockers)).blockers.length === 0,
           experimental: blockers.some((b) => NEEDS_REVIEW.has(b.code)), openReviews: blockers.filter((b) => NEEDS_REVIEW.has(b.code)).map((b) => b.code.slice(4)),
         };

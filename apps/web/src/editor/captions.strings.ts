@@ -36,6 +36,7 @@ export const CAP_STRINGS = {
     empty: 'עוד אין תמלול. ייבאו קובץ כתוביות או זהו את הדיבור אוטומטית.',
     makeCaptions: 'יצירת כתוביות', clickToSeek: 'לחיצה על מילה קופצת אליה בציר הזמן',
     wordsHint: 'לחיצה על מילה: מעבר אליה · Shift + לחיצה: בחירת כמה מילים',
+    sentencesHint: 'לשורות האלה יש זמני משפט בלבד, בלי מילים לבחירה. אפשר לתקן נוסח בעיפרון שליד כל שורה.',
     alignNeedsEngine: 'לשורות האלה יש רק זמני משפט. כדי לבחור ולמחוק מילים בודדות צריך תזמון מילים, ואותו מוסיף מנוע הדיבור.',
     wordsHintGo: 'לחיצה על מילה: מעבר אליה', wordsHintPick: '+ לחיצה: בחירת כמה מילים',
     // where the captions come from (owner report 2026-11-26): a caption track made before the transcript showed nothing
@@ -100,6 +101,7 @@ export const CAP_STRINGS = {
     empty: 'No transcript yet. Import a subtitle file or recognise the speech automatically.',
     makeCaptions: 'Make captions', clickToSeek: 'Clicking a word jumps to it on the timeline',
     wordsHint: 'Click a word: go to it · Shift+click: pick several words',
+    sentencesHint: 'These lines have sentence times only, no words to pick. The pencil beside each line corrects its wording.',
     alignNeedsEngine: 'These lines only have sentence times. To pick and cut single words, word timing is needed, which the speech engine adds.',
     wordsHintGo: 'Click a word: go to it', wordsHintPick: '+ click: pick several words',
     unlinked: 'The caption track is not connected to the transcript, so no caption is shown on the video.',

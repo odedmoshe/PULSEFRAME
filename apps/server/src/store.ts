@@ -154,7 +154,7 @@ export class Store {
   }
 
   // ---------- projects ----------
-  createProject(opts: { name: string; width?: number; height?: number; frameRate?: { num: number; den: number } }): { doc: ProjectDocument; revision: number } {
+  createProject(opts: { name: string; width?: number; height?: number; frameRate?: { num: number; den: number }; formatPending?: boolean }): { doc: ProjectDocument; revision: number } {
     const doc = createProject({ id: id('prj'), ...opts });
     const json = JSON.stringify(doc);
     this.db.prepare('INSERT INTO projects (id, revision, doc, initial_doc, created_at, updated_at) VALUES (?, 0, ?, ?, ?, ?)').run(doc.id, json, json, now(), now());

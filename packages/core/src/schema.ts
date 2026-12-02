@@ -1074,7 +1074,13 @@ export const ProjectSchema = z
          * exactly as before the field existed (byte-identical sound). With it, export applies the loudness gain and then a
          * look-ahead brick-wall limiter so no 16-bit sample passes `ceiling` (dBTP); it is then the only ceiling of the mix.
          */
-        limiter: z.object({ ceiling: z.number().min(-9).max(0) }).strict().optional() })
+        limiter: z.object({ ceiling: z.number().min(-9).max(0) }).strict().optional(),
+        /**
+         * The project was made without a format choice (journey audit 2026-12-02, round 2): the editor gives it the shape and frame
+         * rate of the first video placed on its empty timeline, in the same transaction (set_project_format with frameRate). Any
+         * set_project_format clears it. OPTIONAL: absent on every project made before it existed, which then behave as chosen.
+         */
+        formatPending: z.literal(true).optional() })
       .strict(),
     assets: z.record(Id, AssetSchema),
     sequences: z.record(Id, SequenceSchema),
@@ -1147,6 +1153,8 @@ export interface NewProjectOptions {
    * operation, so it is not undone and an existing project's op log replays exactly as before.
    */
   timeline?: TimelineBehaviour | null;
+  /** No format was chosen: the first video placed sets it (settings.formatPending). */
+  formatPending?: boolean;
 }
 export function createProject(o: NewProjectOptions): ProjectDocument {
   const timeline = o.timeline === undefined ? { ...NEW_PROJECT_TIMELINE } : o.timeline === null ? undefined : TimelineBehaviourSchema.parse(o.timeline);
@@ -1154,7 +1162,7 @@ export function createProject(o: NewProjectOptions): ProjectDocument {
     schemaVersion: SCHEMA_VERSION,
     id: o.id,
     name: o.name,
-    settings: { width: o.width ?? 1080, height: o.height ?? 1920, frameRate: o.frameRate ?? { num: 30, den: 1 }, sampleRate: o.sampleRate ?? 48000, background: '#000000', ...(timeline ? { timeline } : {}) },
+    settings: { width: o.width ?? 1080, height: o.height ?? 1920, frameRate: o.frameRate ?? { num: 30, den: 1 }, sampleRate: o.sampleRate ?? 48000, background: '#000000', ...(timeline ? { timeline } : {}), ...(o.formatPending ? { formatPending: true as const } : {}) },
     assets: {},
     sequences: {
       seq_main: {

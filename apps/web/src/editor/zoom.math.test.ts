@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clampPps, fitPps, MAX_PPS, MIN_PPS, ppsToSlider, scrollLeftAfterZoom, sliderToPps, SLIDER_MAX, wheelFactor, zoomAnchorX } from './zoom.math.ts';
+import { rulerStep } from './interactions.math.ts';
+import { ABS_MIN_PPS, clampPps, fitPps, MAX_PPS, minPpsFor, MIN_PPS, ppsToSlider, scrollLeftAfterZoom, sliderToPps, SLIDER_MAX, wheelFactor, zoomAnchorX } from './zoom.math.ts';
 
 describe('slider scale', () => {
   it('ends at the limits and round-trips', () => {
@@ -22,16 +23,17 @@ describe('fitPps', () => {
   it('fits duration plus margin into the visible width', () => {
     for (const [d, w] of [[20, 1200], [5, 800], [120, 1440], [60, 600]] as const) {
       const p = fitPps(d, w, 90);
-      expect(p).toBeGreaterThanOrEqual(MIN_PPS);
+      expect(p).toBeGreaterThanOrEqual(ABS_MIN_PPS); // INTENDED CHANGE (journey audit round 2): was MIN_PPS; a long film fits below it now
       expect(p).toBeLessThanOrEqual(MAX_PPS);
-      if (p > MIN_PPS && p < MAX_PPS) expect(76 + (d + 1) * p).toBeLessThanOrEqual(w);
+      if (p < MAX_PPS) expect(76 + (d + 1) * p).toBeLessThanOrEqual(w);
     }
     expect(fitPps(20, 1200, 90)).toBeCloseTo((1200 - 76 - 12) / 21, 9);
   });
   it('clamps and handles empty or tiny areas', () => {
     expect(fitPps(0, 1000, 90)).toBe(90);
     expect(fitPps(0.2, 3000, 90)).toBe(MAX_PPS);
-    expect(fitPps(100000, 1000, 90)).toBe(MIN_PPS);
+    // INTENDED CHANGE (journey audit 2026-12-02, round 2): a film of any length fits; before, 100000 s gave MIN_PPS (10 px/s, about 90 s on screen)
+    expect(fitPps(100000, 1000, 90)).toBeCloseTo((1000 - 76 - 12) / 100001, 12);
     expect(fitPps(10, 50, 90)).toBe(MIN_PPS);
   });
 });
@@ -61,5 +63,28 @@ describe('zoomAnchorX and wheelFactor', () => {
     expect(wheelFactor(-4, 0)).toBeLessThan(1.02);
     expect(wheelFactor(4, 0)).toBeLessThan(1);
     expect(wheelFactor(-100, 0) * wheelFactor(100, 0)).toBeCloseTo(1, 9);
+  });
+});
+
+describe('fit all for a film of any length (journey audit 2026-12-02, round 2)', () => {
+  const W = 1536 - 70; // the timeline's scroll area at a 1536 px window, about
+  for (const [name, d] of [['16 minutes', 16 * 60], ['3 hours', 3 * 3600]] as const) {
+    it(`a ${name} film fits the visible width, and the zoom can go there by the buttons and the slider`, () => {
+      const p = fitPps(d, W, 90, 156);
+      expect(156 + (d + 1) * p).toBeLessThanOrEqual(W);
+      expect(156 + (d + 1) * p).toBeGreaterThan(W - 13);
+      const lo = minPpsFor(d, W, 156);
+      expect(lo).toBeCloseTo(p, 12);
+      expect(clampPps(p / 2, lo)).toBeCloseTo(p, 12); // zooming out further stops at the whole film
+      expect(sliderToPps(0, lo)).toBeCloseTo(p, 9); // the slider's low end is the whole film
+      expect(ppsToSlider(p, lo)).toBeCloseTo(0, 9);
+      for (const v of [0, 250, 1000]) expect(ppsToSlider(sliderToPps(v, lo), lo)).toBeCloseTo(v, 6);
+      expect(rulerStep(p) * p).toBeGreaterThanOrEqual(72); // the ruler's labels stay apart at that zoom
+    });
+  }
+  it('a short film keeps the fixed lower limit; nothing goes under ABS_MIN_PPS', () => {
+    expect(minPpsFor(60, W, 156)).toBe(MIN_PPS);
+    expect(minPpsFor(0, W, 156)).toBe(MIN_PPS);
+    expect(minPpsFor(1e9, W, 156)).toBe(ABS_MIN_PPS);
   });
 });

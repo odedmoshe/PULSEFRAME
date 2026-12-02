@@ -81,7 +81,7 @@ function ProviderRow({ lang, p, rows, selected, onSelect, onChanged }: { lang: L
       {rows.length ? (
         <details className="pf-agent-prices">
           <summary>{tr(lang, 'agent.connect.prices', { date: dates.join(', ') })}</summary>
-          <ul>{rows.map((r) => <li key={r.id}><bdi dir="ltr">{r.id}</bdi> · {priceText(lang, r)}{r.note ? ` · ${r.note}` : ''}</li>)}</ul>
+          <ul>{rows.map((r) => <li key={r.id}><bdi dir="ltr">{r.id}</bdi> · {priceText(lang, r)}{(lang === 'he' ? r.noteHe ?? r.note : r.note) ? ` · ${lang === 'he' ? r.noteHe ?? r.note : r.note}` : ''}</li>)}</ul>
         </details>
       ) : <p className="pf-agent-dim">{tr(lang, 'agent.connect.noModelRows')}</p>}
       <div className="pf-agent-actions">

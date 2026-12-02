@@ -23,7 +23,8 @@ import { parsePlaySharpness, PLAY_SHARPNESS_KEY, type PlaySharpness } from '../p
 import { timelineDerivatives } from '../clipVisuals.cache.ts';
 import { failureOf, rememberJob, type ProviderFailure } from './aiTools.recheck.ts';
 import { aiApi, type ApplyMode, type RunSource } from './api.ts';
-import { addAssetArgs, dropAssetArgs, dropStart } from './placement.ts';
+import { addAssetArgs, adoptFormatOps, dropAssetArgs, dropStart } from './placement.ts';
+import { CHROME_STRINGS } from './chrome.strings.ts';
 import { injectSequenceId } from './shorts.view.ts';
 import { followFactor, followOffsetAt, layerOf, ownFromResolved } from './tracking.math.ts';
 import { effectClipPlan, wholeEditOps, type EffectClipPlan, type WholeEditPick } from './commands.ts';
@@ -1438,12 +1439,14 @@ export class Editor {
     if (!a || a.kind === 'lut') return Promise.resolve(null); // a colour table is applied as an effect, never placed
     const start = T.frameTime(Math.max(0, frame), this.rate);
     // decided when this write's turn comes: the sound target is named only while it is free there (see placement.ts)
+    let adopted: ReturnType<typeof adoptFormatOps> = null;
     return this.commit(() => {
       const d = this.state.doc;
       // the first clip of an empty film starts at 0; a picture dropped onto a taken range moves to the nearest free place there
       const args = d ? dropAssetArgs(d, assetId, { start: dropStart(d, assetId, start, trackId), trackId, audioTarget: this.target('audio') }) : null;
-      return args ? [{ op: 'add_clip', args }] : null;
-    }, 'Add clip');
+      adopted = d && args ? adoptFormatOps(d, assetId) : null; // a project made without a format takes the first video's (same transaction)
+      return args ? [...(adopted ? [adopted] : []), { op: 'add_clip', args }] : null;
+    }, 'Add clip').then((r) => { if (r && adopted) this.notifyFormatAdopted(adopted.args); return r; });
   }
   addAsset(assetId: string) {
     if (this.state.doc?.assets[assetId]?.kind === 'lut') return Promise.resolve(null); // a colour table is applied as an effect, never placed
@@ -1453,10 +1456,17 @@ export class Editor {
     // a recording) starts at the playhead. Where exactly is decided when this write's turn comes, from the document as it is
     // then: pressing + twice must not put the second sound on top of the first (an occupied sound target is not named, so the
     // server places the sound on a free sound track).
+    let adopted: ReturnType<typeof adoptFormatOps> = null;
     return this.commit(() => {
       const d = this.state.doc;
-      return d ? [{ op: 'add_clip', args: addAssetArgs(d, assetId, { appendPoint: this.appendPoint(), playhead, videoTarget: this.target('video'), audioTarget: this.target('audio') }) }] : null;
-    }, 'Add clip');
+      adopted = d ? adoptFormatOps(d, assetId) : null; // a project made without a format takes the first video's (same transaction)
+      return d ? [...(adopted ? [adopted] : []), { op: 'add_clip', args: addAssetArgs(d, assetId, { appendPoint: this.appendPoint(), playhead, videoTarget: this.target('video'), audioTarget: this.target('audio') }) }] : null;
+    }, 'Add clip').then((r) => { if (r && adopted) this.notifyFormatAdopted(adopted.args); return r; });
+  }
+  /** Says that the project took the first video's shape and frame rate, and that one undo restores it (journey audit round 2). */
+  private notifyFormatAdopted(a: { width: number; height: number; frameRate: T.Rate }) {
+    const fps = Math.round((a.frameRate.num / a.frameRate.den) * 100) / 100;
+    this.notify({ kind: 'info', title: CHROME_STRINGS[this.state.lang].formatAdopted(`${a.width}×${a.height}`, String(fps)) });
   }
   async addText() {
     const rate = this.rate;

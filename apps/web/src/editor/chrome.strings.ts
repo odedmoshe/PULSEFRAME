@@ -2,7 +2,7 @@
 const he = {
   // top bar
   logo: 'PULSEFRAME Studio', fileMenu: 'קובץ', fileNew: 'פרויקט חדש', fileNewName: 'פרויקט חדש', fileOpen: 'פתיחת פרויקט…', fileDuplicate: 'שכפול הפרויקט', fileDuplicateWhy: 'עותק של הפרויקט בשם חדש. קבצי המדיה משותפים ולא מועתקים.', centreLayer: 'מרכוז', fileGrowingWhy: 'צריך לפחות שתי תמונות בפרויקט. אפשר גם לבחור תמונות בלוח המדיה.', fileRename: 'שינוי שם', fileExport: 'ייצוא…', fileSavedAuto: 'נשמר אוטומטית', fileFailed: 'לא ניתן היה ליצור פרויקט. נסו שוב.', projectMenu: 'פרויקטים', rename: 'שינוי שם הפרויקט',
-  saved: 'נשמר', saving: 'שומר…', offline: 'לא מחובר · השינויים ממתינים', conflict: 'התנגשות · נטען מחדש', retrySave: 'ניסיון חוזר',
+  saved: 'נשמר', saving: 'שומר…', offline: 'לא מחובר · השינויים ממתינים', sessionLost: 'החיבור פג', conflict: 'התנגשות · נטען מחדש', retrySave: 'ניסיון חוזר',
   keys: { title: 'קיצורי מקלדת', play: 'ניגון ועצירה', split: 'פיצול בסמן', delete: 'מחיקה', undo: 'ביטול', range: 'תחילת וסוף טווח', frames: 'פריים אחורה / קדימה', palette: 'חיפוש פקודה', modes: 'מעבר בין המצבים', all: 'כל הקיצורים' },
   modeLabel: 'מצב עבודה', modeIs: (m: string) => `מצב: ${m}`, modes: { pro: 'עריכה', color: 'מראה', sound: 'סאונד', captions: 'כתוביות', deliver: 'מסירה', shorts: 'קטעים קצרים', perform: 'הופעה' },
   cmdPlaceholder: 'מה עושים? פקודה, אפקט, מעבר — או בקשה לעוזר', cmdShort: 'חיפוש פקודה', cmdOpen: 'פתיחת חיפוש הפקודות',
@@ -16,7 +16,7 @@ const he = {
   rail: { media: 'מדיה', audio: 'אודיו', text: 'טקסט', captions: 'כתוביות', effects: 'אפקטים', transitions: 'מעברים', looks: 'מראה', elements: 'אלמנטים', templates: 'תבניות', ai: 'כלי AI' },
   aiRunning: 'עבודת AI רצה',
   // browser drawer
-  searchMedia: 'חיפוש לפי שם קובץ', searchPlaceholder: 'חיפוש בקבצים…', catSearch: 'חיפוש לפי שם…', filterAll: 'הכול', filterVideo: 'וידאו', filterAudio: 'אודיו', filterImage: 'תמונות', filterUnused: 'לא בשימוש',
+  searchMedia: 'חיפוש לפי שם קובץ', searchPlaceholder: 'חיפוש בקבצים…', catSearch: 'חיפוש לפי שם…', formatAdopted: (size: string, fps: string) => `הפרויקט קיבל את הצורה של הסרטון הראשון: ${size} · ${fps} fps. ביטול (Ctrl+Z) מחזיר את הקודם.`, filterAll: 'הכול', filterVideo: 'וידאו', filterAudio: 'אודיו', filterImage: 'תמונות', filterUnused: 'לא בשימוש',
   import: 'ייבוא', importing: 'מעלה…', mediaGroup: 'קבצי מדיה', filters: 'סינון',
   dropTitle: 'גררו לכאן סרטונים, תמונות ושירים או הדביקו מהלוח', dropPick: 'בחירת קבצים',
   noMatch: (q: string) => `לא מצאנו "${q}" · נסו שם אחר או נקו את הסינון`,
@@ -51,7 +51,7 @@ const he = {
   // start hub
   hubRegion: 'מסך פתיחה', hubTitleA: 'מה יוצרים', hubTitleB: 'היום?', hubLead: 'גוררים קבצים, בוחרים צורה, ומתחילים. הכול נשמר מעצמו.',
   hubDrop: 'גררו לכאן סרטונים, תמונות ושירים או הדביקו מהלוח', hubDropSub: 'הקבצים נשארים אצלכם. העורך לא שולח אותם לשום מקום.', hubPick: 'בחירת קבצים', hubUploading: 'מעלה קבצים…',
-  hubFormats: 'צורת הסרטון', fmtTall: 'אנכי', fmtSquare: 'ריבוע', fmtWide: 'רחב', fmtUse: (n: string) => `פורמט ${n}`,
+  hubFormats: 'צורת הסרטון', hubFormatAuto: 'לא נבחרה צורה: הסרטון הראשון שיונח בציר הזמן יקבע אותה (גם את קצב הפריימים).', fmtTall: 'אנכי', fmtSquare: 'ריבוע', fmtWide: 'רחב', fmtUse: (n: string) => `פורמט ${n}`,
   hubStart: 'מתחילים מרגע', hubStartNote: 'שלד שנבנה מהכללים של העורך, לא מודל AI',
   hubRecent: 'אחרונים', hubRecentEmpty: 'עוד אין פרויקטים קודמים. הפרויקט הראשון שלכם מחכה כאן.',
   hubOpen: (n: string) => `פתיחת ${n}`, hubNew: 'פרויקט חדש', hubContinue: 'המשך לעורך הריק', hubOffline: 'השרת לא זמין כרגע', hubRetry: 'ניסיון חוזר',
@@ -62,7 +62,7 @@ const he = {
 export type ChromeStrings = typeof he;
 const en: ChromeStrings = {
   logo: 'PULSEFRAME Studio', fileMenu: 'File', fileNew: 'New project', fileNewName: 'New project', fileOpen: 'Open project…', fileDuplicate: 'Duplicate project', fileDuplicateWhy: 'A copy of the project under a new name. The media files are shared, not copied.', centreLayer: 'Centre', fileGrowingWhy: 'Needs at least two pictures in the project. You can also choose pictures in the media panel.', fileRename: 'Rename', fileExport: 'Export…', fileSavedAuto: 'Saved automatically', fileFailed: 'Could not create a project. Try again.', projectMenu: 'Projects', rename: 'Rename project',
-  saved: 'Saved', saving: 'Saving…', offline: 'Offline · changes are waiting', conflict: 'Conflict · reloaded', retrySave: 'Try again',
+  saved: 'Saved', saving: 'Saving…', offline: 'Offline · changes are waiting', sessionLost: 'Connection expired', conflict: 'Conflict · reloaded', retrySave: 'Try again',
   keys: { title: 'Keyboard shortcuts', play: 'Play and stop', split: 'Split at the playhead', delete: 'Delete', undo: 'Undo', range: 'Range start and end', frames: 'Frame back / forward', palette: 'Find a command', modes: 'Switch modes', all: 'All shortcuts' },
   modeLabel: 'Work mode', modeIs: (m: string) => `Mode: ${m}`, modes: { pro: 'Edit', color: 'Look', sound: 'Sound', captions: 'Captions', deliver: 'Deliver', shorts: 'Shorts', perform: 'Perform' },
   cmdPlaceholder: 'What now? A command, an effect, a transition — or ask the assistant', cmdShort: 'Find a command', cmdOpen: 'Open the command search',
@@ -74,7 +74,7 @@ const en: ChromeStrings = {
   railLabel: 'Categories', railTools: 'Tools', shortcuts: 'Shortcuts', settings: 'Settings',
   rail: { media: 'Media', audio: 'Audio', text: 'Text', captions: 'Captions', effects: 'Effects', transitions: 'Transitions', looks: 'Looks', elements: 'Elements', templates: 'Templates', ai: 'AI tools' },
   aiRunning: 'An AI job is running',
-  searchMedia: 'Search by file name', searchPlaceholder: 'Search files…', catSearch: 'Search by name…', filterAll: 'All', filterVideo: 'Video', filterAudio: 'Audio', filterImage: 'Pictures', filterUnused: 'Unused',
+  searchMedia: 'Search by file name', searchPlaceholder: 'Search files…', catSearch: 'Search by name…', formatAdopted: (size: string, fps: string) => `The project took the shape of the first video: ${size} · ${fps} fps. Undo (Ctrl+Z) brings back the previous one.`, filterAll: 'All', filterVideo: 'Video', filterAudio: 'Audio', filterImage: 'Pictures', filterUnused: 'Unused',
   import: 'Import', importing: 'Uploading…', mediaGroup: 'Media files', filters: 'Filter',
   dropTitle: 'Drop videos, pictures and songs here, or paste from the clipboard', dropPick: 'Choose files',
   noMatch: (q: string) => `Nothing found for "${q}" · try another name or clear the filter`,
@@ -104,7 +104,7 @@ const en: ChromeStrings = {
   palRescued: (s: string) => `Typed on another layout · searching "${s}"`,
   hubRegion: 'Start screen', hubTitleA: 'What are we making', hubTitleB: 'today?', hubLead: 'Drop files, pick a shape, and begin. Everything saves itself.',
   hubDrop: 'Drop videos, pictures and songs here, or paste from the clipboard', hubDropSub: 'Files stay with you. The editor sends them nowhere.', hubPick: 'Choose files', hubUploading: 'Uploading files…',
-  hubFormats: 'Video shape', fmtTall: 'Vertical', fmtSquare: 'Square', fmtWide: 'Wide', fmtUse: (n: string) => `Format ${n}`,
+  hubFormats: 'Video shape', hubFormatAuto: 'No shape chosen: the first video placed on the timeline sets it (and the frame rate).', fmtTall: 'Vertical', fmtSquare: 'Square', fmtWide: 'Wide', fmtUse: (n: string) => `Format ${n}`,
   hubStart: 'Start from a moment', hubStartNote: 'A skeleton built from the editor’s rules, not an AI model',
   hubRecent: 'Recent', hubRecentEmpty: 'No earlier projects yet. Your first one is waiting here.',
   hubOpen: (n: string) => `Open ${n}`, hubNew: 'New project', hubContinue: 'Continue to the empty editor', hubOffline: 'The server is not reachable right now', hubRetry: 'Try again',

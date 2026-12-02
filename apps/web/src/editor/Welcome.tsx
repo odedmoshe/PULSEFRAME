@@ -78,7 +78,8 @@ export function Welcome() {
   const take = (files: File[]) => { if (files.length) void editor.importFiles(files); }; // the import queue takes files one after another (ADR-0023)
   const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files');
   const others = (projects ?? []).filter((p) => p.id !== doc.id).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')).slice(0, 5);
-  const setFormat = (w: number, h: number) => { if (doc.settings.width !== w || doc.settings.height !== h) void editor.commit([{ op: 'set_project_format', args: { width: w, height: h } }], 'Project format'); };
+  // a press is a choice even on the shape the project already has: it clears settings.formatPending, so the first video no longer sets the format
+  const setFormat = (w: number, h: number) => { if (doc.settings.formatPending || doc.settings.width !== w || doc.settings.height !== h) void editor.commit([{ op: 'set_project_format', args: { width: w, height: h } }], 'Project format'); };
   const startFrom = () => { setHubSetAside(true); editor.openTemplates(); };
   return (
     <section className="welcome pf-ds pf-hub" role="region" aria-label={C.hubRegion} data-testid="welcome">
@@ -113,9 +114,10 @@ export function Welcome() {
         <div className="pf-hub-cols">
           <section className="pf-hub-sec" aria-labelledby="pf-hub-fmt">
             <h3 id="pf-hub-fmt" className="pf-hub-h">{C.hubFormats}</h3>
+            {doc.settings.formatPending && <p className="pf-hub-note" data-testid="hub-format-auto">{C.hubFormatAuto}</p>}
             <div className="pf-hub-formats" role="radiogroup" aria-label={C.hubFormats}>
               {FORMATS.map((f) => {
-                const on = doc.settings.width === f.w && doc.settings.height === f.h;
+                const on = !doc.settings.formatPending && doc.settings.width === f.w && doc.settings.height === f.h; // none is chosen until a press (the first video sets it otherwise)
                 return (
                   <button key={f.id} type="button" role="radio" aria-checked={on} className={`pf-hub-fmt${on ? ' is-on' : ''}`} data-testid={`hub-format-${f.id}`} onClick={() => setFormat(f.w, f.h)} aria-label={`${C[f.key]} ${f.ratio}`}>
                     <span className="pf-hub-fmtShape" aria-hidden="true" style={{ aspectRatio: `${f.w} / ${f.h}` }} />

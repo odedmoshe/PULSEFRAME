@@ -16,3 +16,7 @@
 .pf-imp-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--pf-sp-2); }
 .pf-imp-skipped { margin: 0; color: var(--pf-text-2); font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); }
 @media (prefers-reduced-motion: reduce) { .pf-imp *, .pf-imp *::before, .pf-imp *::after { transition: none !important; animation: none !important; } }
+/* the failures after the first, folded into one row (journey audit 2026-12-02, round 2) */
+.pf-imp-card.pf-imp-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pf-sp-3, 8px); }
+.pf-imp-more > details { flex: 1 1 100%; order: 3; }
+.pf-imp-moreText { flex: 1 1 auto; }

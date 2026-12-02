@@ -340,8 +340,46 @@ const HE_CAPTION_TRACKS: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^caption track (.+) already shows this transcript and is locked$/, () => 'הכתוביות של התמלול הזה כבר קיימות ברצועה נעולה. אפשר לבטל את הנעילה כדי לשנות אותה; היא כבר מציגה את הכתוביות האלה'],
 ];
 /** The refusal's detail in the interface language when it is one of the common ones, else undefined (show the server's own text). */
+/**
+ * Refusals and failures that reach a person in BOTH languages with their next step (journey audit 2026-12-02, round 2). The server's
+ * English messages are written for agents and logs (ids, tool words, no next step); these are the ones a creator meets most, each
+ * worded for a person. Hebrew first, English second; a pattern here wins over the Hebrew-only table below.
+ */
+const BOTH: [RegExp, (m: RegExpExecArray) => { he: string; en: string }][] = [
+  [/^render page failed: /, () => ({
+    he: 'הדפדפן הפנימי שמצייר את הסרטון נעצר באמצע הייצוא (נסגר או קרס). הקובץ החלקי נמחק; נסו שוב, ואם זה חוזר, הפעילו מחדש את העורך.',
+    en: 'The built-in browser that draws the film stopped in the middle of the export (it closed or crashed). The partial file was deleted; try again, and if it happens again, restart the editor.',
+  })],
+];
+/**
+ * English wording, with the next step, of the refusals a creator meets most while editing (journey audit 2026-12-02, round 2). The
+ * server's own sentences name ids and agent arguments and carry their next step only in a hint the editor never shows; Hebrew has
+ * HE below. A refusal not listed here is shown as the server wrote it.
+ */
+const EN: [RegExp, (m: RegExpExecArray) => string][] = [
+  [/^range overlaps clip \S+ on track \S+$/, () => 'That place on the track is taken by another clip. Drop it on a free place or on another track, or move the other clip first.'],
+  [/^track \S+ is locked$/, () => 'The track is locked. Unlock it (the lock at the start of the track) to edit it.'],
+  [/^closing the gap would put clip \S+ over clip \S+ on track \S+$/, () => 'Closing the gap would put a clip on top of another clip that stays where it is. Delete and keep the gap (Shift+Delete), or move the clip that is in the way first.'],
+  [/^closing the gap would place clip \S+ before 0$/, () => 'Closing the gap would move a linked clip to before the start of the timeline. Delete and keep the gap (Shift+Delete), or trim the start of that clip first.'],
+  [/^the previous clip has only (\d+) unused source frames after its end; the transition needs (\d+)$/, (m) => `The previous clip has only ${m[1]} frames of source left after its end; the transition needs ${m[2]}. To make room, shorten the end of the previous clip by at least ${Number(m[2]) - Number(m[1])} frames, or pick a shorter transition.`],
+  [/^the previous clip has only (\d+) unused source frames after its end; the transition at velocity ×(\d) needs (\d+)$/, (m) => `The previous clip has only ${m[1]} frames of source left after its end; a transition with a ×${m[2]} speed ramp needs ${m[3]}. To make room, shorten the end of the previous clip by at least ${Number(m[3]) - Number(m[1])} frames, or pick a lower speed or a shorter transition.`],
+  [/^trim would leave an empty clip( or start before 0)?$/, () => 'That trim would leave nothing of the clip. Trim less.'],
+  [/^not enough source material after the clip end$/, () => 'The source file has no more material after the end of the clip. Extend it less, or use a longer file.'],
+  [/^not enough source material before the clip start$/, () => 'The source file has no more material before the start of the clip. Extend it less, or use a longer file.'],
+  [/^remove the transition at this clip first$/, () => 'Remove the transition at this clip first, then try again.'],
+  [/^there is already a marker on this frame$/, () => 'There is already a marker on this frame. Put the new one on another frame.'],
+  [/^fades must be non-negative and fit inside the clip$/, () => 'The fades must fit inside the clip. Make them shorter.'],
+  [/^the file could not be read as video, sound or a picture$/, () => 'The file could not be read as video, sound or a picture. Try another file, or export it again from the program that made it.'],
+];
+
+/** The English sentences of BOTH, for the guard test. */
+export const BOTH_REFUSAL_PATTERNS: readonly RegExp[] = BOTH.map(([re]) => re);
+/** The English-only patterns (EN), for the test that keeps them in step with the server's wording. */
+export const EN_REFUSAL_PATTERNS: readonly RegExp[] = EN.map(([re]) => re);
+
 export function translateRefusal(lang: 'he' | 'en', message: string): string | undefined {
-  if (lang !== 'he') return undefined;
+  for (const [re, say] of BOTH) { const m = re.exec(message); if (m) return say(m)[lang]; }
+  if (lang === 'en') { for (const [re, say] of EN) { const m = re.exec(message); if (m) return say(m); } return undefined; }
   for (const [re, say] of [...HE, ...HE_AUDIO_FX, ...HE_AI, ...HE_TREND, ...HE_PORTRAIT, ...HE_MONTAGE, ...HE_TRACKING, ...HE_TEMPLATES, ...HE_LIFE, ...HE_PACKS, ...HE_PEOPLE, ...HE_TIMELINE, ...HE_RENDER_CACHE, ...HE_RENDER_CACHE_PURGE, ...HE_IMPORT_QUEUE, ...HE_FAMILY_FILM, ...HE_SHORTS, ...HE_KEYFRAMES, ...HE_MULTICAM, ...HE_MULTICAM_W1, ...HE_PERFORM, ...HE_ASSISTANT, ...HE_MEDIA, ...HE_LUT, ...HE_LIBRARY, ...HE_SEND, ...HE_CRAFT, ...HE_STABILISE, ...HE_DRAWN, ...HE_INK, ...HE_TRIPMAP, ...HE_PEARLS, ...HE_STORY, ...HE_MUSICFIT, ...HE_AUDIENCES, ...HE_FOOTAGE, ...HE_INSTRUMENTS, ...HE_BOOTH, ...HE_COVER, ...HE_GROWING, ...HE_GRADE, ...HE_LIVING, ...HE_MADE, ...HE_ENGINES, ...HE_SOURCES, ...HE_PUBLISH, ...HE_SOUND_DESIGN, ...HE_UNDERSTAND, ...HE_TEACH, ...HE_OWNTEMPLATE, ...HE_PICMODELS, ...HE_PICKUP, ...HE_CAPTION_TRACKS, ...HE_SKILLS, ...HE_CAPTURE, ...HE_INTERCHANGE, ...HE_SUBJECT, ...HE_GENERATE, ...HE_BEHIND]) { const m = re.exec(message); if (m) return say(m); }
   for (const [re, say] of HE_PEOPLE_SERVER) { const m = re.exec(message); if (m) return say(m, (inner) => translateRefusal('he', inner)); }
   // The export routes wrap the first blocker (Exporter.start, the browser export): worded only when the blocker itself is.

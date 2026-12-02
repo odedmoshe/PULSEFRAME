@@ -361,7 +361,7 @@ function ToolCard({ cap: c, tab, S, editor, job, run, onStarted }: { cap: CapInf
         </details>
       )}
       {setup.code === 'ready' && !c.runnable && <p className="muted" data-testid="ai-state-headline">{S.notRunnable}</p>}
-      <ModelCard cap={c} S={S} />
+      <ModelCard cap={c} S={S} lang={lang} />
       {smoke ? (
         <div className="pf-ai-row">
           <Button size="sm" variant="secondary" disabled={!c.runnable || runBusy} onClick={() => void runSmoke()} data-testid={c.id === 'comfy.smoke.solid-image' ? 'provider-smoke' : 'ai-run'} title={S.smokeHint}>{runBusy ? `${t('providers.running')} ${job?.stage ?? ''}` : c.id === 'comfy.smoke.solid-image' ? t('providers.smoke') : S.run}</Button>
@@ -456,7 +456,7 @@ function JobView({ cap: c, job, run, S, editor, smoke, onCancel, cancel, placed,
   );
 }
 
-function ModelCard({ cap: c, S }: { cap: CapInfo; S: S }) {
+function ModelCard({ cap: c, S, lang }: { cap: CapInfo; S: S; lang: 'he' | 'en' }) {
   const notTested = Object.entries(c.qualification ?? {}).filter(([, e]) => e?.status !== 'pass').map(([dim]) => S.dims[dim] ?? dim);
   return (
     <details className="pf-ai-model" data-testid="ai-model-card">
@@ -482,7 +482,10 @@ function ModelCard({ cap: c, S }: { cap: CapInfo; S: S }) {
       {(c.limitations ?? []).length > 0 && (
         <>
           <h4>{S.limitations}</h4>
-          <ul lang="en" dir="ltr" className="pf-ai-limits">{c.limitations!.map((x) => <li key={x}>{x}</li>)}</ul>
+          {/* in the editor's language (journey audit round 2): Hebrew when the descriptor has it, else its English, marked as English */}
+          {lang === 'he' && c.limitationsHe?.length
+            ? <ul className="pf-ai-limits" data-testid="ai-limits">{c.limitationsHe.map((x) => <li key={x}>{x}</li>)}</ul>
+            : <ul lang="en" dir="ltr" className="pf-ai-limits" data-testid="ai-limits">{c.limitations!.map((x) => <li key={x}>{x}</li>)}</ul>}
         </>
       )}
     </details>

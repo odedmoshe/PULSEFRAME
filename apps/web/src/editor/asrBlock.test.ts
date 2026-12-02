@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asrBlock } from './asrBlock.ts';
+import { asrBlock, transcriptHint } from './asrBlock.ts';
 import { CAP_STRINGS } from './captions.strings.ts';
 
 describe('the speech-engine card under a transcript (journey audit 2026-12-02)', () => {
@@ -15,5 +15,15 @@ describe('the speech-engine card under a transcript (journey audit 2026-12-02)',
     expect(asrBlock({ job: false, ready: false, reason: 'engine_not_working', hasModel: false })).toBe('broken');
     expect(asrBlock({ job: false, ready: false, reason: 'engine_not_configured', hasModel: false })).toBe('notConfigured');
     expect(asrBlock({ job: false, ready: false, reason: 'engine_not_configured', hasModel: false, overwrite: true })).toBeNull();
+  });
+});
+
+describe('the «תמלול» header hint (journey audit round 2)', () => {
+  it('says to click words only when the phrases have words; sentence-timed phrases get their own line', () => {
+    expect(transcriptHint([{ words: [] }, { words: [] }])).toBe('sentences');
+    expect(transcriptHint([{ words: [] }, { words: [{}] }])).toBe('words');
+    expect(CAP_STRINGS.he.sentencesHint).toMatch(/זמני משפט/);
+    expect(CAP_STRINGS.he.sentencesHint).not.toMatch(/לחיצה על מילה/);
+    expect(CAP_STRINGS.en.sentencesHint).toMatch(/sentence/);
   });
 });

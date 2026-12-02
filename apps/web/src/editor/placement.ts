@@ -3,7 +3,7 @@
  * No editor state and no DOM, so the decisions can be tested against the real operation.
  */
 import * as T from '@pulseframe/time';
-import { clipEnd, type Asset, type Clip, type ProjectDocument } from '@pulseframe/core';
+import { clipEnd, type Asset, type Clip, type ProjectDocument, type Track } from '@pulseframe/core';
 
 type Span = Pick<Clip, 'start' | 'duration'>;
 
@@ -56,7 +56,9 @@ export function dropAssetArgs(doc: ProjectDocument, assetId: string, p: { start:
   const a = doc.assets[assetId];
   if (!a || a.kind === 'lut') return null;
   const picture = hasPicture(a);
-  const tr = p.trackId ? doc.sequences[doc.mainSequenceId]?.tracks.find((t) => t.id === p.trackId) : undefined;
+  let tr = p.trackId ? doc.sequences[doc.mainSequenceId]?.tracks.find((t) => t.id === p.trackId) : undefined;
+  // a sound dropped on a sound track that is taken there stays only as a crossfade (soundDropTrack); otherwise the nearest free one
+  if (!picture && tr && !tr.locked && tr.kind === 'audio') tr = soundDropTrack(doc, tr.id, p.start, addedClipDuration(a, doc.settings.frameRate));
   const fits = !!tr && !tr.locked && tr.kind === (picture ? 'video' : 'audio');
   const au = picture && a.audio ? soundTargetIfFree(doc, p.audioTarget, p.start, addedClipDuration(a, doc.settings.frameRate)) : null;
   return { assetId, start: p.start, ...(fits ? { trackId: tr!.id } : {}), ...(au ? { audioTrackId: au } : {}) };
@@ -81,4 +83,54 @@ export function dropStart(doc: ProjectDocument, assetId: string, start: T.Ration
   const candidates = tr.clips.flatMap((c) => [clipEnd(c as Clip), T.sub(c.start, duration)]).filter((s) => !T.isNegative(s) && trackFreeAt(tr, s, T.add(s, duration)));
   const dist = (s: T.RationalTime) => { const d = T.sub(s, start); return T.isNegative(d) ? T.sub(T.ZERO, d) : d; };
   return candidates.sort((x, y) => T.cmp(dist(x), dist(y)) || T.cmp(x, y))[0] ?? start;
+}
+
+/**
+ * The longest overlap a dropped sound may have with a clip on the sound track it was dropped on and still stay there, as the start
+ * of a crossfade: the longest transition the editor offers (150 frames, set_transition), at the project's frame rate.
+ */
+export const CROSSFADE_DROP_FRAMES = 150;
+/**
+ * The sound track a sound-only file dropped on `trackId` at [start, start + duration) goes to (journey audit 2026-12-02, round 2).
+ * It stays on that track when it is free there, or when it only overlaps the edge of the clips there by at most
+ * CROSSFADE_DROP_FRAMES (a crossfade: it starts inside the end of one, or ends inside the start of one, never covers one). Otherwise
+ * (music dropped over the dialogue) it goes to the nearest free unlocked sound track, by track order; with none, undefined: the
+ * drop names no track and add_clip places it on a free one or a new one. Stacked over the dialogue, the dialogue's clip was hidden
+ * on the lane and ripple delete was refused.
+ */
+export function soundDropTrack(doc: ProjectDocument, trackId: string, start: T.RationalTime, duration: T.RationalTime): Track | undefined {
+  const tracks = doc.sequences[doc.mainSequenceId]?.tracks ?? [];
+  const here = tracks.findIndex((t) => t.id === trackId);
+  const tr = tracks[here];
+  if (!tr) return undefined;
+  const end = T.add(start, duration);
+  if (trackFreeAt(tr, start, end)) return tr;
+  const max = T.frameTime(CROSSFADE_DROP_FRAMES, doc.settings.frameRate);
+  const edgeOnly = tr.clips.every((c) => {
+    const cEnd = clipEnd(c as Clip);
+    if (!(T.lt(c.start, end) && T.lt(start, cEnd))) return true; // not overlapped
+    const intoEnd = T.lt(c.start, start) && T.lt(cEnd, end) && T.lte(T.sub(cEnd, start), max); // starts inside its end, goes on past it
+    const intoStart = T.lt(start, c.start) && T.lt(end, cEnd) && T.lte(T.sub(end, c.start), max); // ends inside its start
+    return intoEnd || intoStart;
+  });
+  if (edgeOnly) return tr;
+  const free = tracks.map((t, i) => ({ t, i })).filter(({ t }) => t.kind === 'audio' && !t.locked && t.id !== trackId && trackFreeAt(t, start, end));
+  free.sort((x, y) => Math.abs(x.i - here) - Math.abs(y.i - here) || x.i - y.i);
+  return free[0]?.t;
+}
+
+/**
+ * The format a project made without a format choice takes from the first video placed on its empty timeline (journey audit
+ * 2026-12-02, round 2): set_project_format with the video's upright size (even, as encoders need) and its frame rate, committed in
+ * the same transaction as the clip, so one undo restores both. null when the project's format was chosen (no settings.formatPending:
+ * every project made before the flag existed too), when anything is on the timeline, or for sound and still pictures.
+ */
+export function adoptFormatOps(doc: ProjectDocument, assetId: string): { op: 'set_project_format'; args: { width: number; height: number; frameRate: T.Rate } } | null {
+  if (!doc.settings.formatPending) return null;
+  const v = doc.assets[assetId]?.video;
+  if (!v || doc.assets[assetId]!.kind !== 'video') return null;
+  if (Object.values(doc.sequences).some((q) => q.tracks.some((t) => t.clips.length > 0))) return null;
+  const side = Math.abs(v.rotation ?? 0) % 180 === 90;
+  const even = (x: number) => Math.min(8192, Math.max(16, Math.floor(x / 2) * 2));
+  return { op: 'set_project_format', args: { width: even(side ? v.height : v.width), height: even(side ? v.width : v.height), frameRate: { num: v.frameRate.num, den: v.frameRate.den } } };
 }

@@ -382,7 +382,7 @@ export function createApp(cfg: Config, store: Store, auth: Auth, exporter: Expor
 
   // ----- projects -----
   app.get('/api/v1/projects', (c) => { const p = need(c, 'observe'); const only = p.grant?.projectIds; return c.json({ projects: store.listProjects().filter((x) => !only || only.includes(x.id)) }); });
-  app.post('/api/v1/projects', async (c) => { const who = need(c, 'edit'); if (who.grant?.projectIds) throw new ApiError(403, 'out_of_scope', 'this grant is limited to specific projects and cannot create new ones'); const p = store.createProject(await body(c, NewProject)); return c.json({ project: p.doc, revision: p.revision }, 201); });
+  app.post('/api/v1/projects', async (c) => { const who = need(c, 'edit'); if (who.grant?.projectIds) throw new ApiError(403, 'out_of_scope', 'this grant is limited to specific projects and cannot create new ones'); const b = await body(c, NewProject); const p = store.createProject({ ...b, ...(b.width === undefined && b.height === undefined && b.frameRate === undefined ? { formatPending: true } : {}) }); return c.json({ project: p.doc, revision: p.revision }, 201); }); // no format chosen: the first video sets it (settings.formatPending)
   app.get('/api/v1/projects/:id', (c) => {
     need(c, 'observe');
     const rev = c.req.query('revision');

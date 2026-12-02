@@ -80,6 +80,9 @@ export function ImportCards({ lang, state, onRetry, onCancel, onDismiss, onCance
       </Row>
     );
   };
+  const failedJobs = state.jobs.filter((j) => j.state === 'failed');
+  const moreFailed = failedJobs.length > 1 ? failedJobs.slice(1) : [];
+  const shownJobs = state.jobs.filter((j) => !moreFailed.includes(j));
   const localRow = (l: LocalImport) => {
     const t = cardText({ kind: 'local', local: l }, lang);
     const failed = l.state === 'not-uploaded';
@@ -93,7 +96,19 @@ export function ImportCards({ lang, state, onRetry, onCancel, onDismiss, onCance
   return (
     <section className="pf-imp" aria-label={S.listLabel} data-testid={IMPORT_TESTIDS.list} dir={lang === 'he' ? 'rtl' : 'ltr'}>
       {count > 0 && <h3 className="pf-imp-head" data-testid={IMPORT_TESTIDS.summary}>{S.section.replace('{count}', String(count))}</h3>}
-      {count > 0 && <ul className="pf-imp-list">{state.jobs.map(jobRow)}{state.local.map(localRow)}</ul>}
+      {count > 0 && <ul className="pf-imp-list">{shownJobs.map(jobRow)}{state.local.map(localRow)}
+        {/* the failures after the first, folded into one row (journey audit round 2): a long list of them pushed the library below the fold */}
+        {moreFailed.length > 0 && (
+          <li className="pf-imp-card pf-imp-more" data-testid={IMPORT_TESTIDS.failedMore} data-state="attention">
+            <span className="pf-imp-moreText">{moreFailed.length === 1 ? S.failedMoreOne : S.failedMore.replace('{count}', String(moreFailed.length))}</span>
+            <details>
+              <summary>{S.failedMoreShow}</summary>
+              <ul className="pf-imp-list">{moreFailed.map(jobRow)}</ul>
+            </details>
+            <div className="pf-imp-actions"><Button size="sm" variant="ghost" data-testid={IMPORT_TESTIDS.dismissFailed} onClick={() => { for (const j of moreFailed) onDismiss(j.jobId); }}>{S.dismissFailed}</Button></div>
+          </li>
+        )}
+      </ul>}
       {skipped && <p className="pf-imp-skipped" data-testid={IMPORT_TESTIDS.skipped}>{fill(skipped.reason === 'too-many' ? S.skippedTooMany : S.skippedNotMedia, skipped.count)}</p>}
       <div className="pf-sr" role="status" aria-live="polite" aria-relevant="additions text">{announcementsOf(state.jobs, lang).map((a) => <p key={a.id}>{a.text}</p>)}</div>
     </section>
