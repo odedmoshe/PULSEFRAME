@@ -47,6 +47,8 @@ async function openSoundTab(browser: Browser, fx: SoundDesignUiFixture): Promise
   const page = await ctx.newPage();
   await page.goto(`${fx.server.ownerUrl}&project=${fx.projectId}`);
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
+  // the Sound workspace opens on the inspector's "selected" tab: the card lives in the Sound tab (inspector-tab-sound)
+  await page.getByTestId('inspector-tab-sound').first().click();
   await page.locator(sel(TID.card)).waitFor({ timeout: 15000 });
   return { page, ctx };
 }
@@ -57,7 +59,11 @@ const docHash = async (page: Page, pid: string): Promise<string> => sha(canonica
 async function d9(browser: Browser, fx: SoundDesignUiFixture): Promise<SoundDesignUiRow> {
   const { page, ctx } = await openSoundTab(browser, fx);
   try {
-    if (!(await page.evaluate(() => !!(window as Hooked).__pfSoundDesign))) return { id: 'D9', status: 'blocked', detail: 'window.__pfSoundDesign is not in the bundle: apps/web/src/selftest.ts does not import sounddesign.selftest.ts yet' };
+    // the hook lives on the self-test page of the same bundle (apps/web/src/selftest.ts imports sounddesign.selftest.ts), same origin
+    const st = await ctx.newPage();
+    await st.goto(`${fx.server.url}/selftest.html`);
+    const hooked = await st.waitForFunction(() => !!(window as Hooked).__pfSoundDesign, undefined, { timeout: 30000 }).then(() => true, () => false);
+    if (!hooked) return { id: 'D9', status: 'blocked', detail: 'window.__pfSoundDesign is not on selftest.html: apps/web/src/selftest.ts does not import sounddesign.selftest.ts' };
     const pid = fx.projectId;
     const doc = (await getJson<{ project: ProjectDocument }>(page, `/api/v1/projects/${pid}`)).project;
     const view = await getJson<SoundDesignPlanView>(page, `/api/v1/projects/${pid}/sound-suggestions`);
@@ -68,12 +74,12 @@ async function d9(browser: Browser, fx: SoundDesignUiFixture): Promise<SoundDesi
       peaks: Object.fromEntries(sounds.sounds.map((s) => [s.sfxId, s.peakDbfs])),
       unheardAllowed: view.mode === 'open', ownerView: true,
     };
-    const inPage = await page.evaluate(([d, i]) => (window as Hooked).__pfSoundDesign!.plan(d as never, i as never), [doc, input] as const);
+    const inPage = await st.evaluate(([d, i]) => (window as Hooked).__pfSoundDesign!.plan(d as never, i as never), [doc, input] as const);
     const a = canonical(JSON.parse(inPage)), b = canonical(view.plan);
     if (a !== b) return { id: 'D9', status: 'fail', detail: `the plan in Chromium differs from the server's (${a.length} vs ${b.length} characters; first difference at ${[...a].findIndex((c, k) => c !== b[k])})` };
     const first = view.plan.suggestions[0];
     if (!first) return { id: 'D9', status: 'blocked', detail: 'the fixture has no suggestion, so the ghost half cannot be measured' };
-    const ghost = await page.evaluate(([d, p, k, s]) => (window as Hooked).__pfSoundDesign!.ghostClips(d as never, p as never, k as string, s as never, 'he'), [doc, view.plan, first.key, sounds.sounds] as const);
+    const ghost = await st.evaluate(([d, p, k, s]) => (window as Hooked).__pfSoundDesign!.ghostClips(d as never, p as never, k as string, s as never, 'he'), [doc, view.plan, first.key, sounds.sounds] as const);
     // accepted through the page's own owner session (guarded mode allows nothing else)
     const accepted = await page.evaluate(async ([id, rev, k]) => {
       const r = await fetch(`/api/v1/projects/${id}/sound-suggestions/apply`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ expectedRevision: rev, keys: [k] }) });
@@ -81,7 +87,7 @@ async function d9(browser: Browser, fx: SoundDesignUiFixture): Promise<SoundDesi
     }, [pid, view.revision, first.key] as const);
     if (!accepted.ok) return { id: 'D9', status: 'fail', detail: `accepting the row answered ${accepted.status}: ${accepted.text}` };
     const after = (await getJson<{ project: ProjectDocument }>(page, `/api/v1/projects/${pid}`)).project;
-    const committed = await page.evaluate((d) => (window as Hooked).__pfSoundDesign!.soundClips(d as never), after);
+    const committed = await st.evaluate((d) => (window as Hooked).__pfSoundDesign!.soundClips(d as never), after);
     const same = canonical(ghost) === canonical(committed);
     return same
       ? { id: 'D9', status: 'pass', detail: `the plan (${view.plan.suggestions.length} suggestions) is equal in Chromium and on the server; the ghost's ${ghost.length} sound clip(s) equal the committed ones by hash, start sample and gain` }
@@ -101,6 +107,8 @@ async function d13(browser: Browser, fx: SoundDesignUiFixture): Promise<SoundDes
     // 2. ten synthetic answers (labelled) → the strip is gone, the list matches the server's plan
     await fx.answerAllTen();
     await page.reload();
+    await page.getByTestId('timecode').waitFor({ timeout: 30000 });
+    if (!(await page.locator(sel(TID.card)).isVisible())) await page.getByTestId('inspector-tab-sound').first().click();
     await page.locator(sel(TID.card)).waitFor({ timeout: 15000 });
     await page.locator(sel(TID.list)).waitFor({ timeout: 10000 });
     if (await page.locator(sel(TID.strip)).count()) problems.push('the strip is still shown after ten answers');
@@ -125,8 +133,13 @@ async function d13(browser: Browser, fx: SoundDesignUiFixture): Promise<SoundDes
     const h0 = await docHash(page, pid);
     const r0 = (await getJson<{ revision: number }>(page, `/api/v1/projects/${pid}`)).revision;
     await page.locator(sel(TID.acceptAll)).click();
-    await page.waitForFunction(async ([id, rev]) => ((await (await fetch(`/api/v1/projects/${id}`, { credentials: 'same-origin' })).json()) as { revision: number }).revision > (rev as number), [pid, r0] as const, { timeout: 20000 }).catch(() => problems.push('the revision did not move after «קבלו הכול»'));
-    const r1 = (await getJson<{ revision: number }>(page, `/api/v1/projects/${pid}`)).revision;
+    // poll from Node (a page predicate that returns a promise counts as truthy at once): until the revision moves, then until the card is idle
+    let r1 = r0;
+    for (const until = Date.now() + 20000; r1 === r0 && Date.now() < until; await page.waitForTimeout(150)) r1 = (await getJson<{ revision: number }>(page, `/api/v1/projects/${pid}`)).revision;
+    if (r1 === r0) problems.push('the revision did not move after «קבלו הכול»');
+    await page.locator(`${sel(TID.acceptAll)}[aria-busy="true"]`).waitFor({ state: 'detached', timeout: 10000 }).catch(() => undefined);
+    await page.waitForTimeout(500);
+    r1 = (await getJson<{ revision: number }>(page, `/api/v1/projects/${pid}`)).revision;
     if (r1 !== r0 + 1) problems.push(`«קבלו הכול» moved the revision by ${r1 - r0}, expected 1`);
     await page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => undefined);
     await page.keyboard.press('Control+KeyZ');
@@ -149,10 +162,12 @@ export async function runSoundDesignUiProof(fixture: SoundDesignUiFixture | null
   try {
     browser = await chromium.launch();
     const rows: SoundDesignUiRow[] = [];
-    for (const [id, run] of [['D9', d9], ['D13', d13]] as const) {
+    // D13 first: it needs the strip with no sound answered and then writes the ten answers; D9 then measures on a plan that offers
+    // sounds in either server mode (guarded offers only heard sounds). Rows are reported in id order.
+    for (const [id, run] of [['D13', d13], ['D9', d9]] as const) {
       try { rows.push(await run(browser, fixture)); } catch (e) { rows.push({ id, status: 'fail', detail: `threw: ${e instanceof Error ? e.message : String(e)}` }); }
     }
-    return rows;
+    return rows.sort((a, b) => (a.id < b.id ? -1 : 1));
   } finally {
     await browser?.close().catch(() => undefined);
     try { fs.rmSync(scratch, { recursive: true, force: true }); } catch { /* best effort */ }

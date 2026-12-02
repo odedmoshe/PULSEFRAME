@@ -1,26 +1,26 @@
 {
- "at": "2026-12-02T02:36:27.767Z",
+ "at": "2026-12-02T03:15:23.809Z",
  "note": "synthetic fixtures; nobody listened or looked; one run",
  "results": [
   {
    "id": "D1",
    "tag": "PASS",
-   "seconds": 2.5
+   "seconds": 2.6
   },
   {
    "id": "D2",
    "tag": "PASS",
-   "seconds": 1.6
+   "seconds": 1.4
   },
   {
    "id": "D3",
    "tag": "PASS",
-   "seconds": 3.1
+   "seconds": 3
   },
   {
    "id": "D4",
    "tag": "PASS",
-   "seconds": 0.9
+   "seconds": 0.8
   },
   {
    "id": "D5",
@@ -30,7 +30,7 @@
   {
    "id": "D6",
    "tag": "PASS",
-   "seconds": 1.8
+   "seconds": 1.7
   },
   {
    "id": "D7",
@@ -44,15 +44,13 @@
   },
   {
    "id": "D9",
-   "tag": "BLOCKED",
-   "seconds": 0,
-   "detail": "BLOCKED: the browser half (sounddesign-proof.ui.ts, W3) is not in this build"
+   "tag": "PASS",
+   "seconds": 6.2
   },
   {
    "id": "D10",
-   "tag": "BLOCKED",
-   "seconds": 0.9,
-   "detail": "BLOCKED: the rebuild half (a family-film or story rebuild does not count these sounds as its own edits) is not written in this proof; checked here: cue-gone after the anchor is removed, removed-by-hand not offered again, no new sound within minGap of an old one"
+   "tag": "PASS",
+   "seconds": 2
   },
   {
    "id": "D11",
@@ -62,13 +60,12 @@
   {
    "id": "D12",
    "tag": "PASS",
-   "seconds": 1.7
+   "seconds": 1.6
   },
   {
    "id": "D13",
-   "tag": "BLOCKED",
-   "seconds": 0,
-   "detail": "BLOCKED: the browser half (sounddesign-proof.ui.ts, W3) is not in this build"
+   "tag": "PASS",
+   "seconds": 0
   }
  ],
  "evidence": {
@@ -324,8 +321,8 @@
     "badOffered": 0,
     "placed": [
      {
-      "key": "title:clp_de99b272850",
-      "clipId": "clp_c14e4253402",
+      "key": "title:clp_8f0eb458bb0",
+      "clipId": "clp_3d24b0daa42",
       "sfxId": "sfx.thud",
       "gain": 0.4147,
       "heard": false
@@ -376,35 +373,35 @@
    "note": "onset = best lag of the normalised cross-correlation with the stored bytes (±3 searched); silence outside every placed sound ±2 samples",
    "rows": [
     {
-     "key": "title:clp_8e73c5528a0",
+     "key": "title:clp_0385c32f0f0",
      "sfxId": "sfx.thud",
      "startSample": 48000,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "transition-move:clp_78082caff31",
+     "key": "transition-move:clp_ef5890840e1",
      "sfxId": "sfx.whoosh-short",
      "startSample": 288000,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "transition-flash:clp_2da062dc331",
+     "key": "transition-flash:clp_27ad8577b11",
      "sfxId": "sfx.shutter",
      "startSample": 581760,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "title:clp_3b513d90b50",
+     "key": "title:clp_0e64e5bab20",
      "sfxId": "sfx.thud",
      "startSample": 960000,
      "lag": 0,
      "corr": 1
     },
     {
-     "key": "ending:clp_f976eb57730",
+     "key": "ending:clp_4c13d108950",
      "sfxId": "sfx.chime",
      "startSample": 1584000,
      "lag": 0,
@@ -422,27 +419,27 @@
    "ceilingDbfs": -10,
    "rows": [
     {
-     "key": "title:clp_8e73c5528a0",
+     "key": "title:clp_0385c32f0f0",
      "sfxId": "sfx.thud",
      "peakDbfs": -12.001001994948961
     },
     {
-     "key": "transition-move:clp_78082caff31",
+     "key": "transition-move:clp_ef5890840e1",
      "sfxId": "sfx.whoosh-short",
      "peakDbfs": -14.000100374307355
     },
     {
-     "key": "transition-flash:clp_2da062dc331",
+     "key": "transition-flash:clp_27ad8577b11",
      "sfxId": "sfx.shutter",
      "peakDbfs": -11.999946665424783
     },
     {
-     "key": "title:clp_3b513d90b50",
+     "key": "title:clp_0e64e5bab20",
      "sfxId": "sfx.thud",
      "peakDbfs": -21.999515337009644
     },
     {
-     "key": "ending:clp_f976eb57730",
+     "key": "ending:clp_4c13d108950",
      "sfxId": "sfx.chime",
      "peakDbfs": -15.998959793328682
     }
@@ -452,7 +449,7 @@
    "note": "scale = least-squares gain of the exported sound against stored bytes × stored gain; under the typed phrase expected −10 dB (±0.5), outside 0 (±0.5); sounds across a ramp edge are not judged",
    "duck": {
     "sourceTrackIds": [
-     "trk_40ad78de490"
+     "trk_a55ed1034b0"
     ],
     "reductionDb": 10,
     "attackMs": 50,
@@ -460,39 +457,39 @@
    },
    "sources": {
     "sources": [
-     "trk_40ad78de490"
+     "trk_a55ed1034b0"
     ],
     "leftOut": [
      {
-      "trackId": "trk_659e141d060",
+      "trackId": "trk_a6a9f70f6f0",
       "name": "mixed"
      }
     ],
-    "speechTrack": "trk_40ad78de490",
+    "speechTrack": "trk_a55ed1034b0",
     "cameraTrack": "trk_audio",
-    "mixedTrack": "trk_659e141d060"
+    "mixedTrack": "trk_a6a9f70f6f0"
    },
    "under": [
     [
-     "title:clp_3b513d90b50",
+     "title:clp_0e64e5bab20",
      -10
     ]
    ],
    "outside": [
     [
-     "title:clp_8e73c5528a0",
+     "title:clp_0385c32f0f0",
      0
     ],
     [
-     "transition-move:clp_78082caff31",
+     "transition-move:clp_ef5890840e1",
      0
     ],
     [
-     "transition-flash:clp_2da062dc331",
+     "transition-flash:clp_27ad8577b11",
      0
     ],
     [
-     "ending:clp_f976eb57730",
+     "ending:clp_4c13d108950",
      0
     ]
    ],
@@ -501,16 +498,35 @@
   "D10": {
    "cueGone": [
     {
-     "clipId": "clp_0da04413456",
-     "key": "transition-move:clp_ba439785921",
+     "clipId": "clp_76cbda1a206",
+     "key": "transition-move:clp_04b6712ed01",
      "why": "cue-gone"
     }
    ],
    "removedByHand": [
-    "title:clp_2832316ac10"
+    "title:clp_dc93d6f29b0"
    ],
    "offered": [],
-   "near": []
+   "near": [],
+   "rebuild": {
+    "placed": 2,
+    "replacedByRebuild": 5,
+    "protectedOurs": [],
+    "filmCreatedOurs": [],
+    "filmSlotsOurs": [],
+    "soundsUnchanged": true,
+    "soundRunUnchanged": true,
+    "anchorGone": [
+     "title:clp_bb34001aba3",
+     "ending:clp_bb34001aba4"
+    ],
+    "cueGoneListed": [
+     "title:clp_bb34001aba3",
+     "ending:clp_bb34001aba4"
+    ],
+    "offeredAfter": 0,
+    "near": []
+   }
   },
   "D11": {
    "guardedRead": {
@@ -548,6 +564,18 @@
     "undo": 200,
     "undoneSame": true
    }
-  }
+  },
+  "UI": [
+   {
+    "id": "D13",
+    "status": "pass",
+    "detail": "strip of 10 tiles before the answers, 5 rows after (equal to the plan), Space toggles the tick, accept = revision 20→21, undo returns the document hash"
+   },
+   {
+    "id": "D9",
+    "status": "pass",
+    "detail": "the plan (5 suggestions) is equal in Chromium and on the server; the ghost's 1 sound clip(s) equal the committed ones by hash, start sample and gain"
+   }
+  ]
  }
 }
