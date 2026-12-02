@@ -39,6 +39,35 @@ const INSTRUMENT = `(() => {
   window.MediaRecorder = class extends MR { constructor(s, o) { super(s, o); this.__stream = s; window.__pfMimes.push(this.mimeType); this.addEventListener('start', (e) => { (window.__pfStarts ??= []).push({ kind: s.getVideoTracks().length ? 'video' : 'audio', event: e.timeStamp, now: performance.now() }); }); } };
   const AC = window.AudioContext; window.__pfContexts = [];
   window.AudioContext = class extends AC { constructor(o) { super(o); window.__pfContexts.push(this); } };
+  // STAGE INSTRUMENT (check 5; reported, never gated): where a loud mark (|sample| > 16000) shows up on its way to the voice file.
+  // __pfLoud(list, block, sr): every loud run in a worklet block (frame of its first loud sample, its context ms, arrival on the page clock).
+  window.__pfLoud = (list, d, sr, tag) => {
+    if (!d || !(d.samples instanceof Int16Array)) return;
+    const st = (list.blocks ??= { n: 0, samples: 0, firstFrame: null, firstAt: null, frames: [] }); st.n++; st.samples += d.samples.length;
+    if (st.firstFrame === null && typeof d.frame === 'number') { st.firstFrame = d.frame; st.firstAt = Math.round(performance.now()); }
+    if (st.frames.length < 400 && typeof d.frame === 'number') st.frames.push(d.frame); // to see a gap or overlap between blocks
+    let last = -1e9;
+    for (let i = 0; i < d.samples.length; i++) { const v = d.samples[i]; if ((v > 16000 || v < -16000) && i - last > sr * 0.3) { const f = typeof d.frame === 'number' ? d.frame + i : null; list.push({ tag, frame: f, ctxMs: f === null ? null : Math.round(f / sr * 1000), at: Math.round(performance.now()) }); } if (v > 16000 || v < -16000) last = i; }
+  };
+  // the engine's own worklet node (not the stand-in's taps): its blocks as the engine receives them
+  const AWN = window.AudioWorkletNode; window.__pfWorklet = [];
+  window.AudioWorkletNode = class extends AWN { constructor(c, n, o) { super(c, n, o); if (n === 'pf-recorder' && !c.__standIn) { this.port.addEventListener('message', (e) => window.__pfLoud(window.__pfWorklet, e.data, c.sampleRate, 'engine')); this.port.start(); } } };
+  // the voice parts as the page PUT them (bytes of each sequence number; its loud sample indices within the part)
+  const F = window.fetch, voiceIds = new Set(); window.__pfVoiceParts = {};
+  window.fetch = async (u, init) => {
+    const url = String((u && u.url) || u), r = await F(u, init);
+    try {
+      if (init && init.method === 'POST' && /\\/recordings$/.test(url) && typeof init.body === 'string' && JSON.parse(init.body).kind === 'voice' && r.ok) voiceIds.add((await r.clone().json()).recordingId);
+      const m = /\\/recordings\\/([^/]+)\\/parts\\/(\\d+)/.exec(url);
+      if (m && voiceIds.has(decodeURIComponent(m[1])) && init && init.body && r.ok) {
+        const b = init.body instanceof Blob ? new Uint8Array(await init.body.arrayBuffer()) : new Uint8Array(init.body.buffer ? init.body.buffer.slice(init.body.byteOffset, init.body.byteOffset + init.body.byteLength) : init.body);
+        const s = new Int16Array(b.buffer, 0, b.byteLength >> 1), loud = []; let last = -1e9;
+        for (let i = 0; i < s.length; i++) { if (s[i] > 16000 || s[i] < -16000) { if (i - last > 14400) loud.push(i); last = i; } }
+        window.__pfVoiceParts[m[2]] = { bytes: b.byteLength, loud };
+      }
+    } catch (e) { window.__pfVoicePartsError = String(e); }
+    return r;
+  };
 })();`;
 /** STAND-IN (labelled in every row that uses it): a screen that flashes white, a microphone that clicks, a solid camera; the schedule is shared. */
 const STAND_IN = `(() => {
@@ -48,10 +77,34 @@ const STAND_IN = `(() => {
   const md = navigator.mediaDevices, realGum = md.getUserMedia.bind(md);
   md.getDisplayMedia = async () => window.__pfTrack(mk(() => S.screenSolid || (white ? '#ffffff' : '#000000')), 'getDisplayMedia(stand-in)');
   let ac = null, dest = null;
-  const click = (to) => { const b = ac.createBuffer(1, Math.round(ac.sampleRate * 0.02), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (i % 2 ? 0.9 : -0.9); const n = ac.createBufferSource(); n.buffer = b; n.connect(to || dest); n.start(); };
+  const click = (to) => { const b = ac.createBuffer(1, Math.round(ac.sampleRate * 0.02), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (i % 2 ? 0.9 : -0.9); const n = ac.createBufferSource(); n.buffer = b; n.connect(to || dest); if (!to && S.tapNode) n.connect(S.tapNode); n.start(); };
   md.getUserMedia = async (c) => {
     if (c && c.video) { if (S.cameraSolid) return window.__pfTrack(mk(() => S.cameraSolid), 'getUserMedia(stand-in camera)'); return window.__pfTrack(await realGum(c), 'getUserMedia'); }
-    ac = ac || new AudioContext(); await ac.resume(); dest = dest || ac.createMediaStreamDestination();
+    ac = ac || new AudioContext(); ac.__standIn = true; await ac.resume();
+    // A real microphone delivers samples from the moment it is opened. A bare MediaStreamDestination gets no input until the first click is
+    // connected, so its track starts delivering exactly at the first click. Unfed, with the engine as the stream's only consumer, the first
+    // click was in the stand-in's graph but missing from the engine's worklet blocks (2026-12-02, stage instrument run 1; two of three
+    // earlier uninstrumented runs lost it from the file); fed, it reached every stage in 3 of 3 runs. So the stand-in microphone is fed a
+    // silent constant from the moment it is opened (PF_CAPTURE_STANDIN_FEED=0 leaves it out, to see the old behaviour); the clicks add to it.
+    // A click missing from the voice file still fails check 5 (two marks each are required).
+    if (!dest) { dest = ac.createMediaStreamDestination(); if (S.feed !== false) { const z = ac.createConstantSource(); z.offset.value = 0; z.connect(dest); z.start(); } }
+    if (S.stages && !S.tapped) {
+      // STAGE INSTRUMENT (check 5 only; reported, never gated). Stage A: the stand-in's own graph — every click is also played into a
+      // recorder worklet of the stand-in's context (fed a silent constant so it posts whole blocks); this never touches dest.
+      // Stage B: the stand-in's stream as a SECOND, independent consumer hears it (a fresh context, MediaStreamSource → worklet).
+      S.tapped = true; S.tapA = []; if (S.stages === 'with-second-consumer') S.tapB = [];
+      try {
+        await ac.audioWorklet.addModule('/pf-recorder.js');
+        const opt = { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit', processorOptions: { blockSamples: 2048 } };
+        S.tapNode = new AudioWorkletNode(ac, 'pf-recorder', opt); S.tapNode.port.onmessage = (e) => window.__pfLoud(S.tapA, e.data, ac.sampleRate, 'stand-in graph');
+        const k = ac.createConstantSource(); k.offset.value = 0; k.connect(S.tapNode); k.start();
+        if (S.stages === 'with-second-consumer') {
+          const c3 = new AudioContext(); c3.__standIn = true; await c3.resume(); await c3.audioWorklet.addModule('/pf-recorder.js');
+          const nb = new AudioWorkletNode(c3, 'pf-recorder', opt); nb.port.onmessage = (e) => window.__pfLoud(S.tapB, e.data, c3.sampleRate, 'second consumer');
+          c3.createMediaStreamSource(dest.stream).connect(nb); S.c3 = c3;
+        }
+      } catch (e) { S.tapError = String(e); }
+    }
     return window.__pfTrack(dest.stream, 'getUserMedia(stand-in microphone)');
   };
   // INSTRUMENT (reported, never gated): how long the stand-in microphone's kind of path takes — a click played into a destination of its context, heard
@@ -144,15 +197,15 @@ function clickOnsets(file: string): number[] {
   return out;
 }
 /** INSTRUMENT (reported, never gated): the WAV's peak |sample| (of 32767) within ±`half` s of each time, and its loud-run onsets at a lower bar. */
-function wavAround(file: string, times: number[], half = 0.15): { seconds: number; peaks: number[]; onsetsAt4000: number[] } {
+function wavAround(file: string, times: number[], half = 0.15): { seconds: number; peaks: number[]; onsetsAt4000: number[]; rate: number } {
   const b = fs.readFileSync(file); let at = 12, rate = 48000, data = -1, len = 0;
   while (at + 8 <= b.length) { const id = b.toString('ascii', at, at + 4), n = b.readUInt32LE(at + 4); if (id === 'fmt ') rate = b.readUInt32LE(at + 12); if (id === 'data') { data = at + 8; len = Math.min(n, b.length - data); break; } at += 8 + n + (n & 1); }
-  if (data < 0) return { seconds: 0, peaks: [], onsetsAt4000: [] };
+  if (data < 0) return { seconds: 0, peaks: [], onsetsAt4000: [], rate };
   const count = len >> 1, sample = (i: number) => b.readInt16LE(data + 2 * i);
   const peaks = times.map((t) => { let m = 0; for (let i = Math.max(0, Math.floor((t - half) * rate)); i < Math.min(count, Math.ceil((t + half) * rate)); i++) m = Math.max(m, Math.abs(sample(i))); return m; });
   const onsetsAt4000: number[] = [];
   for (let i = 0; i < count; i++) { const t = i / rate; if (Math.abs(sample(i)) > 4000 && (!onsetsAt4000.length || t - onsetsAt4000.at(-1)! > 0.5)) onsetsAt4000.push(Number(t.toFixed(3))); }
-  return { seconds: count / rate, peaks, onsetsAt4000 };
+  return { seconds: count / rate, peaks, onsetsAt4000, rate };
 }
 type MediaClip = { start: { value: string; timescale: number }; sourceIn?: { value: string; timescale: number } };
 const clipsOf = (d: ProjectDocument, assetId: string) => Object.values(d.sequences).flatMap((s) => s.tracks.flatMap((t) => t.clips.filter((c) => c.type === 'media' && c.assetId === assetId).map((c) => ({ clip: c as unknown as MediaClip, track: t }))));
@@ -223,7 +276,10 @@ async function check4(w: World): Promise<CaptureRow> {
 async function syncTake(w: World, delayMs: number): Promise<{ loopbackMs: number; pid: string; page: Page; ctx: BrowserContext; doc: ProjectDocument; screen: Asset; voice: Asset }> {
   const pid = await newProject(w, `cap-5-${delayMs}`);
   const { page, ctx } = await openEditor(w, pid, [INSTRUMENT, STAND_IN]);
-  await page.evaluate((d) => { (window as unknown as { __standIn: { delayMs: number } }).__standIn.delayMs = d; }, delayMs);
+  // the stage instrument (stand-in graph tap; with PF_CAPTURE_STAGES=2 also a second consumer of the stand-in's stream); PF_CAPTURE_STAGES=0 leaves it out
+  const stages = process.env.PF_CAPTURE_STAGES === '0' ? null : process.env.PF_CAPTURE_STAGES === '2' ? 'with-second-consumer' : 'tap';
+  const feed = process.env.PF_CAPTURE_STANDIN_FEED !== '0';
+  await page.evaluate(([d, st, fd]) => { const S = (window as unknown as { __standIn: { delayMs: number; stages: unknown; feed: boolean } }).__standIn; S.delayMs = d as number; S.stages = st; S.feed = fd as boolean; }, [delayMs, stages, feed] as const);
   await openDialog(page);
   await choose(page, { mode: 'screen', mic: true, countdown: false });
   await page.locator(sel(TID.start)).click();
@@ -237,6 +293,38 @@ async function syncTake(w: World, delayMs: number): Promise<{ loopbackMs: number
   const doc = await waitFor('place_recording\'s clips', async () => { const d = await getDoc(w, pid); const r = recordings(d); return r.length >= 2 && r.every((a) => clipsOf(d, a.id).length) ? d : null; }, 120000);
   const rs = recordings(doc);
   return { loopbackMs, pid, page, ctx, doc, screen: rs.find((a) => a.provenance.upload!.recording!.kind === 'screen')!, voice: rs.find((a) => a.provenance.upload!.recording!.kind === 'voice')! };
+}
+/**
+ * STAGE INSTRUMENT (check 5; reported, never gated): for each mark the proof made, whether a loud run (|sample| > 16000) is present at each
+ * stage on the way to the voice file — A the stand-in's own graph (a tap in its context), B a second consumer of the stand-in's stream (only
+ * with PF_CAPTURE_STAGES=2), W the engine's worklet blocks as the engine receives them (arrival on the page clock 0–400 ms after the mark),
+ * U the voice parts as the page PUT them and F the served voice file (both within ±0.15 s of where the page clock puts the click).
+ */
+type Loud = { tag: string; frame: number | null; ctxMs: number | null; at: number };
+type Blocks = { n: number; samples: number; firstFrame: number | null; firstAt: number | null; frames: number[] };
+async function stageReport(page: Page, marks: number[], wantClick: number[], file: { peaks: number[]; rate: number }): Promise<string> {
+  const g = await page.evaluate(() => {
+    const w = window as unknown as { __standIn: { tapA?: Loud[] & { blocks?: Blocks }; tapB?: Loud[] & { blocks?: Blocks }; tapError?: string; stages?: unknown; clickLog?: { t: number }[] }; __pfWorklet?: Loud[] & { blocks?: Blocks }; __pfVoiceParts?: Record<string, { bytes: number; loud: number[] }>; __pfVoicePartsError?: string };
+    const pack = (l?: Loud[] & { blocks?: Blocks }) => (l ? { loud: [...l], blocks: l.blocks ?? null } : null);
+    return { feed: (w.__standIn as { feed?: boolean }).feed !== false, stages: w.__standIn.stages ?? null, tapError: w.__standIn.tapError ?? null, clickLog: w.__standIn.clickLog ?? [], A: pack(w.__standIn.tapA), B: pack(w.__standIn.tapB), W: pack(w.__pfWorklet), parts: w.__pfVoiceParts ?? {}, partsError: w.__pfVoicePartsError ?? null };
+  }).catch((e) => ({ error: String(e) }));
+  if ('error' in g) return `stages: not read (${g.error})`;
+  // U: the parts in sequence order, each loud index made global
+  const seqs = Object.keys(g.parts).map(Number).sort((a, b) => a - b);
+  let base = 0; const upLoud: number[] = [];
+  for (const q of seqs) { const p = g.parts[String(q)]!; for (const i of p.loud) upLoud.push((base + i) / file.rate); base += p.bytes >> 1; }
+  const near = (xs: number[], x: number, lo: number, hi: number) => xs.some((y) => y - x >= lo && y - x <= hi);
+  const rows = marks.map((m, k) => {
+    const cl = g.clickLog[k] && typeof g.clickLog[k] === 'object' ? g.clickLog[k]!.t : null;
+    const a = !g.A ? 'n/a' : cl === null ? '?' : near(g.A.loud.map((x) => x.ctxMs ?? -1e9), cl, -5, 100) ? 'yes' : 'NO';
+    const b = !g.B ? 'n/a' : near(g.B.loud.map((x) => x.at), m, 0, 400) ? 'yes' : 'NO';
+    const wk = !g.W ? 'n/a' : near(g.W.loud.map((x) => x.at), m, 0, 400) ? 'yes' : 'NO';
+    const u = wantClick[k] === undefined ? '?' : near(upLoud, wantClick[k]!, -0.15, 0.15) ? 'yes' : 'NO';
+    const f = file.peaks[k] === undefined ? '?' : file.peaks[k]! > 16000 ? 'yes' : 'NO';
+    return `mark ${k + 1}: A ${a}, B ${b}, W ${wk}, U ${u}, F ${f}`;
+  });
+  const fmt = (x: { loud: Loud[]; blocks: Blocks | null } | null) => (x ? JSON.stringify({ loud: x.loud.map((l) => ({ ctxMs: l.ctxMs, at: l.at })), blocks: x.blocks ? { n: x.blocks.n, samples: x.blocks.samples, firstFrame: x.blocks.firstFrame, firstAt: x.blocks.firstAt, gaps: x.blocks.frames.slice(1).map((f, i) => ({ afterFrame: x.blocks!.frames[i]!, missing: f - x.blocks!.frames[i]! - 2048 })).filter((d) => d.missing !== 0).slice(0, 8) } : null }) : 'n/a');
+  return `STAGES (instrument, mode ${String(g.stages)}, stand-in microphone ${g.feed ? 'fed a silent constant from the start' : 'NOT fed before the first click'}${g.tapError ? `, tap error ${g.tapError}` : ''}${g.partsError ? `, parts error ${g.partsError}` : ''}): ${rows.join('; ')}; marks on the page clock ${marks.map((m) => Math.round(m)).join(', ')} ms; A ${fmt(g.A)}; B ${fmt(g.B)}; W ${fmt(g.W)}; U ${seqs.length} parts, ${base} samples, loud at ${upLoud.map((x) => x.toFixed(3)).join(', ') || 'none'} s`;
 }
 async function check5(w: World): Promise<CaptureRow> {
   const t = await syncTake(w, DELAY_MS);
@@ -254,7 +342,8 @@ async function check5(w: World): Promise<CaptureRow> {
     const wantFlash = pre.video === null ? [] : pre.marks.map((m) => (m - pre.video!) / 1000), wantClick = voiceStartMs === null ? [] : pre.marks.map((m) => (m - voiceStartMs) / 1000);
     const around = wavAround(voiceFile, wantClick);
     const where = `page clock: marks expected at ${wantFlash.map((x) => x.toFixed(3)).join(', ')} s of the screen file and ${wantClick.map((x) => x.toFixed(3)).join(', ')} s of the voice file; voice file ${around.seconds.toFixed(3)} s, peak |sample| within ±0.15 s of each expected click ${around.peaks.join(', ')} (detector bar 16000), onsets over 4000 at ${around.onsetsAt4000.join(', ')} s; the stand-in's context at each click ${JSON.stringify(pre.clickLog)}`;
-    if (flashes.length !== 2 || clicks.length !== 2) return { id: '5', status: 'fail', sample: `the marks were not found as made (2 each): flashes at ${flashes.map((x) => x.toFixed(3)).join(', ') || 'none'} s, clicks at ${clicks.map((x) => x.toFixed(3)).join(', ') || 'none'} s; ${where}` };
+    const stagesLine = await stageReport(t.page, pre.marks, wantClick, around);
+    if (flashes.length !== 2 || clicks.length !== 2) return { id: '5', status: 'fail', sample: `the marks were not found as made (2 each): flashes at ${flashes.map((x) => x.toFixed(3)).join(', ') || 'none'} s, clicks at ${clicks.map((x) => x.toFixed(3)).join(', ') || 'none'} s; ${stagesLine}; ${where}` };
     const flash = flashes[0]!, click = clicks[0]!;
     const at = (c: typeof sc, src: number) => secs(c.start) - secs(c.sourceIn ?? { value: '0', timescale: 1 }) + src;
     const placed = Math.abs(at(sc, flash) - at(vc, click));
@@ -263,7 +352,7 @@ async function check5(w: World): Promise<CaptureRow> {
     const off = (a: Asset) => a.provenance.upload!.recording!.startOffsetUs / 1e6;
     // INSTRUMENT readings (not gated): when the delayed start() really ran, its start event, and each audio context's stated latencies
     const inst = await t.page.evaluate(() => { const w = window as unknown as { __standIn: { realStart?: number; callStart?: number; events?: number[] }; __pfStarts?: { kind: string; event: number }[]; __pfContexts?: AudioContext[] }; return { realStart: w.__standIn.realStart, callStart: w.__standIn.callStart, marks: w.__standIn.events, starts: w.__pfStarts, ctx: (w.__pfContexts ?? []).map((c) => ({ sr: c.sampleRate, out: c.outputLatency, base: c.baseLatency, state: c.state })) }; }).catch(() => null);
-    const detail = `${where}; instrument: the stand-in microphone's own path ≈ ${t.loopbackMs.toFixed(0)} ms (a click into its destination heard through a second context, median of 3; not corrected for, not gated); ${JSON.stringify(inst)}; flash at ${flash.toFixed(3)} s of the screen file, click at ${click.toFixed(3)} s of the voice file; recorded offsets screen ${off(t.screen).toFixed(3)} s, voice ${off(t.voice).toFixed(3)} s (the screen recorder was started ${DELAY_MS} ms late)`;
+    const detail = `${stagesLine}; ${where}; instrument: the stand-in microphone's own path ≈ ${t.loopbackMs.toFixed(0)} ms (a click into its destination heard through a second context, median of 3; not corrected for, not gated); ${JSON.stringify(inst)}; flash at ${flash.toFixed(3)} s of the screen file, click at ${click.toFixed(3)} s of the voice file; recorded offsets screen ${off(t.screen).toFixed(3)} s, voice ${off(t.voice).toFixed(3)} s (the screen recorder was started ${DELAY_MS} ms late)`;
     if (zeroed < DELAY_MS / 1000 * 0.6) return { id: '5', status: 'fail', sample: `the control cannot fail: with offsets zeroed the error is only ${(zeroed * 1000).toFixed(0)} ms (the delay was ${DELAY_MS} ms); ${detail}` };
     return { id: '5', status: placed <= TOLERANCE_S ? 'pass' : 'fail', sample: `placed error ${(placed * 1000).toFixed(0)} ms (limit ±${TOLERANCE_S * 1000} ms); control with startOffsetUs zeroed: ${(zeroed * 1000).toFixed(0)} ms; ${detail}. STAND-IN screen and microphone; one sample` };
   } finally { await t.ctx.close(); }
