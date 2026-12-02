@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-02T05:38:25.227Z",
+  "ranAt": "2026-12-02T07:16:32.607Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
     "browser": "153.0.8010.12"
@@ -55,7 +55,7 @@
         },
         {
           "state": "format-view",
-          "controls": 571,
+          "controls": 574,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -163,7 +163,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_cb4a0c0b9f0]",
+          "focusAfterClose": "button[data-testid=more-ast_9b08f018d80]",
           "focusReturned": true
         },
         {
@@ -827,7 +827,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 507,
+          "controls": 510,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1326,8 +1326,34 @@
           "overlay": true
         },
         {
+          "state": "subject-row",
+          "controls": 557,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rowState": "done",
+          "resultPanel": 1,
+          "unseenLine": 1,
+          "centredRows": 1,
+          "fixture": "synthetic testsrc2 clips, a hand track on the first; nobody looked at the framing"
+        },
+        {
+          "state": "subject-keys",
+          "controls": 557,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "list": 1,
+          "keyRows": 10,
+          "clearButton": 1
+        },
+        {
           "state": "audience-panel",
-          "controls": 107,
+          "controls": 110,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1367,7 +1393,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_eab6a14ce80"
+          "source": "clp_530015672a0"
         },
         {
           "state": "toast-in-teach",
@@ -1714,7 +1740,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=ok drop=ok"
+          "rows": "browser-gpu=off browser-codecs=ok export-gpu=idle ffmpeg=ok svg=ok mic=setup library=setup kit=setup speech=idle assistant=setup search=idle disk=setup drop=ok"
         },
         {
           "state": "booth-music-card",
@@ -1754,7 +1780,7 @@
           "shown": true,
           "built": true,
           "adviceAboveCopy": true,
-          "chars": 2345
+          "chars": 2388
         },
         {
           "state": "understand-panel",
@@ -1799,7 +1825,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_BYDEbogTxxg",
+          "jobId": "job_wcQxKExbvh0",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -2009,7 +2035,7 @@
         },
         {
           "state": "multicam-panel",
-          "controls": 402,
+          "controls": 403,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2122,7 +2148,7 @@
         },
         {
           "state": "send-tile",
-          "controls": 398,
+          "controls": 397,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2237,7 +2263,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_96c7d11bb80",
+          "key": "title:clp_123e2e80280",
           "choices": 3
         },
         {
@@ -2321,7 +2347,7 @@
         },
         {
           "state": "format-view",
-          "controls": 576,
+          "controls": 579,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2331,7 +2357,7 @@
         },
         {
           "state": "projects-dialog",
-          "controls": 743,
+          "controls": 745,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2345,7 +2371,7 @@
         },
         {
           "state": "project-delete-confirmation",
-          "controls": 747,
+          "controls": 749,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2429,7 +2455,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_cb4a0c0b9f0]",
+          "focusAfterClose": "button[data-testid=more-ast_9b08f018d80]",
           "focusReturned": true
         },
         {
@@ -3592,8 +3618,34 @@
           "overlay": true
         },
         {
+          "state": "subject-row",
+          "controls": 557,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rowState": "done",
+          "resultPanel": 1,
+          "unseenLine": 1,
+          "centredRows": 1,
+          "fixture": "synthetic testsrc2 clips, a hand track on the first; nobody looked at the framing"
+        },
+        {
+          "state": "subject-keys",
+          "controls": 557,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "list": 1,
+          "keyRows": 10,
+          "clearButton": 1
+        },
+        {
           "state": "audience-panel",
-          "controls": 107,
+          "controls": 110,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3633,7 +3685,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_9af907dc230"
+          "source": "clp_c858cb6c770"
         },
         {
           "state": "toast-in-teach",
@@ -4065,7 +4117,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_7OjwGTfGIo8",
+          "jobId": "job_gbicXkUmzFY",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -4503,7 +4555,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_c96953ca020",
+          "key": "title:clp_4c529cfe450",
           "choices": 3
         },
         {
@@ -4965,7 +5017,7 @@
         },
         {
           "state": "start-hub",
-          "controls": 189,
+          "controls": 350,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5053,8 +5105,34 @@
           "overlay": true
         },
         {
+          "state": "subject-row",
+          "controls": 565,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rowState": "done",
+          "resultPanel": 1,
+          "unseenLine": 1,
+          "centredRows": 1,
+          "fixture": "synthetic testsrc2 clips, a hand track on the first; nobody looked at the framing"
+        },
+        {
+          "state": "subject-keys",
+          "controls": 565,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "list": 1,
+          "keyRows": 10,
+          "clearButton": 1
+        },
+        {
           "state": "audience-panel",
-          "controls": 119,
+          "controls": 122,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5094,7 +5172,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_2cd18c3e8b0"
+          "source": "clp_66149d88820"
         },
         {
           "state": "toast-in-teach",
@@ -5626,7 +5704,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_8ESS1yHLjOM",
+          "jobId": "job_N1yLycYW1h4",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -5738,7 +5816,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_e0d676f7d70",
+          "key": "title:clp_a873dc20d80",
           "choices": 3
         },
         {
@@ -6270,8 +6348,34 @@
           "overlay": true
         },
         {
+          "state": "subject-row",
+          "controls": 565,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "rowState": "done",
+          "resultPanel": 1,
+          "unseenLine": 1,
+          "centredRows": 1,
+          "fixture": "synthetic testsrc2 clips, a hand track on the first; nobody looked at the framing"
+        },
+        {
+          "state": "subject-keys",
+          "controls": 565,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "shown": true,
+          "list": 1,
+          "keyRows": 10,
+          "clearButton": 1
+        },
+        {
           "state": "audience-panel",
-          "controls": 119,
+          "controls": 122,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6311,7 +6415,7 @@
           "noFocusRing": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_6dddbe4fcb0"
+          "source": "clp_e5b9f886a90"
         },
         {
           "state": "toast-in-teach",
@@ -6843,7 +6947,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "jobId": "job_nLWdamgNIvU",
+          "jobId": "job_mgNtT3QsMiA",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -6955,7 +7059,7 @@
           "tabIssues": [],
           "noFocusRing": [],
           "shown": true,
-          "key": "title:clp_817ee5059d0",
+          "key": "title:clp_6c2d0f7aa70",
           "choices": 3
         },
         {
@@ -6978,25 +7082,25 @@
     {
       "theme": "dark",
       "uiLanguage": "he",
-      "states": 197,
+      "states": 199,
       "findings": 0
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
-      "states": 197,
+      "states": 199,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "he",
-      "states": 105,
+      "states": 107,
       "findings": 0
     },
     {
       "theme": "light",
       "uiLanguage": "en",
-      "states": 105,
+      "states": 107,
       "findings": 0
     }
   ],
