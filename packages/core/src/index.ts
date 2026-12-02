@@ -269,3 +269,9 @@ export * from './skillContract.ts';
 export * from './skill.ts';
 // «לטלפון ב־QR» the phone pickup (wave 8 pickup track; ADR-0035): shapes, limits and words, lead-built and complete
 export * from './pickupView.ts';
+// «הקלטה» recording into the editor (wave 8 capture track): the record (captureRecord.ts, re-exported), the contract (limits, the disk
+// estimate complete, op args, refusals, route wire types, the job stage) and place_recording's registration are lead-built;
+// capturePlace.ts and the op body are W1's
+export * from './captureContract.ts';
+export * from './capturePlace.ts';
+export * from './captureOps.ts';

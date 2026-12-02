@@ -14,6 +14,7 @@ import { CameraMotionSchema, ClipStabiliseSchema } from './steadyContract.ts';
 import { NotesPointerSchema } from './understandContract.ts';
 import { ClipDepthSchema } from './livingContract.ts';
 import { MadeRecordSchema } from './madeContract.ts';
+import { RecordingRecordSchema } from './captureRecord.ts';
 import { EngineRecordSchema } from './engineContract.ts';
 import { SourceRecordSchema } from './sourcesContract.ts';
 import { AUDIENCE_MUSIC_DB_MAX, AUDIENCE_MUSIC_DB_MIN, AUDIENCE_PROFILES, AUDIENCE_RULES_VERSION, KEEP_RULES, SOUND_ROLES } from './audienceLimits.ts';
@@ -124,6 +125,8 @@ export const UploadProvenanceSchema = z
     dropId: z.string().min(1).max(40).optional(),
     /** The path inside the dropped folder (folder only), as the browser reported it, cut to 512 characters. */
     relativePath: z.string().min(1).max(512).optional(),
+    /** A take recorded in this editor's page («הקלטה», wave 8 capture; captureRecord.ts): via 'browser' only. Written by the import queue's recording branch. */
+    recording: RecordingRecordSchema.optional(),
   })
   .strict();
 export type UploadProvenance = z.infer<typeof UploadProvenanceSchema>;
