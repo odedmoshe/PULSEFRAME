@@ -73,6 +73,7 @@ import { skillsA11yScenarios } from './a11y-skills.ts';
 import { ownTemplateA11yScenarios } from './a11y-owntemplate.ts';
 import { soundDesignA11yScenarios } from './a11y-sounddesign.ts';
 import { captureA11yScenarios } from './a11y-capture.ts';
+import { scopeA11yScenarios } from './a11y-scope.ts';
 import { agentA11yScenarios } from './a11y-agent.ts';
 import { livingA11yScenarios } from './a11y-living.ts';
 import { makeApi, ownerApi } from './incremental-fixtures.ts';
@@ -1307,6 +1308,8 @@ async function main() {
       for (const sc of soundDesignA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
       // «הקלטה» (wave 8 capture): the dialog (idle, asking, problem, voice-over), the countdown, the bar (recording, stopping, voice-over), the after-stop line, the voice-over button (a11y-capture.ts; stand-in devices, labelled)
       for (const sc of captureA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang }); });
+      // «על מה האפקט חל» (effect clip target) and a chosen caption's style scope (per-caption style): a11y-scope.ts, own scratch projects
+      for (const sc of scopeA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang }); });
       // «בדיקה לפני ייצוא» (wave 8 qc): the sheet's count line with a flash_clip row and its jump, and the quiet state (qcA11yStates, end of this file)
       await qcA11yStates({ page, lang, states, s, h, fixtureFile: fixture.file, art });
       for (const st of states) console.log(`[${lang}] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.startsInside !== undefined ? ` startsInside=${st.startsInside} leftDialog=${st.tabStepsThatLeftTheDialog} openUntilEscape=${st.openUntilEscape} closed=${st.closed} focusReturned=${st.focusReturned} (focus after close: ${st.focusAfterClose})` : ''}${st.shown !== undefined ? ` shown=${st.shown}` : ''}${st.formatSelected !== undefined ? ` formatSelected=${st.formatSelected} scopeNotes=${st.scopeNotes}` : ''}`);
@@ -1606,6 +1609,8 @@ async function main() {
       for (const sc of soundDesignA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang, pid }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang, pid }); });
       // «הקלטה» (wave 8 capture): the dialog (idle, asking, problem, voice-over), the countdown, the bar (recording, stopping, voice-over), the after-stop line, the voice-over button (a11y-capture.ts; stand-in devices, labelled)
       for (const sc of captureA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang }); });
+      // «על מה האפקט חל» (effect clip target) and a chosen caption's style scope (per-caption style): a11y-scope.ts, own scratch projects
+      for (const sc of scopeA11yScenarios) await guarded([sc.id], async () => { const r = await sc.prepare({ page, lang }); await auditState(sc.id, { shown: r.shown, ...(r.detail ?? {}) }, r.modal); await sc.leave?.({ page, lang }); });
       for (const st of states) console.log(`[${lang} light] state ${st.state}: controls=${st.controls} unnamed=${st.unnamed.length} lowContrast=${st.lowContrast.length} tabIssues=${st.tabIssues.length} noFocusRing=${st.noFocusRing.length}${st.shown !== undefined ? ` shown=${st.shown}` : ''}`);
       report.runs.push({ ...found, uiLanguage: lang, theme: 'light', focus, states });
       console.log(`[${lang} light] controls=${found.controls} unnamed=${found.unnamed.length} lowContrast=${found.lowContrast.length} tabIssues=${found.tabIssues.length} focusReached=${focus.reached} noFocusRing=${focus.missing.length}`);
