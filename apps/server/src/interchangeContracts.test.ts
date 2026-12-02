@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { INTERCHANGE_API, IX_LIMITS, TIMELINE_IMPORT_OP } from '@pulseframe/core';
+import * as T from '@pulseframe/time';
+import { INTERCHANGE_API, INTERCHANGE_PURE_BUILT, IX_LIMITS, TIMELINE_IMPORT_OP, TIMELINE_IMPORT_OP_BUILT, type OpCall } from '@pulseframe/core';
 import { Auth } from './auth.ts';
 import { Capabilities } from './capabilities.ts';
 import { loadConfig, type Config } from './config.ts';
@@ -117,10 +118,127 @@ describe('checks first, then the runtime (501 interchange_not_built until W2)', 
 });
 
 describe('builders (todo until built)', () => {
-  it.todo('W2: export answers {fileName, text, notes} for the main sequence, a short and a linked format; an unknown sequence or variant is 404 (outputDoc first, C9)');
-  it.todo('W2: export reads the document through forPrincipal: a person field never reaches the file for a credential without people access');
-  it.todo('W2: plan answers the revision, the summary, rateDiffers with maxShiftFrames, media rows with bindings (hash / name / none), and notes; nothing is written');
-  it.todo('W2: import reads and plans again from content, applies the owner\'s bindings (ix_unknown_ref, ix_bad_binding), commits ONE apply_timeline_import as the caller; one undo removes it');
-  it.todo('W2: import against an older expectedRevision is 409 stale_revision');
-  it.todo('W2: a target_url of http://127.0.0.1:1/x or ../../etc/passwd opens and fetches nothing; no new file appears in the data dir (C14)');
+  // W2 rows. A row that needs W1's reader / writer / planner / op body runs only once they are built (INTERCHANGE_PURE_BUILT and
+  // TIMELINE_IMPORT_OP_BUILT): before the merge it is skipped, after the merge the integrator runs it.
+  const R = { num: 30, den: 1 };
+  const fr = (n: number) => T.frameTime(n, R);
+  const prov = { origin: 'fixture' as const, importedAt: '2026-12-02T00:00:00Z', importedBy: 'test' };
+  const video = { kind: 'video' as const, name: 'talk.mp4', contentHash: `sha256:${'e'.repeat(64)}`, byteSize: 1, container: 'mp4', mimeType: 'video/mp4', duration: T.rt(20, 1), video: { width: 1280, height: 720, frameRate: R, codec: 'h264', rotation: 0, frameCount: 600 }, audio: { sampleRate: 48000, channels: 2, codec: 'aac' }, provenance: prov };
+  const lut = { kind: 'lut' as const, name: 'look.cube', contentHash: `sha256:${'c'.repeat(64)}`, byteSize: 1, container: 'cube', mimeType: 'text/plain', duration: T.ZERO, provenance: prov };
+  const BUILT = INTERCHANGE_PURE_BUILT && TIMELINE_IMPORT_OP_BUILT;
+  let bp = '', videoId = '', lutId = '', shortId = '', variantId = '';
+  const commit = (projectId: string, ops: OpCall[]) => store.commit({ projectId, actor: 'user:local', allowInternal: true, ops });
+  const P = (sub: string) => `/api/v1/projects/${bp}${sub}`;
+  beforeAll(() => {
+    bp = store.createProject({ name: 'interchange builders', frameRate: R }).doc.id;
+    const r = commit(bp, [{ op: 'import_asset', args: { asset: video } }, { op: 'import_asset', args: { asset: lut } }]);
+    videoId = r.results[0]!.output!.assetId as string; lutId = r.results[1]!.output!.assetId as string;
+    commit(bp, [{ op: 'add_clip', args: { assetId: videoId, start: fr(0), duration: fr(60) } }, { op: 'add_clip', args: { assetId: videoId, start: fr(60), duration: fr(45), sourceIn: fr(120) } }, { op: 'add_marker', args: { time: fr(15), label: 'beat', color: 'green' } }]);
+    shortId = commit(bp, [{ op: 'add_sequence', args: { name: 'Short / one' } }]).results[0]!.output!.sequenceId as string;
+    variantId = commit(bp, [{ op: 'add_variant', args: { name: 'vertical', width: 720, height: 1280 } }]).results[0]!.output!.variantId as string;
+  });
+  /** every file under the data dir with its size (C14: nothing new may appear) */
+  const files = (root: string): string[] => fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.join(e.parentPath, e.name)).filter((f) => !/\.(db|sqlite)(-wal|-shm|-journal)?$/.test(f)).sort();
+
+  it('W2: an unknown sequence or variant is 404 before anything else (outputDoc first, C9)', async () => {
+    expect((await rest(owner, 'GET', P('/timeline-export?format=otio&sequenceId=seq_none'))).body?.error?.code).toBe('not_found');
+    expect((await rest(owner, 'GET', P('/timeline-export?format=xmeml&variantId=var_none'))).status).toBe(404);
+  });
+  it.runIf(BUILT)('W2: export answers {fileName, text, notes} for the main sequence, a short and a linked format', async () => {
+    const rev = store.getProject(bp).revision;
+    const main = await rest(owner, 'GET', P('/timeline-export?format=otio'));
+    expect({ status: main.status, fileName: main.body.fileName, mime: main.body.mimeType, seq: main.body.sequenceId, variant: main.body.variantId, tried: main.body.tried, schema: JSON.parse(main.body.text).OTIO_SCHEMA })
+      .toEqual({ status: 200, fileName: 'interchange builders.otio', mime: 'application/json', seq: store.getProject(bp).doc.mainSequenceId, variant: null, tried: false, schema: 'Timeline.1' });
+    expect(Array.isArray(main.body.notes)).toBe(true);
+    const short = await rest(owner, 'GET', P(`/timeline-export?format=xmeml&sequenceId=${shortId}`));
+    expect({ status: short.status, fileName: short.body.fileName, seq: short.body.sequenceId }).toEqual({ status: 200, fileName: 'Short _ one.xml', seq: shortId });
+    expect(short.body.text).toContain('<xmeml version="4">');
+    const v = await rest(agent, 'GET', P(`/timeline-export?format=otio&variantId=${variantId}`));
+    expect({ status: v.status, variant: v.body.variantId, noted: v.body.notes.some((n: { code: string }) => n.code === 'ix_variant') }).toEqual({ status: 200, variant: variantId, noted: true });
+    // nothing was written by an export
+    expect(store.getProject(bp).revision).toBe(rev);
+  });
+  it.runIf(BUILT)('W2: export reads the document through forPrincipal: a person field never reaches the file for a credential without people access', async () => {
+    const before = store.getProject(bp).revision;
+    commit(bp, [{ op: 'add_person', args: { name: 'Noa', birthDate: '2019-03-04' } }]);
+    for (const format of ['otio', 'xmeml']) {
+      const r = await rest(observer, 'GET', P(`/timeline-export?format=${format}`));
+      expect(r.status).toBe(200);
+      expect(JSON.stringify(r.body)).not.toContain('2019-03-04');
+    }
+    expect(store.getProject(bp).revision).toBe(before + 1);
+  });
+  it.runIf(BUILT)('W2: plan answers the revision, the summary, rateDiffers with maxShiftFrames, media rows with bindings (hash / name / none), and notes; nothing is written', async () => {
+    const text = (await rest(owner, 'GET', P('/timeline-export?format=otio'))).body.text as string;
+    const rev = store.getProject(bp).revision;
+    const plan = await rest(agent, 'POST', P('/timeline-import/plan'), { content: text, fileName: 'cut.otio' });
+    expect(plan.status).toBe(200);
+    expect({ revision: plan.body.revision, fileName: plan.body.fileName, clips: plan.body.summary.clips, rateDiffers: plan.body.rateDiffers, shift: plan.body.maxShiftFrames, projectRate: plan.body.summary.projectRate })
+      .toEqual({ revision: rev, fileName: 'cut.otio', clips: 4, rateDiffers: false, shift: 0, projectRate: R });
+    expect(plan.body.media.map((m: { binding: { how: string; assetId: string | null } }) => [m.binding.how, m.binding.assetId])).toEqual([['hash', videoId]]);
+    expect(Array.isArray(plan.body.notes)).toBe(true);
+    // metadata stripped (a foreign-looking file): bound by name
+    const stripped = JSON.stringify(JSON.parse(text, (k, v) => (k === 'metadata' ? {} : v)));
+    const byName = await rest(agent, 'POST', P('/timeline-import/plan'), { content: stripped, fileName: 'cut.otio' });
+    expect(byName.body.media.map((m: { binding: { how: string } }) => m.binding.how)).toEqual(['name']);
+    // into a 25 fps project with no files: rate differs, nothing bound
+    const other = store.createProject({ name: 'other rate', frameRate: { num: 25, den: 1 } }).doc.id;
+    const p25 = await rest(owner, 'POST', `/api/v1/projects/${other}/timeline-import/plan`, { content: text, fileName: 'cut.otio' });
+    expect({ rateDiffers: p25.body.rateDiffers, how: p25.body.media.map((m: { binding: { how: string } }) => m.binding.how), shiftIsNumber: typeof p25.body.maxShiftFrames }).toEqual({ rateDiffers: true, how: ['none'], shiftIsNumber: 'number' });
+    expect(store.getProject(bp).revision).toBe(rev);
+  });
+  it.runIf(BUILT)('W2: import reads and plans again from content, applies the owner\'s bindings (ix_unknown_ref, ix_bad_binding), commits ONE apply_timeline_import as the caller; one undo removes it', async () => {
+    const text = (await rest(owner, 'GET', P('/timeline-export?format=otio'))).body.text as string;
+    const unknown = await rest(agent, 'POST', P('/timeline-import'), { content: text, fileName: 'cut.otio', bindings: { m99: videoId } });
+    expect({ status: unknown.status, code: unknown.body?.error?.code }).toEqual({ status: 422, code: 'ix_unknown_ref' });
+    for (const bad of [lutId, 'ast_none']) {
+      const r = await rest(agent, 'POST', P('/timeline-import'), { content: text, fileName: 'cut.otio', bindings: { m0: bad } });
+      expect({ bad, status: r.status, code: r.body?.error?.code }).toEqual({ bad, status: 422, code: 'ix_bad_binding' });
+    }
+    const before = store.getProject(bp);
+    const r = await rest(agent, 'POST', P('/timeline-import'), { content: text, fileName: 'cut.otio', name: 'Imported cut' });
+    expect(r.status).toBe(200);
+    const after = store.getProject(bp);
+    expect({ revision: r.body.revision, oneStep: after.revision - before.revision, placed: r.body.placed, missing: r.body.missing, name: after.doc.sequences[r.body.sequenceId]?.name, tx: typeof r.body.transactionId })
+      .toEqual({ revision: after.revision, oneStep: 1, placed: 4, missing: 0, name: 'Imported cut', tx: 'string' });
+    const log = store.db.prepare('SELECT actor, ops FROM transactions WHERE project_id = ? ORDER BY revision DESC LIMIT 1').get(bp) as { actor: string; ops: string };
+    expect({ actor: log.actor, ops: (JSON.parse(log.ops) as { op: string }[]).map((o) => o.op) }).toEqual({ actor: 'agent:local', ops: [TIMELINE_IMPORT_OP] });
+    const undo = await rest(agent, 'POST', P('/undo'), {});
+    expect(undo.status).toBe(200);
+    expect(Object.keys(store.getProject(bp).doc.sequences).sort()).toEqual(Object.keys(before.doc.sequences).sort());
+    // the owner leaves the file unbound: a red «חסר:» marker instead of the clips
+    const un = await rest(owner, 'POST', P('/timeline-import'), { content: text, fileName: 'cut.otio', bindings: { m0: null } });
+    expect({ status: un.status, placed: un.body.placed, missing: un.body.missing > 0 }).toEqual({ status: 200, placed: 0, missing: true });
+    const marks = Object.values(store.getProject(bp).doc.markers ?? {}).filter((m) => m.sequenceId === un.body.sequenceId);
+    expect(marks.some((m) => m.color === 'red' && m.label.startsWith('חסר: '))).toBe(true);
+    await rest(owner, 'POST', P('/undo'), {});
+  });
+  it.runIf(BUILT)('W2: import against an older expectedRevision is 409 stale_revision', async () => {
+    const text = (await rest(owner, 'GET', P('/timeline-export?format=otio'))).body.text as string;
+    const plan = await rest(owner, 'POST', P('/timeline-import/plan'), { content: text, fileName: 'cut.otio' });
+    commit(bp, [{ op: 'add_marker', args: { time: fr(30), label: 'moved on' } }]);
+    const r = await rest(owner, 'POST', P('/timeline-import'), { content: text, fileName: 'cut.otio', expectedRevision: plan.body.revision });
+    expect({ status: r.status, code: r.body?.error?.code }).toEqual({ status: 409, code: INTERCHANGE_API.staleRevision.code });
+  });
+  it.runIf(BUILT)('W2: a target_url of http://127.0.0.1:1/x or ../../etc/passwd opens and fetches nothing; no new file appears in the data dir (C14)', async () => {
+    const rng = (v: number) => ({ OTIO_SCHEMA: 'TimeRange.1', start_time: { OTIO_SCHEMA: 'RationalTime.1', rate: 30.0, value: 0.0 }, duration: { OTIO_SCHEMA: 'RationalTime.1', rate: 30.0, value: v } });
+    const clipOf = (name: string, url: string) => ({ OTIO_SCHEMA: 'Clip.2', metadata: {}, name, enabled: true, markers: [], effects: [], source_range: rng(30),
+      media_references: { DEFAULT_MEDIA: { OTIO_SCHEMA: 'ExternalReference.1', metadata: {}, name, target_url: url, available_range: rng(300) } }, active_media_reference_key: 'DEFAULT_MEDIA' });
+    const otio = JSON.stringify({ OTIO_SCHEMA: 'Timeline.1', metadata: {}, name: 'hostile', global_start_time: null, tracks: { OTIO_SCHEMA: 'Stack.1', metadata: {}, name: 'tracks', source_range: null, effects: [], markers: [], enabled: true,
+      children: [{ OTIO_SCHEMA: 'Track.1', metadata: {}, name: 'V1', source_range: null, effects: [], markers: [], enabled: true, kind: 'Video', children: [clipOf('x', 'http://127.0.0.1:1/x'), clipOf('passwd', '../../etc/passwd')] }] } });
+    const realFetch = globalThis.fetch;
+    let fetched = 0;
+    globalThis.fetch = (async (...a: Parameters<typeof fetch>) => { fetched++; return realFetch(...a); }) as typeof fetch;
+    const filesBefore = files(dir);
+    try {
+      const plan = await rest(owner, 'POST', P('/timeline-import/plan'), { content: otio, fileName: 'hostile.otio' });
+      expect(plan.status).toBe(200);
+      expect(plan.body.media.map((m: { name: string; binding: { how: string } }) => [m.name, m.binding.how])).toEqual([['x', 'none'], ['passwd', 'none']]);
+      const imp = await rest(owner, 'POST', P('/timeline-import'), { content: otio, fileName: 'hostile.otio' });
+      expect({ status: imp.status, placed: imp.body.placed, missing: imp.body.missing }).toEqual({ status: 200, placed: 0, missing: 2 });
+    } finally { globalThis.fetch = realFetch; }
+    expect(fetched).toBe(0);
+    expect(files(dir)).toEqual(filesBefore);
+    await rest(owner, 'POST', P('/undo'), {});
+  });
 });

@@ -1,0 +1,15 @@
+{
+  "fixture": "misc_ntsc.otio",
+  "how": "Written by hand. Rate written as the double 23.976023976023978, read as 24000/1001 exactly (plan §4). Clip 'a' (Clip.1) reads from 86400.00000000001 frames of a file whose available range starts at 86400: sourceIn is float noise of 1e-11 frame, rounded to frame 0 of its own grid (ix_source_rounded). Its markers are in its source_range space (verify C4d): 86410 → record frame 10 ('inside'); 87000 lies past its 48 frames (ix_marker_outside). A Python.1 item is not read (ix_unknown_schema) but its 24-frame source_range keeps the next item in place: 'b' starts at 48 + 24 = 72. Track V2 is enabled:false (ix_track_disabled); its clip name carries U+202E (removed, ix_name_cleaned) and a MissingReference named IMG_2041.MOV. The Stack marker at 30 is ORANGE → red (ix_marker_color). A contentHash hidden under a __proto__ key is never read (C12).",
+  "projectRate": "24000/1001",
+  "clips": [
+    { "track": 0, "name": "a", "media": "A one.mov", "atFrames": 0, "durationFrames": 48, "sourceIn": { "value": "0", "timescale": 1 } },
+    { "track": 0, "name": "b", "media": "b.mov", "atFrames": 72, "durationFrames": 24, "sourceIn": { "value": "0", "timescale": 1 } },
+    { "track": 1, "name": "cevil", "media": "IMG_2041.MOV", "atFrames": 0, "durationFrames": 12, "sourceIn": { "value": "0", "timescale": 1 } }
+  ],
+  "tracksEnabled": [true, false],
+  "markers": [ { "atFrames": 10, "label": "inside", "color": "green" }, { "atFrames": 30, "label": "check", "color": "red" } ],
+  "notes": ["ix_source_rounded", "ix_marker_outside", "ix_unknown_schema", "ix_track_disabled", "ix_name_cleaned", "ix_marker_color"],
+  "noHash": true,
+  "maxShiftFrames": 0
+}

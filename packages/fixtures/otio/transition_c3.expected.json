@@ -1,0 +1,11 @@
+{
+  "fixture": "transition_c3.otio",
+  "how": "Written by hand. A Transition.1 takes no length in its track (OTIO), so B starts at 48 frames, the cut. in_offset = out_offset = 6 (centred, as Premiere and Resolve commonly write). Verify C3: the cut stays at 48; our dissolve sits at the cut with frames = 6 + 6 = 12 over B's first frames (it starts 6 frames later than the file's), note ix_transition_shifted.",
+  "projectRate": "24/1",
+  "clips": [
+    { "track": 0, "name": "A", "media": "A.mov", "atFrames": 0, "durationFrames": 48, "sourceIn": { "value": "0", "timescale": 1 } },
+    { "track": 0, "name": "B", "media": "B.mov", "atFrames": 48, "durationFrames": 48, "sourceIn": { "value": "1", "timescale": 1 }, "transitionIn": { "inOffsetFrames": 6, "outOffsetFrames": 6 } }
+  ],
+  "planned": { "B": { "transitionIn": { "type": "dissolve", "frames": 12 } } },
+  "notes": ["ix_transition_shifted"]
+}
