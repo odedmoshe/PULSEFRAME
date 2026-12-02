@@ -278,3 +278,6 @@ export * from './captureOps.ts';
 // «ייצוא לתוכנת עריכה אחרת» / «ייבוא ציר זמן» (wave 8 interchange track): contract, notes, the internal op apply_timeline_import
 // (registration lead-built), and the pure readers / writers / planner (W1, W2)
 export * from './interchange/index.ts';
+// «יצירה» (wave 8 generate track): contract (limits, record, wire types, refusals, pure functions) and the internal op apply_generation
+export * from './generateContract.ts';
+export * from './generateOps.ts';

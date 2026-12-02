@@ -16,6 +16,7 @@ import { ClipDepthSchema } from './livingContract.ts';
 import { MadeRecordSchema } from './madeContract.ts';
 import { RecordingRecordSchema } from './captureRecord.ts';
 import { EngineRecordSchema } from './engineContract.ts';
+import { GenerationRecordSchema } from './generateContract.ts';
 import { SourceRecordSchema } from './sourcesContract.ts';
 import { AUDIENCE_MUSIC_DB_MAX, AUDIENCE_MUSIC_DB_MIN, AUDIENCE_PROFILES, AUDIENCE_RULES_VERSION, KEEP_RULES, SOUND_ROLES } from './audienceLimits.ts';
 import { MOMENTS_MAX_WINDOWS, MomentsFileSchema, MomentsMeasuredSchema, MomentWindowSchema } from './momentsContract.ts';
@@ -380,6 +381,8 @@ export const AssetSchema = z
         engine: EngineRecordSchema.optional(),
         /** Present for a file fetched from a stock source or a direct link (wave 8 `sources`; sourcesContract.ts SourceRecordSchema): service, item, licence verbatim, credit, fetch time, hash. origin 'upload' (or 'derived' for a shortened song, which carries its one source's record). Written only by use_source_item. */
         source: SourceRecordSchema.optional(),
+        /** Present for a candidate of a picture-generating request chosen into the project («יצירה», wave 8 generate; generateContract.ts GenerationRecordSchema): service, model, the words, what was sent, the cost. origin is 'generated'. Written only by apply_generation. */
+        generation: GenerationRecordSchema.optional(),
       })
       .strict(),
   })
