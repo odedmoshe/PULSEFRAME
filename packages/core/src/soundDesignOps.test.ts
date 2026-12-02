@@ -124,6 +124,21 @@ describe('C10: one run per sequence, updated by each apply', () => {
     expect(run2.run.createdIds).not.toContain(c1);
     expect(run2.run.steps).toEqual(['test', 'test']);
   });
+  it('«הציעו שוב» (args.again): a key whose recorded clip is gone is placed again on the same run; without again, or with its clip live, it stays served', () => {
+    const fm = film();
+    const key = `title:${fm.t1}`;
+    const r1 = apply(fm.doc, { assets: [sound('sfx.thud', 63)], track: { create: true, name: 'FX' }, placements: [place(key, fm.t1, 0)] });
+    const o1 = r1.results[0]!.output as { runId: string; trackId: string; clipIds: Record<string, string> };
+    const args = { runId: o1.runId, assets: [sound('sfx.thud', 63)], track: { trackId: o1.trackId }, placements: [place(key, fm.t1, 0)] };
+    expect(reason(() => apply(r1.doc, { ...args, again: [key] }, 'live_'))?.reason).toBe('sound_already_served');
+    const del = applyTransaction(r1.doc, [{ op: 'delete_clip', args: { clipId: o1.clipIds[key]! } }], { idSeed: 'del_', actor: 'user:local' }).doc;
+    expect(reason(() => apply(del, args, 'no_'))?.reason).toBe('sound_already_served');
+    const r2 = apply(del, { ...args, again: [key] }, 'again_');
+    const o2 = r2.results[0]!.output as { runId: string; clipIds: Record<string, string> };
+    expect(o2.runId).toBe(o1.runId);
+    expect(soundDesignRunOf(r2.doc)!.params.cues[key]!.clipId).toBe(o2.clipIds[key]);
+    expect(validateProject(r2.doc)).toEqual([]);
+  });
   it('a kept clip keeps its first fingerprint and range, so an edit by hand stays recognisable', () => {
     const fm = film();
     const r1 = apply(fm.doc, { assets: [sound('sfx.thud', 62)], track: { create: true, name: 'FX' }, placements: [place(`title:${fm.t1}`, fm.t1, 0)] });
