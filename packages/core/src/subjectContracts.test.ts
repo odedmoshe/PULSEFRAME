@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import {
   ASSISTANT_EXCLUDED_OPS, FORMAT_KEY_PROPS, formatKeyCount, hasFormatKeys, learnRow, listOps, MAX_FORMAT_KEYS_TOTAL, MAX_FORMAT_PLAN_OPS, OpError, planFormatReframe, projectVariant,
-  ProjectSchema, sampleKeyframes, SUBJECT_OPS_BUILT, SUBJECT_REFUSALS, SubjectNotBuiltError, transformAt, TRANSFORM_RANGE, validateProject, VariantOverrideSchema, type Keyframe, type ProjectDocument,
+  ProjectSchema, sampleKeyframes, SUBJECT_OPS_BUILT, SUBJECT_PLAN_BUILT, SUBJECT_REFUSALS, SubjectNotBuiltError, transformAt, TRANSFORM_RANGE, validateProject, VariantOverrideSchema, type Keyframe, type ProjectDocument,
 } from './index.ts';
 import { clipOf, f, project, refusal, tx, undone } from './gradeCurves.testFixture.ts';
 
@@ -112,7 +112,7 @@ describe('set_variant_keyframes registration', () => {
     expect(e).toBeInstanceOf(OpError);
     expect([e.code, e.message, e.details.why]).toEqual(['unknown_op', SUBJECT_REFUSALS.notBuilt.message(), 'subject_not_built']);
   });
-  it('the planner is a typed not-built stub until W2', () => {
+  it.runIf(!SUBJECT_PLAN_BUILT)('the planner is a typed not-built stub until W2', () => {
     const p = keyed();
     expect(() => planFormatReframe(p.doc, p.variantId, { framing: 1 })).toThrow(SubjectNotBuiltError);
   });
@@ -121,10 +121,7 @@ describe('set_variant_keyframes registration', () => {
   it.todo('W1: refusals in order — variant, clip, pictureOnly (title, drawn, caption, adjustment, sound), off-grid time (assertAligned), cap above MAX_FORMAT_KEYS_TOTAL counted on the document after the change; a key outside the clip is accepted');
   it.todo('W1: validation — format keys only on media clips of video tracks (validate.ts), the master keys\' rules (frame-aligned, ordered, unique times, bezier handles), an override whose clip is gone keeps its keys (overrides outlive clips)');
   it.todo('W1 check 2/3: projection goldens over the phase12 fixtures are byte-identical for formats without the field; with x/y keys the master\'s scale keys still apply');
-  // W2 (plan checks 5–8 in pure form)
-  it.todo('W2: planFormatReframe on a known track: x keys from cameraPath unchanged, y from the swapped-axes call; |Δ| per frame ≤ maxSpeed/fps + ε; |value| ≤ the cover clamp (no fill colour at the edges)');
-  it.todo('W2: an axis that does not move gets a static set_variant_override value (never null) and master_animation_replaced when master keys existed; rotated/follow/backdrop clips skipped with their warnings; stills centred');
-  it.todo('W2: planTooLarge above MAX_FORMAT_PLAN_OPS, cap above MAX_FORMAT_KEYS_TOTAL, badSubject for a track of another file; plans through projectOutput with a sequence id');
+  // W2 (plan checks 5–8 in pure form): packages/core/src/subjectReframe.test.ts (W2 built them there).
   it('a format key time is a rational (no float seconds)', () => {
     expect(key(3, 0).time).toEqual(T.frameTime(3, { num: 30, den: 1 }));
   });

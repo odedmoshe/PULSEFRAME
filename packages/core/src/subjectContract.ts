@@ -33,7 +33,7 @@ import type { ProjectDocument } from './schema.ts';
 /** W1: set_variant_keyframes' body, validation, every todo row of overrideSites.allow.ts and the property fuzz are built. */
 export const SUBJECT_OPS_BUILT: boolean = false;
 /** W2: planFormatReframe (subjectReframe.ts), the plan route and the MCP tool answer for real (apps/server/src/subject/). */
-export const SUBJECT_PLAN_BUILT: boolean = false;
+export const SUBJECT_PLAN_BUILT: boolean = true;
 
 // ---------------------------------------------------------------- data
 /** The properties a format may key (rotation and opacity are not: no rotation in version 1; opacity is not framing). */
