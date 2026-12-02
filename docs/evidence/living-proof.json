@@ -1,14 +1,14 @@
 {
-  "ranAt": "2026-12-01T19:59:36.142Z",
+  "ranAt": "2026-12-02T18:59:52.086Z",
   "result": "PASSED",
   "passed": 18,
   "failed": 0,
   "blocked": 0,
   "notRun": 0,
   "total": 18,
-  "secondsOneSample": 307,
+  "secondsOneSample": 725,
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1045 x64",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "gpu": "none: the WebGPU adapter here is a software one"
   },
@@ -112,7 +112,7 @@
             "refusal": 422,
             "refusalWhy": "living_rotated",
             "still": 422,
-            "stillMessage": "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_c5ae1f09c00 cannot be drawn: The picture is rotated, so the living picture is not shown. Set the rotation back to 0\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.liv"
+            "stillMessage": "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_1114bf05620 cannot be drawn: The picture is rotated, so the living picture is not shown. Set the rotation back to 0\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.liv"
           }
         }
       ]
@@ -211,7 +211,7 @@
               "worstPsnrAgainstTheRgbStillsDb": 32.42,
               "worstOneCentrePixelAgainstTheModelPx": 1.59
             },
-            "exportSecondsOneSample": 249.8,
+            "exportSecondsOneSample": 629.4,
             "withoutTheEffectForReference": {
               "frames": 30,
               "worstPsnrDb": 43.33,
@@ -307,8 +307,8 @@
             "before": 0,
             "warning": {
               "ids": [
-                "clp_df18184e930",
-                "fx_fab5d055090"
+                "clp_6608413ddd0",
+                "fx_b547cda7d90"
               ],
               "range": {
                 "startFrame": 0,
@@ -483,14 +483,14 @@
             "imported": 201,
             "still": [
               422,
-              "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_d306e2e3da0 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.living) on clip "
+              "{\"error\":{\"code\":\"render_blocked\",\"message\":\"the living picture (depth.living) on clip clp_7b987b56870 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth\",\"details\":{\"blockers\":[{\"code\":\"living_unavailable\",\"message\":\"the living picture (depth.living) on clip "
             ],
             "planBlockers": [
               {
                 "code": "living_unavailable",
-                "message": "the living picture (depth.living) on clip clp_d306e2e3da0 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth",
+                "message": "the living picture (depth.living) on clip clp_7b987b56870 cannot be drawn: The living picture has no drawn depth, so it is not shown. Draw the depth",
                 "ids": [
-                  "clp_d306e2e3da0"
+                  "clp_7b987b56870"
                 ],
                 "hint": "Draw the depth (set_clip_depth), or remove the living picture (set_living_picture with remove: true)."
               }
