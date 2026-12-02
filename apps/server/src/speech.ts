@@ -341,7 +341,7 @@ export class Speech {
   }
 
   /** Explicit, human-authorised download of one pinned model, bound to the exact missing byte count that was shown. */
-  async startDownload(projectId: string, modelId: string, confirmBytes: number, actor: string): Promise<JobRow> {
+  async startDownload(projectId: string, modelId: string, confirmBytes: number, actor: string, extra: { retryOf?: string } = {}): Promise<JobRow> {
     const m = SPEECH_MODELS.find((x) => x.id === modelId);
     if (!m) throw new ApiError(404, 'not_found', `speech model ${modelId} is not in the reviewed list`, { known: SPEECH_MODELS.map((x) => x.id) });
     this.store.getProject(projectId);
@@ -351,9 +351,19 @@ export class Speech {
     // D1 at admission: open mode uses a host outside PF_MODEL_HOSTS (https, pinned SHA-256); recorded so a resumed download keeps it
     const hosts = this.models.unlistedHosts(m.files.map((f) => f.source));
     const opened = warnsOpen(this.cfg) ? { admittedOpen: true, ...(hosts.length ? { openWarnings: hosts.map((host) => openWarning('host_not_listed', { host })) } : {}) } : {};
-    const job = this.store.createJob(projectId, DOWNLOAD, actor, { modelId, approvedBytes: st.missingDownloadBytes, ...opened });
+    const job = this.store.createJob(projectId, DOWNLOAD, actor, { modelId, approvedBytes: st.missingDownloadBytes, ...opened, ...(extra.retryOf ? { retryOf: extra.retryOf } : {}) });
     void this.driveDownload(job.id);
     return job;
+  }
+  /** Start an ended speech model download again (POST /jobs/:jobId/retry; jobsRecent.ts AGAIN): startDownload with the bytes missing now, never more than approved. */
+  async retryDownload(old: JobRow, actor: string): Promise<JobRow> {
+    if (old.status !== 'failed' && old.status !== 'canceled') throw new ApiError(409, 'job_not_retryable', `job is ${old.status}`, { status: old.status }, 'Wait until it ends; only a failed or canceled download starts again.');
+    const m = SPEECH_MODELS.find((x) => x.id === old.input?.modelId);
+    if (!m) throw new ApiError(409, 'not_found', 'this model is no longer in the reviewed list', {}, 'Choose a model in Settings › speech.');
+    const st = await this.modelStatus(m);
+    const approved = Number(old.input?.approvedBytes ?? 0);
+    if (st.missingDownloadBytes > approved) throw new ApiError(409, 'download_size_mismatch', `this download is now ${st.missingDownloadBytes} bytes; ${approved} were approved`, { missingDownloadBytes: st.missingDownloadBytes, approvedBytes: approved }, 'Open Settings › speech and confirm the size it shows now.');
+    return this.startDownload(old.projectId, m.id, st.missingDownloadBytes, actor, { retryOf: old.id });
   }
   private async driveDownload(jobId: string) {
     const started = Date.now();

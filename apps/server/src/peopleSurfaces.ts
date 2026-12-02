@@ -199,6 +199,7 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   [`POST ${P}/exports`]: ['rendered-refused', 'reader-document'],
   [`POST ${P}/exports/batch`]: ['rendered-refused', 'reader-document'],
   [`POST ${P}/exports/browser`]: ['rendered-refused', 'reader-document'],
+  'GET /api/v1/jobs': ['owner-only', 'no-document'],
   'GET /api/v1/jobs/:jobId': ['no-document'],
   'GET /api/v1/jobs/:jobId/output': ['rendered-refused'],
   'GET /api/v1/jobs/:jobId/captions': ['no-document'],
