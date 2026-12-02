@@ -310,6 +310,10 @@ export const PEOPLE_REST_SURFACES: Readonly<Record<string, readonly PeopleFilter
   // «הצעות סאונד» (wave 8 sounddesign): the sounds are catalogue facts and booth states (no document); the plan reads the reader
   // document (clip ids, times, track names); apply plans on the whole stored document and commits
   'GET /api/v1/sound-design/sounds': ['no-document'], [`GET ${P}/sound-suggestions`]: ['reader-document'], [`POST ${P}/sound-suggestions/apply`]: ['reader-document', 'write'],
+  // «הקלטה» (wave 8 capture; recordings/contract.ts): a take's job and part file hold no document; finish hands the part to the import
+  // queue, whose commit (import_asset) writes
+  [`POST ${P}/recordings`]: ['no-document'], 'PUT /api/v1/recordings/:rid/parts/:seq': ['no-document'], 'POST /api/v1/recordings/:rid/alive': ['no-document'],
+  'POST /api/v1/recordings/:rid/finish': ['write'], 'DELETE /api/v1/recordings/:rid': ['no-document'],
   // «פרסום» (wave 8 publish; publish/contract.ts): destination states and settings hold no document; the plan reads the project's name
   // and the export's credit lines (no person field); a publish sends the export file and the meta given, writes no document
   'GET /api/v1/publish/destinations': ['no-document'], 'GET /api/v1/publish/settings': ['no-document'], 'PUT /api/v1/publish/settings': ['no-document'],

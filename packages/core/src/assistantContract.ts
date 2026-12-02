@@ -85,6 +85,9 @@ export const ASSISTANT_EXCLUDED_OPS = [
   // colour curves (wave 8 grade, verifier C10c): left out in version 1 so the reviewed ASSISTANT_PROMPT_DIGEST (and the local
   // assistant's) stays as it is; on MCP and REST as an ordinary reversible edit
   'set_grade_curves',
+  // «הקלטה» (wave 8 capture, verifier C8a): left out so the reviewed ASSISTANT_PROMPT_DIGEST stays as it is; on MCP and REST as an
+  // ordinary reversible edit (an agent may place takes; nobody but a person starts a recording)
+  'place_recording',
 ] as const;
 /** The ops a proposal may hold: every registered public op minus ASSISTANT_EXCLUDED_OPS and PERSON_OPS, in registry order. */
 export function assistantOps(): string[] {

@@ -204,6 +204,8 @@ export const LEARN: Readonly<Record<string, LearnRow>> = {
   attach_footage_notes: no('internal'),
   // «הצעות סאונד» (wave 8 sounddesign): an internal op the server issues from its own plan
   apply_sound_suggestions: no('internal'),
+  // «הקלטה» (wave 8 capture, verifier C8b): places takes on new lanes, like add_clip
+  place_recording: no('placement'),
   create_multicam: no('multicam'), attach_multicam_sync: no('internal'), set_multicam_sync: no('multicam'), update_multicam: no('multicam'), set_angle_look: no('multicam'),
   place_multicam: no('multicam'), switch_angles: no('multicam'), detach_from_multicam: no('multicam'), remove_multicam: no('multicam'),
   apply_take: no('internal'), use_library_item: no('internal'),

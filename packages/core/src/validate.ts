@@ -29,6 +29,7 @@ import { audienceIssues } from './audienceValidate.ts';
 import { livingIssues } from './livingValidate.ts';
 import { LIVING_EFFECT, LIVING_ON_ADJUSTMENT } from './livingContract.ts';
 import { instrumentsIssues } from './instrumentsValidate.ts';
+import { recordingRecordIssues } from './captureRecord.ts';
 
 export interface Issue { code: string; message: string; ids: string[] }
 
@@ -144,6 +145,8 @@ export function validateProject(doc: ProjectDocument): Issue[] {
       if (a.provenance.origin !== 'upload') issues.push({ code: 'import_provenance', message: `asset ${a.id}: only an uploaded file records how it was uploaded`, ids: [a.id] });
       if ((up.via === 'phone') !== (up.dropId !== undefined)) issues.push({ code: 'import_provenance', message: `asset ${a.id}: a file from a phone names its drop code, and only such a file does`, ids: [a.id] });
       if (up.relativePath !== undefined && up.via !== 'folder') issues.push({ code: 'import_provenance', message: `asset ${a.id}: only a file from a dropped folder has a path inside it`, ids: [a.id] });
+      // «הקלטה» (wave 8 capture; captureRecord.ts recordingRecordIssues, complete): a recording's record agrees with its file
+      for (const message of recordingRecordIssues(a)) issues.push({ code: 'recording_provenance', message: `asset ${a.id}: ${message}`, ids: [a.id] });
     }
     // Wave 7 library track: the licence record of a file copied from the owner's library folder. Only an upload carries it, never
     // together with an upload record, a raster only on a picture; the rest (diskOnly / nonCommercial / credit present where the core

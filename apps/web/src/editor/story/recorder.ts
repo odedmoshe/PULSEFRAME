@@ -8,7 +8,8 @@
  *   1. on stop()                                    (the take is kept as a WAV in memory),
  *   2. on discard()  — «הקלטה מחדש»                 (the take is dropped),
  *   3. on release()  — dialog closed, unmount        (the UI calls it from its cleanup; idempotent),
- *   4. when the page is hidden (visibilitychange → hidden, or pagehide) — the engine listens by itself while the microphone is open,
+ *   4. when the page is hidden (visibilitychange → hidden, or pagehide) — the engine listens by itself while the microphone is open;
+ *      with ports.endOnHidden === false (wave 8 capture, C3) only pagehide does: a hidden page keeps recording,
  *   5. when the sample limit is reached (state 'limit'),
  *   6. when the microphone ends by itself (a track's 'ended': unplugged, permission revoked),
  *   7. when anything fails after the microphone was granted (the worklet cannot load, the context cannot start),
@@ -112,7 +113,7 @@ export function createRecorder(ports: RecorderPorts): StoryRecorderHandle {
     const win = (globalThis as { window?: Window }).window;
     const hidden = () => { if (myGen === gen && (!doc || doc.visibilityState === 'hidden')) end(); };
     const pagehide = () => { if (myGen === gen) end(); };
-    if (doc?.addEventListener) { doc.addEventListener('visibilitychange', hidden); l.unlisten.push(() => doc.removeEventListener('visibilitychange', hidden)); }
+    if (doc?.addEventListener && ports.endOnHidden !== false) { doc.addEventListener('visibilitychange', hidden); l.unlisten.push(() => doc.removeEventListener('visibilitychange', hidden)); }
     if (win?.addEventListener) { win.addEventListener('pagehide', pagehide); l.unlisten.push(() => win.removeEventListener('pagehide', pagehide)); }
     for (const t of l.stream.getTracks()) {
       const ended = () => { if (myGen === gen) end(); };

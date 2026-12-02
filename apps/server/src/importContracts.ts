@@ -56,7 +56,7 @@ import type { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
 import type { NetworkInterfaceInfo } from 'node:os';
 import type { Readable } from 'node:stream';
-import type { LibraryRecord, SourceRecord } from '@pulseframe/core';
+import type { LibraryRecord, RecordingRecord, SourceRecord } from '@pulseframe/core';
 import { isPhoneActor, MAX_NAME_HEADER_BYTES, type DropAddress, type DropCloseReason, type DropCodeView, type DropState, type ImportJobView, type ImportRoom, type ImportVia } from '@pulseframe/core';
 import type { Principal } from './auth.ts';
 import type { Config } from './config.ts';
@@ -106,6 +106,8 @@ export interface ImportJobInput {
    * ownCommit recovery matched on provider + itemId, the duplicate short-cut, receive's check, the stored input).
    */
   source?: SourceImportPart;
+  /** A take recorded in the editor's page (wave 8 capture; recordings/contract.ts). W1 fills the branch in importQueue.ts / ingest.ts. */
+  recording?: RecordingImportPart;
 }
 
 export interface ReceiveRequest {
@@ -143,6 +145,40 @@ export interface ReceiveRequest {
    * with `library`. The caller's maxBytes is at most the upload limit (core sourcesMaxBytes, C6).
    */
   source?: SourceImportPart;
+  /**
+   * A take recorded in the editor's page (wave 8 capture). `via` is 'browser'; the asset gets provenance.upload.recording. Recordings
+   * normally enter through `adopt` (no second copy, C6); receive with `recording` is the same branch for a stream.
+   */
+  recording?: RecordingImportPart;
+}
+/**
+ * The recording part of an import (ReceiveRequest.recording, ImportJobInput.recording, AdoptRequest.recording; wave 8 capture). W1 fills
+ * the branch: screen/camera always conformed with RECORDING_CONFORM_RECIPE (C2), the conform need recordingConformNeedBytes (C1),
+ * durationSeconds = max(probe, activeMs/1000) for progress and the timeout only, a RecordingConformReading in the job's output.
+ */
+export interface RecordingImportPart {
+  /** as the recording page reported it (C11); `rate` is the screen's chosen rate (the camera's is decided from its measured rate) */
+  record: RecordingRecord;
+  /** the recording job that holds the part file (its rec_<jobId>.part is removed / adopted when this import starts) */
+  recordingJobId: string;
+  /** the take's recorded wall time as the page measured it; null after a crash (recovery) */
+  activeMs: number | null;
+}
+/**
+ * ImportQueue.adopt (C6): takes over a finished part file WITHOUT a second copy — the caller already hashed it in place and wrote the
+ * hash to the recording job's stage; adopt renames it into the blob store (store.putBlob) and creates the import job in the same
+ * synchronous step. The storage ceiling and the reserve are NOT applied again (the bytes are already on this disk).
+ */
+export interface AdoptRequest {
+  projectId: string;
+  actor: string;
+  /** the part file in store.tmpDir */
+  path: string;
+  hash: string;
+  byteSize: number;
+  name: string;
+  batchId?: string;
+  recording: RecordingImportPart;
 }
 /** The source part of an import (ReceiveRequest.source, ImportJobInput.source). W2 fills the branch in importQueue.ts. */
 export interface SourceImportPart {
@@ -162,6 +198,8 @@ export interface ImportQueue {
    * 507 storage_quota_exceeded | disk_full, 400 empty_upload | upload_incomplete | invalid_filename, 404 project_not_found.
    */
   receive(req: ReceiveRequest): Promise<JobRow>;
+  /** Wave 8 capture (C6): a finished recording part becomes the original by rename, and its import job is created. 501 recording_not_built until W1. */
+  adopt(req: AdoptRequest): JobRow;
   /** Resolves when the job reaches succeeded, failed or canceled. */
   wait(jobId: string): Promise<JobRow>;
   /** Open jobs and failed or canceled jobs not yet dismissed, oldest first. */

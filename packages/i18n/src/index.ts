@@ -46,6 +46,7 @@ import { PICKUP_EN, PICKUP_HE } from './pickup.ts';
 import { PUBLISH_EN, PUBLISH_HE } from './publish.ts';
 import { SOUND_DESIGN_EN, SOUND_DESIGN_HE } from './soundDesign.ts';
 import { SKILLS_EN, SKILLS_HE } from './skills.ts';
+import { CAPTURE_EN, CAPTURE_HE } from './capture.ts';
 export type Lang = 'he' | 'en';
 export const he = {
   'app.loading': 'טוען…', 'lang.toggle': 'EN', 'lang.label': 'שפת ממשק',
@@ -280,6 +281,7 @@ export const he = {
   ...PUBLISH_HE,
   ...SOUND_DESIGN_HE,
   ...SKILLS_HE,
+  ...CAPTURE_HE,
 };
 export const en: Record<keyof typeof he, string> = {
   'app.loading': 'Loading…', 'lang.toggle': 'עברית', 'lang.label': 'Interface language',
@@ -514,6 +516,7 @@ export const en: Record<keyof typeof he, string> = {
   ...PUBLISH_EN,
   ...SOUND_DESIGN_EN,
   ...SKILLS_EN,
+  ...CAPTURE_EN,
 };
 export type Key = keyof typeof he;
 export const dictionaries = { he, en };
@@ -563,3 +566,4 @@ export * from './owntemplate.ts';
 export * from './ink.ts';
 export * from './grade.ts';
 export * from './pickup.ts';
+export * from './capture.ts';
