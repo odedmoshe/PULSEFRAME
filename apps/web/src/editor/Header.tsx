@@ -28,6 +28,8 @@ import { GROWING_UI_BUILT } from './growing/GrowingDialog.tsx';
 import { chosenPictures, enoughPictures } from './growing/growing.link.ts';
 import { growingStrings } from './growing/growing.strings.ts';
 import { GROWING_TESTIDS as GROWING_ID } from './growing/growing.testids.ts';
+import { InterchangeMenuItems } from './interchange/InterchangeMenuItems.tsx';
+import { InterchangeHost } from './interchange/InterchangeHost.tsx';
 import { IconExport } from './icons.tsx';
 import { WORKSPACES, useEditorState, type Workspace } from './store.ts';
 import { CraftHost } from './craft/CraftHost.tsx';
@@ -136,6 +138,8 @@ export function Header() {
       <CraftHost />
       {/* «למדו אותי פעם אחת» (wave 8 teach): the dialog «החילו גם על…» while it is open (teach/TeachHost.tsx; nothing until W3) */}
       <TeachHost />
+      {/* «ייצוא/ייבוא ציר זמן» (wave 8 interchange): the two dialogs (interchange/InterchangeHost.tsx; nothing until W3) */}
+      <InterchangeHost />
     </header>
   );
 }
@@ -184,6 +188,8 @@ function FileMenu({ onOpenProjects }: { onOpenProjects: () => void }) {
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-rename" disabled={!doc} onClick={() => { close(); document.querySelector<HTMLElement>('[data-testid=project-rename]')?.click(); }}>{S.fileRename}</button>
         <button type="button" role="menuitem" className="pf-top-fileItem" data-testid="file-export" disabled={!doc || editor.player?.frameCount === 0} onClick={() => { close(); openExportSheet(); }}>{S.fileExport}</button>
         {GROWING_BUILT && GROWING_UI_BUILT && editor.isOwner && <button type="button" role="menuitem" className="pf-top-fileItem" data-testid={GROWING_ID.fileItem} title={S.fileGrowingWhy} disabled={!doc || !enoughPictures(chosenPictures(Object.keys(doc.assets), doc.assets).length)} onClick={() => { close(); editor.openGrowing(); }}>{growingStrings(state.lang).name}</button>}
+        {/* «ייצוא לתוכנת עריכה אחרת…» / «ייבוא ציר זמן…» (wave 8 interchange; nothing until W3) */}
+        <InterchangeMenuItems close={close} />
         <p className="pf-top-fileNote" role="status" data-testid="file-saved-auto"><Check size={12} strokeWidth={2} aria-hidden="true" /> {err ?? S.fileSavedAuto}</p>
       </div>
     </div>

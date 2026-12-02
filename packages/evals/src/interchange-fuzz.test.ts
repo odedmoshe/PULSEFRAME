@@ -35,8 +35,9 @@ describe('apply_timeline_import fuzz', () => {
           const ours = step % 2 === 0;
           const call: OpCall = ours ? fz.genTimelineImport(doc) : fz.gen(doc);
           const before = creativeProjection(doc);
-          let tx: { transactionId: string | null; results?: { output?: unknown }[] } | null = null;
-          try { tx = s.commit({ projectId: pid, actor: ours ? 'user:local' : 'agent:fuzz', allowInternal: ours, ops: [call] }) as typeof tx; } catch (e) {
+          type Tx = { transactionId: string | null; results?: { output?: unknown }[] };
+          let tx: Tx | null = null;
+          try { tx = s.commit({ projectId: pid, actor: ours ? 'user:local' : 'agent:fuzz', allowInternal: ours, ops: [call] }) as unknown as Tx; } catch (e) {
             if (!(e instanceof ApiError)) throw e;
             if (ours) {
               refused++;
