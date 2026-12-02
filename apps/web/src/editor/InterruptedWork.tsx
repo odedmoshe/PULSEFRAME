@@ -5,9 +5,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { api, type RecentJob } from '../api.ts';
-import { describeError } from './ProjectsDialog.tsx';
 import { useEditorState } from './store.ts';
-import { INTERRUPTED_STRINGS, interruptedCount, interruptedText, interruptedWork } from './interruptedWork.ts';
+import { againFailedText, INTERRUPTED_STRINGS, interruptedCount, interruptedText, interruptedWork } from './interruptedWork.ts';
 
 export function InterruptedWorkView({ lang, rows, busy, note, onAgain, onHide }: { lang: 'he' | 'en'; rows: readonly RecentJob[]; busy: string | null; note: string | null; onAgain: (id: string) => void; onHide: (id: string) => void }) {
   const s = INTERRUPTED_STRINGS[lang];
@@ -53,7 +52,7 @@ export function InterruptedWork() {
   const again = (id: string) => {
     setBusy(id);
     setNote(null);
-    api.retryJob(id).then(() => setNote(INTERRUPTED_STRINGS[lang].started), (e) => setNote(describeError(e))).finally(() => { setBusy(null); load(); });
+    api.retryJob(id).then(() => setNote(INTERRUPTED_STRINGS[lang].started), (e: { code?: string; message?: string }) => setNote(againFailedText(lang, e))).finally(() => { setBusy(null); load(); });
   };
   const rows = interruptedWork(jobs, hidden);
   // the page stays offered while the answer to «שוב» is shown, so the note is not taken away with the last row

@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { RecentJob } from '../api.ts';
 import { InterruptedWorkView } from './InterruptedWork.tsx';
-import { INTERRUPTED_STRINGS, interruptedCount, interruptedText, interruptedWork } from './interruptedWork.ts';
+import { againFailedText, INTERRUPTED_STRINGS, interruptedCount, interruptedText, interruptedWork } from './interruptedWork.ts';
 import { pagesFor } from './inspector.model.ts';
 import { jobCanRetry } from './jobError.ts';
 
@@ -68,5 +68,16 @@ describe('interruptedCount: the «סקירה» page is offered while interrupted
     expect(calls).toBe(2);
     expect(pagesFor('pro', { custom: [], waiting: 0, flat: false })).not.toContain('review');
     expect(pagesFor('pro', { custom: [], waiting: 0 + 1, flat: false })).toContain('review');
+  });
+});
+
+describe('againFailedText: a refused «שוב» is said in the interface language, never the server\'s English (browser pass finding)', () => {
+  it('a refusal the tables do not know reads the Hebrew next step, not «capability … is not in the reviewed registry»', () => {
+    const e = { code: 'capability_not_found', message: 'capability stand-in.missing is not in the reviewed registry — Call list_capabilities.' };
+    const he = againFailedText('he', e);
+    expect(he).not.toMatch(/registry|capability/);
+    expect(he).toMatch(/[\u0590-\u05FF]/);
+    expect(againFailedText('en', e)).toBe(e.message);
+    expect(againFailedText('he', { code: 'disk_full', message: 'x' })).toMatch(/[\u0590-\u05FF]/);
   });
 });

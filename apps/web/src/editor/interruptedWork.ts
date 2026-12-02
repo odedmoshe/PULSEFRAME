@@ -15,6 +15,7 @@ const he = {
   starting: 'מתחילים שוב…',
   started: 'התחילה שוב. אפשר לעקוב אחריה במקום שבו היא הופעלה.',
   notAgain: 'את זה אי אפשר להפעיל שוב מכאן. הפעילו אותה מחדש מהמקום שבו היא הופעלה.',
+  againFailed: 'לא הצלחנו להפעיל אותה שוב מכאן. הפעילו אותה מחדש מהמקום שבו היא הופעלה.',
   type: {
     export: 'ייצוא', 'model-download': 'הורדת קובצי מודל', 'speech-model-download': 'הורדת מודל דיבור', 'generate.run': 'יצירה',
     'assistant.propose': 'בקשה מהעוזר', capability: 'כלי בינה מלאכותית', transcribe: 'תמלול', narration: 'קריינות', tracking: 'מעקב',
@@ -29,6 +30,7 @@ const en: { [K in keyof typeof he]: (typeof he)[K] extends string ? string : Rec
   starting: 'Starting again…',
   started: 'Started again. You can follow it where it was first started.',
   notAgain: 'This cannot be started again from here. Start it again where it was first started.',
+  againFailed: 'It could not be started again from here. Start it again where it was first started.',
   type: {
     export: 'Export', 'model-download': 'Model file download', 'speech-model-download': 'Speech model download', 'generate.run': 'Generation',
     'assistant.propose': 'Assistant request', capability: 'AI tool', transcribe: 'Transcription', narration: 'Narration', tracking: 'Tracking',
@@ -42,6 +44,12 @@ export const INTERRUPTED_STRINGS = { he, en } as const;
 export function interruptedWork(jobs: readonly RecentJob[], hidden: ReadonlySet<string> = new Set()): RecentJob[] {
   return jobs.filter((j) => j.status === 'failed' && j.type !== 'import' && !j.retriedBy && !hidden.has(j.id) && !j.error?.dismissed
     && (j.error?.code === 'interrupted' || j.error?.retryable === true));
+}
+/** Why «שוב» was refused, in the interface language: the error tables and refusal wording first; in Hebrew, never the server's English. */
+export function againFailedText(lang: 'he' | 'en', e: { code?: string | null; message?: string | null }): string {
+  const t = jobErrorText(lang, { code: e.code ?? null, message: e.message ?? '' });
+  if (lang === 'he' && !/[\u0590-\u05FF]/.test(t)) return INTERRUPTED_STRINGS.he.againFailed;
+  return t || INTERRUPTED_STRINGS[lang].againFailed;
 }
 /** One row in words: what it was, why it stopped. */
 export function interruptedText(lang: 'he' | 'en', j: RecentJob): { what: string; why: string } {
