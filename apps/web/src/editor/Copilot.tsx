@@ -15,7 +15,7 @@ import { Badge, Button, Seg, Tabs } from '../ds/index.ts';
 import { ApiFailure, api, type RevisionEvent } from '../api.ts';
 import { useEditorState, type Editor } from './store.ts';
 import { HUB_STRINGS } from './aiHub.strings.ts';
-import { skillRunWords } from './teach/skills.logic.ts';
+import { SkillRunWords, skillRunId, useSkillNames } from './teach/SkillRunLabel.tsx';
 import './copilot.css';
 import { AGENT_TAB_BUILT, AgentTab } from './agent/AgentTab.tsx';
 import { tr as agentTr } from './agent/agentState.ts';
@@ -93,7 +93,8 @@ function Receipts({ editor, receipts }: { editor: Editor; receipts: RevisionEven
       setBusy(null);
     }
   };
-  const what = (e: RevisionEvent) => skillRunWords(state.lang, e.label) ?? (e.ops?.length ? e.ops.map((o) => (dictionaries[state.lang][`op.${o}` as Key] as string | undefined) ?? o).join(' · ') : e.label ?? e.summary);
+  const skillNames = useSkillNames(receipts.map((e) => e.label));
+  const what = (e: RevisionEvent) => { const sid = skillRunId(e.label); return sid ? <SkillRunWords lang={state.lang} id={sid} names={skillNames} /> : (e.ops?.length ? e.ops.map((o) => (dictionaries[state.lang][`op.${o}` as Key] as string | undefined) ?? o).join(' · ') : e.label ?? e.summary); };
   /** the moment a receipt touched: the start of the first clip it names, as a frame to jump to */
   const momentOf = (e: RevisionEvent): { frame: number; clock: string } | null => {
     if (!doc) return null;
