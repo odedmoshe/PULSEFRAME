@@ -341,7 +341,7 @@ function TranslationReview() {
         {tl.review === 'reviewed'
           ? <span className="badge" data-testid="translation-reviewed">{t('ai.review.reviewed')} · {t('ai.review.reviewedBy')} <bdi>{tl.reviewedBy}</bdi>{reviewedAt ? <> · <bdi>{reviewedAt}</bdi></> : null}</span>
           : <span className="badge warn" data-testid="translation-unreviewed">{t('ai.review.machine')}</span>}
-        {' '}<span className="muted">{t('ai.review.engine')} <bdi dir="ltr">{tl.engine} · {tl.model}</bdi></span>
+        {' '}<span className="muted">{t('ai.review.engine')} <bdi dir="ltr" data-system-detail="">{tl.engine} · {tl.model}</bdi></span>
       </p>
       {editor.isOwner
         ? <button type="button" className={tl.review === 'reviewed' ? 'ghost' : 'primary'} onClick={() => void mark()} data-testid="translation-mark">{t(tl.review === 'reviewed' ? 'ai.review.unmark' : 'ai.review.mark')}</button>

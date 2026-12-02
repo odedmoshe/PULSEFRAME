@@ -77,7 +77,7 @@ export function StageTools({ hidden = new Set<TransportGroup>() }: { hidden?: Re
     ]),
     ...(on('fullscreen') ? [] : [{ id: 'fullscreen', label: full ? S.exitFullscreen : S.fullscreen, icon: full ? <Minimize size={16} strokeWidth={1.75} aria-hidden="true" /> : <Maximize size={16} strokeWidth={1.75} aria-hidden="true" />, testId: 'transport-more-fullscreen' }]),
     ...(viewed?.safeArea ? [{ id: 'safe-area', label: `${S.safeArea}${state.safeAreaOn ? ` · ${S.on}` : ''}`, icon: tick(state.safeAreaOn), testId: 'safe-area-toggle' }] : []),
-    { id: 'sharp:smooth', label: `${C.playSharpness}: ${C.playSmooth}`, icon: tick(state.playSharpness !== 'sharper'), testId: 'stage-play-sharpness-smooth' },
+    { id: 'sharp:smooth', label: `${C.playSharpness}: ${C.playSmooth}`, icon: tick(state.playSharpness !== 'sharper'), testId: 'stage-play-sharpness' },
     { id: 'sharp:sharper', label: `${C.playSharpness}: ${C.playSharper}`, icon: tick(state.playSharpness === 'sharper'), testId: 'stage-play-sharpness-sharper' },
   ];
   const choose = (id: string) => {

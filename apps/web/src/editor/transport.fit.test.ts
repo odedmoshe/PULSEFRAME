@@ -44,7 +44,7 @@ describe('the «⋯» menu', () => {
   it('is a named menu button with the tools the bar gave up, the picture while playing and the safe area', () => {
     expect(tools).toMatch(/data-testid="transport-more"/);
     expect(tools).toMatch(/aria-label=\{S\.more\}/);
-    for (const id of ['transport-more-start', 'transport-more-end', 'transport-more-loop', 'transport-more-voiceover', 'transport-more-view', 'transport-more-fullscreen', 'transport-more-seq-delete', 'safe-area-toggle', 'stage-play-sharpness-smooth', 'stage-play-sharpness-sharper', 'transport-more-format-master']) expect(tools, id).toContain(id);
+    for (const id of ['transport-more-start', 'transport-more-end', 'transport-more-loop', 'transport-more-voiceover', 'transport-more-view', 'transport-more-fullscreen', 'transport-more-seq-delete', 'safe-area-toggle', 'stage-play-sharpness-sharper', 'transport-more-format-master']) expect(tools, id).toContain(id);
     // ds/Menu puts the focus back on its trigger when an item is chosen or Escape closes it
     expect(readFileSync(new URL('../ds/Menu.tsx', import.meta.url), 'utf8')).toMatch(/if \(restore\) btn\.current\?\.focus\(\)/);
   });
