@@ -70,9 +70,11 @@ async function getDoc(w: World, pid: string): Promise<ProjectDocument> {
 }
 const recordings = (d: ProjectDocument): Asset[] => Object.values(d.assets).filter((a) => a.provenance.upload?.recording);
 const recordingJobs = (w: World): number => ((w.server.store as unknown as { db: { prepare(s: string): { get(): { c: number } } } }).db.prepare("SELECT COUNT(*) AS c FROM jobs WHERE type = 'recording'").get()).c;
+/** What the page says while the proof waits (the after-stop line, the bar, a toast, the problem line): put in a timeout's message. */
+let pageSays: (() => Promise<string>) | null = null;
 async function waitFor<T>(what: string, f: () => Promise<T | null | false | undefined> | T | null | false | undefined, ms = 60000, every = 400): Promise<T> {
   const t0 = Date.now();
-  for (;;) { const v = await f(); if (v) return v as T; if (Date.now() - t0 > ms) throw new Error(`timed out after ${Math.round(ms / 1000)} s waiting for ${what}`); await new Promise((r) => setTimeout(r, every)); }
+  for (;;) { const v = await f(); if (v) return v as T; if (Date.now() - t0 > ms) { const said = pageSays ? await pageSays().catch(() => '') : ''; throw new Error(`timed out after ${Math.round(ms / 1000)} s waiting for ${what}${said ? `; the page says: ${said}` : ''}`); } await new Promise((r) => setTimeout(r, every)); }
 }
 async function openEditor(w: World, pid: string, scripts: string[]): Promise<{ page: Page; ctx: BrowserContext }> {
   const ctx = await w.browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ['camera', 'microphone'] });
@@ -81,6 +83,8 @@ async function openEditor(w: World, pid: string, scripts: string[]): Promise<{ p
   for (const s of scripts) await ctx.addInitScript(s);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 300)));
+  page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 300)); });
+  pageSays = () => page.evaluate(() => ['.pf-cap-after', '[data-testid=capture-bar]', '[data-testid=capture-problem]', '[role=status]', '.toast, [data-testid^=toast]'].map((s) => Array.from(document.querySelectorAll(s)).map((e) => (e as HTMLElement).innerText.trim()).filter(Boolean).join(' / ')).filter(Boolean).join(' | ').slice(0, 400));
   await page.goto(`${w.server.ownerUrl.replace(/:\d+/, `:${w.port}`)}&project=${pid}`);
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
   return { page, ctx };
@@ -146,7 +150,8 @@ async function check3(w: World): Promise<CaptureRow> {
   try {
     const a = await waitFor('the camera asset', async () => recordings(await getDoc(w, pid))[0], 90000);
     const rec = a.provenance.upload!.recording!;
-    const fr = a.video?.frameRate, std = fr ? [24, 25, 30, 50, 60].find((n) => fr.num === n && fr.den === 1) : undefined;
+    // the server's standard rates (ingest.ts STANDARD_RATES): the camera keeps the one nearest its measured rate (C2c)
+    const fr = a.video?.frameRate, std = fr ? ([[24000, 1001], [24, 1], [25, 1], [30000, 1001], [30, 1], [50, 1], [60000, 1001], [60, 1]] as const).find(([n, d]) => fr.num === n && fr.den === d) : undefined;
     const dur = secs(a.duration);
     const why: string[] = [];
     if (!a.conform?.reasons.includes('variable-frame-rate')) why.push(`conform.reasons has ${JSON.stringify(a.conform?.reasons)}, not variable-frame-rate`);
@@ -373,6 +378,7 @@ async function check17(w: World): Promise<CaptureRow> {
   const { page, ctx } = await openEditor(w, pid, [INSTRUMENT]);
   try {
     const log: string[] = [];
+    await page.getByTestId('welcome').waitFor({ timeout: 20000 }); // the (empty) document has loaded: the palette's command is enabled
     await page.keyboard.press('Control+KeyK'); // the palette
     await page.keyboard.type('הקלטה');
     await page.keyboard.press('Enter');
@@ -412,16 +418,21 @@ export async function runCaptureUiProof(): Promise<CaptureRow[]> {
       try { const r = await f(); rows.push(...(Array.isArray(r) ? r : [r])); }
       catch (e) { const at = (String((e as Error)?.stack ?? '').split('\n').find((l) => l.includes('capture-proof.ui.ts')) ?? '').trim().replace(/^.*capture-proof\.ui\.ts/, 'capture-proof.ui.ts'); rows.push({ id, status: 'fail', sample: `${(e as Error)?.message ?? e} (${at})` }); }
     };
-    // one browser context at a time; check 7 last among the takes (it restarts the server)
-    await guarded('3', () => check3(world));
-    await guarded('4', () => check4(world));
-    await guarded('5', () => check5(world));
-    await guarded('6', () => check6(world));
-    await guarded('10', () => check10(world));
-    await guarded('11', () => check11(world));
-    await guarded('15', () => check15and16(world));
-    await guarded('17', () => check17(world));
-    await guarded('7', () => check7(world));
+    // one browser context at a time; check 7 last among the takes (it restarts the server). PF_CAPTURE_ONLY=5,15 runs only those (a
+    // debugging aid; the evidence run runs all)
+    const only = (process.env.PF_CAPTURE_ONLY ?? '').split(',').filter(Boolean);
+    const want = (id: string) => !only.length || only.includes(id);
+    const g0 = guarded;
+    const guardedOnly = async (id: string, f: () => Promise<CaptureRow | CaptureRow[]>) => { if (want(id)) await g0(id, f); };
+    await guardedOnly('3', () => check3(world));
+    await guardedOnly('4', () => check4(world));
+    await guardedOnly('5', () => check5(world));
+    await guardedOnly('6', () => check6(world));
+    await guardedOnly('10', () => check10(world));
+    await guardedOnly('11', () => check11(world));
+    await guardedOnly('15', () => check15and16(world));
+    await guardedOnly('17', () => check17(world));
+    await guardedOnly('7', () => check7(world));
     server = world.server;
     return rows;
   } finally {

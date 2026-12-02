@@ -79,6 +79,11 @@ export class NeedsConform extends Error {
   constructor(public reasons: ('variable-frame-rate' | 'rotation' | 'codec' | 'pixel-aspect' | 'still-format' | 'hdr')[], public original: NonNullable<Asset['conform']>['original'], public targetRate: { num: number; den: number }, public alpha = false) { super('needs conform'); }
   /** RECORDING BRANCH (wave 8 capture, C2): RECORDING_CONFORM_RECIPE gives the same filter chain at `-preset veryfast`; absent = CONFORM_RECIPE. */
   recipe?: typeof RECORDING_CONFORM_RECIPE;
+  /**
+   * RECORDING BRANCH: the seconds the progress and the timeout count against — max(probe, the page's activeMs) — kept apart from
+   * `original.durationSeconds`, which the asset's conform record stores as a fact about the original (integrator: never the wall time).
+   */
+  progressSeconds?: number;
 }
 /**
  * Whether a video stream carries transparency (made clips, wave 8 G2). VP8/VP9 in WebM keep alpha as side data and say so with the
@@ -315,7 +320,7 @@ export async function prepareWithoutConform(src: string, opts: { isCube: boolean
 /** The conform record of an asset whose edited copy was made from the original (Asset.conform). */
 export function conformRecord(needs: NeedsConform, originalHash: string, originalSize: number): NonNullable<Asset['conform']> {
   if (needs.reasons.includes('still-format')) return { originalContentHash: originalHash, originalByteSize: originalSize, reasons: needs.reasons, original: needs.original, frameMapping: 'identity', method: 'ffmpeg, first picture to PNG (lossless)' };
-  return { originalContentHash: originalHash, originalByteSize: originalSize, reasons: needs.reasons, original: needs.original, frameMapping: needs.reasons.includes('variable-frame-rate') ? 'cfr-nearest-timestamp' : 'identity', method: needs.alpha ? `ffmpeg libvpx-vp9 crf 15 with alpha (yuva420p, WebM), alpha kept, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied` : `ffmpeg libx264${needs.recipe === RECORDING_CONFORM_RECIPE ? ' veryfast' : ''} crf 15, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied${needs.reasons.includes('hdr') ? '; high dynamic range tone-mapped to standard range (reference white 203 nits, mobius roll-off of highlights, BT.709)' : ''}` };
+  return { originalContentHash: originalHash, originalByteSize: originalSize, reasons: needs.reasons, original: needs.original, frameMapping: needs.reasons.includes('variable-frame-rate') ? 'cfr-nearest-timestamp' : 'identity', method: needs.alpha ? `ffmpeg libvpx-vp9 crf 15 with alpha (yuva420p, WebM), alpha kept, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied` : `ffmpeg libx264${needs.recipe === RECORDING_CONFORM_RECIPE ? ` veryfast (recipe ${RECORDING_CONFORM_RECIPE})` : ''} crf 15, constant rate ${needs.targetRate.num}/${needs.targetRate.den} (fps filter), display rotation applied${needs.reasons.includes('hdr') ? '; high dynamic range tone-mapped to standard range (reference white 203 nits, mobius roll-off of highlights, BT.709)' : ''}` };
 }
 /** The asset an import commits, in the field order of the synchronous ingest. */
 export function buildImportedAsset(p: { meta: MediaMeta; name: string; contentHash: string; byteSize: number; provenance: Asset['provenance']; capture: Capture | null; conform?: Asset['conform'] }): Omit<Asset, 'id'> {
@@ -416,7 +421,7 @@ export const conformTimeoutMs = (durationSeconds: number): number => Math.max(30
  * 'not_editable' when the conformed result is still not editable, 'disk_full', 'timeout', 'canceled', 'failed'.
  */
 export async function conformVideo(src: string, needs: NeedsConform, out: string, opts: { spawn?: SpawnFfmpeg; signal?: AbortSignal; onProgress?: (percent: number) => void; /** the measured remaining time (C2): seconds left at the rate so far, from ffmpeg's own `speed=` line; a reading, not a promise */ onRemaining?: (seconds: number) => void } = {}): Promise<{ meta: MediaMeta; contentHash: string; byteSize: number }> {
-  const seconds = needs.original.durationSeconds;
+  const seconds = needs.progressSeconds ?? needs.original.durationSeconds;
   let outSeconds = 0;
   await runFfmpeg(conformArgsWithProgress(src, out, needs), {
     spawn: opts.spawn, signal: opts.signal, timeoutMs: conformTimeoutMs(seconds),
@@ -519,7 +524,7 @@ export function nearestStandardRate(rate: { num: number; den: number }): { num: 
 /**
  * What the conversion of a screen or camera take is (always one), from phase 2's answer; null for the voice (as it is). A take that
  * is not the kind of file its kind says (a picture take with no picture, a voice with one) is refused 415 unsupported_media in words.
- * `durationSeconds` = max(probe, activeMs/1000): the page's measured wall time, for the progress and the timeout only (C2; a WebM
+ * `progressSeconds` = max(probe, activeMs/1000): the page's measured wall time, for the progress and the timeout only (C2; a WebM
  * from MediaRecorder states no duration), never timeline time. The forced reason is recorded as `variable-frame-rate` (frame
  * mapping cfr-nearest-timestamp: each frame to the nearest slot, as the fps filter does).
  */
@@ -546,7 +551,7 @@ export function recordingNeeds(prepared: Prepared, record: RecordingRecord, acti
   }
   needs.targetRate = record.kind === 'screen' && record.rate ? { ...record.rate } : nearestStandardRate(measured);
   const probed = Number.isFinite(needs.original.durationSeconds) ? needs.original.durationSeconds : 0;
-  needs.original = { ...needs.original, durationSeconds: Math.max(probed, active) };
+  needs.progressSeconds = Math.max(probed, active);
   needs.recipe = RECORDING_CONFORM_RECIPE;
   return needs;
 }

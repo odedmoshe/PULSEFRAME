@@ -1,8 +1,8 @@
 {
   "proof": "proof:capture",
   "date": "2026-12-02",
-  "seconds": 253,
-  "summary": "1 pass, 0 partial, 1 blocked, 10 fail (of 12); one sample each",
+  "seconds": 372,
+  "summary": "6 pass, 0 partial, 1 blocked, 5 fail (of 12); one sample each",
   "machine": "the build container: 4 shared CPUs, headless Chromium with the fake media device flags; STAND-IN screen/microphone/camera where a row says so; nobody here sees or hears anything; not Windows",
   "rows": [
     {
@@ -12,48 +12,48 @@
     },
     {
       "id": "2",
-      "status": "fail",
-      "sample": "import job_PjNGKhl4Wr4 did not finish"
+      "status": "pass",
+      "sample": "recorded file: 120 frames at 30/1, flashes on frames 30 and 75 as predicted; control (plain import): conform null, rate 30/1, 120 frames (not forced to 30/1); one sample"
     },
     {
       "id": "3",
       "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "sample": "conform.method is ffmpeg libx264 veryfast crf 15, constant rate 24000/1001 (fps filter), display rotation applied, not conform-rec-1; the rate 24000/1001 is not a standard constant rate"
     },
     {
       "id": "4",
-      "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "status": "pass",
+      "sample": "screen take: surface monitor, mime video/webm;codecs=h264,opus (recorders reported video/webm;codecs=h264,opus), duration 3.03 s, computerSound false"
     },
     {
       "id": "5",
       "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "sample": "timed out after 120 s waiting for place_recording's clips (capture-proof.ui.ts:75:89))"
     },
     {
       "id": "6",
-      "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "status": "pass",
+      "sample": "interrupted: true, kept 6.01 s of a 6 s take (limit ≥ 3 s); one sample"
     },
     {
       "id": "7",
       "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "sample": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-stop\"]')\u001b[22m\n (capture-proof.ui.ts:244:39))"
     },
     {
       "id": "10",
-      "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "status": "pass",
+      "sample": "denied (getUserMedia overridden to throw NotAllowedError): «הדפדפן לא קיבל רשות למצלמה. אפשר לאשר בסמל המנעול שליד הכתובת, ואז לנסות שוב.»; recording jobs 5; 0 tracks opened"
     },
     {
       "id": "11",
-      "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "status": "pass",
+      "sample": "every track readyState ended after: stop: 3 tracks, discard: 3 tracks, countdown cancelled, voice-over stop; one sample"
     },
     {
       "id": "15",
       "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:88:224))"
+      "sample": "timed out after 120 s waiting for place_recording's clips (capture-proof.ui.ts:75:89))"
     },
     {
       "id": "16",
@@ -63,7 +63,7 @@
     {
       "id": "17",
       "status": "fail",
-      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:374:41))"
+      "sample": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"capture-dialog\"]') to be visible\u001b[22m\n (capture-proof.ui.ts:379:41))"
     }
   ]
 }

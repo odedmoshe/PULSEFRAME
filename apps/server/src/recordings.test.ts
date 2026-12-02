@@ -113,7 +113,9 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
       expect(a.conform?.reasons).toContain('variable-frame-rate');
       expect(a.conform?.frameMapping).toBe('cfr-nearest-timestamp');
       expect(a.conform?.method).toContain('veryfast');
-      expect(a.conform?.original.durationSeconds).toBe(9); // max(probe ≈ 2 s, activeMs 9 s): progress and timeout only
+      expect(a.conform?.method).toContain(RECORDING_CONFORM_RECIPE); // the asset's conform record names the recipe (integrator: the proof reads it)
+      // the record keeps the original's probed duration (≈ 2 s), never the page's wall time (9 s, progress and timeout only; integrator)
+      expect(a.conform?.original.durationSeconds).toBeLessThan(3);
       expect(a.video?.frameRate).toEqual({ num: 30, den: 1 });
       expect(a.name).toBe('הקלטת מסך.mkv');
       expect((imp.output as { recipe: string }).recipe).toBe(RECORDING_CONFORM_RECIPE);
