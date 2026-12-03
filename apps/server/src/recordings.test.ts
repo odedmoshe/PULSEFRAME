@@ -218,7 +218,7 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
       expect(await errOf(put(w, id2, 0, Buffer.alloc(10)))).toBe(`507 ${RECORDING_API.diskFull.code}`);
       expect(job(w, id2).status).toBe('canceled');
     } finally { await close(w); }
-  });
+  }, 120_000); // test harness limit as the file's other tests that wait for a real import (final audit F1: 5.0–6.7 s in the whole suite, under 1 s alone)
 
   it('a parts/bytes mismatch keeps the take as interrupted with `missing`; no part at all imports nothing (partsMissing / recording_empty, a voice take too)', async () => {
     const w = world();
@@ -273,7 +273,7 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
       expect([a.kind, a.conform, a.duration]).toEqual(['audio', undefined, { value: '1', timescale: 1 }]);
       expect(a.provenance.upload?.recording).toEqual({ kind: 'voice', session: VOICE.session, mime: 'audio/wav', startOffsetUs: 120_000, voiceOver });
     } finally { await close(w); }
-  });
+  }, 120_000); // test harness limit as the file's other tests that wait for a real import (final audit F1: 5.0–6.7 s in the whole suite, under 1 s alone)
 
   it('discard and cancel remove the part and import nothing; the idle limit finishes a silent take as interrupted and cancels an empty one', async () => {
     const w = world({ idleMs: 150 });
@@ -302,7 +302,7 @@ describe('the recordings runtime (check 1, verify C5–C7)', () => {
       expect(await errOf(() => w.rt.alive(owner, job(w, d)))).toBe(`409 ${RECORDING_API.closed.code}`);
       await w.queue.wait(imp.id);
     } finally { await close(w); }
-  });
+  }, 120_000); // test harness limit as the file's other tests that wait for a real import (final audit F1: 5.0–6.7 s in the whole suite, under 1 s alone)
 
   it('the page\'s measured startOffsetUs sent in alive is kept: a take finished by the idle limit (or after the server\'s own stop) keeps it instead of 0 (lead, after W1)', async () => {
     const w = world({ cfg: { maxUploadBytes: 100, maxUploadBytesSet: true }, idleMs: 150 });
