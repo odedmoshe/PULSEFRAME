@@ -11,6 +11,7 @@ import { GPU_EFFECT_IDS, GPU_TRANSITION_IDS } from '@pulseframe/core';
 import { drawGraph, evaluate, gpuStatus, initGpu } from '@pulseframe/engine';
 import { ensureFonts } from './fonts.ts';
 import { MediaPool } from './media.ts';
+import { FrameUploader, framesPerBatch } from './frameUpload.ts';
 
 const token = new URLSearchParams(location.hash.slice(1)).get('token');
 const base = `/api/v1/render/${token}`;
@@ -69,37 +70,28 @@ const page = {
     const width = outWidth;
     const height = outHeight;
     const frameBytes = width * height * 4;
-    const perBatch = Math.max(1, Math.min(16, Math.floor((24 << 20) / frameBytes)));
-    let batch = new Uint8Array(frameBytes * perBatch);
-    let n = 0;
-    let first = 0;
-    const ms = { draw: 0, readback: 0, upload: 0 };
+    const ms = { draw: 0, readback: 0 };
     let mark = performance.now();
     const lap = (k: keyof typeof ms) => { const n = performance.now(); ms[k] += n - mark; mark = n; };
-    const flush = async () => {
-      if (!n) return;
-      // Measured in Chromium 153: a Blob body uploads ~13x faster than a typed-array body (docs/BENCHMARKS.md).
-      // Awaiting each POST gives end-to-end backpressure: the server answers only after the encoder accepted the bytes.
-      const r = await fetch(`${base}/frames?first=${first}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: new Blob([batch.subarray(0, n * frameBytes)]) });
+    const uploader = new FrameUploader(frameBytes, framesPerBatch(frameBytes), async (first, body) => {
+      const r = await fetch(`${base}/frames?first=${first}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body });
       if (!r.ok) throw new Error(`frame upload failed: HTTP ${r.status} ${await r.text()}`);
-      first += n;
-      n = 0;
-      lap('upload');
-    };
+    });
     // The frames to draw, in stream order. `first` in the POST stays the position in this stream; the server maps it to the runs.
     const order: number[] = runs ? runs.flatMap(([at, count]) => Array.from({ length: count }, (_, k) => at + k)) : Array.from({ length: frameCount }, (_, i) => i);
     if (order.length !== frameCount) throw new Error(`render runs hold ${order.length} frames, the snapshot ${frameCount}`);
     for (const i of order) {
       await draw(i);
       lap('draw');
-      batch.set(ctx.getImageData(0, 0, width, height).data, n * frameBytes);
+      const rgba = ctx.getImageData(0, 0, width, height).data;
       lap('readback');
-      if (++n === perBatch) await flush();
+      await uploader.push(rgba);
+      mark = performance.now(); // the upload stage is the uploader's own count of the time the page waited for the transfer
     }
-    await flush();
+    await uploader.finish();
     const media = pool.stats();
     await pool.dispose();
-    const stats = { frames: frameCount, stageMs: { draw: Math.round(ms.draw), readback: Math.round(ms.readback), upload: Math.round(ms.upload) }, decoders: { peak: media.peakDecoders, max: media.maxDecoders, opened: media.opened, disposed: media.disposed, refused: media.refused } };
+    const stats = { frames: frameCount, stageMs: { draw: Math.round(ms.draw), readback: Math.round(ms.readback), upload: Math.round(uploader.waitedMs) }, decoders: { peak: media.peakDecoders, max: media.maxDecoders, opened: media.opened, disposed: media.disposed, refused: media.refused } };
     return stats;
   },
 };
