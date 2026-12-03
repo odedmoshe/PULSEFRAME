@@ -259,7 +259,7 @@ describe('the local assistant\'s wording (no money, nothing leaves, reason then 
       expect(en[k]?.trim(), k).toBeTruthy();
       expect(HEBREW.test(en[k]!), k).toBe(false);
     }
-    expect(he['assistant.local.insert']).toBe('הכנס לשורה');
+    expect(he['assistant.local.insert']).toBe('הכנסה לשורה');
     expect(he['assistant.local.badge']).toBe('הצעת העוזר — בדקו לפני Enter');
   });
 });

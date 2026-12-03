@@ -3,6 +3,16 @@ import { createPortal } from 'react-dom';
 import { Keys } from './Kbd.tsx';
 import { TOOLTIP_DELAY_MS, placeTip } from './logic.ts';
 import { DS, cx } from './util.tsx';
+import { hoverMayOpen, notePointerMove, onCloseTips } from './tipQuiet.ts';
+
+// one listener for the page, added when the first tooltip mounts: a pointer move with a distance lets hover open tooltips again
+// after closeAllTips (tipQuiet.ts). Not at import: tests import the design system with a stand-in window.
+let moveListener = false;
+const listenForMoves = () => {
+  if (moveListener || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  moveListener = true;
+  window.addEventListener('pointermove', (e) => notePointerMove(e.movementX, e.movementY), { passive: true, capture: true });
+};
 
 export interface TooltipProps { label: string; keys?: readonly string[]; /** the label says why the control is unavailable */ reason?: boolean; children: ReactElement<{ 'aria-describedby'?: string }> | ReactNode }
 /** Tooltip after 140 ms of hover or on keyboard focus; Escape dismisses. The label is also the accessible description of the control. */
@@ -16,6 +26,8 @@ export function Tooltip({ label, keys, reason, children }: TooltipProps) {
   const show = (immediate = false) => { clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(true), immediate ? 0 : TOOLTIP_DELAY_MS); };
   const hide = () => { clearTimeout(timer.current); setOpen(false); setPos(null); };
   useEffect(() => () => clearTimeout(timer.current), []);
+  // the language toggle (and anything else that turns the layout) closes every tooltip at once
+  useEffect(() => { listenForMoves(); return onCloseTips(hide); }, []);
   useLayoutEffect(() => {
     if (!open || !anchor.current || !tip.current) return;
     const a = anchor.current.getBoundingClientRect(), t = tip.current.getBoundingClientRect();
@@ -24,7 +36,7 @@ export function Tooltip({ label, keys, reason, children }: TooltipProps) {
   if (!label && !keys?.length) return <>{children}</>;
   const child = isValidElement<{ 'aria-describedby'?: string }>(children) ? cloneElement(children, { 'aria-describedby': id }) : children;
   return (
-    <span ref={anchor} className="pf-tip-anchor" onMouseEnter={() => show()} onMouseLeave={hide} onFocus={(e) => { if ((e.target as HTMLElement).matches(':focus-visible')) show(true); }} onBlur={hide}
+    <span ref={anchor} className="pf-tip-anchor" onMouseEnter={() => { if (hoverMayOpen()) show(); }} onMouseLeave={hide} onFocus={(e) => { if ((e.target as HTMLElement).matches(':focus-visible')) show(true); }} onBlur={hide}
       onKeyDown={(e) => { if (e.key === 'Escape' && open) { hide(); } }}>
       {child}
       {open && createPortal(

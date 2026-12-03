@@ -108,12 +108,12 @@ export function TeachDialog({ clipId }: { clipId: string }) {
             <ul aria-labelledby="pf-teach-parts" data-testid={TID.parts}>
               {lesson.parts.map((p) => {
                 const id = `tp-${p.key}`;
-                const pairs = detailPairs(p.detail);
+                const pairs = detailPairs(p.detail, lang);
                 return (
                   <li key={p.key} data-testid={TID.part} data-part={p.key} data-kind={p.kind}>
                     <label htmlFor={id}>
                       <input id={id} type="checkbox" checked={!off.has(p.key)} aria-describedby={pairs.length ? `${id}-d` : undefined} data-testid={TID.partTick} onChange={() => { setOff(flip(off, p.key)); setError(null); setStale(false); }} />
-                      <span><strong>{S.part[p.kind]}</strong>{pairs.length > 0 && <span className="detail" id={`${id}-d`}><bdi dir="ltr">{pairs.join(' · ')}</bdi></span>}</span>
+                      <span><strong>{S.part[p.kind]}</strong>{pairs.length > 0 && <span className="detail" id={`${id}-d`}>{pairs.join(' · ')}</span>}</span>
                     </label>
                   </li>
                 );

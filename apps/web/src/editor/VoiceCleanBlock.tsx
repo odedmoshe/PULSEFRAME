@@ -88,7 +88,7 @@ export const tokensText = (tokens: readonly ReportToken[]): string => tokens.map
 /** Space and Enter on a button of this block press it; they do not reach the editor's play and step shortcuts. */
 const keepButtonKeys = (e: React.KeyboardEvent) => { if ((e.key === ' ' || e.key === 'Enter') && (e.target as HTMLElement).tagName === 'BUTTON') e.stopPropagation(); };
 
-type Status = { kind: 'idle' } | { kind: 'measuring' } | { kind: 'report'; tokens: ReportToken[]; after: string } | { kind: 'text'; text: string };
+type Status = { kind: 'idle' } | { kind: 'measuring' } | { kind: 'applying' } | { kind: 'report'; tokens: ReportToken[]; after: string } | { kind: 'text'; text: string };
 
 export function VoiceCleanBlock({ clip, locked, blocked }: { clip: SoundClip; locked: boolean; blocked: boolean }) {
   const { editor, state } = useEditorState();
@@ -104,7 +104,8 @@ export function VoiceCleanBlock({ clip, locked, blocked }: { clip: SoundClip; lo
   useEffect(() => { setStatus({ kind: 'idle' }); setPlaying(null); }, [clip.id]);
   const c = cleanupOf(clip);
   const strength = cleanupStrengthOf(clip);
-  const measuring = status.kind === 'measuring';
+  // busy while measuring and while the measured cleanup is committed (the line says which: «מודד…», then «מחיל…»)
+  const measuring = status.kind === 'measuring' || status.kind === 'applying';
   const off = locked || blocked;
   const player = editor.player;
   const why = locked ? s('disabledLocked') : blocked ? s('disabledTimeMap') : null;
@@ -129,6 +130,7 @@ export function VoiceCleanBlock({ clip, locked, blocked }: { clip: SoundClip; lo
     const tokens = reportTokens(check.report, lang);
     if (!ops.length) { say({ kind: 'report', tokens, after: s('nothingApplied') }); return; }
     // the candidates go in as measured, as ONE commit: one revision, one undo «ניקוי קול»
+    say({ kind: 'applying' });
     const r = await editor.commit(ops, s('undoLabel'));
     say({ kind: 'report', tokens, after: r ? (ops.length === 1 ? s('appliedOne') : s('applied').replace('{n}', String(ops.length))) : '' });
   };
@@ -154,13 +156,13 @@ export function VoiceCleanBlock({ clip, locked, blocked }: { clip: SoundClip; lo
       <p className="muted afx-note pf-help">{s('what')}</p>
       {why && <p className="afx-note" role="note" id={whyId} data-testid={ID.disabled}>{why}</p>}
       <div className="row vclean-actions">
-        <button type="button" className="primary" data-testid={ID.run} disabled={off || measuring} aria-describedby={why ? whyId : undefined} onClick={() => void run()}>{measuring ? s('measuring') : s('run')}</button>
+        <button type="button" className="primary" data-testid={ID.run} disabled={off || measuring} aria-describedby={why ? whyId : undefined} onClick={() => void run()}>{status.kind === 'measuring' ? s('measuring') : status.kind === 'applying' ? s('applying') : s('run')}</button>
         <label className="check">
           <input type="checkbox" checked={scopeAsset} disabled={off || measuring} data-testid={ID.scopeAsset} onChange={(e) => setScopeAsset(e.target.checked)} /> {s('scopeAsset')}
         </label>
       </div>
       <p className="afx-note vclean-status" role="status" aria-live="polite" data-testid={ID.status}>
-        {status.kind === 'measuring' ? s('measuring') : status.kind === 'text' ? status.text : status.kind === 'report' ? (
+        {status.kind === 'measuring' ? s('measuring') : status.kind === 'applying' ? s('applying') : status.kind === 'text' ? status.text : status.kind === 'report' ? (
           <>{status.tokens.map((x, i) => <Fragment key={i}>{'t' in x ? x.t : <bdi dir="ltr">{x.n}</bdi>}</Fragment>)}{status.after ? `. ${status.after}` : ''}</>
         ) : ''}
       </p>

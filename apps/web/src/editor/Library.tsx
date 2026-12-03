@@ -126,8 +126,10 @@ function ImportButton() {
   return (
     <span className="pf-bw-import-group">
       <DropChip />
-      <label className={`pf-btn pf-btn-primary pf-btn-sm pf-bw-import${!doc ? ' is-disabled' : ''}`} aria-busy={uploading || undefined}>
-        <ArrowUpFromLine size={16} strokeWidth={1.75} aria-hidden="true" /><span className="pf-btn-label">{uploading ? t('media.uploading') : S.import}</span>
+      {/* while the project loads (no document yet) the button says so at full contrast, as a state to read, not a dimmed control
+          (visual audit 2026-12-02: the dimmed «ייבוא» measured 3.05:1); the picker itself waits until the project is there */}
+      <label className={`pf-btn pf-btn-primary pf-btn-sm pf-bw-import${!doc ? ' is-loading' : ''}`} aria-busy={uploading || !doc || undefined} data-state={!doc ? 'loading' : uploading ? 'uploading' : 'ready'}>
+        <ArrowUpFromLine size={16} strokeWidth={1.75} aria-hidden="true" /><span className="pf-btn-label">{!doc ? t('app.loading') : uploading ? t('media.uploading') : S.import}</span>
         <input type="file" multiple accept={ACCEPT} disabled={!doc} data-testid="file-input" onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; if (fs.length) void editor.importFiles(fs); }} />
       </label>
       <ImportMenu />

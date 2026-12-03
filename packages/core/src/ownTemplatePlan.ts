@@ -13,6 +13,7 @@
  *   dropped, or that has nothing left inside the used slots, is absent (warning items_dropped in the planner).
  * The step builders below are shared by the planner and ownTemplateOpCount (C8), so the count at save is the plan's count.
  */
+import { pushLine, type TemplateLine } from './templatePlanLines.ts';
 import * as T from '@pulseframe/time';
 import { TICKS_PER_BEAT, type TemplateDef, type TemplateInput, type TemplateStep } from './templateContract.ts';
 import type { Grid } from './templatePlan.ts';
@@ -33,6 +34,8 @@ export interface OwnSlotPlacement {
   /** The music clip's sourceIn shift on the file's clock (C3), or null without a music file. */
   musicSourceIn: RT | null;
   basis: string[];
+  /** The same lines as codes with parameters (templatePlanLines.ts), for the interface's own wording. */
+  basisLines: TemplateLine[];
 }
 /** Where the beats of the plan come from: a placed music file, built-in music made to measure, or nothing (a steady grid). */
 export type OwnGridSource = { kind: 'file'; sourceIn: RT } | { kind: 'builtin' } | { kind: 'none' };
@@ -48,7 +51,7 @@ export function foldBpm(bpm: number): number {
 const tempoFactor = (tempo: TemplateInput['tempo']): [bigint, bigint] => (tempo === 'half' ? [2n, 1n] : tempo === 'double' ? [1n, 2n] : [1n, 1n]);
 
 export function placeOwnSlots(d: OwnTemplateDef, o: { grid: Grid; at: RT; tempo: TemplateInput['tempo']; rate: { num: number; den: number }; useCount: number; source?: OwnGridSource }): OwnSlotPlacement {
-  const own = d.own, [fn, fd] = tempoFactor(o.tempo), basis: string[] = [];
+  const own = d.own, [fn, fd] = tempoFactor(o.tempo), basis: string[] = [], basisLines: TemplateLine[] = [];
   const source = o.source ?? { kind: 'none' as const };
   const beats = own.axis === 'beats';
   const lead = BigInt(own.lead);
@@ -60,7 +63,7 @@ export function placeOwnSlots(d: OwnTemplateDef, o: { grid: Grid; at: RT; tempo:
     // position lead + (p − lead)·fn/fd ticks = (lead·fd + (p − lead)·fn) / (fd·192) beats
     const pos = (p: number): [bigint, bigint] => [lead * fd + (BigInt(p) - lead) * fn, fd * tpb];
     const leadAt = o.grid.timeAt(lead, tpb);
-    if (!leadAt) return { raw: [], dropped: d.slots.slice(0, o.useCount).map((s) => s.key), items: new Map(), musicSourceIn: null, basis };
+    if (!leadAt) return { raw: [], dropped: d.slots.slice(0, o.useCount).map((s) => s.key), items: new Map(), musicSourceIn: null, basis, basisLines };
     const shift = T.sub(leadAt, o.at); // time(lead) on the grid, measured from the anchor
     timeOf = (p) => { const [n, q] = pos(p); const t = o.grid.timeAt(n, q); return t ? T.sub(t, shift) : null; };
     if (source.kind === 'file') musicSourceIn = T.add(source.sourceIn, shift);
@@ -69,12 +72,12 @@ export function placeOwnSlots(d: OwnTemplateDef, o: { grid: Grid; at: RT; tempo:
       const phase = lead % tpb, origin = o.grid.timeAt(0n, 1n)!;
       musicSourceIn = phase ? T.sub(o.grid.timeAt(phase, tpb)!, origin) : null;
     }
-    basis.push(`saved from a film: each cut sits at an exact position in 1/${TICKS_PER_BEAT} beats from a bar start; the first picture starts at the anchor${source.kind === 'file' ? ' and the music is entered that much later (its first bar start plus the lead)' : source.kind === 'builtin' ? (musicSourceIn ? ' and the built-in music is entered at the same place within its first beat (version 1 keeps the phase within one beat, not the whole bar)' : '') : ''}`);
-    if (source.kind === 'file') basis.push('between two measured beats a cut lies the same fraction of the way between them as in the film it was saved from (a definition, not a measurement of the music)');
+    pushLine(basis, basisLines, { code: 'own_beats', p: { ticks: TICKS_PER_BEAT, source: source.kind, builtinPhase: source.kind === 'builtin' && !!musicSourceIn } });
+    if (source.kind === 'file') pushLine(basis, basisLines, { code: 'own_beats_fraction', p: {} });
   } else {
     const r = own.rate;
     timeOf = (p) => T.add(o.at, T.rt(BigInt(p) * fn * BigInt(r.den), Number(fd * BigInt(r.num))));
-    basis.push(`saved from a film without one followable music: each cut sits at its own frame count of the film (${r.num}/${r.den} frames a second)${o.tempo !== 'normal' ? `, ${o.tempo} tempo` : ''}`);
+    pushLine(basis, basisLines, { code: 'own_frames', p: { num: r.num, den: r.den, tempo: o.tempo } });
   }
   // ----- slots: cumulative positions; a slot that would end past the grid's last beat is dropped with every slot after it -----
   const raw: OwnSlotPlacement['raw'] = [], dropped: string[] = [];
@@ -100,7 +103,7 @@ export function placeOwnSlots(d: OwnTemplateDef, o: { grid: Grid; at: RT; tempo:
     const a = timeOf(from), b = timeOf(to);
     if (a && b) items.set(x.key, [a, b]);
   }
-  return { raw, dropped, items, musicSourceIn, basis };
+  return { raw, dropped, items, musicSourceIn, basis, basisLines };
 }
 
 // ---------- the step builders (the planner and ownTemplateOpCount use the same ones, C8) ----------

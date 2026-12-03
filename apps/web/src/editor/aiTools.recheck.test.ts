@@ -120,7 +120,7 @@ describe('strings: every setup state and every publication blocker has Hebrew an
     expect(AI_STRINGS.he.placeAnyway).toBe('מקם בכל זאת');
     expect(AI_STRINGS.he.notTested).toBe('מה לא נבדק');
     expect((dictionaries.he as Record<string, string>)['ai.review.machine']).toBe('תרגום מכונה · לא נבדק');
-    expect((dictionaries.he as Record<string, string>)['ai.review.mark']).toBe('סמן כנבדק');
+    expect((dictionaries.he as Record<string, string>)['ai.review.mark']).toBe('סימון כנבדק');
   });
 });
 

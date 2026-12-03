@@ -53,7 +53,8 @@ async function main() {
     const plan = (await call(`/projects/${pid}/exports/plan`, {})).body;
     const m = plan.manifest;
     check('plan lists exact dependencies: asset content hash, bundled font files with SHA-256, engine versions, output geometry', plan.blockers.length === 0 && m.assets[0].contentHash === up.asset.contentHash && m.fonts[0].family === 'Heebo' && m.fonts[0].files.length >= 2 && m.fonts[0].files.every((x: any) => /^[0-9a-f]{64}$/.test(x.sha256)) && m.engine.compositor === 'canvas2d/1' && m.output.frames === 120 && m.output.width === 640, { fonts: m.fonts[0].files.map((x: any) => x.name), engine: m.engine });
-    check('size estimate is labelled as an estimate with its basis', typeof m.estimate.bytes === 'number' && /heuristic/.test(m.estimate.basis), m.estimate);
+    // audit 2026-12-03 (E2): a fixed bits-per-pixel figure planned 22.3 MB for a 0.75 MB file; a size is now shown only once measured
+    check('no size is given as a figure before one was measured: bytes null, and the basis says why', m.estimate.bytes === null && /^not estimated: no export of this project/.test(m.estimate.basis), m.estimate);
     { const after = (await call(`/projects/${pid}/history?since=0`)).body.events.length; check('planning started nothing', historyBeforePlan >= 2 && after === historyBeforePlan, { historyBeforePlan, after }); }
     await call(`/projects/${pid}/transactions`, { ops: [{ op: 'update_text', args: { clipId: textId, style: { fontFamily: 'Not Installed Sans' } } }] });
     const blockedFont = await call(`/projects/${pid}/exports`, {});
@@ -77,6 +78,8 @@ async function main() {
     const raw1 = ff(['-i', f1, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
     const codes1 = Array.from({ length: 30 }, (_, k) => readBarcode(raw1.subarray(k * 320 * 180 * 3, (k + 1) * 320 * 180 * 3), 320, 3, { x: 0, y: 0, w: 320, h: 180 }));
     check('MP4 range [45,75) at half size, draft: exactly 30 frames, 320x180, each showing source frames 45..74', j1.status === 'succeeded' && v1.width === 320 && v1.height === 180 && Number(v1.nb_frames) === 30 && codes1.every((c, k) => c === 45 + k), { codes: [codes1[0], codes1[29]], bytes: j1.output.bytes, estimate: j1.output.estimate });
+    const replanned = (await call(`/projects/${pid}/exports/plan`, { range: { startFrame: 0, endFrame: 60 }, scale: 0.5, quality: 'draft' })).body.manifest.estimate;
+    check('after it, the plan at the same settings scales that file\'s measured bytes per frame (60 frames = twice its 30), and names it', replanned.bytes === Math.round((j1.output.bytes / 30) * 60) && replanned.from?.jobId === j1.id && /^measured: /.test(replanned.basis), { replanned, measuredBytes: j1.output.bytes });
     check('range audio is cut by absolute samples: 1.000 s, and the beep of second 2 lands 0.5 s into the range', Math.abs(Number(a1.duration) - 1) < 0.03 && (() => { const pcm = ff(['-i', f1, '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-f', 's16le', '-']); for (let i = 0; i < pcm.length / 2; i++) if (Math.abs(pcm.readInt16LE(i * 2)) > 6000) return Math.abs(i / 48000 - 0.5) < 1 / 30; return false; })(), { audioSeconds: a1.duration });
     const j2 = await waitJob((await call(`/projects/${pid}/exports`, { format: 'webm-vp9-opus', quality: 'standard', range: { startFrame: 0, endFrame: 60 } })).body.jobId);
     const f2 = await download(j2.id, 'out.webm');

@@ -397,8 +397,10 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
       const free = freeBytes(store.dataDir);
       if (free !== null && free - deps.reserveBytes < need) return fail(job, 'disk_full', 'there is not enough free disk space to convert this file', 507, { needBytes: need, freeBytes: free, reserveBytes: deps.reserveBytes }, 'Free some disk space, then retry the file.');
       let last = 0;
-      let lastAt = now();
       store.updateJob(jobId, { status: 'running', stage: convertingStage(0) });
+      // the gap is counted from when a write ENDED (final audit F1): counted from before it, a slow database write under load let
+      // watchers see two progress rows less than a second apart
+      let lastAt = now();
       const started = now();
       let c;
       try {
@@ -407,8 +409,9 @@ export function createImportQueue(deps: ImportQueueDeps): ImportQueue {
           onProgress: (pct) => {
             const t = now();
             if (pct <= last || t - lastAt < IMPORT_PROGRESS_MS || stopped || ac.signal.aborted) return;
-            last = pct; lastAt = t;
+            last = pct;
             store.updateJob(jobId, { stage: convertingStage(pct) });
+            lastAt = now();
           },
           onRemaining: (seconds) => { if (!stopped && !ac.signal.aborted) remaining.set(jobId, seconds); },
         });

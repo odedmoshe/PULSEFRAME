@@ -37,10 +37,12 @@ import { useChrome } from './chromeState.ts';
 import { Copilot } from './Copilot.tsx';
 import { VersionsButton } from './craft/VersionsButton.tsx';
 import { InterruptedWork } from './InterruptedWork.tsx';
-import { interruptedCount } from './interruptedWork.ts';
+import { INTERRUPTED_STRINGS, interruptedCount, interruptedRows } from './interruptedWork.ts';
 import './inspector.css';
 import { PEARLS_UI_BUILT } from './pearls/PearlsList.tsx';
 import { ScreenTimePanel } from './pearls/ScreenTimePanel.tsx';
+import { SUBJECT_UI_BUILT } from './subject/subject.contract.ts';
+import { SubjectRow } from './subject/SubjectRow.tsx';
 import { TeachChip } from './teach/TeachChip.tsx';
 import { focusNow } from '../ds/focus.ts';
 import { FOCUS_APPROVALS_EVENT } from './focusRequests.ts';
@@ -72,6 +74,8 @@ export function panelTab(target: PanelTarget, kind: string): ObjectTab | null {
     case 'transition': return 'transition';
     case 'sound': return 'audio';
     case 'replace': return kind === 'sound' ? 'beat' : 'basic';
+    // «מאחורי הדמות» of a title or a drawing is on its Place tab, the subject of a picture on its Mask tab (InspectorObject.tsx)
+    case 'subject': return kind === 'text' || kind === 'drawn' ? 'place' : kind === 'video' || kind === 'image' ? 'mask' : null;
     default: return null;
   }
 }
@@ -79,6 +83,8 @@ export function panelTab(target: PanelTarget, kind: string): ObjectTab | null {
 const PANEL_FOCUS: Partial<Record<PanelTarget, string>> = {
   speed: '[data-testid=clip-speed]', animation: '[data-testid=text-animation], [data-testid=animate-controls]', transition: '[data-testid=transition-type], [data-testid=transition-controls]',
   replace: '[data-testid=replace-media-block]', sound: '[data-testid=insp-panel-audio]',
+  // the format view's row (SubjectRow, at the top of the clip page) first, else the selected clip's «מאחורי הדמות» block
+  subject: '[data-testid=subject-row], [data-testid=behind-section], [data-testid=behind-subject-section]',
 };
 /** Opens the closed section around `el` (its toggle), scrolls it into view and moves the focus to its first control. */
 /** Scroll the control (or the first control inside it) into view and focus it, now: the caller has made sure it is shown (see the layout effect in Inspector). */
@@ -126,6 +132,8 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
   const waiting = state.proposals.length + state.approvals.length;
   // interrupted work (InterruptedWork.tsx) also offers the «סקירה» page it sits on; the badge still counts proposals and approvals only
   const interrupted = useSyncExternalStore(interruptedCount.subscribe, interruptedCount.get, () => 0);
+  // and its own count on the tab, with its own name: interrupted or failed work that can be started again
+  const interruptedN = useSyncExternalStore(interruptedRows.subscribe, interruptedRows.get, () => 0);
   const pages = pagesFor(state.workspace, { custom, waiting: waiting + interrupted, flat });
   // The mode narrows the panels on offer. Choosing a mode shows its first panel; a panel that is no longer offered gives way to the first one.
   const lastWs = useRef(state.workspace);
@@ -281,6 +289,9 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
               {id === 'review' && waiting > 0 && (
                 <span className="tab-badge" role="img" aria-label={`${waiting} ${t('inspector.tab.review.badge')}`} data-testid="inspector-review-badge">{waiting}</span>
               )}
+              {id === 'review' && interruptedN > 0 && (
+                <span className="tab-badge is-attention" role="img" aria-label={INTERRUPTED_STRINGS[state.lang].badge(interruptedN)} title={INTERRUPTED_STRINGS[state.lang].badge(interruptedN)} data-testid="inspector-review-interrupted">{interruptedN}</span>
+              )}
             </button>
           ))}
         </div>
@@ -294,6 +305,9 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
         </div>
         {/* «למדו אותי פעם אחת» (wave 8 teach): «למדתי N שלבים מהקליפ הזה · החילו גם על…» under the clip header (teach/TeachChip.tsx; nothing until W1 and W3) */}
         <TeachChip />
+        {/* the subject tools of a viewed format («לחצו על הדמות», «עקבו אחרי הדמות», «כמה קרוב» and the result): here rather than under the
+            picture, where the transport bar has one row (round 2 V3 of the visual audit); SubjectRow draws nothing while no format is viewed */}
+        {SUBJECT_UI_BUILT && <SubjectRow />}
         {flat && (
           <div className="pf-sections-bar" role="group" aria-label={SECTION_STRINGS[state.lang].group}>
             <span className="muted">{S.allToolsOn}</span>

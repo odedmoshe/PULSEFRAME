@@ -204,12 +204,23 @@ function spokenChips(doc: ProjectDocument, c: MediaClip, pps: number): { mode: '
 }
 
 // ---------- markers ----------
-/** Shown while the playhead rests on a user marker: name, colour and removal, each an ordinary committed edit. */
+/** The flag of a user marker on the ruler (its card opens from it: markerFlag finds it again to give the focus back). */
+const markerFlag = (id: string) => document.querySelector<HTMLElement>(`[data-testid=user-marker][data-marker-id="${CSS.escape(id)}"]`);
+/**
+ * The card of the chosen user marker (editor.state.markerSel): name, colour and removal, each an ordinary committed edit.
+ * It opens only for a chosen marker, never merely because the playhead rests on one (lead decision G2, 2026-12-03: it covered
+ * the first clip of the top lane). Keyboard: Tab from the marker's flag enters it, Shift+Tab from its first control goes back
+ * to the flag, Escape closes it and gives the focus to the flag.
+ */
 function MarkerBar({ marker, left }: { marker: Marker; left: number }) {
   const { editor, t } = useEditorState();
   const update = (args: Record<string, unknown>) => void editor.commit([{ op: 'update_marker', args: { markerId: marker.id, ...args } }], 'Update marker');
+  const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const flag = markerFlag(marker.id); editor.selectMarker(null); flag?.focus(); return; }
+    if (e.key === 'Tab' && e.shiftKey && e.target === e.currentTarget.querySelector('input')) { const flag = markerFlag(marker.id); if (flag) { e.preventDefault(); flag.focus(); } }
+  };
   return (
-    <div className="marker-bar" data-testid="marker-bar" role="group" aria-label={t('marker.edit')} dir={editor.getState().lang === 'he' ? 'rtl' : 'ltr'} style={{ left }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="marker-bar" data-testid="marker-bar" data-marker-id={marker.id} data-popover="marker" role="group" aria-label={t('marker.edit')} dir={editor.getState().lang === 'he' ? 'rtl' : 'ltr'} style={{ left }} onPointerDown={(e) => e.stopPropagation()} onKeyDown={onKey}>
       <i className={`marker-dot ${marker.color}`} aria-hidden="true" />
       <input key={`${marker.id}:${marker.label}`} type="text" dir="auto" maxLength={200} defaultValue={marker.label} placeholder={t('marker.label')} aria-label={t('marker.label')} data-testid="marker-label"
         onBlur={(e) => { if (e.currentTarget.value !== marker.label) update({ label: e.currentTarget.value }); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
@@ -220,11 +231,10 @@ function MarkerBar({ marker, left }: { marker: Marker; left: number }) {
     </div>
   );
 }
-/** The marker editor follows the playhead, so it listens to the player on its own. */
+/** The chosen marker's card, at its flag (closed when the marker is gone). */
 function MarkerSlot({ markers, pps, head }: { markers: Marker[]; pps: number; head: number }) {
-  const { editor, state } = useEditorState();
-  void state.tick;
-  const here = markers.find((m) => T.frameIndexAt(m.time, editor.rate) === editor.frame);
+  const { state } = useEditorState();
+  const here = state.markerSel ? markers.find((m) => m.id === state.markerSel) : undefined;
   return here ? <MarkerBar marker={here} left={head + T.toSeconds(here.time) * pps} /> : null;
 }
 
@@ -929,14 +939,22 @@ export function Timeline() {
             </div>
             <div className="tl-top-lanes">
               <PulseStrip model={pulse.model} pps={pps} lang={lang} onSeekFrame={(f) => editor.seek(f)} truncatedTitle={t('timeline.markers.truncated')} />
-              <div className="ruler" data-testid="ruler" data-mode={rulerMode} onPointerDown={scrub.onRulerDown}>
+              <div className="ruler" data-testid="ruler" data-mode={rulerMode} onPointerDown={(e) => { editor.selectMarker(null); scrub.onRulerDown(e); }}>
                 {rulerMode === 'time'
                   ? Array.from({ length: Math.floor(Math.max(totalSeconds + 80 / pps, (view.width - head) / pps) / step) + 1 }, (_, i) => <span key={i} className="num" style={{ left: i * step * pps }}>{rulerLabel(i * step, step)}</span>)
                   : pulse.model.beats.filter((b) => b.n !== null && (b.n - 1) % labelsEvery === 0).map((b) => <span key={b.frame} className="num" style={{ left: b.s * pps }}>{b.n}</span>)}
                 {userMarkers.map((m) => (
                   <button key={m.id} type="button" className={`user-marker ${m.color}`} data-testid="user-marker" data-marker-id={m.id} data-frame={T.frameIndexAt(m.time, rate)} style={{ left: T.toSeconds(m.time) * pps }}
                     title={m.label || t('marker.unnamed')} aria-label={`${m.label || t('marker.unnamed')} ${T.toTimecode(m.time, rate)}`}
-                    onPointerDown={(e) => e.stopPropagation()} onClick={() => editor.seek(T.frameIndexAt(m.time, rate))}>
+                    aria-expanded={state.markerSel === m.id}
+                    onPointerDown={(e) => e.stopPropagation()} onClick={() => { editor.seek(T.frameIndexAt(m.time, rate)); editor.selectMarker(m.id); }}
+                    onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) editor.selectMarker(m.id); }}
+                    onKeyDown={(e) => {
+                      // the card is drawn after the lanes: Tab from the flag of the open card enters it
+                      if (e.key !== 'Tab' || e.shiftKey || state.markerSel !== m.id) return;
+                      const first = document.querySelector<HTMLElement>(`[data-testid=marker-bar][data-marker-id="${CSS.escape(m.id)}"] input`);
+                      if (first) { e.preventDefault(); first.focus(); }
+                    }}>
                     {m.label && <bdi>{m.label}</bdi>}
                   </button>
                 ))}

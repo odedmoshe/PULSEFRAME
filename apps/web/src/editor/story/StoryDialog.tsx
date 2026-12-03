@@ -96,8 +96,10 @@ function StoryDialogBody({ lang }: { lang: 'he' | 'en' }): ReactElement {
       if (view.blocking.length) { setError(view.blocking[0]!.message); return; }
       const r = await api.applyStory(doc.id, params, view.revision);
       editor.setStoryRun({ runId: r.runId, params, picks: r.picks, excluded: r.excluded, chips: r.chips });
-      await editor.load(doc.id);
-      if (alive.current) close();
+      // built: the dialog closes at once, then the project is read again (audit 2026-12-02: the result bar showed over a dialog
+      // still open for that round trip, and the editor looked undecided). A failed read is said by the editor's error bar.
+      close();
+      await editor.load(doc.id).catch(editor.fail);
     } catch (e) { if (alive.current) fail(e); } finally { if (alive.current) setBusy(null); }
   };
 

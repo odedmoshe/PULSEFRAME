@@ -67,6 +67,7 @@
     "proof:phase9": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/phase9-proof.ts",
     "proof:speed": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/speed-proof.ts",
     "proof:creative": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/creative-tools-proof.ts",
+    "proof:creator-journey": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/creator-journey-proof.ts",
     "shots": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/design-shots.ts",
     "shots:review": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/design-review-shots.ts",
     "proof:phase12": "tsx --import ./packages/evals/src/proof-mode.ts packages/evals/src/phase12-proof.ts",

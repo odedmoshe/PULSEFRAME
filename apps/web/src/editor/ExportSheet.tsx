@@ -351,7 +351,7 @@ function Preview({ lead, S, lang, frame, revision, sec, frames, choices, ...rest
   const fitPlan = usePick().fit;
   const variant = lead.variantId ? doc.variants?.[lead.variantId] : null;
   const safe = variant?.safeArea ?? (lead.kind === 'profile' ? FORMAT_SAFE(lead.profileId) : null);
-  // the server's plan carries a size estimate only when it has a basis; otherwise none is shown
+  // the server's plan carries a size only when it was measured (this project's last export at these settings); otherwise none is shown
   useEffect(() => {
     let dead = false;
     setBytes(null);

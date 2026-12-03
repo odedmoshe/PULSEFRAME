@@ -163,6 +163,9 @@ body :focus-visible { outline-color: var(--pf-focus); }
 .pf-tab { position: relative; flex: 1 1 0; min-inline-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-block-size: 44px; padding: 6px 4px 5px; border: 0; border-radius: var(--pf-r-sm); background: transparent; color: var(--pf-text-2); font-size: var(--pf-fs-xs); line-height: 15px; font-weight: var(--pf-fw-medium); white-space: nowrap; cursor: pointer;
   transition: background-color var(--pf-dur-base) var(--pf-ease-out), color var(--pf-dur-base); }
 .pf-tabs.is-collapsed .pf-tab { min-block-size: var(--pf-h-md); }
+/* a label longer than its share of the strip breaks onto a second line instead of running into its neighbour (visual audit round 2:
+   the audio drawer's «Sound effects · Built-in music · From the library» ran together in English at 1440×900) */
+.pf-tab-label { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
 .pf-tab:hover:not(:disabled) { color: var(--pf-text); background: var(--pf-surface-3); }
 .pf-tab.is-on { background: var(--pf-surface-4); color: var(--pf-text); box-shadow: 0 0 0 1px var(--pf-line-strong), var(--pf-hilite); }
 .pf-tab.is-on .pf-ico { color: var(--pf-frame); }

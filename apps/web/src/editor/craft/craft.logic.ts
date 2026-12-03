@@ -267,10 +267,20 @@ export const restoresRows = (d: DiffSummary): { restored: DiffRow[]; kept: DiffR
 /** Regions the restore removes or changes: above 0 the second confirmation is needed. */
 export const privacyAtStake = (d: DiffSummary): number => d.privacy.removed + d.privacy.changed;
 /** «גרסה 4 · 25.11 14:32»: the next number after the largest «גרסה N» already used (else the count + 1), and the time. */
-export function defaultVersionName(lang: Lang, existing: readonly string[], now: Date): string {
+/** The number the next saved version takes: after the largest «גרסה N» / "Version N" already used, else the count + 1. */
+export function nextVersionNumber(existing: readonly string[]): number {
   let max = 0;
   for (const n of existing) { const m = /^(?:גרסה|Version) (\d+)/.exec(n); if (m) max = Math.max(max, Number(m[1])); }
-  const n = Math.max(max, existing.length) + 1;
+  return Math.max(max, existing.length) + 1;
+}
+/**
+ * The name a save uses (audit follow-up 2026-12-03, final pass 1 #4): what the person typed, or, while the field is empty, the
+ * default offered in it (its placeholder). The field is no longer prefilled, so a late answer from the server can never replace
+ * what is in it; it only updates the offer.
+ */
+export const versionNameToSave = (typed: string, offered: string): string => typed.trim() || offered;
+export function defaultVersionName(lang: Lang, existing: readonly string[], now: Date): string {
+  const n = nextVersionNumber(existing);
   const p = (x: number) => String(x).padStart(2, '0');
   return `${say(lang, 'saveDefault', { n })} · ${p(now.getDate())}.${p(now.getMonth() + 1)} ${p(now.getHours())}:${p(now.getMinutes())}`;
 }

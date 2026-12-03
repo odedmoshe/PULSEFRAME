@@ -27,7 +27,7 @@ export const SHORTS_HE = {
   'shorts.platform.unverified': 'לא אומת',
   // honest states
   'shorts.noTranscript': 'אין תמליל — הגבולות לפי הפסקות וסצנות', 'shorts.transcribe': 'תמלל',
-  'shorts.noScenes': 'אין עדיין ניתוח חיתוכים לקובץ הזה', 'shorts.findCuts': 'מצא חיתוכים',
+  'shorts.noScenes': 'אין עדיין ניתוח חיתוכים לקובץ הזה', 'shorts.findCuts': 'מציאת חיתוכים',
   'shorts.trackingUnavailable': 'אין מסלול מעקב לקובץ הזה; אפשר למרכז או להשתמש ברקע מטושטש',
   'shorts.notBuilt': 'החלק הזה של הקטעים הקצרים עוד לא נבנה בגרסה הזו',
   'shorts.upscaled': 'התמונה תוגדל מעבר לגודל המקור, ולכן עשויה להיראות רכה יותר',

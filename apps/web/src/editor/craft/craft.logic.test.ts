@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, type DiffSummary, type OpCall, type ProjectDocument, type TextMatch } from '@pulseframe/core';
-import { counted, defaultVersionName, diffSentence, findQueryOf, DEFAULT_FIND, frameState, groupMatches, laterThatStayed, listKey, nameProblem, pasteTargets, replaceablePicks, replacePlanOf, rippleNotice, say, snippetOf, stepFrame, timeLine, privacyAtStake } from './craft.logic.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { counted, defaultVersionName, nextVersionNumber, versionNameToSave, diffSentence, findQueryOf, DEFAULT_FIND, frameState, groupMatches, laterThatStayed, listKey, nameProblem, pasteTargets, replaceablePicks, replacePlanOf, rippleNotice, say, snippetOf, stepFrame, timeLine, privacyAtStake } from './craft.logic.ts';
 
 const R = { num: 30000, den: 1001 };
 describe('the time field line', () => {
@@ -143,5 +145,22 @@ describe('find groups (visual audit 2026-12-02)', () => {
     const m = { at: { kind: 'title' }, sequenceId: doc.mainSequenceId, kind: 'title', variantId: null, text: 'נעה', spans: [[0, 3]] } as unknown as Parameters<typeof groupMatches>[1][number];
     expect(groupMatches(doc, [m], 'he')[0]!.label.startsWith('ראשי · ')).toBe(true);
     expect(groupMatches(doc, [m], 'en')[0]!.label.startsWith('Main · ')).toBe(true);
+  });
+});
+
+// (supersedes the test of 2026-12-03 that pinned the prefilled field's late update: the field is no longer prefilled)
+describe('the version name field offers the default only while it is empty, and the hint names the number (audit follow-up 2026-12-03)', () => {
+  it('a typed name is saved as typed; an empty field saves the offered default', () => {
+    expect(versionNameToSave('  לפני הקיצור ', 'גרסה 2 · 03.12 01:36')).toBe('לפני הקיצור');
+    expect(versionNameToSave('   ', 'גרסה 2 · 03.12 01:36')).toBe('גרסה 2 · 03.12 01:36');
+    expect(nextVersionNumber(['גרסה 3 · x', 'אחר'])).toBe(4);
+    expect(nextVersionNumber([])).toBe(1);
+  });
+  it('SaveVersionField: the field starts empty with the default as its placeholder; the server\'s answer changes only the offer; the hint says the number', () => {
+    const code = fs.readFileSync(path.join(import.meta.dirname, 'SaveVersionField.tsx'), 'utf8');
+    expect(code).toMatch(/useState\(''\)/);
+    expect(code).toMatch(/placeholder=\{offered\}/);
+    expect(code).not.toMatch(/setName\(\(cur\)/);
+    expect(code).toMatch(/say\(lang, 'saveHintN', \{ n: nextVersionNumber\(existing\) \}\)/);
   });
 });

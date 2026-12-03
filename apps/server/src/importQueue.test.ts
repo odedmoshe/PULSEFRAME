@@ -241,6 +241,20 @@ describe('import queue: the lane, progress and order', () => {
     }
     expect(Math.max(...pct)).toBeLessThanOrEqual(99);
   }, 180_000);
+
+  it('a slow progress write does not bring the next one sooner: the second is counted from when the first was written (final audit F1)', async () => {
+    // under load a database write can take tens of milliseconds; the gap used to be counted from before the write, so watchers saw
+    // two progress rows 969 ms apart in the whole-suite run of 2026-12-03. Labelled stand-in: each 'converting:' write is held 300 ms.
+    const w = world();
+    const write = w.store.updateJob.bind(w.store);
+    w.store.updateJob = (id, patch) => { const r = write(id, patch); if (/^converting:/.test(patch.stage ?? '')) { const t = Date.now(); while (Date.now() - t < 300) { /* held */ } } return r; };
+    const row = await send(w, hevc('progress-slow-write', { size: '1280x720', seconds: 10 }));
+    await w.queue.wait(row.id);
+    const writes = w.events.filter((e) => e.row.id === row.id && /^converting:/.test(e.row.stage ?? ''));
+    expect(writes.length).toBeGreaterThanOrEqual(2);
+    // a write's event comes at the start of its 300 ms hold; the next may only be decided a second after the hold ended
+    for (let i = 1; i < writes.length; i++) expect(writes[i]!.at - writes[i - 1]!.at).toBeGreaterThanOrEqual(1300 - 10);
+  }, 180_000);
 });
 
 describe('import queue: restart and recovery', () => {

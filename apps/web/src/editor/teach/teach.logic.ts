@@ -4,8 +4,9 @@
  * network here, so teach.logic.test.ts runs it without a browser. `planApplyLesson` is taken as a parameter (default: core's) so a test
  * can pass a labelled stand-in while the lesson routine is not merged; the product always passes core's.
  */
+import { propertyPair } from '@pulseframe/i18n';
 import * as T from '@pulseframe/time';
-import { EFFECTS, LESSON_LIMITS, lessonArgsOf, planApplyLesson, type ApplyLessonArgs, type DerivedLesson, type LessonPlan, type ProjectDocument } from '@pulseframe/core';
+import { EFFECTS, findClip, LESSON_LIMITS, lessonArgsOf, planApplyLesson, type ApplyLessonArgs, type DerivedLesson, type LessonPlan, type ProjectDocument } from '@pulseframe/core';
 import { translateRefusal } from '@pulseframe/i18n';
 import { ApiFailure } from '../../api.ts';
 
@@ -14,6 +15,15 @@ export type Lang = 'he' | 'en';
 /** The chip's clip: the owner's own session, exactly one selected clip, the main version (no format viewed). Null otherwise. */
 export function chipClipId(s: { actor: string | null; selection: readonly string[]; viewVariantId: string | null }): string | null {
   return s.actor === 'user:local' && s.selection.length === 1 && !s.viewVariantId ? s.selection[0]! : null;
+}
+/**
+ * The clip whose lesson the chip asks for: chipClipId, and only while the current document still holds that clip. A selection can
+ * name a clip an undo has just removed (the undo's own revision event names the clip, which used to ask the server again and log a
+ * 404 in the browser console — final audit F3a); a clip the document no longer holds is never asked for.
+ */
+export function lessonClipId(s: { actor: string | null; selection: readonly string[]; viewVariantId: string | null; doc: ProjectDocument | null }): string | null {
+  const id = chipClipId(s);
+  return id && s.doc && findClip(s.doc, id) ? id : null;
 }
 /** The clip and the clips linked to it (its sound or picture partner): a revision that names one of them can change its lesson. */
 export function clipAndPartners(doc: ProjectDocument | null, clipId: string): string[] {
@@ -87,6 +97,11 @@ export function failureText(lang: Lang, e: unknown): string {
 /** A stable short hash for the idempotency key of one apply. */
 export const hash = (s: string): string => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 /** The details of a part as «key value» pairs for the dialog (machine values only; at most 4). */
-export function detailPairs(detail: Readonly<Record<string, string | number | boolean | null>>): string[] {
-  return Object.entries(detail).filter(([, v]) => v !== null && v !== '').slice(0, 4).map(([k, v]) => `${k} ${typeof v === 'boolean' ? (v ? 'on' : 'off') : v}`);
+/**
+ * Up to four «name value» pairs of a learned part's detail, the names from the shared property dictionary (@pulseframe/i18n
+ * propertyNames.ts, round 2 V5 of the visual audit: "scale 1.25" and "color #ffcc00" reached the dialog as raw keys); a key without a name
+ * is left out, so no raw key reaches the person.
+ */
+export function detailPairs(detail: Readonly<Record<string, string | number | boolean | null>>, lang: 'he' | 'en' = 'en'): string[] {
+  return Object.entries(detail).map(([k, v]) => propertyPair(lang, k, typeof v === 'boolean' ? (k === 'off' ? (v ? 'true' : 'false') : String(v)) : v)).filter((x): x is string => x !== null).slice(0, 4);
 }

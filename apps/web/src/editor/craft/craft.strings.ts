@@ -62,7 +62,7 @@ export const CRAFT_STRINGS = {
     restoreWill: 'השחזור מחזיר את העריכה: קליפים, מסלולים, סמנים, פורמטים. הוא נשמר כצעד אחד שאפשר לבטל',
     restorePrivacy: 'השחזור יסיר או ישנה {n} אזורי פרטיות', restorePrivacyAsk: 'אזורי הפרטיות האלה מסתירים פנים או פרטים. אישור נוסף נדרש לפני שהם ייעלמו או ישתנו',
     restorePrivacyConfirm: 'כן, לשחזר ולהסיר את אזורי הפרטיות', restoreConfirm: 'שחזור', restoring: 'משחזרים…', restoreDone: 'הפרויקט שוחזר לגרסה «{name}»', restoreNothing: 'הפרויקט כבר זהה לגרסה הזו — אין מה לשחזר',
-    restoreStale: 'הפרויקט השתנה מאז שנפתחה הרשימה — בדקו שוב את ההבדלים', restoreTooBig: 'השחזור גדול מדי לצעד אחד', saveNameLabel: 'שם הגרסה', saveHint: 'Enter לשמירה · Escape לסגירה',
+    restoreStale: 'הפרויקט השתנה מאז שנפתחה הרשימה — בדקו שוב את ההבדלים', restoreTooBig: 'השחזור גדול מדי לצעד אחד', saveNameLabel: 'שם הגרסה', saveHint: 'Enter לשמירה · Escape לסגירה', saveHintN: 'זו תהיה גרסה {n} · Enter לשמירה · Escape לסגירה',
     saveSaved: 'נשמרה גרסה «{name}»', saveDefault: 'גרסה {n}', saving: 'שומרים…', saveEmpty: 'הקלידו שם לגרסה', saveTooLong: 'השם ארוך מ־80 תווים',
     versionCountLine: '{n} גרסאות שמורות', nounProject: 'הגדרות הפרויקט', agentSaved: 'נשמרה על ידי סוכן',
     // ---- what the diff names
@@ -122,7 +122,7 @@ export const CRAFT_STRINGS = {
     restoreWill: 'Restoring brings back the edit: clips, tracks, markers, formats. It is one step you can undo',
     restorePrivacy: 'Restoring will remove or change {n} privacy regions', restorePrivacyAsk: 'These privacy regions hide faces or details. A second confirmation is needed before they go or change',
     restorePrivacyConfirm: 'Yes, restore and remove the privacy regions', restoreConfirm: 'Restore', restoring: 'Restoring…', restoreDone: 'The project was restored to «{name}»', restoreNothing: 'The project already equals this version — nothing to restore',
-    restoreStale: 'The project changed since the list was opened — check the differences again', restoreTooBig: 'The restore is too large for one step', saveNameLabel: 'Name of the version', saveHint: 'Enter to save · Escape to close',
+    restoreStale: 'The project changed since the list was opened — check the differences again', restoreTooBig: 'The restore is too large for one step', saveNameLabel: 'Name of the version', saveHint: 'Enter to save · Escape to close', saveHintN: 'This will be version {n} · Enter to save · Escape to close',
     saveSaved: 'Saved version «{name}»', saveDefault: 'Version {n}', saving: 'Saving…', saveEmpty: 'Type a name for the version', saveTooLong: 'The name is longer than 80 characters',
     versionCountLine: '{n} saved versions', nounProject: 'the project settings', agentSaved: 'Saved by an agent',
     nounSequence: 'sequence', nounSequences: 'sequences', nounTrack: 'track', nounTracks: 'tracks', nounClip: 'clip', nounClips: 'clips', nounMarker: 'marker', nounMarkers: 'markers',

@@ -17,9 +17,11 @@ import { defaultTitleDuration, type ExportDestinationId } from '@pulseframe/core
 import { createT, dictionaries, dirOf, translateRefusal, type Key, type Lang } from '@pulseframe/i18n';
 import { initGpu, type GpuStatus, type ImageLayer, type RenderGraph, type TextLayer, type VideoLayer } from '@pulseframe/engine';
 import { api, ApiFailure, type Approval, type CommitResult, type JobEvent, type Proposal, type RevisionEvent } from '../api.ts';
+import { closeAllTips } from '../ds/tipQuiet.ts';
 import { ensureFonts } from '../fonts.ts';
 import { MediaPool, prefetchBudget } from '../media.ts';
 import { Player } from '../player.ts';
+import { LATE_SOUND_HINT, shouldHintLateSound } from '../lateSound.ts';
 import { parsePlaySharpness, PLAY_SHARPNESS_KEY, type PlaySharpness } from '../pictureSize.ts';
 import { timelineDerivatives } from '../clipVisuals.cache.ts';
 import { failureOf, rememberJob, type ProviderFailure } from './aiTools.recheck.ts';
@@ -163,6 +165,12 @@ export interface EditorState {
    * `selection`; any clip selection lets it go. `sourceId` is the transcript phrase. Session view state only.
    */
   captionPick?: { trackId: string; sourceId: string; frame: number } | null;
+  /**
+   * The user marker whose card (name, colour, remove) is open: chosen by a click on its flag, keyboard focus on it, the
+   * next/previous-marker commands or adding it (audit follow-up 2026-12-03, lead decision G2: the card no longer opens merely
+   * because the playhead rests on a marker, where it covered the top lane). Escape or any other selection closes it. Session only.
+   */
+  markerSel?: string | null;
   /** The effects gallery is open (EffectGallery.tsx GalleryHost), on this tab of its own; null when closed. */
   gallery: { tab: GalleryTab | null; n: number } | null;
   /** A quiet line over the viewer ("the playhead moved into the title"), with the time it was said. */
@@ -262,7 +270,7 @@ const readPathOn = () => { try { return localStorage.getItem(MOTION_PATH_KEY) !=
 const readFastExport = () => { try { return localStorage.getItem(FAST_EXPORT_KEY) === '1'; } catch { return false; } };
 const readPlaySharpness = (): PlaySharpness => { try { return parsePlaySharpness(localStorage.getItem(PLAY_SHARPNESS_KEY)); } catch { return 'smooth'; } };
 /** A place the ride bar can ask the editor to show: a tab of the inspector, or a gallery (RideBar.tsx, Inspector.tsx). */
-export type PanelTarget = 'speed' | 'animation' | 'effects' | 'transition' | 'transitions-gallery' | 'sound' | 'replace';
+export type PanelTarget = 'speed' | 'animation' | 'effects' | 'transition' | 'transitions-gallery' | 'sound' | 'replace' | 'subject';
 /** The tabs of the effects gallery that can be asked for from outside it. */
 export type GalleryTab = 'effects' | 'looks' | 'transitions' | 'text' | 'motion';
 /**
@@ -422,6 +430,8 @@ export class Editor {
     document.documentElement.lang = lang;
     document.documentElement.dir = dirOf(lang);
     localStorage.setItem('pf.lang', lang);
+    // the page mirrors: no tooltip stays open, nor opens for the control that lands under a still pointer
+    closeAllTips();
     this.set({ lang });
   }
   fail = (e: unknown) => {
@@ -605,7 +615,7 @@ export class Editor {
       // Preview decodes the frame-identical proxy once it exists; export always uses the original.
       previewUrl: async (assetId) => ghostSfxUrl(this.state.rawDoc, this.state.performGhost, assetId) ? null : ((await api.derivatives(projectId, assetId)).derivatives.find((d) => d.kind === 'proxy')?.status === 'ready' ? `/api/v1/projects/${projectId}/assets/${assetId}/derivatives/proxy` : null),
     });
-    this.player = new Player(canvas, this.pool, () => { this.set({ tick: this.state.tick + 1 }); this.announce(projectId); this.multicamTick(); this.multicamWarm(); }, (e) => void this.previewFailed(projectId, e));
+    this.player = new Player(canvas, this.pool, () => { this.set({ tick: this.state.tick + 1 }); this.lateSoundHint(); this.announce(projectId); this.multicamTick(); this.multicamWarm(); }, (e) => void this.previewFailed(projectId, e));
     this.player.sharpness = this.state.playSharpness;
     (window as any).__pfMedia = () => this.pool?.stats();
     (window as any).__pfSync = () => this.player?.syncStats();
@@ -1246,7 +1256,11 @@ export class Editor {
     // keys selected in a clip's strip belong to that clip's selection: any other selection lets them go
     const ks = this.state.keySel;
     const keySel = ks && !(selection.length === 1 && selection[0] === ks.clipId) ? { keySel: null } : {};
-    this.set({ selection, ...cutGone, ...keySel, ...(this.state.captionPick ? { captionPick: null } : {}), ...(this.following ? {} : { followAgent: false }) });
+    this.set({ selection, ...cutGone, ...keySel, ...(this.state.captionPick ? { captionPick: null } : {}), ...(this.state.markerSel ? { markerSel: null } : {}), ...(this.following ? {} : { followAgent: false }) });
+  }
+  /** Open a user marker's card (null closes it). Choosing a marker is a selection of its own: the clip selection is kept. */
+  selectMarker(id: string | null) {
+    if ((this.state.markerSel ?? null) !== id) this.set({ markerSel: id });
   }
   /**
    * Choose a caption of a transcript-following track as the object (its cue in the caption lane, or the caption on the picture):
@@ -1255,7 +1269,7 @@ export class Editor {
    */
   pickCaption(pick: { trackId: string; sourceId: string; frame: number } | null) {
     if (!pick) { if (this.state.captionPick) this.set({ captionPick: null }); return; }
-    this.set({ selection: [], cutClipId: null, loupe: false, keySel: null, captionPick: pick, ...(this.following ? {} : { followAgent: false }) });
+    this.set({ selection: [], cutClipId: null, loupe: false, keySel: null, captionPick: pick, markerSel: null, ...(this.following ? {} : { followAgent: false }) });
     this.seek(pick.frame);
   }
   /**
@@ -1266,7 +1280,7 @@ export class Editor {
     if (!clipId) { if (this.state.cutClipId || this.state.loupe) this.set({ cutClipId: null, loupe: false }); return; }
     const loupe = opts.loupe ?? true;
     if (this.state.cutClipId === clipId && this.state.loupe === loupe && this.state.selection.length === 1 && this.state.selection[0] === clipId) return;
-    this.set({ selection: [clipId], cutClipId: clipId, loupe, ...(this.following ? {} : { followAgent: false }) });
+    this.set({ selection: [clipId], cutClipId: clipId, loupe, markerSel: null, ...(this.following ? {} : { followAgent: false }) });
   }
   /** Show or hide the cut loupe (only while a cut is chosen). */
   setLoupe(on: boolean) { const loupe = on && !!this.state.cutClipId; if (loupe !== this.state.loupe) this.set({ loupe }); }
@@ -1323,6 +1337,21 @@ export class Editor {
   closeGallery() { if (this.state.gallery) this.set({ gallery: null }); }
   /** Say a quiet line over the viewer; null takes it away. */
   sayOnStage(text: string | null) { this.set({ stageNote: text ? { text, at: Date.now() } : null }); }
+  private lateHintAt = Number.NEGATIVE_INFINITY;
+  /**
+   * «התצוגה המקדימה דילגה על קול — המחשב עמוס» (final audit F5): when the player skipped sound of a plain clip in the last second
+   * because decoding fell behind, the quiet stage note says so (polite status, fades by itself; at most once per 5 s). Never while
+   * an export runs: the note is about the preview only.
+   */
+  private lateSoundHint() {
+    const p = this.player;
+    if (!p) return;
+    const nowMs = performance.now(), job = this.state.exportJob;
+    const exporting = !!job && (job.status === 'queued' || job.status === 'running');
+    if (!shouldHintLateSound({ nowMs, lastSkipAtMs: p.lateSoundAtMs(), lastHintAtMs: this.lateHintAt, playing: p.playing, exporting })) return;
+    this.lateHintAt = nowMs;
+    this.sayOnStage(LATE_SOUND_HINT[this.state.lang]);
+  }
   /** Open the export sheet (for callers that do not import ExportSheet.tsx, such as the command registry). */
   /**
    * Open the export sheet (for callers that do not import ExportSheet.tsx, such as the command registry and the command bar).

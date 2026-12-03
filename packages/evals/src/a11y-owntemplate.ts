@@ -74,8 +74,9 @@ export const ownTemplateA11yScenarios: OwnTemplateA11yScenario[] = [
     async prepare(ctx) {
       const m = await ensure(ctx);
       await openDrawer(ctx, m.pid);
-      // the own cards come from the drawer's own GET: wait for one before counting (sweep 2, 2026-12-02: under load the count ran
-      // first and the state read cards=0 with the template saved)
+      // the own cards come from the drawer's own GET (TemplatesDrawer.tsx): wait for one before counting. Counted straight away the
+      // state read cards=0 with the template saved in runs of the full audit under load (sweep 2 and visual r2, 2026-12-02) and
+      // passed 10/10 alone.
       if (m.saved) await ctx.page.locator('[data-testid=template-card][data-own=true]').first().waitFor({ timeout: 15000 }).catch(() => undefined);
       const cards = await ctx.page.locator('[data-testid=template-card][data-own=true]').count();
       const badge = await ctx.page.getByTestId(ID.badge).count();

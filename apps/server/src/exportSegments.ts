@@ -625,7 +625,7 @@ async function segmentedExport(deps: SegmentedExportDeps, pin: SegmentPin): Prom
       }
     }
     // 4. Room for this export's work: the joined file is about the output's estimated size.
-    store.trim(manifest.estimate.bytes ?? 0);
+    store.trim(manifest.roomBytes ?? manifest.estimate.bytes ?? 0);
 
     // 5. Self-check selection.
     const seed = env.digest(`${deps.jobId}:${deps.attempt}`);

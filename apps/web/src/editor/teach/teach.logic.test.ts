@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, type ApplyLessonArgs, type DerivedLesson, type LessonPlan } from '@pulseframe/core';
-import { chipClipId, clipAndPartners, clipRows, detailPairs, eventNamesAny, honestLines, offeredClips, planOf } from './teach.logic.ts';
+import { readFileSync } from 'node:fs';
+import { chipClipId, clipAndPartners, clipRows, detailPairs, eventNamesAny, honestLines, lessonClipId, offeredClips, planOf } from './teach.logic.ts';
 
 const f = (n: number) => T.frameTime(n, { num: 30, den: 1 });
 const made = applyTransaction(createProject({ id: 'p', name: 't' }), [
@@ -33,6 +34,20 @@ describe('who sees the chip', () => {
     expect(chipClipId({ actor: 'user:local', selection: ['c', 'd'], viewVariantId: null })).toBeNull();
     expect(chipClipId({ actor: 'user:local', selection: [], viewVariantId: null })).toBeNull();
     expect(chipClipId({ actor: 'user:local', selection: ['c'], viewVariantId: 'v' })).toBeNull();
+  });
+  it('never asks for a clip the document no longer holds (an undo removed it while it stayed selected; final audit F3a)', () => {
+    const own = { actor: 'user:local', viewVariantId: null };
+    expect(lessonClipId({ ...own, selection: [ids[1]!], doc })).toBe(ids[1]);
+    const undone = applyTransaction(doc, [{ op: 'delete_clip', args: { clipId: ids[1]! } }], { idSeed: 'u', actor: 'test' }).doc;
+    expect(chipClipId({ ...own, selection: [ids[1]!] })).toBe(ids[1]); // the selection still names it…
+    expect(lessonClipId({ ...own, selection: [ids[1]!], doc: undone })).toBeNull(); // …but the chip does not ask
+    expect(lessonClipId({ ...own, selection: [ids[1]!], doc: null })).toBeNull();
+    expect(lessonClipId({ ...own, actor: 'agent:x', selection: [ids[0]!], doc })).toBeNull();
+    // the chip uses it, and drops a request still out when the clip goes (aborted, so the browser logs no 404)
+    const chip = readFileSync(new URL('./TeachChip.tsx', import.meta.url), 'utf8');
+    expect(chip).toMatch(/lessonClipId\(state\)/);
+    expect(chip).toMatch(/deriveLesson\(projectId, clipId, abort\.signal\)/);
+    expect(chip).toMatch(/abort\.abort\(\)/);
   });
   it('a revision event concerns the clip or a partner', () => {
     expect(clipAndPartners(doc, ids[0]!)).toEqual([ids[0]]);
@@ -87,6 +102,24 @@ describe('rows and plans', () => {
     expect(planOf(doc, lesson, ['speed'], Array.from({ length: 201 }, (_, i) => `c${i}`), 'en', standIn).ok).toBe(false);
   });
   it('the details show machine values only, at most four', () => {
-    expect(detailPairs({ edge: 'start', frames: 10, off: false, a: null, b: '', c: 1, d: 2, e: 3 })).toEqual(['edge start', 'frames 10', 'off off', 'c 1']);
+    expect(detailPairs({ edge: 'start', frames: 10, off: false, a: null, b: '', c: 1, d: 2, e: 3 })).toEqual(['Edge start', 'Frames ⁨10⁩', 'Off no']);
+    expect(detailPairs({ scale: 1.25, color: '#ffcc00' }, 'he')).toEqual(['גודל ⁨1.25⁩', 'צבע ⁨#ffcc00⁩']);
+  });
+});
+
+describe('every property a learned part can show has a name (round 2 V5 of the visual audit)', () => {
+  it('the keys of every op a lesson learns (lesson.ts), one level into object arguments, are in the shared dictionary', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { getOp } = await import('@pulseframe/core');
+    const { PROPERTY_NAMES } = await import('@pulseframe/i18n');
+    const src = readFileSync(new URL('../../../../../packages/core/src/lesson.ts', import.meta.url), 'utf8');
+    const ops = [...new Set([...src.slice(src.indexOf('switch (c.op)'), src.indexOf('a learnable op this routine does not know')).matchAll(/case '([a-z_]+)'/g)].map((m) => m[1]!))];
+    expect(ops.length).toBeGreaterThan(20);
+    const shape = (s: any): Record<string, unknown> | null => { let x = s; for (let i = 0; i < 6 && x; i++) { if (x.shape) return x.shape; x = x._def?.innerType ?? x._def?.schema ?? x._zod?.def?.innerType; } return null; };
+    const keys = new Set<string>(['seconds', 'off']); // added by the lesson itself (trim and stabilise)
+    for (const op of ops) { const sh = shape((getOp(op) as any)?.args); expect(sh, op).not.toBeNull(); for (const [k, v] of Object.entries(sh!)) { keys.add(k); const inner = shape(v); if (inner) for (const k2 of Object.keys(inner)) keys.add(k2); } }
+    // ids and plumbing a lesson removes before it shows a detail (lesson.ts deletes clipId; timescale/value are a rational time's parts)
+    for (const k of ['clipId', 'timescale', 'value', 'params', 'style', 'modulator', 'stabilise', 'to']) keys.delete(k);
+    expect([...keys].filter((k) => !PROPERTY_NAMES[k])).toEqual([]);
   });
 });
