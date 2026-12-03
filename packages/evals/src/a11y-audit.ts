@@ -1324,6 +1324,10 @@ async function main() {
         await page.getByTestId('timecode').waitFor({ timeout: 15000 });
         if ((await page.evaluate(() => document.documentElement.lang)) !== lang) await page.locator('[data-testid=lang-toggle]').click().catch(() => {});
         const ss = await dialogBehaviour('export-sheet', async () => { await page.getByTestId('export').click(); }, '[data-testid=export]');
+        // «לטלפון ב־QR» among the «לאן?» tiles (the owner's report of 2026-12-03): the tile chosen, with its note under the row
+        await page.locator('[data-testid=export-dest][data-id=phone]').click().catch(() => {});
+        await page.getByTestId('export-phone-note').waitFor({ timeout: 5000 }).catch(() => {});
+        await auditState('export-phone-tile', { shown: (await page.getByTestId('export-phone-note').count()) === 1 && (await page.locator('[data-testid=export-dest][data-id=phone][aria-checked=true]').count()) === 1 && (await page.getByTestId('export-dest').count()) === 6 }, true);
         await page.locator('[data-testid=export-dest][data-id=whatsapp]').click();
         await page.getByTestId('send-size').waitFor({ timeout: 8000 }).catch(() => {});
         await auditState('send-tile', { startsInside: ss.startsInside, tabStepsThatLeftTheDialog: ss.tabStepsThatLeftTheDialog, shown: (await page.getByTestId('send-size').count()) === 1 && (await page.getByTestId('send-size-choice').count()) >= 3 && (await page.locator('[data-testid=send-size-choice][aria-checked=true]').count()) === 0 && (await page.getByTestId('export-start').getAttribute('aria-disabled')) === 'true' }, true);
@@ -1337,7 +1341,15 @@ async function main() {
         await page.getByTestId('export-done').waitFor({ timeout: 180000 }).catch(() => {});
         await page.getByTestId('export-checks').waitFor({ timeout: 10000 }).catch(() => {});
         await auditState('send-file-card', { shown: (await page.getByTestId('export-fit-line').count()) === 1 && (await page.getByTestId('export-checks').count()) === 1 && (await page.locator('[data-testid=export-check-item]').count()) >= 1 && (await page.locator('[data-testid=export-check-jump]').count()) >= 1 }, true);
-        Object.assign(states.at(-4), await ss.close());
+        // the same name on the finished file's card: the pickup dialog as it opens, before «הצגת קוד» (no port is open in this state)
+        await page.getByTestId('pickup-open-file-card').click().catch(() => {});
+        await page.getByTestId('pickup-dialog').waitFor({ timeout: 8000 }).catch(() => {});
+        await page.getByTestId('pickup-start').waitFor({ timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(150);
+        await auditState('pickup-dialog', { shown: (await page.getByTestId('pickup-dialog').count()) === 1 && (await page.getByTestId('pickup-start').count()) === 1 && (await page.getByTestId('pickup-qr').count()) === 0, insideDialog: await page.evaluate(() => !!document.activeElement && !!document.querySelector('[data-testid=pickup-dialog]')?.contains(document.activeElement)) }, true);
+        await page.getByTestId('pickup-close').click().catch(() => {});
+        await page.getByTestId('pickup-dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+        Object.assign(states.at(-5), await ss.close());
         const soundPid = (await post('/projects', { name: `a11y-send-sound-${lang}`, width: 640, height: 360 })).project.id as string;
         const wq = path.join(art, `send-quiet-${lang}.wav`), wl = path.join(art, `send-loud-${lang}.wav`);
         ff(['-f', 'lavfi', '-t', '6', '-i', 'sine=frequency=220:sample_rate=48000', '-af', 'volume=0.05', '-ac', '2', '-c:a', 'pcm_s16le', wq]);
