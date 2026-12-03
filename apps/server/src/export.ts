@@ -130,7 +130,10 @@ export const EXPORT_PIXEL_FILTER = 'scale=in_range=full:out_range=tv:out_color_m
 /** The colour tags written with it. */
 export const EXPORT_COLOR_TAGS = ['-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'] as const;
 const CRF = { 'mp4-h264-aac': { draft: 28, standard: 21, high: 16 }, 'webm-vp9-opus': { draft: 40, standard: 32, high: 24 } } as const;
-/** Rough bits per pixel per frame, used ONLY for the labelled size estimate. */
+/**
+ * Rough bits per pixel per frame, used ONLY for the room an export reserves before it runs (manifest.roomBytes: size-fit's
+ * intermediate, the render cache's trim). Never shown as a size: a fixed figure overstated proof:phase4's file 30 times (audit E2).
+ */
 const BPP = { draft: 0.03, standard: 0.07, high: 0.14 } as const;
 /** `audio`: the audio plan version and the sound-effect runtime (ADR-0010) every route mixes with. */
 export const ENGINE = { compositor: 'canvas2d/1', evaluator: 'evaluate/1', audio: `plan/2 ${AUDIO_FX_ENGINE}`, fontFamilies: FONT_CATALOG.map((f) => f.family) } as const;
@@ -231,8 +234,13 @@ export interface Manifest {
   transitions: { type: string; clips: number }[];
   /** Sound effects (ADR-0010) of the clips heard in the exported range (a clip is heard from its start until the end of its tail), with their versions. Empty for formats without sound. */
   audioEffects: { type: string; version: number; clips: number }[];
-  /** Labelled estimate, never a promise. */
-  estimate: { bytes: number | null; basis: string };
+  /**
+   * Labelled estimate, never a promise. A video's size has a number only when it was measured (audit 2026-12-03, E2): `from` is the
+   * finished export of this project it is scaled from; otherwise bytes is null and the basis says why.
+   */
+  estimate: { bytes: number | null; basis: string; from?: { jobId: string; frames: number; bytes: number } };
+  /** Room an export reserves before it runs (an upper guess, never shown as a size; absent in jobs planned before 2026-12-03). */
+  roomBytes?: number;
   /** Size-fit (wave 7 send): the planned fit when options.sizeFit is set; the estimate stays the full-quality intermediate's. */
   fit?: SizeFitManifest;
   /** «שמירת התמונה» (wave 8 cover): the picture the still's document draws 1:1 (the stored file's own pixels) and the crop cut from it afterwards (= output size). */
@@ -530,13 +538,34 @@ export class Exporter {
     const audioEffects = sound ? this.planSound(sound, first + Math.max(0, frames) >= total, blockers, warnings) : [];
     const seconds = (frames * frameRate.den) / frameRate.num;
     const video = options.format === 'mp4-h264-aac' || options.format === 'webm-vp9-opus';
-    const estimate = video
-      ? { bytes: Math.round((outWidth * outHeight * frames * BPP[options.quality]) / 8 + seconds * 24_000), basis: 'heuristic bits-per-pixel for the chosen quality; real size depends on content' }
-      : options.format === 'wav' ? { bytes: Math.round(seconds * sampleRate * 4 + 44), basis: 'exact for 16-bit stereo PCM' } : { bytes: null, basis: 'not estimated for stills' };
+    const roomBytes = video ? Math.round((outWidth * outHeight * frames * BPP[options.quality]) / 8 + seconds * 24_000) : 0;
+    const measured = video && frames > 0 ? this.measuredSize(doc.id, options, outWidth, outHeight, frameRate) : null;
+    const estimate: Manifest['estimate'] = video
+      ? measured
+        ? { bytes: Math.round((measured.bytes / measured.frames) * frames), basis: `measured: the last finished export of this project at the same format, quality, picture size and frame rate made ${measured.bytes} bytes for ${measured.frames} frames; scaled by this export's frame count. A different picture makes a different size`, from: measured }
+        : { bytes: null, basis: 'not estimated: no export of this project at this format, quality, picture size and frame rate has finished yet (the size is measured from one; a fixed rule would only guess)' }
+      : options.format === 'wav' ? { bytes: Math.round(seconds * sampleRate * 4 + 44), basis: 'exact for 16-bit stereo PCM' } : { bytes: null, basis: options.format === 'gif' ? 'not estimated for GIF' : 'not estimated for stills' };
     return {
-      manifest: { revision, engine: { ...ENGINE, schemaVersion: doc.schemaVersion }, options, output: { width: outWidth, height: outHeight, firstFrame: first, frames: Math.max(0, frames), frameRate, sampleRate }, assets, fonts, effects, transitions, audioEffects, estimate, ...(fit ? { fit } : {}) },
+      manifest: { revision, engine: { ...ENGINE, schemaVersion: doc.schemaVersion }, options, output: { width: outWidth, height: outHeight, firstFrame: first, frames: Math.max(0, frames), frameRate, sampleRate }, assets, fonts, effects, transitions, audioEffects, estimate, ...(video ? { roomBytes } : {}), ...(fit ? { fit } : {}) },
       blockers, warnings,
     };
+  }
+  /**
+   * The newest finished export of this project at the same format, quality, picture size and frame rate, not size-fitted and at
+   * least a second long (shorter files are mostly their first key frame): the measurement a size estimate is scaled from (E2).
+   */
+  private measuredSize(projectId: string, options: ExportOptions, width: number, height: number, rate: { num: number; den: number }): { jobId: string; frames: number; bytes: number } | null {
+    const db = (this.store as Partial<Store>).db;
+    if (!db) return null; // an exporter that only plans (a stand-in store without job history): nothing was measured
+    const r = db.prepare(`SELECT id, json_extract(output, '$.bytes') AS bytes, json_extract(output, '$.manifest.output.frames') AS frames FROM jobs
+      WHERE project_id = ? AND type = 'export' AND status = 'succeeded'
+        AND json_extract(output, '$.options.format') = ? AND json_extract(output, '$.options.quality') = ?
+        AND json_extract(output, '$.manifest.output.width') = ? AND json_extract(output, '$.manifest.output.height') = ?
+        AND json_extract(output, '$.manifest.output.frameRate.num') = ? AND json_extract(output, '$.manifest.output.frameRate.den') = ?
+        AND json_extract(output, '$.manifest.output.frames') * ? >= ? AND json_extract(output, '$.bytes') > 0
+        AND json_extract(output, '$.fit') IS NULL
+      ORDER BY updated_at DESC, rowid DESC LIMIT 1`).get(projectId, options.format, options.quality, width, height, rate.num, rate.den, rate.den, rate.num) as { id: string; bytes: number; frames: number } | undefined;
+    return r ? { jobId: r.id, frames: r.frames, bytes: r.bytes } : null;
   }
   /**
    * The plan of a saved picture (wave 8 cover, verify C5/C7/C8): the asset must be in the document (404 not_found otherwise, as
@@ -636,7 +665,7 @@ export class Exporter {
     if (retryOf) for (const w of (retryOf.input.warnings ?? []) as Blocker[]) if ((OUTPUT_WARNINGS as readonly string[]).includes(w.code) && !warnings.some((x) => x.code === w.code)) warnings.unshift(w);
     if (blockers.length) throw new ApiError(422, 'render_blocked', `export cannot start: ${blockers[0]!.message}`, { blockers, warnings }, blockers[0]!.hint ?? GENERIC_BLOCKER_HINT);
     // size-fit (C6): the full-quality intermediate and the fitted file live side by side until the publish; ask room for both now
-    if (manifest.fit) assertStorageRoom(this.store, (manifest.estimate.bytes ?? 0) + manifest.fit.targetBytes, retryOf ? 'retry this export' : 'start an export at a target size');
+    if (manifest.fit) assertStorageRoom(this.store, (manifest.roomBytes ?? manifest.estimate.bytes ?? 0) + manifest.fit.targetBytes, retryOf ? 'retry this export' : 'start an export at a target size');
     // A variant export snapshots the PROJECTED document, so the job renders exactly what was planned even if the variant changes later.
     // Snapshot what will be rendered. For a clean picture, caption tracks are hidden in the snapshot; a requested subtitle file
     // is fixed now from the same document, so later edits cannot change it.
