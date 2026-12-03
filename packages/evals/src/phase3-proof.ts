@@ -772,19 +772,22 @@ async function main() {
     await page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
     await page.keyboard.press('Home');
     await page.keyboard.press('Space');
-    const samples: { frame: number; code: number; quality: string }[] = [];
+    const samples: { frame: number; code: number; quality: string; playing: boolean }[] = [];
     for (let i = 0; i < 40; i++) {
       const smp = await page.evaluate(() => {
         const cv = document.querySelector('[data-testid=preview]') as HTMLCanvasElement;
         const ph = (cv.width * 360) / 640, py = (cv.height - ph) / 2;
         const row = cv.getContext('2d')!.getImageData(0, Math.round(py + ph / 12), cv.width, 1).data;
-        return { frame: Number(cv.dataset.frame), quality: cv.dataset.quality ?? '', w: cv.width, data: Array.from(row.filter((_, k) => k % 4 !== 3)) };
+        return { frame: Number(cv.dataset.frame), quality: cv.dataset.quality ?? '', playing: cv.dataset.playing === 'true', w: cv.width, data: Array.from(row.filter((_, k) => k % 4 !== 3)) };
       });
-      samples.push({ frame: smp.frame, quality: smp.quality, code: readBarcode(Uint8Array.from(smp.data), smp.w, 3, { x: 0, y: 0, w: smp.w, h: 0 }) });
+      samples.push({ frame: smp.frame, quality: smp.quality, playing: smp.playing, code: readBarcode(Uint8Array.from(smp.data), smp.w, 3, { x: 0, y: 0, w: smp.w, h: 0 }) });
       await new Promise((r) => setTimeout(r, 90));
     }
     await page.keyboard.press('Space');
-    const moving = samples.filter((x) => x.quality === 'draft');
+    // STALE STEP UPDATED (2026-12-03): "moving" is the player's own mark (data-playing), not data-quality = draft. Since a new project
+    // takes the shape of its first video (2026-12-02), this proof's project is 640x360, and a project of 540 lines or fewer plays at
+    // full quality (player.ts markMotion), so the draft filter compared 0 frames while the picture was playing correctly.
+    const moving = samples.filter((x) => x.playing);
     const distinct = [...new Map(moving.map((x) => [x.frame, x])).values()];
     const mismatches: unknown[] = [];
     for (const x of distinct) { const want = await stillCode(x.frame); if (want !== x.code) mismatches.push({ frame: x.frame, playback: x.code, still: want }); }
