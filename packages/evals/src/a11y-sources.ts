@@ -36,9 +36,16 @@ async function unhook(page: Page) { const h = hooks.get(page); if (h) { await pa
 
 /** The media drawer open on «מאגר». */
 async function sourcesTab(page: Page): Promise<boolean> {
+  // the project's document first (sweep 2, 2026-12-02: under load the state was measured while the project was still loading, the
+  // editor with no document and its import label dimmed, which the heuristic read as low contrast)
+  await waitForDocument(page);
   if (!/\bis-on\b/.test((await page.getByTestId('rail-media').getAttribute('class').catch(() => '')) ?? '')) { await page.getByTestId('rail-media').click().catch(() => undefined); await settle(page); }
   await page.getByTestId(ID.tabSources).click().catch(() => undefined);
   return page.getByTestId(ID.panel).waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+}
+/** The editor holds its project's document: the import picker is enabled only then (Library.tsx ImportButton). */
+async function waitForDocument(page: Page): Promise<void> {
+  await page.waitForFunction(() => (document.querySelector('[data-testid=file-input]') as HTMLInputElement | null)?.disabled === false, undefined, { timeout: 30000 }).catch(() => undefined);
 }
 async function mineTab(page: Page) { await page.getByTestId(ID.tabMine).click().catch(() => undefined); await settle(page); }
 
