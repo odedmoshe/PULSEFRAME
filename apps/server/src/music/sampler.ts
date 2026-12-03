@@ -384,7 +384,11 @@ export function noteReport(part: NonNullable<ResolvedBank['parts'][KitPartRole]>
 }
 
 /** Add one region's note into outL/outR[0..w). */
-function renderRegion(p: RegionPlan, outL: Float64Array, outR: Float64Array, w: number): void {
+/** The envelope state a region carries from one frame to the next, so a note can be rendered in spans with the same bytes. */
+interface RegionState { x: number; e: number; rel: number }
+const regionStart = (): RegionState => ({ x: 1, e: 0, rel: 0 });
+/** Frames [i0, i1) of a region (w: the frames it may write), continuing `st`; spans rendered in order equal one whole render. */
+function renderRegion(p: RegionPlan, outL: Float64Array, outR: Float64Array, w: number, i0 = 0, i1 = w, st: RegionState = regionStart()): void {
   const z = p.zone, S = z.samples, stereo = z.channels === 2;
   const D = Math.min(z.frames, p.end);
   const tb = p.table * KERNEL_PHASES * KERNEL_TAPS;
@@ -392,9 +396,9 @@ function renderRegion(p: RegionPlan, outL: Float64Array, outR: Float64Array, w: 
   const shift = p.kG * len;
   const { gR, att, hold, sus, dd, rd, n, fade, gainL, gainR, stepQ, p0 } = p;
   const fadeFrom = n - fade;
-  let x = 1, e = 0, rel = 0;
+  let { x, e, rel } = st;
   const tap = new Int32Array(KERNEL_TAPS);
-  for (let i = 0; i < w; i++) {
+  for (let i = i0, iEnd = Math.min(i1, w); i < iEnd; i++) {
     // the envelope at frame i
     if (i <= gR) {
       if (i < att) e = i / att;
@@ -438,6 +442,7 @@ function renderRegion(p: RegionPlan, outL: Float64Array, outR: Float64Array, w: 
     outL[i] = outL[i]! + aL * gainL * e;
     outR[i] = outR[i]! + aR * gainR * e;
   }
+  st.x = x; st.e = e; st.rel = rel;
 }
 
 /**
@@ -446,6 +451,17 @@ function renderRegion(p: RegionPlan, outL: Float64Array, outR: Float64Array, w: 
  * Writes min(note length, outL.length) frames (the note's own fade-out is placed by its full length, so a shorter buffer cuts it).
  */
 export function renderSampled(part: NonNullable<ResolvedBank['parts'][KitPartRole]>, midi: number, vel: number, gate: number, outL: Float64Array, outR: Float64Array): number {
+  const voice = startSampled(part, midi, vel, gate, outL, outR);
+  voice.render(0, voice.n);
+  return voice.n;
+}
+/**
+ * One sampled note rendered in spans (final audit F2, 2026-12-03): a long note (a 3.3 s pad is 158,400 frames, about 67 ms of work)
+ * used to be rendered whole between two yields of the music render, so the event loop stalled past 100 ms. startSampled plans the
+ * note and zeroes its `n` frames; render(i0, i1) adds frames [i0, i1) of every region in the same order as renderSampled. Spans
+ * rendered in order, covering [0, n), give exactly renderSampled's bytes (sampler.test.ts).
+ */
+export function startSampled(part: NonNullable<ResolvedBank['parts'][KitPartRole]>, midi: number, vel: number, gate: number, outL: Float64Array, outR: Float64Array): { n: number; render: (i0: number, i1: number) => void } {
   const inst = part.instrument;
   const v = midiVelocity(part, vel);
   const plans: RegionPlan[] = [];
@@ -458,6 +474,6 @@ export function renderSampled(part: NonNullable<ResolvedBank['parts'][KitPartRol
   for (const p of plans) n = Math.max(n, Math.min(p.n, cap));
   outL.fill(0, 0, n);
   outR.fill(0, 0, n);
-  for (const p of plans) renderRegion(p, outL, outR, Math.min(p.n, cap));
-  return n;
+  const states = plans.map(regionStart);
+  return { n, render: (i0, i1) => { plans.forEach((p, k) => renderRegion(p, outL, outR, Math.min(p.n, cap), i0, i1, states[k]!)); } };
 }
