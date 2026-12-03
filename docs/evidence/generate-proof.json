@@ -1,9 +1,9 @@
 {
   "proof": "proof:generate",
-  "at": "2026-12-02T20:02:21.989Z",
+  "at": "2026-12-03T04:17:36.707Z",
   "host": {
     "cpus": 4,
-    "load": 21.42
+    "load": 5.71
   },
   "note": "labelled double gemini-gen only; no provider was contacted; every wire shape is from documentation or W2's reading, not verified",
   "summary": {
@@ -18,98 +18,98 @@
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 2933
+      "ms": 1053
     },
     {
       "id": "G2",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 61
+      "ms": 11
     },
     {
       "id": "G3",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 1798
+      "ms": 807
     },
     {
       "id": "G4",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 304
+      "ms": 177
     },
     {
       "id": "G5",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 185
+      "ms": 47
     },
     {
       "id": "G6",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 816
+      "ms": 395
     },
     {
       "id": "G9",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 433
+      "ms": 329
     },
     {
       "id": "G10",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 238
+      "ms": 132
     },
     {
       "id": "G11",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 26
+      "ms": 25
     },
     {
       "id": "G12",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 1064
+      "ms": 379
     },
     {
       "id": "G13",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 71
+      "ms": 34
     },
     {
       "id": "G16",
       "part": "server (W2)",
       "result": "pass",
       "detail": null,
-      "ms": 166
+      "ms": 14
     },
     {
       "id": "G17",
       "part": "browser (W3, on the labelled double)",
       "result": "pass",
       "detail": null,
-      "ms": 11985
+      "ms": 7064
     },
     {
       "id": "G18",
       "part": "audit evidence",
       "result": "pass",
       "detail": null,
-      "ms": 18
+      "ms": 5
     }
   ],
   "evidence": {
@@ -135,7 +135,7 @@
         "priceUnknownHalf": "not run here: no priceless catalog row; W1 unit test"
       },
       "G3": {
-        "jobId": "job_R6ca6f833jM",
+        "jobId": "job_ffytdvESJUs",
         "requests": 2,
         "sentLine": {
           "he": "נשלח ל־Google Gemini: הטקסט בלבד",
@@ -158,10 +158,10 @@
         "revision": 1
       },
       "G5": {
-        "assetId": "ast_cddc2740b50",
+        "assetId": "ast_0317fe72d20",
         "record": {
           "v": 1,
-          "jobId": "job_R6ca6f833jM",
+          "jobId": "job_ffytdvESJUs",
           "service": "gemini",
           "model": "gemini-3.1-flash-image",
           "task": "image",
@@ -192,16 +192,16 @@
           ],
           "providerRequestId": "double-response-1",
           "wireStatus": "documented-unverified",
-          "requestedAt": "2026-12-02T20:02:04.912Z",
-          "finishedAt": "2026-12-02T20:02:06.152Z",
+          "requestedAt": "2026-12-03T04:17:27.273Z",
+          "finishedAt": "2026-12-03T04:17:27.776Z",
           "sha256": "sha256:ece8a1fafa8a52fb44600abdf4d294d3a222aeff55d7664a7c8bf5fb34e42746"
         }
       },
       "G6": {
         "replaced": {
           "revision": 5,
-          "transactionId": "tx_gqEjZrdMF04",
-          "assetId": "ast_3a1c9bd2b60",
+          "transactionId": "tx_ol8Qw4pISU4",
+          "assetId": "ast_cede440af40",
           "clipId": null,
           "trackId": null,
           "deduplicated": false
@@ -213,7 +213,7 @@
             "details": {
               "index": 0,
               "op": "apply_generation",
-              "clipId": "clp_2ad67f706d0",
+              "clipId": "clp_a80226dd8c0",
               "trackKind": "audio",
               "kind": "image",
               "then": "replace a sound clip",
@@ -231,7 +231,7 @@
         },
         "ledger": [
           {
-            "id": "job_eF7BL0F6xEw:gen1",
+            "id": "job_djWhwJk7IiQ:gen1",
             "state": "released",
             "reservedCents": 6,
             "actualCents": null
@@ -247,7 +247,7 @@
           },
           "ledger": [
             {
-              "id": "job_CseVfvgpDYg:gen1",
+              "id": "job_nxUK3Spqwck:gen1",
               "state": "settled",
               "reservedCents": 6,
               "actualCents": 6
@@ -262,7 +262,7 @@
           },
           "ledger": [
             {
-              "id": "job_etA8AOGxkbE:gen1",
+              "id": "job_mJomrdhIOTw:gen1",
               "state": "settled",
               "reservedCents": 6,
               "actualCents": 6
@@ -277,7 +277,7 @@
           },
           "ledger": [
             {
-              "id": "job_Htx3MYN5WhU:gen1",
+              "id": "job_dWCUraPtbfM:gen1",
               "state": "settled",
               "reservedCents": 6,
               "actualCents": 6
@@ -297,7 +297,7 @@
         }
       },
       "G12": {
-        "openJob": "job_ZilbqoxxhRc",
+        "openJob": "job_lKmvOxWfOVQ",
         "warning": {
           "code": "agent_generate",
           "he": "הסוכן agent:local ביקש מ־Google Gemini 1 תמונות (משוער 6 סנט). נשלח ל־Google Gemini: הטקסט בלבד. בקשה בתשלום לא מתבטלת כאן; הסכום נספר במגבלות של «יצירה».",
@@ -315,23 +315,23 @@
         "redirectFailure": "answer_unknown",
         "targetRequests": 0,
         "keysWalked": 2,
-        "bodies": 61
+        "bodies": 56
       },
       "G16": {
         "code": "generated_content",
         "severity": "warning",
         "message": "The film contains AI-generated material: Google Gemini (gemini-3.1-flash-image) · YouTube asks creators to label realistic content made this way",
         "ids": [
-          "ast_3a1c9bd2b60"
+          "ast_cede440af40"
         ]
       }
     },
     "ui": {
       "G17": {
         "doubleRequests": 2,
-        "jobId": "job_GvRfr7hxlM4",
+        "jobId": "job_G83OtvMPVEM",
         "placed": {
-          "assetId": "ast_381286532d0",
+          "assetId": "ast_42ac9629df0",
           "clip": {
             "start": {
               "value": "0",
@@ -345,7 +345,7 @@
           "newTrack": true,
           "undone": true
         },
-        "libraryOnly": "ast_9b6eb5d6d30",
+        "libraryOnly": "ast_7be99f58f30",
         "record": {
           "service": "gemini",
           "model": "gemini-3.1-flash-image",

@@ -1,5 +1,5 @@
 {
- "when": "2026-12-02T18:13:54.972Z",
+ "when": "2026-12-03T04:19:05.206Z",
  "exit": 0,
  "checksPassed": 16,
  "checks": 16,
@@ -8,55 +8,55 @@
    "check": "P1",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 9.2
+   "seconds": 0.1
   },
   {
    "check": "P2",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 20
+   "seconds": 10
   },
   {
    "check": "P3",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 22.6
+   "seconds": 17.5
   },
   {
    "check": "P4",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 6.3
+   "seconds": 3.9
   },
   {
    "check": "P5",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 11.9
+   "seconds": 8
   },
   {
    "check": "P6",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 5.2
+   "seconds": 3.5
   },
   {
    "check": "P6",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 26
+   "seconds": 14.4
   },
   {
    "check": "P7",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.2
+   "seconds": 5.4
   },
   {
    "check": "P7",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 4.4
+   "seconds": 3.1
   },
   {
    "check": "P8",
@@ -68,25 +68,25 @@
    "check": "P8",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1
+   "seconds": 3.7
   },
   {
    "check": "P9",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.2
+   "seconds": 0
   },
   {
    "check": "P9",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 8.1
+   "seconds": 3.9
   },
   {
    "check": "P10",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.3
+   "seconds": 0.1
   },
   {
    "check": "P11",
@@ -98,13 +98,13 @@
    "check": "P12",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 4
+   "seconds": 1.9
   },
   {
    "check": "P13",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 7.1
+   "seconds": 5.5
   },
   {
    "check": "P14",
@@ -116,25 +116,25 @@
    "check": "P15",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 4.3
+   "seconds": 1.1
   },
   {
    "check": "P15",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 2.4
+   "seconds": 0.9
   },
   {
    "check": "P15",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 6.1
+   "seconds": 1.9
   },
   {
    "check": "P16",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 0.9
+   "seconds": 0.2
   }
  ],
  "evidence": {
@@ -211,19 +211,19 @@
     "removeAssetSaysCount": true
    },
    "P15": {
-    "node": "0b8ba858be11b8548eae5f2a6a7c71529a5d00b9849220b8a306cd39456c1cd7",
+    "node": "67b4aae2f2b8003fa88c94a9ded8c789745879745e1db68c4c3f14f120eb4fba",
     "documents": 20,
-    "ranges": 114,
+    "ranges": 103,
     "browser": "compared by the integration run (window.__pfPearlsHash over pearlsDeterminismDocs())"
    },
    "P16": {
     "sample": "one sample each (shared machine)",
-    "usageMs700x300": 130.9,
-    "screenTimeMs": 12.7,
+    "usageMs700x300": 41.2,
+    "screenTimeMs": 2.3,
     "uses": 517,
     "pictureFrames": 28000,
-    "commitMsAdd2000th": 218.5,
-    "commitMsOtherOpAt2000": 149.2,
+    "commitMsAdd2000th": 32.3,
+    "commitMsOtherOpAt2000": 35.2,
     "the2001stRefused": "out_of_bounds",
     "documentBytes": 413804
    }
@@ -236,10 +236,12 @@
       1,
       2,
       3,
-      4
+      4,
+      5
      ],
      "summaries": [
       "Imported video \"a30.mp4\"",
+      "Found 0 scene cuts",
       "Marked a pearl in \"a30.mp4\"",
       "Changed a marked range in \"a30.mp4\"",
       "Removed a marked range from \"a30.mp4\""
@@ -288,7 +290,7 @@
      ]
     ],
     "untimedCopies": [
-     "ast_7209ff5bc71"
+     "ast_483153638f1"
     ]
    },
    "P9": {
@@ -317,19 +319,19 @@
    "P12": {
     "picks": [
      [
-      "ast_4d2263adbf0",
+      "ast_afdd73246e0",
       "pearl",
       "rng_a1",
       60
      ],
      [
-      "ast_3036ccc4a40",
+      "ast_1a7a0064ae0",
       "pearl",
       "rng_b",
       44
      ],
      [
-      "ast_53b47ae88d0",
+      "ast_74f7cd59470",
       "pearl",
       "rng_c",
       15
@@ -441,9 +443,9 @@
    },
    "P15": {
     "documents": 20,
-    "ranges": 152,
-    "node": "7d8035b074834f7e",
-    "browser": "7d8035b074834f7e"
+    "ranges": 156,
+    "node": "a3581c1d8f5eaae1",
+    "browser": "a3581c1d8f5eaae1"
    }
   },
   "integration": {
@@ -501,8 +503,8 @@
    },
    "P15browser": {
     "documents": 20,
-    "node": "0b8ba858be11b8548eae5f2a6a7c71529a5d00b9849220b8a306cd39456c1cd7",
-    "chromium": "0b8ba858be11b8548eae5f2a6a7c71529a5d00b9849220b8a306cd39456c1cd7"
+    "node": "67b4aae2f2b8003fa88c94a9ded8c789745879745e1db68c4c3f14f120eb4fba",
+    "chromium": "67b4aae2f2b8003fa88c94a9ded8c789745879745e1db68c4c3f14f120eb4fba"
    }
   }
  },
