@@ -41,13 +41,15 @@ const full = { x: 0, y: 0, w: W, h: H };
 async function drawEveryTile(pg: Page, panel: string, unavailableCounts: boolean, timeoutMs = 60_000): Promise<{ firstScreenMs: number | null; allMs: number | null; scrolls: number }> {
   const t0 = Date.now();
   const arg = { sel: `[data-testid=gallery-panel-${panel}] [data-testid=gallery-tile]`, un: unavailableCounts };
-  const state = () => pg.evaluate(({ sel, un }) => {
+  // (a string, not a function: the TypeScript runner would wrap the named helpers in a function the page does not have)
+  const state = () => pg.evaluate(`(() => {
+    const sel = ${JSON.stringify(arg.sel)}, un = ${arg.un};
     const body = document.querySelector('.pf-gal-body')?.getBoundingClientRect();
-    const tiles = [...document.querySelectorAll<HTMLElement>(sel)].filter((x) => !x.hidden);
-    const drawn = (x: HTMLElement) => x.getAttribute('data-rendered') === '1' || (un && x.getAttribute('data-unavailable') === '1');
-    const inView = (x: HTMLElement) => { const r = x.getBoundingClientRect(); return !!body && r.bottom > body.top && r.top < body.bottom; };
-    return { total: tiles.length, pending: tiles.filter((x) => !drawn(x)).map((x) => x.dataset.id!), pendingInView: tiles.filter((x) => inView(x) && !drawn(x)).length };
-  }, arg);
+    const tiles = [...document.querySelectorAll(sel)].filter((x) => !x.hidden);
+    const drawn = (x) => x.getAttribute('data-rendered') === '1' || (un && x.getAttribute('data-unavailable') === '1');
+    const inView = (x) => { const r = x.getBoundingClientRect(); return !!body && r.bottom > body.top && r.top < body.bottom; };
+    return { total: tiles.length, pending: tiles.filter((x) => !drawn(x)).map((x) => x.dataset.id), pendingInView: tiles.filter((x) => inView(x) && !drawn(x)).length };
+  })()`) as Promise<{ total: number; pending: string[]; pendingInView: number }>;
   let firstScreenMs: number | null = null, scrolls = 0, last = '';
   while (Date.now() - t0 < timeoutMs) {
     const st = await state();
