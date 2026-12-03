@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, type DiffSummary, type OpCall, type ProjectDocument, type TextMatch } from '@pulseframe/core';
-import { counted, defaultVersionName, diffSentence, findQueryOf, DEFAULT_FIND, frameState, groupMatches, laterThatStayed, listKey, nameProblem, pasteTargets, replaceablePicks, replacePlanOf, rippleNotice, say, snippetOf, stepFrame, timeLine, privacyAtStake } from './craft.logic.ts';
+import fs from 'node:fs';
+import path from 'node:path';
+import { counted, defaultVersionName, nameWhenVersionsArrive, diffSentence, findQueryOf, DEFAULT_FIND, frameState, groupMatches, laterThatStayed, listKey, nameProblem, pasteTargets, replaceablePicks, replacePlanOf, rippleNotice, say, snippetOf, stepFrame, timeLine, privacyAtStake } from './craft.logic.ts';
 
 const R = { num: 30000, den: 1001 };
 describe('the time field line', () => {
@@ -143,5 +145,18 @@ describe('find groups (visual audit 2026-12-02)', () => {
     const m = { at: { kind: 'title' }, sequenceId: doc.mainSequenceId, kind: 'title', variantId: null, text: 'נעה', spans: [[0, 3]] } as unknown as Parameters<typeof groupMatches>[1][number];
     expect(groupMatches(doc, [m], 'he')[0]!.label.startsWith('ראשי · ')).toBe(true);
     expect(groupMatches(doc, [m], 'en')[0]!.label.startsWith('Main · ')).toBe(true);
+  });
+});
+
+describe('the version name field keeps what was typed while the saved versions load (final audit 2026-12-03)', () => {
+  it('an untouched field takes the next number; a typed name stays', () => {
+    const now = new Date(2026, 11, 3, 1, 36);
+    expect(nameWhenVersionsArrive('גרסה 1', false, 'he', ['גרסה 1'], now)).toBe(defaultVersionName('he', ['גרסה 1'], now));
+    expect(nameWhenVersionsArrive('גרסה לבדיקה', true, 'he', ['גרסה 1'], now)).toBe('גרסה לבדיקה');
+  });
+  it('SaveVersionField reads whether the person typed when the answer arrives, not from the first render', () => {
+    const code = fs.readFileSync(path.join(import.meta.dirname, 'SaveVersionField.tsx'), 'utf8');
+    expect(code).toMatch(/nameWhenVersionsArrive\(cur, touched\.current,/);
+    expect(code).not.toMatch(/\[touched, setTouched\]/);
   });
 });

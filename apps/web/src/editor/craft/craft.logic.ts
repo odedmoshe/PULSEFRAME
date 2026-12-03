@@ -267,6 +267,12 @@ export const restoresRows = (d: DiffSummary): { restored: DiffRow[]; kept: DiffR
 /** Regions the restore removes or changes: above 0 the second confirmation is needed. */
 export const privacyAtStake = (d: DiffSummary): number => d.privacy.removed + d.privacy.changed;
 /** «גרסה 4 · 25.11 14:32»: the next number after the largest «גרסה N» already used (else the count + 1), and the time. */
+/**
+ * The name field's text once the saved versions are known (final audit, proof:editor-interactions run 2026-12-03): what the person
+ * typed meanwhile stays; only an untouched field takes the next number. `typed` must be read when the answer ARRIVES (a ref), not
+ * when the request was sent — a value captured then is always false, and a name typed quickly after Ctrl+S was replaced.
+ */
+export const nameWhenVersionsArrive = (current: string, typed: boolean, lang: Lang, existing: readonly string[], now: Date): string => (typed ? current : defaultVersionName(lang, existing, now));
 export function defaultVersionName(lang: Lang, existing: readonly string[], now: Date): string {
   let max = 0;
   for (const n of existing) { const m = /^(?:גרסה|Version) (\d+)/.exec(n); if (m) max = Math.max(max, Number(m[1])); }
