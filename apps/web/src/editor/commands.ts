@@ -407,10 +407,27 @@ export const markerFrames = (e: Editor) => {
   if (!doc) return [];
   return Object.values(doc.markers ?? {}).filter((m) => m.sequenceId === doc.mainSequenceId).map((m) => T.frameIndexAt(m.time, e.rate)).sort((a, b) => a - b);
 };
+/** The user marker of the main sequence on a frame, if any. */
+export const markerOn = (e: Editor, frame: number) => {
+  const doc = e.doc;
+  if (!doc) return undefined;
+  return Object.values(doc.markers ?? {}).find((m) => m.sequenceId === doc.mainSequenceId && T.frameIndexAt(m.time, e.rate) === frame);
+};
+/** Next / previous marker: the playhead goes there and that marker is chosen, so its card opens (lead decision G2, 2026-12-03). */
 const gotoMarker = (dir: 1 | -1) => (e: Editor) => {
   const frames = markerFrames(e);
   const next = dir > 0 ? frames.find((f) => f > e.frame) : [...frames].reverse().find((f) => f < e.frame);
-  if (next !== undefined) e.seek(next);
+  if (next === undefined) return;
+  e.seek(next);
+  e.selectMarker(markerOn(e, next)?.id ?? null);
+};
+/** M: a marker at the playhead, chosen at once so it can be named (its card opens). */
+const addMarker = async (e: Editor) => {
+  const frame = e.frame;
+  const r = await e.commit([{ op: 'add_marker', args: { time: e.playhead } }], 'Add marker');
+  const m = r ? markerOn(e, frame) : undefined;
+  if (m) e.selectMarker(m.id);
+  return r;
 };
 const selectAdjacent = (dir: 1 | -1) => (e: Editor) => {
   const doc = e.doc;
@@ -453,7 +470,7 @@ export const COMMANDS: Command[] = [
   { id: 'transport.forward10', label: 'cmd.forward10', group: 'transport', keys: ['Shift+ArrowRight'], run: step(10) },
   { id: 'transport.start', label: 'cmd.goStart', group: 'transport', keys: ['Home'], run: (e) => e.seek(0) },
   { id: 'transport.end', label: 'cmd.goEnd', group: 'transport', keys: ['End'], run: (e) => e.seek((e.player?.frameCount ?? 1) - 1) },
-  { id: 'marker.add', label: 'marker.add', group: 'edit', keys: ['KeyM'], enabled: (e) => !!e.doc && !markerFrames(e).includes(e.frame), run: (e) => e.commit([{ op: 'add_marker', args: { time: e.playhead } }], 'Add marker') },
+  { id: 'marker.add', label: 'marker.add', group: 'edit', keys: ['KeyM'], enabled: (e) => !!e.doc && !markerFrames(e).includes(e.frame), run: addMarker },
   { id: 'marker.next', label: 'marker.next', group: 'transport', keys: ['Shift+KeyM'], enabled: (e) => markerFrames(e).some((f) => f > e.frame), run: gotoMarker(1) },
   { id: 'marker.prev', label: 'marker.prev', group: 'transport', keys: ['Alt+KeyM'], enabled: (e) => markerFrames(e).some((f) => f < e.frame), run: gotoMarker(-1) },
   { id: 'edit.split', label: 'split', group: 'edit', keys: ['KeyS'], enabled: (e) => e.playheadInsideSelection, run: (e) => e.commit([{ op: 'split_clip', args: { clipId: sel(e)!.id, at: e.playhead } }], 'Split') },
@@ -496,7 +513,7 @@ export const COMMANDS: Command[] = [
   { id: 'edit.selectNext', label: 'cmd.selectNext', group: 'edit', keys: ['Alt+ArrowDown'], run: selectAdjacent(1) },
   { id: 'edit.selectPrev', label: 'cmd.selectPrev', group: 'edit', keys: ['Alt+ArrowUp'], run: selectAdjacent(-1) },
   // Escape first clears the timeline's range marks when there are any (wave 8D P5; one chord, one command), then the selection
-  { id: 'edit.deselect', label: 'cmd.deselect', group: 'edit', keys: ['Escape'], enabled: (e) => !e.recordingSwitches && (!!sel(e) || e.getState().cutPending.length > 0 || rangeMarked(e)) && !e.getState().paletteOpen, run: (e) => { if (clearRange(e)) return; e.clearCut(); e.select(null); } },
+  { id: 'edit.deselect', label: 'cmd.deselect', group: 'edit', keys: ['Escape'], enabled: (e) => !e.recordingSwitches && (!!sel(e) || !!e.getState().markerSel || e.getState().cutPending.length > 0 || rangeMarked(e)) && !e.getState().paletteOpen, run: (e) => { if (e.getState().markerSel) { e.selectMarker(null); return; } if (clearRange(e)) return; e.clearCut(); e.select(null); } },
   { id: 'edit.addText', label: 'text.add', group: 'edit', keys: ['KeyT'], run: (e) => e.addText() },
   // An adjustment layer over the whole edit (ADR-0016): empty until an effect is added to it in the Look panel (it is selected).
   { id: 'edit.addAdjustment', label: 'cmd.addAdjustment', group: 'edit', keys: [], enabled: (e) => !!e.doc && T.lt(T.ZERO, editEnd(e.doc)), run: (e) => e.addWholeEditAdjustment() },

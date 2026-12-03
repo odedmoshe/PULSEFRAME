@@ -119,9 +119,9 @@ const f = (n: number) => T.frameTime(n, { num: 30, den: 1 });
 
 
 /**
- * Clicks a timeline clip of the top lane. The marker card now floats under the ruler at the marker while the playhead rests on
- * it and covers the start of the top lane (reported as a product fault in the proof-migration report): the playhead is first
- * moved off the marker with a click on the ruler above the clip's end, as a user would, so the card goes away.
+ * Clicks a timeline clip of the top lane. The marker card floats under the ruler at its marker and covers the start of the top
+ * lane while it is open (since 2026-12-03 only for a chosen marker, lead decision G2): when one is open it is first closed with
+ * a click on the ruler above the clip's end, as a user would.
  */
 async function clickClipEnd(page: Page, clipId: string) {
   const el = page.locator(`.clip[data-clip-id="${clipId}"]`);
@@ -520,7 +520,11 @@ async function main() {
         Object.assign(mine, closed, await toastAfterModal(page));
         if (mine.toastBackOnPage === false) mine.shown = false;
       };
-      // marker bar (a marker sits on frame 0, where the playhead is)
+      // marker card (a marker sits on frame 0). Intended change (audit follow-up 2026-12-03, lead decision G2): the card opens for a
+      // chosen marker only, no longer because the playhead rests on one; it is chosen here from the keyboard, by focusing its flag
+      await page.getByTestId('user-marker').first().focus().catch(() => {});
+      await page.keyboard.press('Shift+Tab').catch(() => {});
+      await page.keyboard.press('Tab').catch(() => {});
       await page.locator('[data-testid=marker-bar]').waitFor({ timeout: 5000 }).catch(() => {});
       await auditState('marker-bar', { shown: (await page.getByTestId('marker-bar').count()) === 1 });
       // «ציור» (wave 8 ink): the drawing mode on the paused frame, then its discard question after one stroke made with the mouse

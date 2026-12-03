@@ -164,6 +164,12 @@ export interface EditorState {
    * `selection`; any clip selection lets it go. `sourceId` is the transcript phrase. Session view state only.
    */
   captionPick?: { trackId: string; sourceId: string; frame: number } | null;
+  /**
+   * The user marker whose card (name, colour, remove) is open: chosen by a click on its flag, keyboard focus on it, the
+   * next/previous-marker commands or adding it (audit follow-up 2026-12-03, lead decision G2: the card no longer opens merely
+   * because the playhead rests on a marker, where it covered the top lane). Escape or any other selection closes it. Session only.
+   */
+  markerSel?: string | null;
   /** The effects gallery is open (EffectGallery.tsx GalleryHost), on this tab of its own; null when closed. */
   gallery: { tab: GalleryTab | null; n: number } | null;
   /** A quiet line over the viewer ("the playhead moved into the title"), with the time it was said. */
@@ -1247,7 +1253,11 @@ export class Editor {
     // keys selected in a clip's strip belong to that clip's selection: any other selection lets them go
     const ks = this.state.keySel;
     const keySel = ks && !(selection.length === 1 && selection[0] === ks.clipId) ? { keySel: null } : {};
-    this.set({ selection, ...cutGone, ...keySel, ...(this.state.captionPick ? { captionPick: null } : {}), ...(this.following ? {} : { followAgent: false }) });
+    this.set({ selection, ...cutGone, ...keySel, ...(this.state.captionPick ? { captionPick: null } : {}), ...(this.state.markerSel ? { markerSel: null } : {}), ...(this.following ? {} : { followAgent: false }) });
+  }
+  /** Open a user marker's card (null closes it). Choosing a marker is a selection of its own: the clip selection is kept. */
+  selectMarker(id: string | null) {
+    if ((this.state.markerSel ?? null) !== id) this.set({ markerSel: id });
   }
   /**
    * Choose a caption of a transcript-following track as the object (its cue in the caption lane, or the caption on the picture):
@@ -1256,7 +1266,7 @@ export class Editor {
    */
   pickCaption(pick: { trackId: string; sourceId: string; frame: number } | null) {
     if (!pick) { if (this.state.captionPick) this.set({ captionPick: null }); return; }
-    this.set({ selection: [], cutClipId: null, loupe: false, keySel: null, captionPick: pick, ...(this.following ? {} : { followAgent: false }) });
+    this.set({ selection: [], cutClipId: null, loupe: false, keySel: null, captionPick: pick, markerSel: null, ...(this.following ? {} : { followAgent: false }) });
     this.seek(pick.frame);
   }
   /**
@@ -1267,7 +1277,7 @@ export class Editor {
     if (!clipId) { if (this.state.cutClipId || this.state.loupe) this.set({ cutClipId: null, loupe: false }); return; }
     const loupe = opts.loupe ?? true;
     if (this.state.cutClipId === clipId && this.state.loupe === loupe && this.state.selection.length === 1 && this.state.selection[0] === clipId) return;
-    this.set({ selection: [clipId], cutClipId: clipId, loupe, ...(this.following ? {} : { followAgent: false }) });
+    this.set({ selection: [clipId], cutClipId: clipId, loupe, markerSel: null, ...(this.following ? {} : { followAgent: false }) });
   }
   /** Show or hide the cut loupe (only while a cut is chosen). */
   setLoupe(on: boolean) { const loupe = on && !!this.state.cutClipId; if (loupe !== this.state.loupe) this.set({ loupe }); }
