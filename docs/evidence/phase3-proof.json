@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-03T01:59:49.858Z",
+  "ranAt": "2026-12-03T07:24:20.757Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1157 x64",
@@ -162,7 +162,7 @@
       "ok": true,
       "detail": {
         "editor-he": 1,
-        "editor-en": 0.99832,
+        "editor-en": 1,
         "palette-en": 1
       }
     },
@@ -628,8 +628,8 @@
       "ok": true,
       "detail": {
         "sampled": 40,
-        "movingFramesCompared": 35,
-        "differentSourceFrames": 27,
+        "movingFramesCompared": 39,
+        "differentSourceFrames": 29,
         "firstFrames": [
           {
             "frame": 0,
@@ -638,22 +638,22 @@
             "code": 0
           },
           {
-            "frame": 1,
+            "frame": 4,
             "quality": "full",
             "playing": true,
-            "code": 1
+            "code": 4
           },
           {
-            "frame": 6,
+            "frame": 8,
             "quality": "full",
             "playing": true,
-            "code": 6
+            "code": 8
           },
           {
-            "frame": 9,
+            "frame": 11,
             "quality": "full",
             "playing": true,
-            "code": 9
+            "code": 11
           },
           {
             "frame": 16,
@@ -662,10 +662,10 @@
             "code": 16
           },
           {
-            "frame": 20,
+            "frame": 19,
             "quality": "full",
             "playing": true,
-            "code": 20
+            "code": 19
           }
         ],
         "mismatches": []

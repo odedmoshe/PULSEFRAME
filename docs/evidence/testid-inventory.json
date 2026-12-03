@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-03T04:00:07.847Z",
+  "ranAt": "2026-12-03T07:11:05.584Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1157 x64",
     "browser": "153.0.8010.12"
@@ -34,10 +34,10 @@
     "13-export-finished"
   ],
   "summary": {
-    "ids": 1263,
+    "ids": 1264,
     "patterns": 54,
     "staticMissing": [],
-    "inTheDomOfAState": 409,
+    "inTheDomOfAState": 410,
     "onlyInItsOwnProofScenario": 854,
     "lostSinceTheLastReport": [],
     "acceptedWithLosses": false,
@@ -231,7 +231,7 @@
     {"id":"cache-storage-row","kind":"exact","usedBy":["a11y-audit.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/renderCache.testids.ts"]},"dynamic":[]},
     {"id":"cache-stretch","kind":"exact","usedBy":["a11y-render-cache.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/renderCache.testids.ts"]},"dynamic":[]},
     {"id":"cache-summary","kind":"exact","usedBy":["a11y-render-cache.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/renderCache.testids.ts"]},"dynamic":[]},
-    {"id":"canvas-handles","kind":"exact","usedBy":["editor-interactions-proof.ts","keyframes-proof.ts","phase3-proof.ts","subject-proof.ui.ts"],"static":{"found":true,"how":"attribute","where":["apps/web/src/editor/CanvasHandles.tsx"]},"dynamic":["01-start-empty","02-main","03-clip-selected","04-format-9x16","05-busy-timeline","06-gallery-transitions","07-text-selected","08-tab-captions","09-tab-sound","10-tab-deliver","11-command-palette","12-english-main","14-projects-dialog","x-tab-speech","x-tab-review","x-tab-recipes","x-tab-all-clip-selected","x-source-viewer","x-clip-menu","x-card-menu","x-agent-menu","x-rail-text","x-rail-elements","x-rail-templates","x-rail-ai","13-export-finished"]},
+    {"id":"canvas-handles","kind":"exact","usedBy":["editor-interactions-proof.ts","keyframes-proof.ts","phase0-proof.ts","phase3-proof.ts","subject-proof.ui.ts"],"static":{"found":true,"how":"attribute","where":["apps/web/src/editor/CanvasHandles.tsx"]},"dynamic":["01-start-empty","02-main","03-clip-selected","04-format-9x16","05-busy-timeline","06-gallery-transitions","07-text-selected","08-tab-captions","09-tab-sound","10-tab-deliver","11-command-palette","12-english-main","14-projects-dialog","x-tab-speech","x-tab-review","x-tab-recipes","x-tab-all-clip-selected","x-source-viewer","x-clip-menu","x-card-menu","x-agent-menu","x-rail-text","x-rail-elements","x-rail-templates","x-rail-ai","13-export-finished"]},
     {"id":"caption-add","kind":"exact","usedBy":["captions-source-proof.ts","creative-tools-proof.ts","phase6-proof.ts"],"static":{"found":true,"how":"attribute","where":["apps/web/src/editor/TranscriptPanel.tsx"]},"dynamic":["01-start-empty","05-busy-timeline","13-export-finished"]},
     {"id":"caption-align","kind":"exact","usedBy":["timeline-basics-proof.ts"],"static":{"found":true,"how":"attribute","where":["apps/web/src/editor/TranscriptPanel.tsx"]},"dynamic":["02-main","03-clip-selected","04-format-9x16","06-gallery-transitions","07-text-selected","08-tab-captions","09-tab-sound","10-tab-deliver","11-command-palette","12-english-main","14-projects-dialog","x-tab-speech","x-tab-review","x-tab-recipes","x-tab-all-clip-selected","x-source-viewer","x-clip-menu","x-card-menu","x-agent-menu","x-rail-text","x-rail-elements","x-rail-templates"]},
     {"id":"caption-apply-all","kind":"exact","usedBy":["a11y-scope.ts","caption-select.ui.ts"],"static":{"found":true,"how":"attribute","where":["apps/web/src/editor/TranscriptPanel.tsx"]},"dynamic":[]},
@@ -590,6 +590,7 @@
     {"id":"growing-preview-label","kind":"exact","usedBy":["growing-proof.ui.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/growing/growing.testids.ts"]},"dynamic":[]},
     {"id":"growing-privacy","kind":"exact","usedBy":["a11y-growing.ts","growing-proof.ui.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/growing/growing.testids.ts"]},"dynamic":[]},
     {"id":"growing-why","kind":"exact","usedBy":["a11y-growing.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/growing/growing.testids.ts"]},"dynamic":[]},
+    {"id":"hub-format-tall","kind":"exact","usedBy":["phase0-proof.ts"],"static":{"found":true,"how":"template","where":["apps/web/src/editor/Welcome.tsx","apps/web/src/editor/Welcome.tsx (template literal)"],"via":["hub-format-*"]},"dynamic":["01-start-empty"]},
     {"id":"import-cancel","kind":"exact","usedBy":["a11y-audit.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/imports.testids.ts"]},"dynamic":[]},
     {"id":"import-card-*","kind":"pattern","usedBy":["a11y-audit.ts","phone-drop-proof.ts"],"static":{"found":true,"how":"template","where":["apps/web/src/editor/imports.testids.ts (template literal)"],"via":["import-card-*"]},"dynamic":[]},
     {"id":"import-dismiss","kind":"exact","usedBy":["a11y-audit.ts","phone-drop-proof.ts"],"static":{"found":true,"how":"constant","where":["apps/web/src/editor/imports.testids.ts"]},"dynamic":[]},

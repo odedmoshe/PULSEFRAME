@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-03T01:54:59.459Z",
+  "ranAt": "2026-12-03T07:20:29.295Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1157 x64",
@@ -8,8 +8,8 @@
     "gpu": "none"
   },
   "scope": "Browser interactions previously listed as unverified. Headless Chromium only. Audible fades and ducking during live playback are still not measured.",
-  "passed": 198,
-  "total": 198,
+  "passed": 199,
+  "total": 199,
   "checks": [
     {
       "name": "dragging the title on the canvas while viewing a format writes a format-only override by the dragged fraction of that format's frame; the master position is untouched",
@@ -375,6 +375,17 @@
       }
     },
     {
+      "name": "marker card (intended change, lead decision G2): it opens for a chosen marker only: Escape closes it and then, with the playhead resting on the marker, no card shows (the flags do); a click on a flag opens that marker's card; a click on the ruler elsewhere closes it",
+      "ok": true,
+      "detail": {
+        "cardOpenAfterUndo": true,
+        "restingTc": "00:00:02:00",
+        "noCardWhileResting": true,
+        "flagOpens": true,
+        "rulerCloses": true
+      }
+    },
+    {
       "name": "shuttle: K stops it and the frame holds",
       "ok": true
     },
@@ -384,7 +395,7 @@
       "detail": {
         "sh0": "",
         "sh1": "▶▶ ×2",
-        "fwd2": 2.02,
+        "fwd2": 2.01,
         "sh2": "◀◀ ×1",
         "back1": -0.99,
         "sh3": "◀◀ ×2",
@@ -400,9 +411,9 @@
       "ok": true,
       "detail": {
         "keptPlaying": true,
-        "playSpeed": 1,
+        "playSpeed": 1.02,
         "keptShuttle": "▶▶ ×2",
-        "shuttleSpeed": 2.07,
+        "shuttleSpeed": 2.06,
         "staysPaused": true
       }
     },
@@ -430,30 +441,30 @@
         "cleared0": 0,
         "boxShown": 1,
         "during": [
-          "clp_8dc9928a950",
-          "clp_8dc9928a951"
+          "clp_9f295b6b7f0",
+          "clp_9f295b6b7f1"
         ],
         "afterAB": [
-          "clp_8dc9928a950",
-          "clp_8dc9928a951"
+          "clp_9f295b6b7f0",
+          "clp_9f295b6b7f1"
         ],
         "afterAdd": [
-          "clp_8dc9928a950",
-          "clp_8dc9928a951",
-          "clp_8dc9928a952"
+          "clp_9f295b6b7f0",
+          "clp_9f295b6b7f1",
+          "clp_9f295b6b7f2"
         ],
         "midEscape": [
-          "clp_8dc9928a951"
+          "clp_9f295b6b7f1"
         ],
         "afterEscape": [
-          "clp_8dc9928a950",
-          "clp_8dc9928a951",
-          "clp_8dc9928a952"
+          "clp_9f295b6b7f0",
+          "clp_9f295b6b7f1",
+          "clp_9f295b6b7f2"
         ],
         "afterEscapeUp": [
-          "clp_8dc9928a950",
-          "clp_8dc9928a951",
-          "clp_8dc9928a952"
+          "clp_9f295b6b7f0",
+          "clp_9f295b6b7f1",
+          "clp_9f295b6b7f2"
         ]
       }
     },
@@ -618,7 +629,7 @@
           1
         ],
         "role": "progressbar",
-        "valueText": "עוקב קדימה 15/1799",
+        "valueText": "עוקב קדימה 25/1799",
         "jobStatus": "canceled",
         "samples": 1
       }
@@ -1064,18 +1075,18 @@
       "detail": {
         "template": "tpl.travel-montage",
         "order0": [
-          "ast_d17c7a362e0",
-          "ast_86c5df9f890",
-          "ast_399b40df860",
-          "ast_7578df150a0",
-          "ast_18ea3d480a0"
+          "ast_79b84453e90",
+          "ast_9eb78e1aec0",
+          "ast_25614ab25e0",
+          "ast_1d5852f60e0",
+          "ast_4b65cc41d90"
         ],
         "order1": [
-          "ast_d17c7a362e0",
-          "ast_7578df150a0",
-          "ast_86c5df9f890",
-          "ast_399b40df860",
-          "ast_18ea3d480a0"
+          "ast_79b84453e90",
+          "ast_1d5852f60e0",
+          "ast_9eb78e1aec0",
+          "ast_25614ab25e0",
+          "ast_4b65cc41d90"
         ],
         "videoOut": true,
         "musicChosen": true,
@@ -1099,7 +1110,7 @@
             "sampleRate": 22050,
             "hop": 256
           },
-          "createdAt": "2026-12-03T01:43:23.591Z",
+          "createdAt": "2026-12-03T07:13:27.300Z",
           "createdBy": "agent:local",
           "edited": false,
           "bpm": 120.19,
@@ -1294,7 +1305,7 @@
       "ok": true,
       "detail": {
         "slots": 11,
-        "victim": "clp_f7704cf58e0",
+        "victim": "clp_2c002880090",
         "deleted": true,
         "offered": {
           "count": 1,
@@ -1367,7 +1378,7 @@
         "statusText": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "want": "הפעימה בפריים 60 (⁦00:00:02:00⁩)",
         "statusRole": "status",
-        "describedBy": "_r_49_",
+        "describedBy": "_r_4a_",
         "announced": 1,
         "onVelocity": "transition-velocity",
         "opt3": {
@@ -1419,8 +1430,8 @@
         "dialog": true,
         "planOps": 4,
         "newIds": [
-          "seq_2e537f4f9d0",
-          "seq_2e537f4f9d7"
+          "seq_389f1d78010",
+          "seq_389f1d78017"
         ],
         "revisions": 1,
         "transactions": [
@@ -1430,7 +1441,7 @@
         ],
         "focused": {
           "id": "sequence-tab",
-          "seq": "seq_2e537f4f9d0",
+          "seq": "seq_389f1d78010",
           "selected": "true"
         }
       }
@@ -1439,8 +1450,8 @@
       "name": "shorts, the canvas of the active short is 720:1280 (9:16) within 1 px",
       "ok": true,
       "detail": {
-        "w": 330.75,
-        "h": 588
+        "w": 360,
+        "h": 640
       }
     },
     {
@@ -1461,9 +1472,9 @@
         },
         "forward": {
           "id": "sequence-tab",
-          "seq": "seq_2e537f4f9d0"
+          "seq": "seq_389f1d78010"
         },
-        "secondTab": "seq_2e537f4f9d0",
+        "secondTab": "seq_389f1d78010",
         "byArrow": {
           "id": "sequence-tab-main",
           "seq": "seq_main"
@@ -1768,7 +1779,7 @@
       "detail": {
         "marked": true,
         "he": {
-          "id": "prj_sDBK6WkSQzE",
+          "id": "prj_cD0GgeAL0g8",
           "count": 1,
           "title": "הארכיון יובא",
           "body": "סימון «נבדק» של תרגום לא עובר בייבוא ארכיון: הוא ניתן במחשב אחר או בידי מישהו אחר. התרגום «English» מסומן שוב «תרגום מכונה · לא נבדק», והנוסח שלו נשמר. אפשר לעבור עליו בלוח «תמלול» ולבחור «סמן כנבדק».",
@@ -1778,7 +1789,7 @@
           "badge": 1
         },
         "en": {
-          "id": "prj_SY2twaSFaAE",
+          "id": "prj_xlfa4khrWq4",
           "count": 1,
           "title": "The archive was imported",
           "body": "A translation's \"Reviewed\" mark does not carry over in an archive import: it was given on another computer or by someone else. The translation «English» needs review again; its wording is kept. Go through it in the \"Transcript\" panel and choose \"Mark as reviewed\".",
@@ -1965,11 +1976,11 @@
       "detail": {
         "planRows": [
           {
-            "id": "clp_a5bb040e780",
+            "id": "clp_7afabbd7560",
             "text": "send-quiet.wav · +9.1 dB"
           },
           {
-            "id": "clp_426c2ac4850",
+            "id": "clp_e58252ba670",
             "text": "send-loud.wav · −9.1 dB"
           }
         ],
@@ -1982,11 +1993,11 @@
       "detail": {
         "resRows": [
           {
-            "id": "clp_a5bb040e780",
+            "id": "clp_7afabbd7560",
             "by": ""
           },
           {
-            "id": "clp_426c2ac4850",
+            "id": "clp_e58252ba670",
             "by": ""
           }
         ],
@@ -2112,7 +2123,7 @@
       "ok": true,
       "detail": {
         "empty": 1,
-        "row": "גרסה לבדיקה 3.12.2026, 1:53 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
+        "row": "גרסה לבדיקה 3.12.2026, 7:19 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
       }
     },
     {
@@ -2201,14 +2212,14 @@
       "ok": true,
       "detail": {
         "first": [
-          "ast_e86c1fd23f0",
-          "ast_6435a418770",
-          "ast_7338f451cd0"
+          "ast_fdd2a40fa10",
+          "ast_9063b290050",
+          "ast_3e88f106590"
         ],
         "moved": [
-          "ast_6435a418770",
-          "ast_e86c1fd23f0",
-          "ast_7338f451cd0"
+          "ast_9063b290050",
+          "ast_fdd2a40fa10",
+          "ast_3e88f106590"
         ]
       }
     },
@@ -2380,7 +2391,7 @@
       "ok": true,
       "detail": {
         "status": 200,
-        "body": "{\"revision\":3,\"runId\":\"run_c79a34f31b3\",\"createdIds\":[\"clp_c79a34f31b0\",\"trk_video\",\"clp_c79a34f31b1\",\"clp_c79a34f31b2\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_c79a34f31b0\",\"accept\":\"v"
+        "body": "{\"revision\":3,\"runId\":\"run_1f3ae1454c3\",\"createdIds\":[\"clp_1f3ae1454c0\",\"trk_video\",\"clp_1f3ae1454c1\",\"clp_1f3ae1454c2\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_1f3ae1454c0\",\"accept\":\"v"
       }
     },
     {
@@ -2395,7 +2406,7 @@
       "ok": true,
       "detail": {
         "n": 1,
-        "asset": "ast_474330c9c10",
+        "asset": "ast_eb9184dadd0",
         "start": "1/2",
         "end": "1/1",
         "sources": "transcript"
@@ -2460,7 +2471,7 @@
       }
     },
     {
-      "name": "local assistant: «הכנס לשורה» puts the phrase in the bar with the caret at the end and the badge, and the bar's own grammar previews it (gain_change); nothing committed",
+      "name": "local assistant: «הכנסה לשורה» puts the phrase in the bar with the caret at the end and the badge, and the bar's own grammar previews it (gain_change); nothing committed",
       "ok": true,
       "detail": {
         "inserted": true,
@@ -2681,7 +2692,7 @@
         ],
         "kept": [
           [
-            "trk_9314132f285",
+            "trk_e4d66b9ef95",
             "#FFCC00"
           ]
         ],
@@ -2696,7 +2707,7 @@
       "detail": {
         "tracks": 1,
         "output": {
-          "trackId": "trk_9314132f285",
+          "trackId": "trk_e4d66b9ef95",
           "reused": true
         }
       }
@@ -2772,7 +2783,7 @@
         ],
         "track": "#00FF88",
         "cueStyles": {
-          "seg_9314132f284": {
+          "seg_e4d66b9ef94": {
             "color": "#FF3366"
           }
         },

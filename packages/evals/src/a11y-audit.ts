@@ -297,7 +297,25 @@ async function scopesZebraA11y(page: Page, pid: string): Promise<{ shown: boolea
   };
 }
 
+/**
+ * One audit per working folder. The audit empties its folder when it starts, so a second copy started while the first still runs
+ * (a proof that runs this audit as one of its steps, beside a stand-alone run) takes the first one's data from under it and both
+ * report states that are not the product's (seen 2026-12-03: a saved template answered 409 and the Settings dialog was laid out
+ * differently). A second copy stops with exit 2 (blocked) and says how to give it its own folder.
+ */
+function holdFolder(): void {
+  const lock = `${art}.lock`;
+  try {
+    const pid = Number(fs.readFileSync(lock, 'utf8'));
+    if (pid && pid !== process.pid) { try { process.kill(pid, 0); console.error(`a11y audit: BLOCKED. Another audit (process ${pid}) is using ${path.relative(root, art)}; wait for it, or give this run its own folder with PF_A11Y_ART.`); process.exit(2); } catch { /* that process is gone: the lock is stale */ } }
+  } catch { /* no lock */ }
+  fs.mkdirSync(path.dirname(lock), { recursive: true });
+  fs.writeFileSync(lock, String(process.pid));
+  process.on('exit', () => { try { if (Number(fs.readFileSync(lock, 'utf8')) === process.pid) fs.rmSync(lock, { force: true }); } catch { /* already gone */ } });
+}
+
 async function main() {
+  holdFolder();
   fs.rmSync(art, { recursive: true, force: true });
   fs.mkdirSync(art, { recursive: true });
   const fixture = await generateBarcodeFixture({ out: path.join(art, 'fixture.mp4'), frames: 120 });

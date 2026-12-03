@@ -72,7 +72,8 @@ export function lintInPage(lang: string) {
   // (b) and (c) text
   // text marked as being in another language than the interface's (a quoted licence, a name) is content, not interface wording
   const userContent = `[dir=auto], bdi:not([dir=ltr]):not([dir=rtl]), pre, q, blockquote, [lang]:not([lang="${lang}"]):not(html), [data-system-detail], .pf-fp-name, .pf-fp-pair-face, input, textarea, select, option, canvas, svg, code, kbd, .clip, .clip-label, [contenteditable=true], [data-user-content]`;
-  const words = /[A-Za-z][A-Za-z0-9+.#'’_/:-]*/g;
+  // a name that starts with an underscore (a folder such as _manifests) is kept whole, so that it is judged as the name it is
+  const words = /_*[A-Za-z][A-Za-z0-9+.#'’_/:-]*/g;
   const internal: [RegExp, string][] = [
     [/\bR§|§\s?\d/, 'section marker'], [/\b(?:phase|wave)\s?\d+[a-z]?\b/i, 'phase or wave number'], [/\bW[1-9]\b|\bADR-\d+/, 'work-package or ADR number'],
     [/\b[\w-]+\.(?:tsx?|mts|css)\b/, 'source file name'], [/\b[a-z]+(?:_[a-z0-9]+)+\b/, 'snake_case code'],
@@ -125,8 +126,8 @@ export const LINT_ALLOW: LintAllow[] = [
   { state: /^capture-countdown$/, kind: 'covered', text: /./, detail: /capture-countdown|pf-cap-/, owner: 'capture (wave 8): by design', since: '2026-12-02', why: 'the 3-2-1 countdown before a recording lies over the whole window on purpose for three seconds (Escape cancels it); nothing under it is meant to be used then' },
 ];
 
-/** A token that names a file, a path, a web address or an environment variable (setup instructions name them as they are). */
-const technical = (raw: string) => { const w = raw.replace(/[.,:;)!?]+$/, ''); return /^#[0-9a-f]{3,8}$/i.test(w) || (/^[0-9a-f]{6}$/i.test(w) && /\d/.test(w)) || /[/\\]/.test(w) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(w) || /^[\w-]+\.(?:[a-z0-9]{2,5})$/i.test(w) || /^(https?|www)\b/i.test(w) || /^[\w-]+(\.[\w-]+)+$/.test(w); };
+/** A token that names a file, a path, a web address, an environment variable or a folder whose name starts with an underscore (setup instructions name them as they are). */
+const technical = (raw: string) => { const w = raw.replace(/[.,:;)!?]+$/, ''); return /^#[0-9a-f]{3,8}$/i.test(w) || (/^[0-9a-f]{6}$/i.test(w) && /\d/.test(w)) || /[/\\]/.test(w) || /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(w) || /^[\w-]+\.(?:[a-z0-9]{2,5})$/i.test(w) || /^(https?|www)\b/i.test(w) || /^[\w-]+(\.[\w-]+)+$/.test(w) || /^_+[A-Za-z][\w.-]*$/.test(w); };
 const latinWordsLeft = (detail: string) => detail.split(' ').filter(Boolean).filter((w) => !technical(w)).flatMap((w) => w.split('+')).map((w) => w.replace(/^[(«"']+|[.,:;)!?»"']+$/g, '')).filter((w) => w.length >= 2).filter((w) => { const k = w.toLowerCase().replace(/[’']s$/, '').replace(/[.,:;)]+$/, ''); return !(LATIN_ALLOWED.has(k) || LATIN_ALLOWED.has(k.replace(/\d+$/, '')) || /^[a-z]{1,3}\d+[a-z0-9]*$/i.test(k) && /\d/.test(k)); });
 
 /** Drops the allowed Latin words and the allow-listed findings; returns what is left and marks the entries that were used. */

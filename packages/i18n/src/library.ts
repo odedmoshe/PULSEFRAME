@@ -67,7 +67,7 @@ const ltr = (s: string) => `⁦${s}⁩`;
 const ROOT_WHY: Record<string, string> = {
   'it is not an absolute path': 'זו לא כתובת מלאה של תיקייה',
   'it does not exist': 'התיקייה לא קיימת',
-  'it holds no _manifests/ledger.json': 'אין בה יומן ספרייה (_manifests/ledger.json)',
+  'it holds no _manifests/ledger.json': `אין בה יומן ספרייה (${ltr('_manifests/ledger.json')})`,
   'it lies inside the data directory': 'היא נמצאת בתוך תיקיית הנתונים של העורך',
   'it lies inside the repository': 'היא נמצאת בתוך תיקיית התוכנה',
 };
@@ -93,7 +93,7 @@ export const HE_LIBRARY: [RegExp, (m: RegExpExecArray) => string][] = [
   // LIBRARY_SERVER_REFUSALS
   [/^the content library is not built in this build yet$/, () => 'הספרייה עוד לא נבנתה בגרסה הזו. אפשר לעדכן את התוכנה ולנסות שוב'],
   [/^no library folder is set; the owner sets it in Settings$/, () => 'לא נבחרה תיקיית ספרייה. בוחרים אותה ב«הגדרות» ← «תיקיית הספרייה»'],
-  [/^the library folder cannot be used: (.+)$/, (m) => `אי אפשר להשתמש בתיקייה הזו כספרייה: ${ROOT_WHY[m[1]!] ?? 'היא לא עברה בדיקה'}. אפשר לבחור את התיקייה שבה הורדו הקבצים (זו שיש בה _manifests)`],
+  [/^the library folder cannot be used: (.+)$/, (m) => `אי אפשר להשתמש בתיקייה הזו כספרייה: ${ROOT_WHY[m[1]!] ?? 'היא לא עברה בדיקה'}. אפשר לבחור את התיקייה שבה הורדו הקבצים (זו שיש בה ${ltr('_manifests')})`],
   [/^this library item is not in the index$/, () => 'הפריט לא נמצא בספרייה, אולי כי היא השתנתה. אפשר לחפש אותו שוב או לסרוק את הספרייה מחדש'],
   [/^this library item cannot be used: (\w+)$/, (m) => `אי אפשר להשתמש בפריט הזה, כי ${UNUSABLE_HE[m[1]!] ?? 'הוא לא עבר בדיקה'}. אפשר לבחור פריט אחר`],
   [/^the file in the library changed since it was downloaded; nothing was copied$/, () => 'הקובץ בספרייה השתנה מאז ההורדה — לא הועתק דבר. אפשר להוריד אותו שוב בכלי ההורדה'],

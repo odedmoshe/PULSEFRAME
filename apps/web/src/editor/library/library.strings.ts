@@ -16,7 +16,7 @@ export const LIBRARY_UI_HE = {
   notConfigured: 'הספרייה לא מוגדרת', openSettings: 'פתיחת ההגדרות', indexing: 'סורקים את הספרייה… {rows} פריטים עד כה',
   noMusic: 'אין עדיין מוזיקה בספרייה', empty: 'לא נמצא דבר', notBuilt: 'הספרייה עוד לא נבנתה בגרסה הזו',
   soft3d: '256 פיקסלים — רך מעל רבע מהמסך',
-  settingsTitle: 'הספרייה שלי', root: 'תיקיית הספרייה', rootHint: 'התיקייה שכלי ההורדה מילא (זו שיש בה _manifests)', save: 'שמירה', reindex: 'סריקה מחדש',
+  settingsTitle: 'הספרייה שלי', root: 'תיקיית הספרייה', rootHint: 'התיקייה שכלי ההורדה מילא (זו שיש בה \u2066_manifests\u2069)', save: 'שמירה', reindex: 'סריקה מחדש',
   verifiedNever: 'לא אומת מאז ההורדה', counts: '{n} פריטים',
   creditsTitle: 'קרדיטים', creditsNone: 'אין בסרטון חומר שדורש קרדיט', copyCredits: 'העתקת קרדיטים לתיאור', copied: 'הועתק',
   creditsCard: 'כרטיס קרדיטים', creditsCardNote: 'הכרטיס מתעדכן בכל לחיצה, ושינויים ידניים בו יוחלפו',

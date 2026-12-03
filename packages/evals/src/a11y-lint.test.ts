@@ -7,7 +7,9 @@ describe('visual lint allow-list', () => {
     const used = new Set<number>();
     const f = (detail: string): LintFinding => ({ kind: 'latin', el: 'p', text: detail, detail });
     expect(applyLintAllowList('s', [f('MP4 fps Ctrl YouTube 4K')], used)).toEqual([]);
-    expect(applyLintAllowList('s', [f('MP4 Click here')], used)[0]!.detail).toBe('Click here');
+    expect(applyLintAllowList('s', [f('MP4 Click here')], used)[0]!.detail).toBe('Click here');    // a folder named with a leading underscore is a name (2026-12-03: the library hint's _manifests); the bare word is still a finding
+    expect(applyLintAllowList('s', [f('_manifests _manifests/ledger.json')], used)).toEqual([]);
+    expect(applyLintAllowList('s', [f('manifests')], used)[0]!.detail).toBe('manifests');
   });
   it('an entry that matched nothing is reported, so an entry made for an open item fails once it lands', () => {
     const used = new Set<number>();
