@@ -11,7 +11,7 @@ export const VOICE_CLEAN_TESTIDS = {
 } as const;
 export const VOICE_CLEAN_STRINGS = {
   he: {
-    title: 'ניקוי קול', run: 'ניקוי הקול', measuring: 'מודד…', remove: 'הסרת הניקוי', strength: 'עוצמת הניקוי',
+    title: 'ניקוי קול', run: 'ניקוי הקול', measuring: 'מודד…', applying: 'מחיל…', remove: 'הסרת הניקוי', strength: 'עוצמת הניקוי',
     before: 'לפני', after: 'אחרי', scopeAsset: 'החל על כל הקטעים מאותה הקלטה', unlistened: 'טרם נבדק בהאזנה', undoLabel: 'ניקוי קול',
     what: 'מודד את ההקלטה ומוסיף הסרת זמזום חשמל (אם נמצא), הפחתת רעש רקע קבוע ושיפור דיבור. עיבוד קול רגיל, בלי בינה מלאכותית.',
     measured: 'נמדד:', noise: 'רעש רקע', hum: 'זמזום חשמל', humNone: 'לא נמצא זמזום חשמל', hz: 'הרץ', speech: 'דיבור', snr: 'יחס אות לרעש',
@@ -30,7 +30,7 @@ export const VOICE_CLEAN_STRINGS = {
     ai: 'ניקוי חזק יותר, במודל בינה מלאכותית, הוא כלי נפרד בכלי ה־AI («ניקוי קול בבינה מלאכותית»): הוא יוצר קובץ קול חדש, כשהוא מותקן.',
   },
   en: {
-    title: 'Voice cleanup', run: 'Clean up the voice', measuring: 'Measuring…', remove: 'Remove cleanup', strength: 'Cleanup strength',
+    title: 'Voice cleanup', run: 'Clean up the voice', measuring: 'Measuring…', applying: 'Applying…', remove: 'Remove cleanup', strength: 'Cleanup strength',
     before: 'Before', after: 'After', scopeAsset: 'Apply to every clip of the same recording', unlistened: 'Not yet checked by listening', undoLabel: 'Voice cleanup',
     what: 'Measures the recording and adds mains hum removal (when hum is found), steady background noise reduction and speech enhancement. Ordinary sound processing, no AI model.',
     measured: 'Measured:', noise: 'background noise', hum: 'mains hum', humNone: 'no mains hum found', hz: 'Hz', speech: 'speech', snr: 'signal to noise',
