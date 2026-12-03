@@ -15,8 +15,8 @@
  * bar's (StatusBar.tsx), which stays after the sheet is closed.
  */
 import { ExportLicenceLines } from './library/ExportLicenceLines.tsx';
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
-import { Check, Download, MessageCircle, MonitorPlay, Play, ShieldCheck, SlidersHorizontal, Smartphone, HardDriveDownload, TriangleAlert, Upload } from 'lucide-react';
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Check, Download, MessageCircle, MonitorPlay, Play, QrCode, ShieldCheck, SlidersHorizontal, Smartphone, HardDriveDownload, TriangleAlert, Upload } from 'lucide-react';
 import { Badge, Button, Dialog, ProgressBar } from '../ds/index.ts';
 import { isolate } from '../ds/util.tsx';
 import type { ExportChecks, SoundChecks } from '@pulseframe/core';
@@ -27,7 +27,7 @@ import { api, ApiFailure, type PreflightIssue, type PreflightReport } from '../a
 import { useEditorState, type Editor } from './store.ts';
 import { EXPORT_STRINGS, ISSUE_DETAIL_IS_MESSAGE, type ExportStrings } from './exportSheet.strings.ts';
 import {
-  alsoSuggestion, DEFAULT_CHOICES, variantPick, DESTINATIONS, describeExport, destinationPick, jobsOnOpen, mergeJobViews, destinationKey, exportOptions, exportTargets, formatFileSize, formatLength, fourKReachable, isActiveJob, jobFraction, overallFraction,
+  alsoSuggestion, DEFAULT_CHOICES, variantPick, DESTINATIONS, sheetDestinations, destinationStays, describeExport, destinationPick, jobsOnOpen, mergeJobViews, destinationKey, exportOptions, exportTargets, formatFileSize, formatLength, fourKReachable, isActiveJob, jobFraction, overallFraction,
   parseStage, scaledSize, shortSideLabel, STAGE_ORDER, type Destination, type ExportCaptions, type ExportChoices, type ExportQuality, type ExportScale, type ExportTarget,
   fixLabel as fixLabelOf, isFitStage, sendBlock,
 } from './exportSheet.logic.ts';
@@ -103,7 +103,7 @@ function usePrimaryHost(): boolean {
   return hosts[0] === id;
 }
 
-const ICON = { reels: Smartphone, youtube: MonitorPlay, whatsapp: MessageCircle, computer: HardDriveDownload, custom: SlidersHorizontal } as const;
+const ICON = { reels: Smartphone, youtube: MonitorPlay, whatsapp: MessageCircle, computer: HardDriveDownload, phone: QrCode, custom: SlidersHorizontal } as const;
 
 export function ExportSheetHost() {
   const primary = usePrimaryHost();
@@ -190,16 +190,19 @@ function Settings({ editor, S }: { editor: Editor; S: ExportStrings }) {
   const chosen = targets.filter((x) => p.keys.includes(x.key));
   const lead = chosen[0] ?? targets[0]!;
   const hasCaptions = doc.sequences[doc.mainSequenceId]!.tracks.some((t) => t.kind === 'caption' && t.clips.length > 0);
+  // «לטלפון ב־QR» is a tile in the owner's own session only (the pickup is an owner floor, ADR-0035)
+  const dests = useMemo(() => sheetDestinations(state.actor === 'user:local'), [state.actor]);
 
   // drop keys that no longer exist (a format removed while the sheet was open)
   useEffect(() => { const ok = p.keys.filter((k) => targets.some((t) => t.key === k)); if (ok.length !== p.keys.length) setPick({ keys: ok.length ? ok : ['master'] }); }, [targets]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the send tile stays chosen while its other settings change; any other change makes the destination custom, and a custom export has no target size
-  const toggle = (key: string) => setPick({ dest: p.dest === 'whatsapp' ? 'whatsapp' : 'custom', keys: p.keys.includes(key) ? p.keys.filter((k) => k !== key) : [...p.keys, key] });
+  // («לטלפון ב־QR» stays chosen too: it says where the file goes, not what it is)
+  const toggle = (key: string) => setPick({ dest: destinationStays(p.dest) ? p.dest : 'custom', keys: p.keys.includes(key) ? p.keys.filter((k) => k !== key) : [...p.keys, key] });
   const chooseDest = (d: Destination) => setPick({ ...destinationPick(d, targets, p.choices), want: null });
   // the destination openExportSheet was asked for (the command bar), chosen exactly as a click on its tile
-  useEffect(() => { const d = p.want ? DESTINATIONS.find((x) => x.id === p.want) : undefined; if (d) chooseDest(d); else if (p.want) setPick({ want: null }); }, [p.want, targets]); // eslint-disable-line react-hooks/exhaustive-deps
-  const setChoice = (patch: Partial<ExportChoices>) => setPick(p.dest === 'whatsapp' ? { choices: { ...p.choices, ...patch } } : { dest: 'custom', choices: { ...p.choices, ...patch, targetBytes: null } });
+  useEffect(() => { const d = p.want ? dests.find((x) => x.id === p.want) : undefined; if (d) chooseDest(d); else if (p.want) setPick({ want: null }); }, [p.want, targets, dests]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setChoice = (patch: Partial<ExportChoices>) => setPick(p.dest === 'whatsapp' ? { choices: { ...p.choices, ...patch } } : { dest: p.dest === 'phone' ? 'phone' : 'custom', choices: { ...p.choices, ...patch, targetBytes: null } });
 
   const sec = doc.settings.frameRate ? T.toSeconds(editor.duration) : 0;
   const frames = editor.player?.frameCount ?? 0;
@@ -213,8 +216,8 @@ function Settings({ editor, S }: { editor: Editor; S: ExportStrings }) {
       <div className="pf-xs-col">
         <section aria-labelledby="xs-where">
           <h3 id="xs-where">{S.where}</h3>
-          <div className="pf-xs-dests" role="radiogroup" aria-labelledby="xs-where">
-            {DESTINATIONS.map((d) => {
+          <div className="pf-xs-dests" role="radiogroup" aria-labelledby="xs-where" style={{ '--xs-dest-n': dests.length } as CSSProperties}>
+            {dests.map((d) => {
               const Icon = ICON[d.id];
               return (
                 <button key={d.id} type="button" role="radio" aria-checked={p.dest === d.id} className={`pf-xs-dest${p.dest === d.id ? ' is-on' : ''}`} data-testid="export-dest" data-id={d.id} onClick={() => chooseDest(d)}>
@@ -225,6 +228,7 @@ function Settings({ editor, S }: { editor: Editor; S: ExportStrings }) {
               );
             })}
           </div>
+          {p.dest === 'phone' && <p className="pf-xs-note" data-testid="export-phone-note">{S.phoneNote}</p>}
         </section>
 
         {p.dest === 'whatsapp' && (
@@ -495,6 +499,8 @@ function SettingsFooter({ editor, S }: { editor: Editor; S: ExportStrings }) {
         const fast = state.fastExport && p.choices.format === 'mp4-h264-aac' && !state.planBlockers.length; // «ייצוא מהיר» (ADR-0024), off unless the viewer turned it on
         const jobId = await editor.startExport({ ...exportOptions(p.choices, variantId), ...(fast ? { mode: 'incremental' as const } : {}) });
         if (!jobId) throw new Error(S.startFailed);
+        // «לטלפון ב־QR»: the pickup dialog opens by itself when this file is ready (the first of them, when several formats are chosen)
+        if (p.dest === 'phone') editor.sendToPhoneWhenDone(jobId);
         const r = { jobId };
         // append to the list as it is now (a poll may have updated the earlier files meanwhile); `starting` stays on until the last is added
         setSheet({ jobs: [...sheet.jobs, { id: r.jobId, label: c.name[lang], variantId, status: 'queued', stage: null, output: null, error: null, ext: p.choices.format === 'webm-vp9-opus' ? 'webm' : 'mp4', w: out.width, h: out.height }] });

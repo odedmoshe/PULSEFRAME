@@ -153,7 +153,7 @@ export function aspectName(w: number, h: number, given?: string): { he: string; 
 }
 
 export interface Destination {
-  id: 'reels' | 'youtube' | 'whatsapp' | 'computer' | 'custom';
+  id: 'reels' | 'youtube' | 'whatsapp' | 'computer' | 'phone' | 'custom';
   /** what it asks of the format: a profile id, or 'master' */
   format: string | null;
   choices: Partial<ExportChoices>;
@@ -166,6 +166,19 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: 'computer', format: 'master', choices: { quality: 'high', scale: 1 } },
   { id: 'custom', format: null, choices: {} },
 ];
+/**
+ * «לטלפון ב־QR» (ADR-0035; the owner's report of 2026-12-03: the pickup was offered only on the finished file, so the settings step
+ * showed no way to a phone). A tile of the sheet in the owner's own session, NOT one of DESTINATIONS: those are also the assistant's
+ * destination values (core EXPORT_DESTINATION_IDS, part of its pinned prompt). The file is what «שמירה במחשב» makes (the original
+ * shape, full quality); when it is ready the pickup dialog opens by itself (Editor.sendToPhoneWhenDone).
+ */
+export const PHONE_DESTINATION: Destination = { id: 'phone', format: 'master', choices: { quality: 'high', scale: 1 } };
+/** The tiles of «לאן?», in order: the phone tile stands before «מותאם אישית», in the owner's own session only (the pickup routes are an owner floor). */
+export function sheetDestinations(owner: boolean): readonly Destination[] {
+  return owner ? [...DESTINATIONS.filter((d) => d.id !== 'custom'), PHONE_DESTINATION, ...DESTINATIONS.filter((d) => d.id === 'custom')] : DESTINATIONS;
+}
+/** A destination that says where the file goes, not what it is, stays chosen while the formats and the settings change. */
+export const destinationStays = (id: Destination['id'] | null): boolean => id === 'whatsapp' || id === 'phone';
 /** The target key a destination points at in this project: its profile when it is linked or can be, else the master. */
 export function destinationKey(d: Destination, targets: ExportTarget[]): string | null {
   if (d.format === null) return null;

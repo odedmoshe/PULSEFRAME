@@ -25,7 +25,8 @@
 .pf-xs-note { margin: var(--pf-sp-3) 0 0; color: var(--pf-text-3); font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); }
 
 /* destination cards */
-.pf-xs-dests { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--pf-sp-4); }
+/* five tiles, six in the owner's own session («לטלפון ב־QR»): the sheet sets the count */
+.pf-xs-dests { display: grid; grid-template-columns: repeat(var(--xs-dest-n, 5), minmax(0, 1fr)); gap: var(--pf-sp-4); }
 .pf-xs-dest { display: flex; flex-direction: column; align-items: flex-start; gap: var(--pf-sp-2); padding: var(--pf-sp-4) var(--pf-sp-5); min-block-size: 64px; text-align: start; font: inherit; color: var(--pf-text); background: var(--pf-surface-2); border: 1px solid var(--pf-line-strong); border-radius: var(--pf-r-md); cursor: pointer; transition: border-color var(--pf-dur-fast), background var(--pf-dur-fast); }
 .pf-xs-dest svg { color: var(--pf-text-2); }
 .pf-xs-dest b { font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); font-weight: var(--pf-fw-semibold); }

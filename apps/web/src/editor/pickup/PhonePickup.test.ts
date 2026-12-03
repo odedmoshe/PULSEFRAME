@@ -1,4 +1,4 @@
-/** The «הורדה לטלפון» dialog from props only (createElement + renderToStaticMarkup; the ds Dialog's portal and focus are the proof's). */
+/** The «לטלפון ב־QR» dialog from props only (createElement + renderToStaticMarkup; the ds Dialog's portal and focus are the proof's). */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';

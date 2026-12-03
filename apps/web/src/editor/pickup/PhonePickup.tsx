@@ -1,5 +1,5 @@
 /**
- * «שליחת הקובץ לטלפון» — the dialog of «הורדה לטלפון» (wave 8 pickup; ADR-0035; pickup-verify.md C1, C8, C10 and the lead's
+ * «שליחת הקובץ לטלפון» — the dialog of «לטלפון ב־QR» (was «הורדה לטלפון») (wave 8 pickup; ADR-0035; pickup-verify.md C1, C8, C10 and the lead's
  * close-while-waiting decision). Mounted once in App.tsx (<PhonePickupHost />); opened by PickupButton on a finished export.
  * Content in order: the file line; three steps; «להשתמש רק ברשת הביתית שלכם…» directly above «הצגת קוד»; the address picker;
  * then the QR on a white plate with the address to type under it, the countdown (not a live region), the status line

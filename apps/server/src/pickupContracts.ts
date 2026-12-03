@@ -431,12 +431,12 @@ export interface PickupDoor {
 interface ServerRefusal<A extends unknown[]> { status: number; code: string; message: (...a: A) => string; hint: string }
 const r = <A extends unknown[]>(status: number, code: string, message: (...a: A) => string, hint: string): ServerRefusal<A> => ({ status, code, message, hint });
 export const PICKUP_SERVER_REFUSALS = {
-  ownerOnly: r(403, 'owner_required', () => 'only the owner can send a file to a phone, from their own editor window', 'Open the editor from the owner link and press «הורדה לטלפון» on the finished file.'),
+  ownerOnly: r(403, 'owner_required', () => 'only the owner can send a file to a phone, from their own editor window', 'Open the editor from the owner link and press «לטלפון ב־QR» on the finished file.'),
   notBuilt: r(501, 'pickup_not_built', () => 'sending a file to a phone is not built in this build yet', 'Download the file with «הורדה» and copy it to the phone another way for now.'),
-  invalidRequest: r(400, 'invalid_request', () => 'send { "jobId": "<a finished export of this project>", "address": "<one of this computer\'s home-network addresses>" }', 'Press «הורדה לטלפון» on the finished file in the editor.'),
+  invalidRequest: r(400, 'invalid_request', () => 'send { "jobId": "<a finished export of this project>", "address": "<one of this computer\'s home-network addresses>" }', 'Press «לטלפון ב־QR» on the finished file in the editor.'),
   invalidAddress: r(400, 'invalid_address', () => 'that address is not one of this computer\'s home-network addresses', 'Choose one of the addresses listed in the dialog.'),
   noPrivateNetwork: r(409, 'no_private_network', () => 'this computer has no home-network address a phone could reach', 'Connect this computer to the home Wi-Fi (not only a VPN or a mobile hotspot) and try again.'),
-  jobNotFound: r(404, 'job_not_found', () => 'there is no such export in this project', 'Export the film first, then press «הורדה לטלפון» on its file.'),
+  jobNotFound: r(404, 'job_not_found', () => 'there is no such export in this project', 'Export the film first, then press «לטלפון ב־QR» on its file.'),
   notSendable: r(409, 'not_sendable', (reason: PickupNotSendableReason) => `this file cannot be sent to a phone (${reason})`, 'Send a finished export made on this computer (the export window\'s server route), or export again.'),
   tooManyLinks: r(409, 'too_many_links', () => 'three codes for phones are already open', 'Cancel one of the open codes and try again.'),
   listenFailed: r(503, 'pickup_listen_failed', (port: number) => `another program is using port ${port} for phones`, 'Close that program, or set PF_PICKUP_PORT to a free port and start PULSEFRAME again.'),

@@ -1,5 +1,5 @@
 /**
- * pnpm proof:pickup — «הורדה לטלפון», the phone pickup (ADR-0035; pickup-verify.md). End to end, on a CPU, after `pnpm build`.
+ * pnpm proof:pickup — «לטלפון ב־QR» (was «הורדה לטלפון»), the phone pickup (ADR-0035; pickup-verify.md). End to end, on a CPU, after `pnpm build`.
  * The server runs in this process on port 0 (pickupPort 0, dropPort 0) with dropAdmitAddresses ['127.0.0.1'] (this container has
  * no private address; the loopback interface is a /8, so "another device" is a client bound to 127.0.0.3). A short synthetic clip
  * (a colour still, 2 s, 320×180) is exported FROM THE EDITOR in Chromium; the reference bytes are the editor's own GET
@@ -23,7 +23,6 @@ import { PICKUP_PAGE_TESTIDS } from '../../../apps/server/src/pickup-page/testid
 import { PICKUP_TESTIDS } from '../../../apps/web/src/editor/pickup/pickup.testids.ts';
 import { PICKUP_HE } from '../../i18n/src/pickup.ts';
 import { makeApi, ownerApi, sleep, f, type Api } from './incremental-fixtures.ts';
-import { startExport } from './editor-ui.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/pickup');
@@ -85,7 +84,7 @@ async function main() {
       for (;;) { const { value, done } = await rd.read(); if (done) break; agentEvents.push(dec.decode(value)); }
     }).catch(() => undefined);
 
-    // ---- the editor: export from the sheet, then «הורדה לטלפון» on the finished file
+    // ---- the editor: export from the sheet with the «לטלפון ב־QR» tile, then the same button on the finished file
     // LANG C.UTF-8: this container has no locale, and Chromium then saves any non-ASCII Content-Disposition name as "download"
     browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8' } });
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'he-IL' });
@@ -93,7 +92,24 @@ async function main() {
     await page.goto(s.ownerUrl);
     await page.goto(`${s.url}/?project=${pid}`);
     await page.getByTestId('export').waitFor({ timeout: 60_000 });
-    await startExport(page);
+    // the owner's way in (2026-12-03): «לטלפון ב־QR» among the «לאן?» tiles; the dialog then opens by itself when the file is ready
+    await page.getByTestId('export').click();
+    await page.getByTestId('export-sheet').waitFor({ timeout: 15_000 });
+    const tiles = await page.getByTestId('export-dest').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')));
+    const phoneTile = page.locator('[data-testid=export-dest][data-id=phone]');
+    const tileText = (await phoneTile.textContent({ timeout: 10_000 }).catch(() => null)) ?? '';
+    await phoneTile.click().catch(() => undefined);
+    const tileOn = await phoneTile.getAttribute('aria-checked').catch(() => null);
+    const noteText = (await page.getByTestId('export-phone-note').textContent({ timeout: 10_000 }).catch(() => null)) ?? '';
+    await page.screenshot({ path: path.join(art, 'k16-phone-tile.png') });
+    await page.getByTestId('export-start').click();
+    const openedByItself = await page.getByTestId(PICKUP_TESTIDS.dialog).waitFor({ timeout: 300_000 }).then(() => true, () => false);
+    await page.screenshot({ path: path.join(art, 'k16-dialog-by-itself.png') });
+    const offeredBeforeCode = (await owner.call(`/projects/${pid}/pickup`)).body.pickups.length;
+    check('K16', 'the sheet\'s «לאן?» row offers «לטלפון ב־QR» to the owner (before «מותאם אישית»); choosing it shows the note about the code; when that export is ready the pickup dialog opens by itself, with no link made before «הצגת קוד»',
+      tiles.join(',') === 'reels,youtube,whatsapp,computer,phone,custom' && tileText.includes(PICKUP_HE['pickup.open']) && tileOn === 'true' && noteText.includes('QR') && openedByItself && offeredBeforeCode === 0,
+      { tiles, tileText, tileOn, noteText: noteText.slice(0, 80), openedByItself, offeredBeforeCode });
+    if (openedByItself) { await page.getByTestId(PICKUP_TESTIDS.close).click(); await page.getByTestId(PICKUP_TESTIDS.dialog).waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined); }
     await page.getByTestId('export-download').waitFor({ timeout: 300_000 });
     const href = (await page.getByTestId('export-download').getAttribute('href')) ?? '';
     const jobId = href.split('/').at(-2)!;
@@ -104,7 +120,7 @@ async function main() {
     await page.getByTestId(PICKUP_TESTIDS.dialog).waitFor({ timeout: 10_000 });
     await page.getByTestId(PICKUP_TESTIDS.start).waitFor({ timeout: 10_000 });
     const dialogText = (await page.getByTestId(PICKUP_TESTIDS.dialog).textContent()) ?? '';
-    check('K1', 'the finished export\'s file card shows «הורדה לטלפון»; it opens the dialog with the home-network-only sentence above «הצגת קוד», the not-encrypted sentence and «לא נוסה עדיין על טלפון אמיתי»; the export is ≥ 1000 bytes',
+    check('K1', 'the finished export\'s file card shows «לטלפון ב־QR»; it opens the dialog with the home-network-only sentence above «הצגת קוד», the not-encrypted sentence and «לא נוסה עדיין על טלפון אמיתי»; the export is ≥ 1000 bytes',
       buttonText.includes(PICKUP_HE['pickup.open']) && dialogText.includes(PICKUP_HE['pickup.homeOnly']) && dialogText.includes(PICKUP_HE['pickup.notEncrypted']) && dialogText.includes(PICKUP_HE['pickup.notTried']) && ref.length >= 1000,
       { buttonText, refBytes: ref.length });
     await page.getByTestId(PICKUP_TESTIDS.address).selectOption(DOOR);

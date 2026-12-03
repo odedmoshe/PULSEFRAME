@@ -18,7 +18,8 @@ export const PICKUP_HE = {
   'error.code.pickup_not_found': 'אין קוד פתוח כזה לטלפון', 'error.code.not_sendable': 'אי אפשר לשלוח את הקובץ הזה לטלפון',
   'error.code.too_many_links': 'כבר פתוחים שלושה קודים לטלפון', 'error.code.job_not_found': 'אין ייצוא כזה בפרויקט',
   // the button on the export file card and on the Deliver rows (hidden until built; owner session only)
-  'pickup.open': 'הורדה לטלפון', 'pickup.openLabel': 'שליחת הקובץ הזה לטלפון בעזרת קוד QR',
+  // (2026-12-03: «לטלפון ב־QR», the name of the export sheet's destination tile; it was «הורדה לטלפון», which did not say QR)
+  'pickup.open': 'לטלפון ב־QR', 'pickup.openLabel': 'שליחת הקובץ הזה לטלפון בעזרת קוד QR',
   // the dialog
   'pickup.title': 'שליחת הקובץ לטלפון',
   'pickup.step1': 'הטלפון והמחשב באותה רשת Wi-Fi', 'pickup.step2': 'סורקים את הקוד במצלמה של הטלפון', 'pickup.step3': 'בטלפון לוחצים «שמירה לטלפון»',
@@ -77,7 +78,7 @@ export const PICKUP_EN: Record<keyof typeof PICKUP_HE, string> = {
   'error.code.pickup_not_built': 'Sending to a phone is not built in this version yet', 'error.code.pickup_listen_failed': 'The door for sending to a phone could not be opened',
   'error.code.pickup_not_found': 'No such code for a phone is open', 'error.code.not_sendable': 'This file cannot be sent to a phone',
   'error.code.too_many_links': 'Three codes for phones are already open', 'error.code.job_not_found': 'There is no such export in this project',
-  'pickup.open': 'Download to phone', 'pickup.openLabel': 'Send this file to a phone with a QR code',
+  'pickup.open': 'To a phone by QR', 'pickup.openLabel': 'Send this file to a phone with a QR code',
   'pickup.title': 'Send the file to a phone',
   'pickup.step1': 'The phone and this computer on the same Wi-Fi', 'pickup.step2': 'Scan the code with the phone\'s camera', 'pickup.step3': 'On the phone, press «Save to phone»',
   'pickup.homeOnly': 'Use this only on your own home network, not on a public, work or guest network.',
@@ -132,12 +133,12 @@ export const PICKUP_EN: Record<keyof typeof PICKUP_HE, string> = {
 
 /** Hebrew of every refusal of pickupContracts.ts PICKUP_SERVER_REFUSALS (reason. next step), added to translateRefusal (refusals.ts). */
 export const HE_PICKUP: [RegExp, (m: RegExpExecArray) => string][] = [
-  [/^only the owner can send a file to a phone, from their own editor window$/, () => 'רק בעל הפרויקט יכול לשלוח קובץ לטלפון, מחלון העורך שלו. פתחו את העורך מהקישור של בעל הפרויקט ולחצו «הורדה לטלפון» על הקובץ המוכן'],
+  [/^only the owner can send a file to a phone, from their own editor window$/, () => 'רק בעל הפרויקט יכול לשלוח קובץ לטלפון, מחלון העורך שלו. פתחו את העורך מהקישור של בעל הפרויקט ולחצו «לטלפון ב־QR» על הקובץ המוכן'],
   [/^sending a file to a phone is not built in this build yet$/, () => 'שליחה לטלפון עוד לא נבנתה בגרסה הזו. בינתיים אפשר להוריד את הקובץ ולהעביר אותו לטלפון בדרך אחרת'],
-  [/^send \{ "jobId": .*, "address": .* \}$/, () => 'הבקשה לא נקראה כראוי. לחצו «הורדה לטלפון» על הקובץ המוכן בעורך'],
+  [/^send \{ "jobId": .*, "address": .* \}$/, () => 'הבקשה לא נקראה כראוי. לחצו «לטלפון ב־QR» על הקובץ המוכן בעורך'],
   [/^that address is not one of this computer's home-network addresses$/, () => 'הכתובת שנבחרה אינה כתובת של המחשב ברשת הביתית. בחרו אחת מהכתובות שבחלון'],
   [/^this computer has no home-network address a phone could reach$/, () => 'למחשב אין כתובת ברשת הביתית שטלפון יכול להגיע אליה. חברו אותו ל־Wi-Fi של הבית (לא רק ל־VPN או לנקודה חמה) ונסו שוב'],
-  [/^there is no such export in this project$/, () => 'אין ייצוא כזה בפרויקט. ייצאו קודם את הסרט, ואז לחצו «הורדה לטלפון» על הקובץ שלו'],
+  [/^there is no such export in this project$/, () => 'אין ייצוא כזה בפרויקט. ייצאו קודם את הסרט, ואז לחצו «לטלפון ב־QR» על הקובץ שלו'],
   [/^this file cannot be sent to a phone \((\w+)\)$/, () => 'אי אפשר לשלוח את הקובץ הזה לטלפון. שלחו קובץ ייצוא מוכן שנעשה במחשב הזה, או ייצאו שוב'],
   [/^three codes for phones are already open$/, () => 'כבר פתוחים שלושה קודים לטלפון. בטלו אחד מהם ונסו שוב'],
   [/^another program is using port (\d+) for phones$/, (m) => `תוכנה אחרת משתמשת בפתח ${m[1]} לטלפון. סגרו אותה, או הגדירו PF_PICKUP_PORT לפתח פנוי והפעילו את PULSEFRAME מחדש`],

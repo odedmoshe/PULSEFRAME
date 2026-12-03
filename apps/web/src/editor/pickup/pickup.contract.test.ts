@@ -14,7 +14,7 @@ describe('pickup dialog contract', () => {
   it('pickupT reads every pickup.* word in both languages and fills placeholders', () => {
     for (const key of Object.keys(PICKUP_HE).filter((k) => k.startsWith('pickup.') && !k.startsWith('pickup.page.')).map((k) => k.slice(7))) for (const lang of ['he', 'en'] as const) expect(pickupT(lang)(key), `${lang} ${key}`).not.toBe(key);
     expect(pickupT('he')('receivedOn', { ip: '192.168.1.34' })).toBe('התקבל במכשיר אחד · 192.168.1.34');
-    expect(pickupT('he')('open')).toBe('הורדה לטלפון');
+    expect(pickupT('he')('open')).toBe('לטלפון ב־QR');
   });
   it('the status words for every close reason, in both languages', () => {
     expect(pickupStatusWord('he', { state: 'sending', closeReason: null })).toBe('בשליחה…');

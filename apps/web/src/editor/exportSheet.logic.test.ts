@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProject } from '@pulseframe/core';
-import { sendBlock, isFitStage, describeExport, destinationPick, destinationKey, DESTINATIONS, jobsOnOpen, exportOptions, DEFAULT_CHOICES, exportTargets, fourKReachable, formatFileSize, alsoSuggestion, jobFraction, mergeJobViews, overallFraction, parseStage, scaledSize, shortSideLabel } from './exportSheet.logic.ts';
+import { sendBlock, isFitStage, describeExport, destinationPick, destinationKey, DESTINATIONS, PHONE_DESTINATION, sheetDestinations, destinationStays, jobsOnOpen, exportOptions, DEFAULT_CHOICES, exportTargets, fourKReachable, formatFileSize, alsoSuggestion, jobFraction, mergeJobViews, overallFraction, parseStage, scaledSize, shortSideLabel } from './exportSheet.logic.ts';
 
 describe('export sheet logic', () => {
   it('reads the stage words and frame counts the server reports', () => {
@@ -108,6 +108,18 @@ describe('the sheet opened from the chip shows the export the chip follows', () 
     const targets = [{ key: 'master', profileId: null, width: 1920, height: 1080 }] as never;
     const other = DESTINATIONS.find((d) => d.id === 'computer')!;
     expect(destinationPick(other, targets, { ...DEFAULT_CHOICES, targetBytes: 16_000_000 }).choices.targetBytes).toBeNull();
+  });
+  it('«לטלפון ב־QR» is a tile of the sheet for the owner only, before «מותאם אישית»; it is not one of the assistant\'s destinations; it makes the file «שמירה במחשב» makes and stays chosen while settings change', () => {
+    expect(sheetDestinations(false)).toBe(DESTINATIONS);
+    expect(sheetDestinations(true).map((d) => d.id)).toEqual(['reels', 'youtube', 'whatsapp', 'computer', 'phone', 'custom']);
+    expect(DESTINATIONS.some((d) => d.id === 'phone')).toBe(false);
+    const targets = [{ key: 'master', profileId: null, width: 1920, height: 1080 }] as never;
+    const pc = destinationPick(DESTINATIONS.find((d) => d.id === 'computer')!, targets, { ...DEFAULT_CHOICES, targetBytes: 16_000_000 });
+    const ph = destinationPick(PHONE_DESTINATION, targets, { ...DEFAULT_CHOICES, targetBytes: 16_000_000 });
+    expect({ keys: ph.keys, choices: ph.choices }).toEqual({ keys: pc.keys, choices: pc.choices });
+    expect(ph.dest).toBe('phone');
+    expect([destinationStays('phone'), destinationStays('whatsapp'), destinationStays('computer'), destinationStays('custom'), destinationStays(null)]).toEqual([true, true, false, false, false]);
+    expect(sendBlock('phone', { targetBytes: null })).toBeNull();
   });
   it('knows the fit stages', () => {
     expect(isFitStage('fitting size 1/2')).toBe(true);

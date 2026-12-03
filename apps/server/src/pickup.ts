@@ -1,5 +1,5 @@
 /**
- * The phone pickup door «הורדה לטלפון» (ADR-0035; the contract is pickupContracts.ts, every rule there; pickup-verify.md C1–C12).
+ * The phone pickup door «לטלפון ב־QR» (was «הורדה לטלפון») (ADR-0035; the contract is pickupContracts.ts, every rule there; pickup-verify.md C1–C12).
  * The phone drop's door (drop.ts) in the other direction: a plain node:http listener that exists only while an owner-issued link
  * is live, bound to the one private address the owner chose, serving exactly GET /, POST /hello and GET|HEAD /f/<ticket>. A link
  * is bound to ONE finished export file and ONE device: the first device that claims the QR's token gets a 256-bit ticket tied to

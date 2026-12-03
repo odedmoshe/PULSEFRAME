@@ -178,7 +178,7 @@ export interface EditorState {
   /** Bumped by openExportSheet: the export sheet's host opens the sheet (ExportSheet.tsx). */
   exportSheet: number;
   /** The destination the last openExportSheet asked to have chosen (the command bar's «ייצא לוואטסאפ»), null = the sheet's own default. */
-  exportSheetDestination?: ExportDestinationId | null;
+  exportSheetDestination?: ExportDestinationId | 'phone' | null;
   /** The last notice for the toast queue (App.tsx ToastBridge); `n` makes each one new. Session state only. */
   notice: (Notice & { n: number }) | null;
   /** Render cache (ADR-0024): the latest segment plan of the fast export. Session state only. */
@@ -747,6 +747,9 @@ export class Editor {
       a.click();
       a.remove();
     }
+    // «לטלפון ב־QR» was the export sheet's destination: the pickup dialog opens by itself for the first file that is ready (a second
+    // format's file keeps its own «לטלפון ב־QR» button on its card); a failed or canceled export opens nothing
+    if (j.type === 'export' && (j.status === 'succeeded' || j.status === 'failed' || j.status === 'canceled') && this.phoneExports.delete(j.id) && j.status === 'succeeded' && !this.state.pickupFor) this.openPickup(j.id);
   }
   dispose() {
     this.disposed = true;
@@ -1358,7 +1361,7 @@ export class Editor {
    * With a destination it opens with that destination chosen, exactly as a click on its tile; nothing is exported until the
    * sheet's own button (the owner's decision: Export always opens the sheet).
    */
-  openExportSheet(destination: ExportDestinationId | null = null) { this.set({ exportSheet: this.state.exportSheet + 1, exportSheetDestination: destination }); }
+  openExportSheet(destination: ExportDestinationId | 'phone' | null = null) { this.set({ exportSheet: this.state.exportSheet + 1, exportSheetDestination: destination }); }
   /** Show a toast (App.tsx mounts the queue). */
   notify(notice: Notice) { this.set({ notice: { ...notice, n: ++this.requests } }); }
   selectAll() {
@@ -1387,6 +1390,10 @@ export class Editor {
     this.myExports.add(jobId);
     this.set({ exportJob: { id: jobId, type: 'export', status: 'queued', stage: null, output: null, error: null } });
   }
+  /** Exports whose finished file is offered to a phone: the export sheet's «לטלפון ב־QR» destination (ADR-0035; the owner's own session only). */
+  private phoneExports = new Set<string>();
+  /** The sheet started this export with «לטלפון ב־QR» chosen: when its file is ready the pickup dialog opens by itself (onJobEvent). */
+  sendToPhoneWhenDone(jobId: string) { if (this.state.actor === 'user:local') this.phoneExports.add(jobId); }
   /**
    * Start an export through the same REST route as every client (the export sheet calls this; the top bar's Export button and
    * the palette open the sheet). Resolves to the job id; a refusal (preflight blockers, a format the server refuses) is
