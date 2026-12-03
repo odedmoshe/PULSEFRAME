@@ -276,12 +276,15 @@ async function main() {
       await page.getByTestId('palette-input').fill('אנשים');
       await page.keyboard.press('Enter');
       await page.getByTestId(PEOPLE_TESTIDS.sheet).waitFor();
-      const privacy = ((await page.getByTestId(PEOPLE_TESTIDS.privacy).textContent()) ?? '').trim();
+      // the privacy block opens with two sentences and holds the whole line under «עוד» (design review I6, 10125d6): each paragraph is
+      // read on its own (the block's textContent runs the two together with the summary and matches nothing; stale step, sweep 2)
+      const privacyShort = ((await page.locator(`[data-testid=${PEOPLE_TESTIDS.privacy}] > p`).first().textContent()) ?? '').trim();
+      const privacy = ((await page.locator(`[data-testid=${PEOPLE_TESTIDS.privacy}] details > p`).first().textContent()) ?? '').trim();
       const rows = await page.locator('[data-testid^="life-person-"][data-person-id]').count();
       await page.getByTestId(PEOPLE_TESTIDS.personAdd).click();
       await page.screenshot({ path: path.join(art, 'people-he.png') });
       const strings = fs.readFileSync(path.join(root, 'apps/web/src/editor/lifeline/people.strings.ts'), 'utf8');
-      check('the palette opens the people sheet with the privacy line exactly as in people.strings.ts, the people of the project, and an add action', strings.includes(privacy) && privacy.length > 20 && rows >= 1 && (await page.getByTestId(PEOPLE_TESTIDS.peopleCopy).count()) === 1, { rows });
+      check('the palette opens the people sheet with the privacy line exactly as in people.strings.ts, the people of the project, and an add action', strings.includes(`'${privacy}'`) && privacy.length > 20 && strings.includes(`'${privacyShort}'`) && privacyShort.length > 20 && rows >= 1 && (await page.getByTestId(PEOPLE_TESTIDS.peopleCopy).count()) === 1, { rows, privacyShort, privacy: privacy.slice(0, 60) });
       await page.keyboard.press('Escape');
       await openInspectorPage(page, 'deliver'); // the archive link is in the Deliver mode's panel (UX_REDESIGN §8)
       const fam = page.getByTestId(PEOPLE_TESTIDS.archiveFamily);
