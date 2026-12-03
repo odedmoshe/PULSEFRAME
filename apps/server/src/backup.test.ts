@@ -114,10 +114,15 @@ describe('backup of a running server and restore', () => {
         expect(out.removed.length).toBe(i >= 3 ? 1 : 0);
       }
       expect(listSnapshots(dest)).toEqual(['pulseframe-20260101T050000Z.sqlite', 'pulseframe-20260101T060000Z.sqlite', 'pulseframe-20260101T070000Z.sqlite']);
+      // the snapshots folder holds the snapshots only: opening one to check it leaves no SQLite side files (-wal, -shm), and a dropped
+      // snapshot leaves none behind (sweep 2, 2026-12-02: each run left two side files per snapshot, and those of pruned ones for good)
+      const onlySnapshots = () => expect(fs.readdirSync(path.join(dest, 'snapshots')).sort()).toEqual(listSnapshots(dest));
+      onlySnapshots();
       // each retained snapshot is a complete database at the revision of its run
       for (const [i, n] of listSnapshots(dest).entries()) {
         const db = new Database(path.join(dest, 'snapshots', n), { readonly: true });
         try { expect(db.pragma('integrity_check', { simple: true })).toBe('ok'); /* the marker labels as written in the stored document; a bare "m4" would also match random ids, which made this test fail now and then */ const stored = JSON.stringify(db.prepare('select * from projects').all()).replaceAll('\\"', '"'); expect(stored).toContain(`"label":"m${i + 2}"`); expect(stored).not.toContain(`"label":"m${i + 3}"`); } finally { db.close(); }
+        for (const x of ['-wal', '-shm']) fs.rmSync(path.join(dest, 'snapshots', n + x), { force: true }); // this test's own read-only open made them
       }
       // verifying the backup: clean now; a flipped byte in a media file and a truncated snapshot are both reported, and nothing is changed
       const upv: any = await (await fetch(`${a.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'tone.wav' }, body: new Uint8Array(wav()) })).json();
@@ -126,6 +131,8 @@ describe('backup of a running server and restore', () => {
       const clean = await verifyBackup(dest);
       expect(clean).toMatchObject({ ok: true, mediaDamaged: [], mediaMissing: [] });
       expect(clean.databases.length).toBe(5); // the current database and four snapshots
+      onlySnapshots(); // checking a backup does not change it
+      expect(fs.readdirSync(dest).filter((n) => /-(wal|shm)$/.test(n))).toEqual([]);
       expect(clean.mediaChecked).toBeGreaterThan(0);
       const blob = fs.readdirSync(path.join(dest, 'blobs')).find((n) => /^[0-9a-f]{64}$/.test(n))!;
       const good = fs.readFileSync(path.join(dest, 'blobs', blob));
@@ -151,6 +158,7 @@ describe('backup of a running server and restore', () => {
       expect(dry).toMatchObject({ removed: false, unreferenced: { files: 1, bytes: 9 } });
       expect(dry.kept).toBeGreaterThan(0);
       expect(fs.existsSync(path.join(dest, 'blobs', stray))).toBe(true);
+      onlySnapshots();
       expect(pruneBackup(dest, true)).toMatchObject({ removed: true, unreferenced: { files: 1 } });
       expect(fs.existsSync(path.join(dest, 'blobs', stray))).toBe(false);
       expect(pruneBackup(dest)).toMatchObject({ unreferenced: { files: 0 } });

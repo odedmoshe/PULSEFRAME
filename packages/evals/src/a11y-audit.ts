@@ -271,6 +271,8 @@ async function scopesZebraA11y(page: Page, pid: string): Promise<{ shown: boolea
   u.searchParams.set('project', pid);
   await page.goto(u.toString());
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
+  // the project's document too, not only the editor (sweep 2, 2026-12-02: measured before it had loaded, the import label dimmed)
+  await page.waitForFunction(() => (document.querySelector('[data-testid=file-input]') as HTMLInputElement | null)?.disabled === false, undefined, { timeout: 30000 }).catch(() => undefined);
   await setWorkspace(page, 'color');
   const scopes = await page.getByTestId('scopes').waitFor({ timeout: 10000 }).then(() => true, () => false);
   const toggle = page.getByTestId(SCOPE_ID.zebraToggle);

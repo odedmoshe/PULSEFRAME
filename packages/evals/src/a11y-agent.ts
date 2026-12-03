@@ -68,6 +68,9 @@ export const agentA11yScenarios: AgentA11yScenario[] = [
       await putLlama(page, LAN);
       await reopen(page);
       const ok = await openTab(page);
+      // the provider rows come from the page's own GET after the tab opens: wait for them before counting (sweep 2, 2026-12-02: under
+      // load the count ran first and the state read rows=0 while the LAN row was there a moment later)
+      await page.getByTestId(ID.provider).first().waitFor({ timeout: 15000 }).catch(() => undefined);
       const rows = await page.getByTestId(ID.provider).count();
       const start = await page.getByTestId(ID.start).count();
       const lan = await page.locator(`[data-testid=${ID.provider}][data-provider=llamacpp]`).getByTestId(ID.unencrypted).count();
