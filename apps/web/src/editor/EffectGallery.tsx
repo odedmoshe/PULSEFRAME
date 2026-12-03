@@ -345,13 +345,20 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
   const visibleKey = tabItems.filter(matches).map((i) => i.key).join('|');
 
   // Never black: until a tile is drawn it shows the frozen frame (dimmed, from the same snapshot) or the surface colour.
+  // Each canvas gets its poster once per snapshot, and only while its panel shows: repainting every canvas of every tab after
+  // each drawn tile cost a few hundred canvas draws per tile (audit 2026-12-02, part of the 40-60 s for the effect tiles).
+  const postered = useRef(new WeakMap<HTMLCanvasElement, unknown>());
+  const flushTimer = useRef(0);
+  const flushRendered = useRef<() => void>(() => undefined);
+  useEffect(() => () => clearTimeout(flushTimer.current), []);
   useEffect(() => {
     for (const [key, c] of canvases.current) {
-      if (done.current.has(key)) continue;
+      if (done.current.has(key) || postered.current.get(c) === (snap ?? null) || c.closest('[hidden]')) continue;
       const g = c.getContext('2d');
       if (!g) continue;
       g.clearRect(0, 0, c.width, c.height);
       if (snap) g.drawImage(snap.dim, 0, 0, c.width, c.height);
+      postered.current.set(c, snap ?? null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap, tab, query, cat, rendered.size]);
@@ -382,6 +389,8 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
       const back = document.createElement('canvas');
       back.width = tw; back.height = th;
       const bctx = back.getContext('2d')!;
+      // which tiles are drawn is told to React at most every 100 ms, not after each tile (each telling renders every tile again)
+      flushRendered.current = () => { if (flushTimer.current) return; flushTimer.current = window.setTimeout(() => { flushTimer.current = 0; setRendered(new Set(done.current)); }, 100); };
       const put = (key: string, from: CanvasImageSource) => {
         const canvas = canvases.current.get(key);
         if (!canvas || hotRef.current === key) return; // the hot tile's animation owns its canvas; it puts the still back on leave
@@ -399,7 +408,7 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
         const hit = tileCache.get(ck);
         if (hit) {
           put(key, hit);
-          done.current.add(key); setRendered(new Set(done.current));
+          done.current.add(key); flushRendered.current();
           continue;
         }
         try {
@@ -416,7 +425,7 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
           put(key, back);
           done.current.add(key);
           void createImageBitmap(back).then((bm) => cachePut(ck, bm)).catch(() => undefined);
-          setRendered(new Set(done.current));
+          flushRendered.current();
         } catch { skip.add(key); const c = canvases.current.get(key); if (c) repaint(c); /* this tile keeps its poster and stays unmarked */ }
         await new Promise((r) => setTimeout(r));
       }

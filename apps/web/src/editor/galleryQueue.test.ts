@@ -38,6 +38,16 @@ describe('gallery drawing queue (audit 2026-12-02: 53 tiles > 40 s, hovered stro
   });
 });
 
+describe('per-tile overhead (EffectGallery.tsx)', () => {
+  it('a canvas gets its poster once per snapshot and only while its panel shows; React hears of drawn tiles at most every 100 ms', () => {
+    const src = readFileSync(new URL('./EffectGallery.tsx', import.meta.url), 'utf8');
+    const poster = src.slice(src.indexOf('// Never black'), src.indexOf('// Draw the visible tab'));
+    expect(poster).toMatch(/postered\.current\.get\(c\)/);
+    expect(poster).toMatch(/closest\('\[hidden\]'\)/);
+    expect(src.match(/setRendered\(/g)?.length).toBe(1);
+  });
+});
+
 describe('kept tiles are keyed by the picture they were drawn over', () => {
   it('the same pixels give the same key; one changed pixel or another size gives another', () => {
     const a = new Uint8ClampedArray(4 * 6).fill(40);
