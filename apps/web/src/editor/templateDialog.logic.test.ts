@@ -187,6 +187,13 @@ describe('plan view → rows', () => {
     expect(rows.alternatives).toEqual([{ index: 0, label: 'Half tempo', params: { tempo: 'half' } }, { index: 1, label: 'Shuffled', params: { order: 'shuffle', seed: 2 } }]);
     expect(rows.canApply).toBe(true);
   });
+  it('in Hebrew the steps, basis and alternatives are worded from the coded lines; a step without a line keeps the English (visual audit round 2 V4)', () => {
+    const he = planRows({ ...view, stepLines: [{ code: 'no_camera_moves', p: {} }], basisLines: [] }, R, 'he');
+    expect(he.steps[0]).toBe('בלי תנועות מצלמה (תנועה מופחתת)');
+    expect(he.steps.slice(1)).toEqual(view.steps.slice(1));
+    expect(he.alternatives.map((a) => a.label)).toEqual(['חצי קצב: משבצות ארוכות פי שניים', 'ערבוב המדיה']);
+    expect(planRows({ ...view, stepLines: [{ code: 'no_camera_moves', p: {} }] }, R, 'en').steps).toEqual(view.steps);
+  });
   it('a blocking item stops "Use"', () => {
     const rows = planRows({ ...view, blocking: [{ code: 'slot_too_short', message: 'slot s2 needs 405 frames, the video has 120', details: { slot: 's2', haveFrames: 120, needFrames: 405 } }] }, R);
     expect(rows.blocking).toEqual([{ code: 'slot_too_short', message: 'slot s2 needs 405 frames, the video has 120' }]);

@@ -2788,7 +2788,7 @@ async function main() {
     }
 
     // the LOCAL language assistant (wave 7 assistant, integration): against a labelled STAND-IN of llama.cpp's server on 127.0.0.1 (no
-    // model runs). From the keyboard: an unknown request offers «לשאול את העוזר המקומי»; the suggestion; «הכנס לשורה» puts the phrase in
+    // model runs). From the keyboard: an unknown request offers «לשאול את העוזר המקומי»; the suggestion; «הכנסה לשורה» puts the phrase in
     // the bar; the bar's own preview; Enter commits exactly one transaction by the owner; one Ctrl+Z gives the exact document back. Then
     // with nothing listening on the saved port: the row says so in words, offers no phrase and speaks of no money.
     console.log('\n# Local language assistant: ask from the keyboard, the suggestion, insert, one commit, one undo; the stopped server in words');
@@ -2828,7 +2828,7 @@ async function main() {
         const inserted = await pg.waitForFunction((ph) => document.querySelector<HTMLInputElement>('[data-testid=palette-input]')?.value === ph && document.querySelector<HTMLElement>('[data-testid=bar-result]')?.dataset.kind === 'plan', phrase, { timeout: 8000 }).then(() => true, () => false);
         const bar = await pg.evaluate(() => { const i = document.querySelector<HTMLInputElement>('[data-testid=palette-input]'); const r = document.querySelector<HTMLElement>('[data-testid=bar-result]'); return { caretAtEnd: !!i && i.selectionStart === i.value.length && document.activeElement === i, kind: r?.dataset.kind ?? null, intent: r?.dataset.intent ?? null }; });
         const badge = (await pg.getByTestId(BAR_TID.assistantLocalBadge).count()) === 1;
-        check('local assistant: «הכנס לשורה» puts the phrase in the bar with the caret at the end and the badge, and the bar\'s own grammar previews it (gain_change); nothing committed', inserted && bar.caretAtEnd && bar.kind === 'plan' && bar.intent === 'gain_change' && badge && (await call(`/projects/${lp}`)).body.revision === rev0, { inserted, ...bar, badge });
+        check('local assistant: «הכנסה לשורה» puts the phrase in the bar with the caret at the end and the badge, and the bar\'s own grammar previews it (gain_change); nothing committed', inserted && bar.caretAtEnd && bar.kind === 'plan' && bar.intent === 'gain_change' && badge && (await call(`/projects/${lp}`)).body.revision === rev0, { inserted, ...bar, badge });
         await pg.waitForFunction(() => { const r = document.querySelector<HTMLElement>('[data-testid=bar-result]'); return r?.dataset.kind === 'plan' && (window as unknown as { __pfBar?: { lastPlan?: { planHash?: string } } }).__pfBar?.lastPlan?.planHash === r.dataset.planHash; }, undefined, { timeout: 8000 }).catch(() => {});
         await pg.keyboard.press('Enter');
         let rev1 = rev0;

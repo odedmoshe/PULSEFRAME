@@ -151,8 +151,8 @@ describe('the row\'s states (markup)', () => {
     expect(html).toContain('עוזר שפה מקומי');
     expect(html).toContain(`data-testid="${TID.assistantLocalInsert}"`);
     expect(html).toContain(`data-testid="${TID.assistantLocalIgnore}"`);
-    expect(html).toContain('הכנס לשורה');
-    expect(html).toContain('התעלם');
+    expect(html).toContain('הכנסה לשורה');
+    expect(html).toContain('התעלמות');
     expect(html).not.toContain('השמיט');
     expect(view({ rs: { kind: 'suggested', jobId: 'j', phrase: 'הנמך את המוזיקה', intent: 'gain_change', dropped: true } })).toContain('השמיט מספר או טקסט שלא נאמרו בבקשה');
   });

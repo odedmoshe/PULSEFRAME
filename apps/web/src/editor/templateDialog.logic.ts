@@ -7,6 +7,7 @@
 import * as T from '@pulseframe/time';
 import { TEMPLATE_LIMITS } from '@pulseframe/core';
 import type { Asset, ProjectDocument, TemplateApplyResult, TemplateInput, TemplatePlanView, TemplateRegenerateResult, TemplateSummary, TemplateWarning } from '@pulseframe/core';
+import { templateAlternativeHe, templatePlanLineHe } from '@pulseframe/i18n';
 import { beatFacts } from './analysis.logic.ts';
 import { ApiFailure } from '../api.ts';
 
@@ -161,16 +162,22 @@ export interface PlanRows {
 /** m:ss (m:ss.s when not whole) of a length in seconds, to a tenth. */
 export const clock = (seconds: number) => { const s = Math.round(Math.max(0, seconds) * 10) / 10; const m = Math.floor(s / 60); const r = Math.round((s - m * 60) * 10) / 10; return `${m}:${r < 10 ? '0' : ''}${Number.isInteger(r) ? r : r.toFixed(1)}`; };
 /** What the plan step shows, from the server's plan view; `rate` is the project's frame rate (the predicted frames are in it). */
-export function planRows(view: TemplatePlanView, rate: T.Rate): PlanRows {
+/**
+ * `lang` 'he': the steps, the basis and the alternatives are worded in Hebrew from the plan's coded lines (templatePlanLineHe, round 2 V4
+ * of the visual audit); a line the table does not know, or a view without lines (an older server), keeps the server's English.
+ */
+export function planRows(view: TemplatePlanView, rate: T.Rate, lang: 'he' | 'en' = 'en'): PlanRows {
+  const he = lang === 'he';
+  const word = (text: readonly string[], lines: TemplatePlanView['stepLines']) => text.map((x, i) => (he && lines?.[i] ? templatePlanLineHe(lines[i]!) ?? x : x));
   const frames = Math.max(0, view.predicted.endFrame - view.predicted.startFrame);
   const seconds = T.toSeconds(T.frameTime(frames, rate));
   return {
     summary: { operations: view.operations, seconds, clock: clock(seconds), slots: view.predicted.slots.length },
-    steps: [...view.steps],
-    basis: [...view.basis],
+    steps: word(view.steps, view.stepLines),
+    basis: word(view.basis, view.basisLines),
     warnings: view.warnings.map((w) => ({ code: w.code, message: w.message })),
     blocking: view.blocking.map((w) => ({ code: w.code, message: w.message })),
-    alternatives: view.alternatives.map((a, index) => ({ index, label: a.label, params: a.params })),
+    alternatives: view.alternatives.map((a, index) => ({ index, label: (he ? templateAlternativeHe(a, Number(/\d+/.exec(a.label)?.[0] ?? 0)) : undefined) ?? a.label, params: a.params })),
     canApply: view.blocking.length === 0,
   };
 }

@@ -72,7 +72,8 @@ export function parity2Hashes(): Record<string, string> {
       ];
       for (const [name, input] of inputs) {
         const key = `${def.id}@${rate.num}/${rate.den}:${name}`;
-        try { out[key] = sha(planTemplate(doc, def, input)); } catch (e) { out[key] = `refused: ${(e as Error).message}`; }
+        // the coded lines came after these digests (round 2 V4 of the visual audit); `steps` / `basis` keep their English in the hash
+        try { const { stepLines: _sl, basisLines: _bl, ...plan } = planTemplate(doc, def, input); out[key] = sha(plan); } catch (e) { out[key] = `refused: ${(e as Error).message}`; }
       }
     }
     const film = filmProject(rate);

@@ -60,7 +60,7 @@ export const he = {
   'revision': 'גרסה', 'export': 'ייצוא', 'export.running': 'מייצא…', 'export.done': 'הורדת הסרטון שוב', 'export.finished': 'הייצוא הסתיים והקובץ נשמר בהורדות', 'export.failed': 'הייצוא נכשל',
   'media': 'מדיה', 'media.import': 'ייבוא קובץ', 'media.uploading': 'מעלה…', 'media.empty': 'אין עדיין מדיה. ייבאו קובץ וידאו או אודיו.', 'media.add': 'הוספה לציר הזמן', 'media.dragHint': 'אפשר גם לגרור את הקובץ אל ציר הזמן', 'media.unsupported': 'הקובץ אינו נתמך',
   'text': 'טקסט', 'text.add': 'הוספת טקסט', 'text.default': 'טקסט חדש', 'text.content': 'תוכן', 'text.size': 'גודל', 'text.y': 'מיקום אנכי',
-  'inspector': 'מאפיינים', 'inspector.tab.clip': 'קליפ', 'inspector.tab.speech': 'דיבור', 'inspector.tab.captions': 'כתוביות', 'inspector.tab.review': 'סקירה', 'inspector.tab.all': 'הצג הכול', 'inspector.tab.review.badge': 'הצעות פתוחות', 'inspector.none': 'בחרו קליפ בציר הזמן', 'clip.start': 'התחלה', 'clip.duration': 'משך',
+  'inspector': 'מאפיינים', 'inspector.tab.clip': 'קליפ', 'inspector.tab.speech': 'דיבור', 'inspector.tab.captions': 'כתוביות', 'inspector.tab.review': 'סקירה', 'inspector.tab.all': 'הצגת הכול', 'inspector.tab.review.badge': 'הצעות פתוחות', 'inspector.none': 'בחרו קליפ בציר הזמן', 'clip.start': 'התחלה', 'clip.duration': 'משך',
   'split': 'פיצול', 'delete': 'מחיקה', 'trim.start': 'חיתוך התחלה לסמן', 'trim.end': 'חיתוך סוף לסמן',
   'play': 'ניגון', 'pause': 'השהיה', 'frame.prev': 'פריים קודם', 'frame.next': 'פריים הבא', 'preview': 'תצוגה מקדימה',
   'timeline': 'ציר זמן', 'activity': 'פעילות', 'activity.empty': 'אין פעילות עדיין', 'actor.user': 'אתם', 'actor.agent': 'סוכן', 'actor.otherTab': 'בלשונית אחרת', 'session.lost': 'החיבור של הלשונית הזאת כבר לא תקף: המפתח של העורך הוחלף, תוקף החיבור פג, או שנטען גיבוי. כדי להמשיך, פתחו שוב את קישור העורך (הקישור שהעורך מדפיס או פותח כשמפעילים אותו). מה שנשמר לא אבד.',
@@ -97,7 +97,7 @@ export const he = {
   'cmd.keyframeAdd': 'הוספת קיפריים בסמן', 'cmd.keyframeAddOrStop': 'הוספת קיפריים בסמן (בזמן ניגון: עצירה)', 'cmd.keyframeRemove': 'הסרת קיפריים בסמן', 'cmd.keyframePrev': 'מעבר לקיפריים הקודם', 'cmd.keyframeNext': 'מעבר לקיפריים הבא',
   'cmd.palette': 'לוח פקודות', 'cmd.zoomIn': 'הגדלת ציר הזמן', 'cmd.zoomOut': 'הקטנת ציר הזמן',
   'cmd.cut': 'גזירת קליפים', 'op.set_effect_keyframe': 'קיפריים לאפקט', 'op.set_effect_modulator': 'פעימה על פרמטר', 'op.delete_effect_keyframe': 'הסרת קיפריים מאפקט', 'cmd.copy': 'העתקת קליפים', 'cmd.paste': 'הדבקה בסמן', 'cmd.duplicate': 'שכפול קליפים', 'op.duplicate_clips': 'שכפול קליפים', 'clipboard.gone': 'הקליפים שהועתקו כבר אינם בפרויקט',
-  'transform.scopeFormat': 'הערכים האלה חלים על הפורמט הזה בלבד.', 'transform.resetFormat': 'איפוס לערכי המקור', 'transform.keyframesMasterOnly': 'אנימציה נערכת במקור (Master) בלבד. חזרו לתצוגת המקור.',
+  'transform.scopeFormat': 'הערכים האלה חלים על הפורמט הזה בלבד.', 'transform.resetFormat': 'איפוס לערכי המקור', 'transform.keyframesMasterOnly': 'אנימציה נערכת במקור בלבד. חוזרים לתצוגת המקור כדי לערוך אותה.',
   'palette.placeholder': 'חיפוש פקודה…', 'palette.empty': 'לא נמצאה פקודה', 'palette.unavailable': 'לא זמין כעת',
   'shortcuts': 'קיצורי מקלדת', 'shortcuts.reset': 'איפוס לברירת מחדל', 'shortcuts.mouse': 'בעכבר על ציר הזמן: גרירת קליפ מזיזה אותו · גרירת קצה מקצרת או מאריכה · Ctrl + גרירת קצה שנוגע בקליפ שכן מזיזה את החיתוך ביניהם · Ctrl + גרירת קליפ שנוגע בשכנים משני צדדיו מחליקה אותו ביניהם · Alt בזמן גרירה מבטל הצמדה', 'shortcuts.press': 'הקישו צירוף מקשים…', 'shortcuts.change': 'שינוי קיצור', 'shortcuts.none': 'ללא קיצור', 'shortcuts.displaced': 'הקיצור הוסר מהפקודה',
   'group.transport': 'ניגון', 'group.edit': 'עריכה', 'group.history': 'היסטוריה', 'group.keyframe': 'קיפריימים', 'group.view': 'תצוגה', 'group.file': 'קובץ',
@@ -150,8 +150,8 @@ export const he = {
   'analysis.lowConfidence': 'רמת הביטחון נמוכה: ייתכן שפס הקצב אינו אמין.',
   'analysis.runScenes': 'חיפוש חיתוכי סצנות', 'analysis.runBeats': 'חיפוש פעימות', 'analysis.running': 'מודד…', 'analysis.noVideo': 'לקובץ אין וידאו', 'analysis.noAudio': 'לקובץ אין שמע',
   'analysis.split': 'פיצול הקליפ לשוטים', 'analysis.splitNone': 'אין חיתוך סצנה בתוך הקליפ', 'analysis.addBeat': 'הוספת פעימה בסמן', 'analysis.removeBeat': 'הסרת הפעימה הקרובה', 'analysis.addCut': 'הוספת חיתוך בסמן', 'analysis.removeCut': 'הסרת החיתוך הקרוב',
-  'inspector.tab.deliver': 'מסירה', 'format.switch': 'פורמט תצוגה', 'format.badge': 'תצוגת פורמט: גרירה והגדלה בקנבס משפיעות על הפורמט הזה בלבד. עריכות בציר הזמן משנות את המקור (Master).', 'format.safeArea': 'אזור בטוח',
-  'deliver.master': 'מקור (Master)', 'deliver.formats': 'פורמטים מקושרים', 'deliver.formats.note': 'כל פורמט מציג את העריכה הראשית בצורה אחרת; שינויי מיקום וגודל הם לפורמט בלבד.', 'deliver.add': 'הוספת פורמט', 'deliver.none': 'אין עדיין פורמטים מקושרים',
+  'inspector.tab.deliver': 'מסירה', 'format.switch': 'פורמט תצוגה', 'format.badge': 'תצוגת פורמט: גרירה והגדלה בקנבס משפיעות על הפורמט הזה בלבד. עריכות בציר הזמן משנות את המקור.', 'format.safeArea': 'אזור בטוח',
+  'deliver.master': 'מקור', 'deliver.formats': 'פורמטים מקושרים', 'deliver.formats.note': 'כל פורמט מציג את העריכה הראשית בצורה אחרת; שינויי מיקום וגודל הם לפורמט בלבד.', 'deliver.add': 'הוספת פורמט', 'deliver.none': 'אין עדיין פורמטים מקושרים',
   'deliver.fit': 'התאמה', 'deliver.fit.contain': 'הכל בפריים', 'deliver.fit.cover': 'מילוי פריים', 'deliver.overrides': 'התאמות', 'deliver.view': 'הצגה', 'deliver.remove': 'הסרה', 'deliver.hide': 'הסתרה בפורמט הזה', 'deliver.clear': 'ניקוי התאמה',
   'deliver.preflight': 'בדיקה לפני ייצוא', 'deliver.preflight.for': 'הפלט הנבדק', 'deliver.check': 'הרצת בדיקה', 'deliver.checking': 'בודק…', 'deliver.ok': 'ללא חסימות', 'deliver.notok': 'יש חסימות', 'deliver.blockers': 'חסימות', 'deliver.warnings': 'אזהרות', 'deliver.notes': 'הערות', 'deliver.stale': 'הפרויקט השתנה, הריצו שוב',
   'deliver.severity.blocker': 'חסימה', 'deliver.severity.warning': 'אזהרה', 'deliver.severity.note': 'הערה',
@@ -179,7 +179,7 @@ export const he = {
   'error.code.mono_like_source': 'הקול כמעט זהה בשני הערוצים, ולכן אין ממה להפריד את השירה', 'error.code.models_already_ready': 'כל קובצי המודל כבר נמצאים ונבדקו', 'error.code.download_size_mismatch': 'גודל ההורדה השתנה מאז שהוצג; יש לבדוק שוב',
   'op.portrait_blur': 'טשטוש רקע לתמונה',
   'ai.review.title': 'בדיקת תרגום', 'ai.review.variant': 'תרגום לבדיקה', 'ai.review.source': 'מקור', 'ai.review.translation': 'תרגום', 'ai.review.machine': 'תרגום מכונה · לא נבדק',
-  'ai.review.reviewed': 'נבדק', 'ai.review.reviewedBy': 'נבדק על ידי', 'ai.review.mark': 'סמן כנבדק', 'ai.review.unmark': 'החזרה למצב ממתין לבדיקה', 'ai.review.ownerOnly': 'רק בעל הפרויקט יכול לסמן תרגום כנבדק.',
+  'ai.review.reviewed': 'נבדק', 'ai.review.reviewedBy': 'נבדק על ידי', 'ai.review.mark': 'סימון כנבדק', 'ai.review.unmark': 'החזרה למצב ממתין לבדיקה', 'ai.review.ownerOnly': 'רק בעל הפרויקט יכול לסמן תרגום כנבדק.',
   'ai.review.marked': 'התרגום סומן כנבדק.', 'ai.review.unmarked': 'התרגום חזר למצב ממתין לבדיקה.', 'ai.review.markFailed': 'הסימון לא נשמר',
   'ai.review.stale': 'המקור השתנה אחרי התרגום', 'ai.review.fast': 'מהיר מדי לקריאה', 'ai.review.missing': 'אין תרגום למשפט הזה', 'ai.review.cps': 'תווים בשנייה',
   'ai.review.limit': 'קצב קריאה מרבי (תווים בשנייה)', 'ai.review.limitHint': 'הגדרה של הדפדפן הזה לכל שפה בנפרד; אין מספר אחד שמתאים לכל שפה.',
@@ -535,6 +535,8 @@ export const dictionaries = { he, en };
 export const createT = (lang: Lang) => (key: Key) => dictionaries[lang][key];
 export const dirOf = (lang: Lang) => (lang === 'he' ? 'rtl' : 'ltr');
 export * from './refusals.ts';
+export * from './templatePlan.ts';
+export * from './propertyNames.ts';
 export * from './effectParams.ts';
 export * from './visualWave.ts';
 export * from './templates.ts';

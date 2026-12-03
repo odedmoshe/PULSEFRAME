@@ -97,13 +97,24 @@ async function gradeCurvesState(page: import('playwright').Page, lang: string, o
   await auditState('grade-curves', { shown: points === 4 && focused, points, pointFocused: focused });
 }
 import { auditInPage, focusAudit, toastAfterModal, toastInOpenModal } from './a11y-lib.ts';
+import { applyLintAllowList, lintInPage, unusedAllowEntries, type LintFinding } from './a11y-lint.ts';
+/** Allow-list entries of the visual lint used in this run (a11y-lint.ts). */
+const lintUsed = new Set<number>();
+const lintOf = async (page: import('playwright').Page, state: string, lang: string) => { const left = applyLintAllowList(state, (await page.evaluate(lintInPage, lang).catch((e) => [{ kind: 'internal', el: 'lint', text: `the lint did not run: ${String(e).slice(0, 120)}` }])) as LintFinding[], lintUsed); for (const f of left) console.log(`[lint-live ${lang}] ${state}: ${f.kind} ${f.el} «${f.text}»${f.detail ? ` (${f.detail})` : ''}`); return left; };
 import { dictionaries } from '../../i18n/src/index.ts';
 import { TEMPLATE_STRINGS } from '../../../apps/web/src/editor/templates.strings.ts';
 import { pacingStrings } from '../../../apps/web/src/editor/pacing.strings.ts';
 import { IMPORTED_REVIEW_CLEARED } from '../../../apps/server/src/archive.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
-const art = path.join(root, '.artifacts/a11y');
+const art = path.join(root, process.env.PF_A11Y_ART ?? '.artifacts/a11y');
+/**
+ * Other windows and a subset of the languages for a look at one size (visual audit round 2 V9: Hebrew at 1366×768): PF_A11Y_VIEWPORT=1366x768,
+ * PF_A11Y_LANGS=he, and PF_A11Y_EVIDENCE for where the report goes (left out: docs/evidence/a11y-audit.json, the 1440×900 run of both
+ * languages that the evidence file records). Defaults unchanged.
+ */
+const [VW, VH] = (process.env.PF_A11Y_VIEWPORT ?? '1440x900').split('x').map(Number) as [number, number];
+const LANGS = (process.env.PF_A11Y_LANGS ?? 'he,en').split(',') as ('he' | 'en')[];
 const f = (n: number) => T.frameTime(n, { num: 30, den: 1 });
 
 
@@ -419,8 +430,8 @@ async function main() {
     const revArchiveRes = await fetch(`${s.url}/api/v1/projects/${revPid}/archive`, { headers: h });
     if (!revArchiveRes.ok) throw new Error(`the review-marks archive was refused: ${revArchiveRes.status} ${(await revArchiveRes.text()).slice(0, 200)}`);
     const revArchive = Buffer.from(await revArchiveRes.arrayBuffer());
-    for (const lang of ['he', 'en'] as const) {
-      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
+    for (const lang of LANGS) {
+      const page = await (await browser.newContext({ viewport: { width: VW, height: VH }, reducedMotion: 'reduce' })).newPage();
       await page.addInitScript((l) => { try { localStorage.setItem('pf.inspector.tab.v1', 'all'); localStorage.setItem('pf.lang', l); } catch { /* storage unavailable */ } }, lang);
       await page.addInitScript('globalThis.__name = (f) => f'); // tsx/esbuild helper referenced by functions passed to page.evaluate
       await page.addInitScript(() => { (globalThis as { __pfPerformProof?: boolean }).__pfPerformProof = true; (globalThis as { __pfToastProof?: boolean }).__pfToastProof = true; }); // perform mode's test hook (injectTaps), as proof:perform sets it; the toast hook (window.__pfToast)
@@ -447,8 +458,24 @@ async function main() {
       const plantedFocus = await focusAudit(page, 4);
       const sensitivity = { unnamed: planted.unnamed.some((x: string) => x.includes('planted-unnamed')), contrast: planted.lowContrast.some((x: { el: string }) => x.el.includes('planted-contrast')), focus: plantedFocus.missing.some((x: string) => x.startsWith('button')) };
       await page.evaluate(() => document.getElementById('pf-a11y-planted')?.remove());
+      // the visual lint's own sensitivity check (a11y-lint.ts): a button off the window, a button under another element, Latin words in
+      // Hebrew text (Hebrew pass only) and an internal marker; each must be reported, then they are removed
+      await page.evaluate(() => {
+        const host = document.createElement('div'); host.id = 'pf-lint-planted'; document.body.append(host);
+        const off = document.createElement('button'); off.id = 'lint-off'; off.textContent = 'off'; off.style.position = 'fixed'; off.style.left = `${innerWidth + 40}px`; off.style.top = '10px';
+        const under = document.createElement('button'); under.id = 'lint-under'; under.textContent = 'under'; under.style.position = 'fixed'; under.style.left = '300px'; under.style.top = '300px'; under.style.zIndex = '2000';
+        const lid = document.createElement('div'); lid.style.position = 'fixed'; lid.style.left = '280px'; lid.style.top = '280px'; lid.style.width = '200px'; lid.style.height = '80px'; lid.style.zIndex = '2001'; lid.style.background = '#333';
+        const words = document.createElement('p'); words.id = 'lint-words'; words.textContent = 'לחצו Click here then refresh'; words.style.position = 'fixed'; words.style.left = '600px'; words.style.top = '300px'; words.style.zIndex = '2002'; words.style.background = '#fff'; words.style.color = '#000';
+        const code = document.createElement('p'); code.id = 'lint-code'; code.textContent = 'missing_media user:local'; code.style.position = 'fixed'; code.style.left = '600px'; code.style.top = '340px'; code.style.zIndex = '2002'; code.style.background = '#fff'; code.style.color = '#000';
+        host.append(off, under, lid, words, code);
+      });
+      const lintPlanted = (await page.evaluate(lintInPage, lang)) as LintFinding[];
+      const lintSensitivity = { outside: lintPlanted.some((x) => x.kind === 'outside' && x.text === 'off'), covered: lintPlanted.some((x) => x.kind === 'covered' && x.text === 'under'), latin: lang !== 'he' || lintPlanted.some((x) => x.kind === 'latin' && /Click/.test(x.text)), internal: lintPlanted.some((x) => x.kind === 'internal' && /missing_media/.test(x.text)) };
+      await page.evaluate(() => document.getElementById('pf-lint-planted')?.remove());
+      if (Object.values(lintSensitivity).some((v) => !v)) throw new Error(`the visual lint failed to detect planted defects: ${JSON.stringify(lintSensitivity)}`);
       if (!sensitivity.unnamed || !sensitivity.contrast || !sensitivity.focus) throw new Error(`the audit failed to detect planted defects: ${JSON.stringify(sensitivity)}`);
       const found = await page.evaluate(auditInPage);
+      (found as any).lint = await lintOf(page, 'resting', lang);
       const focus = await focusAudit(page, 60);
       await page.screenshot({ path: path.join(art, `editor-${lang}.png`), fullPage: false });
       // --- transient states: each is audited like the resting page, and dialogs are also checked for keyboard behaviour
@@ -456,7 +483,7 @@ async function main() {
       const auditState = async (name: string, extra: Record<string, unknown> = {}, modal = false) => {
         const r = await page.evaluate(auditInPage);
         const fr = await focusAudit(page, 14, !modal);
-        states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, ...extra });
+        states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, lint: await lintOf(page, name, lang), ...extra });
         await page.screenshot({ path: path.join(art, `state-${name}-${lang}.png`) });
       };
       /** A group of states that must never end the run: when a step throws, every state of the group not yet recorded is a finding "not shown" with the reason, and the audit goes on. */
@@ -1150,10 +1177,24 @@ async function main() {
         const shortId = made?.results?.[0]?.output?.sequenceId as string | undefined;
         if (shortId) {
           await page.getByTestId('sequence-switcher').waitFor({ timeout: 8000 }).catch(() => {});
-          await auditState('shorts-switcher', { shown: (await page.getByTestId('sequence-switcher').count()) === 1 && (await page.locator('[data-testid=sequence-switcher] [role=tab]').count()) === 2 });
-          await page.locator(`[data-testid=sequence-tab][data-sequence-id="${shortId}"]`).click();
-          await page.getByTestId('sequence-tab-delete').waitFor({ timeout: 5000 }).catch(() => {});
-          const sd = await dialogBehaviour('sequence-delete-dialog', async () => { await page.getByTestId('sequence-tab-delete').click(); }, '[data-testid=sequence-tab-delete]');
+          // the sequence tabs sit in the transport bar while it has room; on a narrower bar they are in its «⋯» menu (transportFit.ts, visual
+          // audit round 2 V3): the state is then the open menu listing both sequences, and the short is chosen and deleted from it
+          const inBar = (await page.getByTestId('sequence-switcher').count()) === 1;
+          if (inBar) {
+            await auditState('shorts-switcher', { shown: (await page.locator('[data-testid=sequence-switcher] [role=tab]').count()) === 2, where: 'bar' });
+            await page.locator(`[data-testid=sequence-tab][data-sequence-id="${shortId}"]`).click();
+            await page.getByTestId('sequence-tab-delete').waitFor({ timeout: 5000 }).catch(() => {});
+          } else {
+            await page.getByTestId('transport-more').click();
+            await page.getByTestId('transport-more-seq-main').waitFor({ timeout: 5000 }).catch(() => {});
+            await auditState('shorts-switcher', { shown: (await page.getByTestId('transport-more-seq-main').count()) === 1 && (await page.getByTestId(`transport-more-seq-${shortId}`).count()) === 1, where: 'menu' });
+            // the state's focus walk (Tab) closes the menu: open it again before choosing
+            if (!(await page.getByTestId(`transport-more-seq-${shortId}`).count())) await page.getByTestId('transport-more').click();
+            await page.getByTestId(`transport-more-seq-${shortId}`).click({ timeout: 10000 });
+          }
+          const sd = inBar
+            ? await dialogBehaviour('sequence-delete-dialog', async () => { await page.getByTestId('sequence-tab-delete').click(); }, '[data-testid=sequence-tab-delete]')
+            : await dialogBehaviour('sequence-delete-dialog', async () => { await page.getByTestId('transport-more').click(); await page.getByTestId('transport-more-seq-delete').click(); }, '[data-testid=transport-more]');
           await auditState('shorts-delete-dialog', { startsInside: sd.startsInside, tabStepsThatLeftTheDialog: sd.tabStepsThatLeftTheDialog }, true);
           Object.assign(states.at(-1), await sd.close());
           await shApi.tx(pid, [{ op: 'remove_sequence', args: { sequenceId: shortId, withContents: true } }]).catch(() => null);
@@ -1337,8 +1378,8 @@ async function main() {
     await post(`/projects/${condPid}/transactions`, { ops: [{ op: 'set_transition', args: { clipId: condTx.results[1].output.clipId, type: 'dissolve', frames: 15, makeRoom: false } }] });
     fs.rmSync(path.join(art, 'data', 'blobs', missHash.replace(/^sha256:/, '')));
     console.log(`[a11y] planted on purpose: the stored file of asset ${missUp.assetId} (project a11y-missing) is removed; the server's next "[media] ... missing_media" line is that state, not a broken fixture`);
-    for (const lang of ['he', 'en'] as const) {
-      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage();
+    for (const lang of LANGS) {
+      const page = await (await browser.newContext({ viewport: { width: VW, height: VH }, reducedMotion: 'reduce' })).newPage();
       await page.addInitScript((l) => { try { localStorage.setItem('pf.inspector.tab.v1', 'all'); localStorage.setItem('pf.lang', l); localStorage.setItem('pf.theme', 'light'); } catch { /* storage unavailable */ } }, lang);
       await page.addInitScript('globalThis.__name = (f) => f');
       await page.addInitScript(() => { (globalThis as { __pfPerformProof?: boolean }).__pfPerformProof = true; (globalThis as { __pfToastProof?: boolean }).__pfToastProof = true; });
@@ -1353,13 +1394,14 @@ async function main() {
       await clickClipEnd(page, clipId);
       await page.waitForTimeout(300);
       const found = await page.evaluate(auditInPage);
+      (found as any).lint = await lintOf(page, 'resting', lang);
       const focus = await focusAudit(page, 60);
       await page.screenshot({ path: path.join(art, `editor-${lang}-light.png`) });
       const states: any[] = [];
       const auditState = async (name: string, extra: Record<string, unknown> = {}, modal = false) => {
         const r = await page.evaluate(auditInPage);
         const fr = await focusAudit(page, 14, !modal);
-        states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, ...extra });
+        states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, lint: await lintOf(page, name, lang), ...extra });
         await page.screenshot({ path: path.join(art, `state-${name}-${lang}-light.png`) });
       };
       const guarded = async (names: string[], run: () => Promise<void>) => {
@@ -1636,19 +1678,25 @@ async function main() {
     await browser.close();
     await s.close();
   }
-  const stateFindings = (st: any) => st.unnamed.length + st.lowContrast.length + st.tabIssues.length + st.noFocusRing.length
+  const stateFindings = (st: any) => st.unnamed.length + st.lowContrast.length + st.tabIssues.length + st.noFocusRing.length + (st.lint?.length ?? 0)
     + (st.keyboardOk === false ? 1 : 0) + (st.startsInside === false ? 1 : 0) + (st.tabStepsThatLeftTheDialog ? 1 : 0) + (st.openUntilEscape === false ? 1 : 0) + (st.closed === false ? 1 : 0) + (st.focusReturned === false ? 1 : 0) + (st.shown === false ? 1 : 0) + (st.formatSelected === false ? 1 : 0) + (st.firstCardAtInlineStart === false ? 1 : 0);
   const total = report.runs.reduce((n: number, r: any) => n + r.unnamed.length + r.lowContrast.length + r.tabIssues.length + r.focus.missing.length + (r.states ?? []).reduce((m: number, st: any) => m + stateFindings(st), 0), 0);
-  report.findings = total;
-  const runFindings = (r: any) => r.unnamed.length + r.lowContrast.length + r.tabIssues.length + r.focus.missing.length + (r.states ?? []).reduce((m: number, st: any) => m + stateFindings(st), 0);
+  report.lintStaleAllow = unusedAllowEntries(lintUsed);
+  const lintTotal = report.runs.reduce((n: number, r: any) => n + (r.lint?.length ?? 0) + (r.states ?? []).reduce((m: number, st: any) => m + (st.lint?.length ?? 0), 0), 0) + report.lintStaleAllow.length;
+  const restingLint = report.runs.reduce((n: number, r: any) => n + (r.lint?.length ?? 0), 0) + report.lintStaleAllow.length;
+  report.findings = total + restingLint; // state lint is already in total (stateFindings)
+  for (const r of report.runs) for (const st of [{ state: 'resting', lint: r.lint }, ...(r.states ?? [])]) for (const f of st.lint ?? []) console.log(`  [lint ${r.uiLanguage} ${r.theme}] ${st.state}: ${f.kind} ${f.el} «${f.text}»${f.detail ? ` (${f.detail})` : ''}`);
+  for (const x of report.lintStaleAllow) console.log(`  [lint] allow-list entry no longer needed: ${JSON.stringify(x)}`);
+  const runFindings = (r: any) => (r.lint?.length ?? 0) + r.unnamed.length + r.lowContrast.length + r.tabIssues.length + r.focus.missing.length + (r.states ?? []).reduce((m: number, st: any) => m + stateFindings(st), 0);
   report.findingsByRun = report.runs.map((r: any) => ({ theme: r.theme, uiLanguage: r.uiLanguage, states: (r.states ?? []).length, findings: runFindings(r) }));
   for (const r of report.findingsByRun) console.log(`  ${r.theme} ${r.uiLanguage}: ${r.findings} finding(s) over the resting page and ${r.states} states`);
-  report.result = total === 0 ? 'NO FINDINGS (heuristic)' : 'FINDINGS';
-  fs.writeFileSync(path.join(root, 'docs/evidence/a11y-audit.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`a11y audit: ${report.result}, ${total} finding(s). Evidence: docs/evidence/a11y-audit.json`);
+  report.result = report.findings === 0 ? 'NO FINDINGS (heuristic)' : 'FINDINGS';
+  report.viewport = `${VW}x${VH}`; report.languages = LANGS;
+  fs.writeFileSync(process.env.PF_A11Y_EVIDENCE ?? path.join(root, 'docs/evidence/a11y-audit.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(`a11y audit: ${report.result}, ${report.findings} finding(s) (${lintTotal} from the visual lint). Evidence: ${process.env.PF_A11Y_EVIDENCE ?? 'docs/evidence/a11y-audit.json'}`);
   for (const r of report.runs) for (const st of r.states ?? []) if (stateFindings(st)) console.log(`  [${r.uiLanguage} ${r.theme}] state ${st.state}:`, JSON.stringify({ unnamed: st.unnamed.slice(0, 6), lowContrast: st.lowContrast.slice(0, 6), tabIssues: st.tabIssues.slice(0, 6), noFocusRing: st.noFocusRing.slice(0, 6), startsInside: st.startsInside, leftDialog: st.tabStepsThatLeftTheDialog, closed: st.closed, focusReturned: st.focusReturned, shown: st.shown, formatSelected: st.formatSelected }));
   for (const r of report.runs) { console.log(`  [${r.uiLanguage} ${r.theme}] unnamed:`, r.unnamed.slice(0, 12)); console.log(`  [${r.uiLanguage} ${r.theme}] low contrast:`, r.lowContrast.slice(0, 12)); console.log(`  [${r.uiLanguage} ${r.theme}] no focus ring:`, r.focus.missing.slice(0, 12)); }
-  if (process.env.PF_A11Y_STRICT === '1' && total > 0) process.exitCode = 1;
+  if (process.env.PF_A11Y_STRICT === '1' && report.findings > 0) process.exitCode = 1;
 }
 main().catch((e) => { console.error(e); process.exit(1); });
 
@@ -1691,7 +1739,7 @@ async function qcA11yStates(c: { page: import('playwright').Page; lang: 'he' | '
       const shown = (await pg.locator(shownSel).count()) > 0 && (await pg.getByTestId('export-preflight-summary').count()) === 1;
       const r = await pg.evaluate(auditInPage);
       const fr = await focusAudit(pg, 14, false);
-      c.states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, shown });
+      c.states.push({ state: name, controls: r.controls, unnamed: r.unnamed, lowContrast: r.lowContrast, tabIssues: r.tabIssues, noFocusRing: fr.missing, shown, lint: applyLintAllowList(name, (await pg.evaluate(lintInPage, c.lang)) as LintFinding[], lintUsed) });
       await pg.screenshot({ path: path.join(c.art, `state-${name}-${c.lang}.png`) });
       await pg.keyboard.press('Escape');
       await pg.getByTestId('export-sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);

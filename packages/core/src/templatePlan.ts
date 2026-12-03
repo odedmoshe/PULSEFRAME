@@ -38,6 +38,7 @@
  * - Two graphic elements of one plan that would lie on the same track range: the earlier one is left out (notice
  *   element_dropped), so apply never fails with an overlap the plan did not show.
  */
+import { pushLine, type TemplateLine } from './templatePlanLines.ts';
 import * as T from '@pulseframe/time';
 import { z } from 'zod';
 import type { Asset, Clip, ProjectDocument, Track } from './schema.ts';
@@ -451,7 +452,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   // items not made again: those edited by hand (kept as they are) and those deleted by hand (left out); see TemplatePlanContext
   const keptByHand = new Set(ctx.keepKeys ?? []), removedByHand = new Set((ctx.removedKeys ?? []).filter((k) => !keptByHand.has(k)));
   const keep = new Set([...keptByHand, ...removedByHand]);
-  const warnings: TemplateWarning[] = [], blocking: TemplateWarning[] = [], steps: string[] = [], basis: string[] = [];
+  const warnings: TemplateWarning[] = [], blocking: TemplateWarning[] = [], steps: string[] = [], basis: string[] = [], stepLines: TemplateLine[] = [], basisLines: TemplateLine[] = [];
   const warn = (code: TemplateWarning['code'], message: string, details: Record<string, unknown> = {}) => warnings.push({ code, message, details });
   const notices: TemplateNotice[] = [];
   const notice = (code: TemplateNotice['code'], message: string, details: Record<string, unknown> = {}) => notices.push({ code, message, details });
@@ -479,8 +480,8 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   // span never reaches scaleSpan, and a built-in never reaches placeOwnSlots
   const spans = d.own ? [] : d.slots.slice(0, useCount).map((s) => scaleSpan(s.span, p.tempo, meterHint));
   const placed = musicOf(doc, d, p, at, spans.some((s) => 'bars' in s), !!builtin);
-  if (p.musicAssetId !== null && d.music.need === 'none') basis.push('this template does not use music; the chosen music was not placed');
-  if (style && !builtin) basis.push('this template does not use music; no built-in music was made');
+  if (p.musicAssetId !== null && d.music.need === 'none') pushLine(basis, basisLines, { code: 'music_unused_file', p: {} });
+  if (style && !builtin) pushLine(basis, basisLines, { code: 'music_unused_builtin', p: {} });
   // without music an own beats-axis template keeps the original film's tempo (verifier C11): its measured bpm, else fallbackBpm
   // (capture stores there the median measured interval folded by octaves into 60–180 when the music had no bpm)
   const ownBpm = d.own ? d.own.origin.bpm ?? d.tempo.fallbackBpm : null;
@@ -490,10 +491,10 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   if (d.own) {
     const source: OwnGridSource = placed ? { kind: 'file', sourceIn: placed.sourceIn } : builtin ? { kind: 'builtin' } : { kind: 'none' };
     ownPlace = placeOwnSlots(d as OwnTemplateDef, { grid, at, tempo: p.tempo, rate, useCount, source });
-    basis.push(...ownPlace.basis);
+    basis.push(...ownPlace.basis); basisLines.push(...ownPlace.basisLines);
     if (d.own.axis === 'beats' && source.kind === 'none') {
       const folded = foldBpm(ownBpm!);
-      basis.push(`no music: a steady grid at the tempo of the film it was saved from, ${ownBpm} beats a minute${d.own.origin.bpm === null ? ' (its music had no measured tempo: the median measured beat interval, folded by octaves into 60–180)' : folded !== ownBpm ? ` (counted as ${folded} beats a minute when folded by octaves into 60–180; the cuts keep their seconds)` : ''}`);
+      pushLine(basis, basisLines, { code: 'own_no_music_grid', p: { bpm: ownBpm!, originUnmeasured: d.own.origin.bpm === null, folded: d.own.origin.bpm !== null && folded !== ownBpm ? folded : null } });
     }
   }
   // the music clip of an own template is entered later by the lead (C3); a built-in's music is placed as it always was
@@ -602,7 +603,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     const cropShare = Math.round((cover ? 1 - 1 / shown : 1 - shown) * 10000) / 10000;
     return { ...s, assetId, sourceInFrame, handle, cropShare: Math.max(0, cropShare) };
   });
-  if (mismatched.length) basis.push(`slot(s) ${mismatched.join(', ')} ask for ${mismatched.map((k) => kept[slotIndex.get(k)!]!.def.accept).join('/')} media; none of the next three chosen fitted, so the next one was used`);
+  if (mismatched.length) pushLine(basis, basisLines, { code: 'slot_media_mismatch', p: { slots: mismatched.join(', '), accept: mismatched.map((k) => kept[slotIndex.get(k)!]!.def.accept).join('/') } });
   const unused = order.filter((id) => !uses.has(id));
   if (unused.length) warn('media_unused', `${unused.length} of the chosen media did not fit into the ${kept.length} slot(s)`, { assetIds: unused });
   const reused = [...uses].filter(([, n]) => n > 1).map(([id]) => id);
@@ -625,7 +626,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     slots.push({ key: s.key, kind: 'picture', clipId: ref(s.key), accept: s.def.accept, ...(s.beats && s.beats.count <= 64 ? { beats: s.beats } : {}) });
   }
   const bpmText = music ? (music.bpm ? `${music.bpm.toFixed(1)} BPM` : 'unknown tempo') : `${made ? made.style.bpm : d.tempo.fallbackBpm} BPM`;
-  if (emitted.length) steps.push(`Place ${emitted.length} picture slot(s) from ${secs(ft(startFrame))} to ${secs(ft(endFrame))} on ${pictureTrack ? `track ${pictureTrack.name}` : 'a new picture track'}, ${music ? `cut on the beats of "${music.asset.name}" (${bpmText})` : made ? `cut on the beats of the built-in music "${made.style.name.en}" (${bpmText}, known from its recipe)` : `cut on a steady ${bpmText} grid (no music)`}${p.tempo !== 'normal' ? `, ${p.tempo} tempo` : ''}, media ${p.order === 'shuffle' ? `shuffled (seed ${p.seed})` : 'in order'}${keepAudio ? `; ${keepAudio} keep their own sound` : '; their own sound is left out (the music carries the sound)'}`);
+  if (emitted.length) pushLine(steps, stepLines, { code: 'place_slots', p: { n: emitted.length, from: T.toSeconds(ft(startFrame)), to: T.toSeconds(ft(endFrame)), track: pictureTrack ? pictureTrack.name : null, cut: music ? 'file' : made ? 'builtin' : 'grid', music: music ? music.asset.name : null, builtin: made ? made.style.name.en : null, bpm: music ? (music.bpm ? music.bpm : null) : made ? made.style.bpm : d.tempo.fallbackBpm, bpmDecimals: !!music, tempo: p.tempo, order: p.order, seed: p.seed, keepAudio } });
 
   // camera moves
   const motionFrames = (presetId: string, frames: number): { frames?: number } | null => {
@@ -646,8 +647,8 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     ops.push({ op: 'apply_motion_preset', args: { clipId: ref(s.key), presetId, ...f, ...(s.def.motion.amount !== undefined ? { amount: s.def.motion.amount } : {}) } });
     moved++;
   }
-  if (moved) steps.push(`Give ${moved} picture(s) a camera move${lang === 'he' ? ' (left and right follow Hebrew reading direction)' : ''}`);
-  else if (p.motion === 'none' && d.slots.some((s) => s.motion)) steps.push('No camera moves (reduced motion)');
+  if (moved) pushLine(steps, stepLines, { code: 'camera_moves', p: { n: moved, hebrew: lang === 'he' } });
+  else if (p.motion === 'none' && d.slots.some((s) => s.motion)) pushLine(steps, stepLines, { code: 'no_camera_moves', p: {} });
 
   // transitions
   /** May a velocity ramp go on the transition into `s` (own templates; set_transition_options' own checks, on the planned clips)? */
@@ -682,10 +683,10 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
       if (tr.velocity !== undefined && velocity === undefined) left.push(`its velocity ×${tr.velocity} (the pictures on either side have no motion to remap, or not enough source around the cut)`);
       const step = ownTransitionOptionsStep({ ...(sync ? { sync } : {}), ...(velocity ? { velocity } : {}), ...(color ? { color } : {}) }, ref(s.key));
       if (step) ops.push(step);
-      if (left.length) basis.push(`the ${type} into slot ${s.key} was made without ${left.join(' and ')}`);
+      if (left.length) pushLine(basis, basisLines, { code: 'transition_left', p: { type, slot: s.key, beatLock: tr.sync !== undefined && sync === undefined, velocity: tr.velocity !== undefined && velocity === undefined ? tr.velocity : null } });
     }
   }
-  if (transitions) steps.push(`Add ${transitions} transition(s) between the pictures${lang === 'he' && d.slots.some((s) => s.transitionIn?.dir === 'reading') ? ' (directions follow Hebrew reading)' : ''}`);
+  if (transitions) pushLine(steps, stepLines, { code: 'transitions', p: { n: transitions, hebrewReading: lang === 'he' && d.slots.some((s) => s.transitionIn?.dir === 'reading') } });
 
   // ----- timing of the other items -----
   const lastKept = kept.length - 1;
@@ -745,7 +746,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   const elementCopies = allElementCopies.filter((c) => !overlapped.includes(c));
   if (overlapped.length) {
     notice('element_dropped', `${overlapped.length} graphic element(s) would lie on the same track range as a later one of this template and were left out`, { keys: overlapped.map((c) => c.bind) });
-    basis.push(`graphic element(s) ${overlapped.map((c) => c.bind).join(', ')} would share a track range with a later element (fewer slots are used than the template has, or cuts were merged) and were left out`);
+    pushLine(basis, basisLines, { code: 'elements_overlapped', p: { binds: overlapped.map((c) => c.bind).join(', ') } });
   }
   // A look of the template colours the pictures, never its graphics (ADR-0022): when it has looks, its elements go on a track of
   // their own, which is moved above every adjustment track once the looks are placed (below).
@@ -768,7 +769,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
       }
       slots.push({ key: c.bind, kind: 'element', clipId: ref(c.bind) });
     }
-    steps.push(`Add ${elementCopies.length} graphic element(s) (${[...new Set(elementCopies.map((c) => c.id))].join(', ')}) on ${elTrack ? `track ${elTrack.name}` : 'a new picture track'} above the pictures`);
+    pushLine(steps, stepLines, { code: 'elements', p: { n: elementCopies.length, ids: [...new Set(elementCopies.map((c) => c.id))].join(', '), track: elTrack ? elTrack.name : null } });
   }
 
   // adjustment looks
@@ -786,7 +787,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
         const last = runs[runs.length - 1];
         if (last && last.end === s.startFrame) last.end = s.endFrame; else runs.push({ start: s.startFrame, end: s.endFrame });
       }
-      if (!runs.length) basis.push(`look ${a.key}: no used slot carries the tag "${tag}", so it was not added`);
+      if (!runs.length) pushLine(basis, basisLines, { code: 'look_no_tag', p: { key: a.key, tag } });
     }
     const multi = typeof a.span === 'object' && 'tag' in a.span;
     for (const [j, r] of runs.entries()) {
@@ -804,13 +805,13 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
       looks++;
     }
   }
-  if (looks) steps.push(`Add ${looks} adjustment look(s) over the pictures (${[...new Set(d.adjust.flatMap((a) => a.effects.map((e) => e.type)))].join(', ')}); titles${elTrackArg ? ' and graphic elements' : ''} stay clean`);
+  if (looks) pushLine(steps, stepLines, { code: 'looks', p: { n: looks, effects: [...new Set(d.adjust.flatMap((a) => a.effects.map((e) => e.type)))].join(', '), withElements: !!elTrackArg } });
   // the graphic elements' own track goes above every adjustment track: a look colours (or blurs) the pictures, never the graphics
   if (looks && elTrackArg !== null && elTrackNew) {
     const toIndex = graphicsTrackIndex(seq.tracks, { newPictureTrack: emitted.length > 0 && !pictureTrack, lookRanges: lookRanges.map(([a, b]) => [ft(a), ft(b)] as const) });
     if (toIndex !== null) {
       ops.push({ op: 'move_track', args: { trackId: elTrackArg, toIndex } });
-      steps.push('Move the graphic elements\' track above the looks, so that a look colours the pictures and never the graphics (titles stay above both)');
+      pushLine(steps, stepLines, { code: 'elements_above_looks', p: {} });
     }
   }
 
@@ -853,7 +854,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
       titles++;
     }
   }
-  if (titles) steps.push(`Add ${titles} title(s) in ${lang === 'he' ? 'Hebrew' : 'English'}${p.motion === 'full' ? ', animated' : ' without animation (reduced motion)'}${liveTitles ? `; ${liveTitles} show the capture date of the picture under them (live fields)` : ''}`);
+  if (titles) pushLine(steps, stepLines, { code: 'titles', p: { n: titles, lang, animated: p.motion === 'full', live: liveTitles } });
 
   // sound effects
   let sounds = 0;
@@ -874,7 +875,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
       sounds++;
     }
   }
-  if (sounds) steps.push(`Add ${sounds} sound effect(s) (${[...new Set(d.sfx.map((s) => s.sfxId))].join(', ')})`);
+  if (sounds) pushLine(steps, stepLines, { code: 'sounds', p: { n: sounds, ids: [...new Set(d.sfx.map((s) => s.sfxId))].join(', ') } });
 
   // music
   if (music && !keep.has(TEMPLATE_RESERVED_BINDS.music)) {
@@ -886,7 +887,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
       if (exactEnd.cut) ops.push({ op: 'set_clip_fades', args: { clipId: ref(TEMPLATE_RESERVED_BINDS.music), fadeOut: exactEnd.fadeOut } });
     } else ops.push({ op: 'fit_music', args: { clipId: ref(TEMPLATE_RESERVED_BINDS.music), to: ft(endFrame) } });
     slots.push({ key: TEMPLATE_RESERVED_BINDS.music, kind: 'music', clipId: ref(TEMPLATE_RESERVED_BINDS.music) });
-    steps.push(`Place the music "${music.asset.name}" from ${secs(at)} (its first ${music.bars && d.music.startAt === 'first-downbeat' ? 'bar start' : d.music.startAt === 'zero' ? 'moment' : 'beat'} at ${secs(music.sourceIn)} in the file) and end it on a beat at the end of the pictures`);
+    pushLine(steps, stepLines, { code: 'music_file', p: { name: music.asset.name, from: T.toSeconds(at), kind: music.bars && d.music.startAt === 'first-downbeat' ? 'bar' : d.music.startAt === 'zero' ? 'moment' : 'beat', at: T.toSeconds(music.sourceIn) } });
   }
 
   // built-in music, made to measure (ADR-0022): the server makes the track; it is placed from its start for exactly as long as the pictures
@@ -900,13 +901,13 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
     slots.push({ key: TEMPLATE_RESERVED_BINDS.music, kind: 'music', clipId: ref(TEMPLATE_RESERVED_BINDS.music) });
     if (made.endFrames !== undefined) {
       const endSec = Math.round((made.endFrames / 48000) * 100) / 100;
-      steps.push(`Make built-in music "${made.style.name.en}" (${made.style.id}, seed ${made.seed}) for exactly the length of the pictures: ${made.bars - 1} whole bars at ${made.style.bpm} BPM and its own ending of ${endSec} s, placed from ${secs(at)}; it ends with the last picture and is not faded (composed again for this length: not the same notes as another length)`);
-    } else steps.push(`Make built-in music "${made.style.name.en}" (${made.style.id}, seed ${made.seed}): ${made.bars} bars at ${made.style.bpm} BPM, placed from ${secs(at)} for the length of the pictures${cut > 0 ? ', cut at the last picture with a fade-out' : '; its ending lands with the last picture'}`);
+      pushLine(steps, stepLines, { code: 'music_builtin_exact', p: { name: made.style.name.en, id: made.style.id, seed: made.seed, bars: made.bars - 1, bpm: made.style.bpm, endSec, from: T.toSeconds(at) } });
+    } else pushLine(steps, stepLines, { code: 'music_builtin', p: { name: made.style.name.en, id: made.style.id, seed: made.seed, bars: made.bars, bpm: made.style.bpm, from: T.toSeconds(at), cut: cut > 0 } });
   }
 
   // ----- what the plan rests on -----
   if (itemsDropped.length) warn('items_dropped', `${itemsDropped.length} title(s) or look(s) saved from the film lay on slots that were left out or outside the slots used here, and were left out`, { keys: itemsDropped });
-  if (clamped.length) basis.push(`item(s) placed at slot(s) ${clamped.join(', ')}, which are not used with this much media, were placed on the last used slot`);
+  if (clamped.length) pushLine(basis, basisLines, { code: 'items_clamped', p: { slots: clamped.join(', ') } });
   if (keptByHand.size) warn('kept_by_hand', `${keptByHand.size} item(s) edited by hand since the last run were kept as they are and not made again`, { keys: [...keptByHand].sort() });
   if (removedByHand.size) notice('removed_by_hand', `${removedByHand.size} item(s) deleted by hand since the last run were left out and not made again; regenerate with restoreRemoved to make them again`, { keys: [...removedByHand].sort() });
   // items that had only been moved in time (ctx.movedKeys): the ones this plan makes again are said, by key
@@ -936,7 +937,7 @@ export function planTemplate(doc: ProjectDocument, def: TemplateDef, input: unkn
   const clip = (s: string) => (s.length > 400 ? `${s.slice(0, 399)}…` : s);
   return {
     templateId: d.id, version: d.version, params: p,
-    steps: steps.slice(0, MAX_STEPS).map(clip), basis: basis.slice(0, MAX_STEPS).map(clip), warnings, notices, blocking, alternatives, assetsNeeded, ops, slots,
+    steps: steps.slice(0, MAX_STEPS).map(clip), basis: basis.slice(0, MAX_STEPS).map(clip), stepLines: stepLines.slice(0, MAX_STEPS), basisLines: basisLines.slice(0, MAX_STEPS), warnings, notices, blocking, alternatives, assetsNeeded, ops, slots,
     predicted: { startFrame, endFrame, boundaries: [startFrame, ...kept.map((s) => s.endFrame)], gapFrames: gap, slots: predicted },
   };
 }

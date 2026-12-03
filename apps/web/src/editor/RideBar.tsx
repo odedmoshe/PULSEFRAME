@@ -182,7 +182,7 @@ export function RideBar({ anchor, grid }: { /** centre of the selection, in pixe
       const len = lengthLabel(s, T.frameIndexAt(clip.duration, rate), rate, grid);
       chip = <span className={`ride-chip${len.musical ? ' is-musical' : ''}`} data-testid="ride-length">{len.musical && <AudioLines size={13} strokeWidth={1.75} aria-hidden="true" />}{isolate(len.text) /* digits in .num, the unit outside (D12) */}</span>;
     } else if (mode === 'many') {
-      chip = <span className="ride-chip" data-testid="ride-length"><bdi className="num">{s.nSelected(clips.length)}</bdi></span>;
+      chip = <span className="ride-chip" data-testid="ride-length">{isolate(s.nSelected(clips.length)) /* number first in Hebrew (D12) */}</span>;
     }
     const jump = (target: PanelTarget, label: string, icon: ReactNode, testId: string) => <Act testId={testId} label={label} icon={icon} reason={locked ? s.locked : undefined} onClick={() => editor.openPanel(target, clip?.id ?? null)} />;
     const more: MenuItem[] = [

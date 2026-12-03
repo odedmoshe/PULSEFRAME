@@ -41,6 +41,8 @@ import { interruptedCount } from './interruptedWork.ts';
 import './inspector.css';
 import { PEARLS_UI_BUILT } from './pearls/PearlsList.tsx';
 import { ScreenTimePanel } from './pearls/ScreenTimePanel.tsx';
+import { SUBJECT_UI_BUILT } from './subject/subject.contract.ts';
+import { SubjectRow } from './subject/SubjectRow.tsx';
 import { TeachChip } from './teach/TeachChip.tsx';
 import { focusNow } from '../ds/focus.ts';
 import { FOCUS_APPROVALS_EVENT } from './focusRequests.ts';
@@ -294,6 +296,9 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
         </div>
         {/* «למדו אותי פעם אחת» (wave 8 teach): «למדתי N שלבים מהקליפ הזה · החילו גם על…» under the clip header (teach/TeachChip.tsx; nothing until W1 and W3) */}
         <TeachChip />
+        {/* the subject tools of a viewed format («לחצו על הדמות», «עקבו אחרי הדמות», «כמה קרוב» and the result): here rather than under the
+            picture, where the transport bar has one row (round 2 V3 of the visual audit); SubjectRow draws nothing while no format is viewed */}
+        {SUBJECT_UI_BUILT && <SubjectRow />}
         {flat && (
           <div className="pf-sections-bar" role="group" aria-label={SECTION_STRINGS[state.lang].group}>
             <span className="muted">{S.allToolsOn}</span>

@@ -18,6 +18,7 @@ import * as T from '@pulseframe/time';
 import { transitionDef, type Clip } from '@pulseframe/core';
 import type { Lang } from '@pulseframe/i18n';
 import { Tooltip } from '../ds/index.ts';
+import { isolate } from '../ds/util.tsx';
 import { IconBeatLock, IconCutPlus, IconFlashShield, IconOnBeat } from './icons.tsx';
 import { useEditorState, type Editor } from './store.ts';
 import { TL_STRINGS } from './timeline.strings.ts';
@@ -171,7 +172,7 @@ export const CutChip = memo(function CutChip({ editor, lang, clip, before, befor
         <button type="button" className="cut-len" data-testid="cut-len" role="slider" aria-orientation="horizontal" aria-label={s.cutLength} aria-valuemin={1} aria-valuemax={maxFrames} aria-valuenow={frames} aria-valuetext={`${lenText} · ${s.frames(frames)}`} title={s.cutLengthHelp}
           style={{ left: Math.max(4, frames * pxPerFrame) }} onPointerDown={lenDown} onPointerMove={lenMove} onPointerUp={lenUp} onPointerCancel={() => { session.current = null; setDragFrames(null); }} onKeyDown={lenKey} onClick={(e) => e.stopPropagation()} />
       )}
-      {dragFrames !== null && <span className="cut-len-chip num" aria-hidden="true" style={{ left: Math.max(4, frames * pxPerFrame) }}>{lenText}</span>}
+      {dragFrames !== null && <span className="cut-len-chip" aria-hidden="true" style={{ left: Math.max(4, frames * pxPerFrame) }}>{isolate(lenText) /* the number isolated, the unit after it (D12) */}</span>}
     </div>
   );
 });

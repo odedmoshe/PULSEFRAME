@@ -241,8 +241,12 @@ export function readOutputMeta(meta: Record<string, unknown> | undefined): { wid
 export function checkLines(r: EngineJobReport, lang: Lang): { key: string; parts: Part[] }[] {
   const out: { key: string; parts: Part[] }[] = [];
   const add = (key: string, tpl: string, vars: EnginesVars) => out.push({ key, parts: enginesParts(lang, tpl, vars) });
-  for (const o of r.outputs ?? []) {
-    const m = readOutputMeta(o.meta);
+  // an output is named in words (the recipe's own output id, such as "wave", is an internal name; visual audit round 2)
+  const outs = r.outputs ?? [];
+  const named = outs.map((_, i) => (outs.length === 1 ? enginesT(lang)('ui.outputOne') : enginesT(lang)('ui.outputN').replace('{n}', String(i + 1))));
+  for (const [i, o0] of outs.entries()) {
+    const o = { ...o0, name: named[i]! };
+    const m = readOutputMeta(o0.meta);
     if (m.width !== undefined && m.height !== undefined && m.frames !== undefined) add(`out-${o.name}`, 'ui.checkOutput', { name: o.name, w: m.width, h: m.height, frames: m.frames });
     else if (o.kind === 'audio' && m.seconds !== undefined) add(`out-${o.name}`, 'ui.checkOutputAudio', { name: o.name, sec: fmt(m.seconds) });
     if (m.alpha !== undefined) add(`alpha-${o.name}`, 'ui.checkAlpha', { name: o.name, yes: enginesT(lang)(m.alpha ? 'ui.yes' : 'ui.no') });

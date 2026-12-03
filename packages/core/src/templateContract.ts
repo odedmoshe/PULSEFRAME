@@ -5,6 +5,7 @@
  * resolved ops), so replay never reads the catalogue. The run record (RecipeRun with recipeId `template:<id>`) holds the slots.
  * Rule-based; no model. Templates that would need a model are listed as unavailable (MODEL_GATED_TEMPLATES) and never run.
  */
+import type { TemplateLine } from './templatePlanLines.ts';
 import { z } from 'zod';
 import { AssetSchema, TextStyleSchema, isRealWallDate, RationalTimeSchema, SlotRecordSchema, TEMPLATE_SLOT_KINDS, TEXT_ANIM_IN, TEXT_ANIM_LOOP, TEXT_ANIM_OUT, WALL_DATE, type SlotRecord } from './schema.ts';
 import { KnownGridSchema, MUSIC_MAX_SEED, MUSIC_STYLE_ID } from './musicStyles.ts';
@@ -362,6 +363,8 @@ export interface PredictedSlot { key: string; startFrame: number; frames: number
 export interface TemplatePlan {
   templateId: string; version: number; params: TemplateInput;
   steps: string[]; basis: string[]; warnings: TemplateWarning[];
+  /** The same lines as `steps` / `basis`, as codes with parameters (templatePlanLines.ts), for wording in the interface's language. */
+  stepLines: TemplateLine[]; basisLines: TemplateLine[];
   /** See TEMPLATE_NOTICE_CODES. Always present; empty for a plan without fields, built-in music or dropped elements. */
   notices: TemplateNotice[];
   /** Non-empty = apply refuses (409 template_blocked). */
@@ -456,7 +459,7 @@ export function gatedTemplateSummary(t: ModelGatedTemplate): TemplateSummary {
 /** The refusal for planning or applying a gated template (the server maps needs_capability to 409). */
 export const gatedTemplateError = (t: ModelGatedTemplate) => new TemplateError('needs_capability', `template ${t.id} ${t.reason}`, 'Choose one of the available templates (GET /api/v1/templates).');
 
-export interface TemplatePlanView { revision: number; templateId: string; version: number; params: TemplateInput; steps: string[]; basis: string[]; warnings: TemplateWarning[]; /** The server always sends it (ADR-0022); optional so that a view made without it stays one. */ notices?: TemplateNotice[]; blocking: TemplateWarning[]; alternatives: TemplatePlan['alternatives']; operations: number; predicted: TemplatePlan['predicted']; method: string; note: string }
+export interface TemplatePlanView { revision: number; templateId: string; version: number; params: TemplateInput; steps: string[]; basis: string[]; /** `steps` / `basis` as codes (templatePlanLines.ts); optional so that a view from an older server stays one. */ stepLines?: TemplateLine[]; basisLines?: TemplateLine[]; warnings: TemplateWarning[]; /** The server always sends it (ADR-0022); optional so that a view made without it stays one. */ notices?: TemplateNotice[]; blocking: TemplateWarning[]; alternatives: TemplatePlan['alternatives']; operations: number; predicted: TemplatePlan['predicted']; method: string; note: string }
 export interface TemplateApplyResult { revision: number; runId: string; createdIds: string[]; slots: SlotRecord[]; steps: string[]; warnings: TemplateWarning[]; notices?: TemplateNotice[] }
 /**
  * removed: the keys of the items deleted by hand that this regeneration left out (empty with restoreRemoved); alternatives: the

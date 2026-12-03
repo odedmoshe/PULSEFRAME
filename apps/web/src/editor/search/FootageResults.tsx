@@ -52,6 +52,9 @@ interface Progress { done: number; total: number }
 interface Viewing { assetId: string; span: SourceSpan | null; key: string }
 
 /** `box`: the media drawer's search box (Library.tsx), on which Enter and ArrowDown are heard and to which focus returns. */
+/** «סרטון אחד» / «מ־3 סרטונים», "1 video" / "3 videos" (round 2 V6 of the visual audit: "of 1 videos"). */
+export const videosPhrase = (lang: 'he' | 'en', n: number): string => (lang === 'he' ? (n === 1 ? 'סרטון אחד' : `־${n} סרטונים`) : n === 1 ? '1 video' : `${n} videos`);
+
 export function FootageResults({ query, onView, box }: { query: string; onView: (assetId: string) => void; box: RefObject<HTMLInputElement | null> }): ReactElement | null {
   const { editor, state } = useEditorState();
   const lang = state.lang;
@@ -322,7 +325,7 @@ export function FootageResults({ query, onView, box }: { query: string; onView: 
               <div className="pf-fs-setup" data-testid={ID.setup} data-code={setup?.code ?? ''}>
                 <p>{F('footage.setupSteps')}</p>
                 {setup?.missingBytes ? <p>{F('footage.missingBytes', { size: sizeText(setup.missingBytes) })}</p> : null}
-                {setup?.detail ? <p className="pf-fs-detail">{F('footage.setupDetail')}: <bdi dir="ltr">{setup.detail}</bdi></p> : null}
+                {setup?.detail ? <p className="pf-fs-detail">{F('footage.setupDetail')}: <bdi dir="ltr" data-system-detail="">{setup.detail}</bdi></p> : null}
               </div>
             )}
             {busy && progress && progress.total > 0 && <progress className="pf-fs-progress" max={progress.total} value={progress.done} aria-label={F('footage.scanning', { done: progress.done, total: progress.total })} />}
@@ -360,7 +363,7 @@ export function FootageResults({ query, onView, box }: { query: string; onView: 
           <Button variant="danger" busy={busyAction === 'forget'} data-testid="footage-forget-confirm" onClick={() => void forget()}>{F('footage.forgetDo')}</Button>
         </>}>
         <p>{F('footage.forgetConfirm')}</p>
-        <p>{F('footage.forgetWhat', { files: forgetFiles, size: sizeText(index.status?.bytes ?? 0) })}</p>
+        <p>{F('footage.forgetWhat', { videos: videosPhrase(lang, forgetFiles), size: sizeText(index.status?.bytes ?? 0) })}</p>
       </Dialog>
     </section>
   );

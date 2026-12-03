@@ -14,3 +14,9 @@
 .subject-keys li { display: flex; align-items: center; justify-content: space-between; gap: var(--pf-sp-3); }
 .subject-keys .subject-keys-head { display: flex; align-items: center; justify-content: space-between; gap: var(--pf-sp-3); }
 .subject-keys .subject-keys-note { margin: 0; color: var(--pf-text-3); }
+/* in the inspector (round 2 V3 of the visual audit): a block of its own at the top of the clip page, the result panel in the flow under
+   the row instead of floating over the picture, the slider as wide as the block allows */
+.pf-insp .subject-row { margin-block: var(--pf-sp-3); padding: var(--pf-sp-4); border-radius: var(--pf-r-md); background: var(--pf-surface-2); box-shadow: 0 0 0 1px var(--pf-line); }
+.pf-insp .subject-row .subject-framing { flex: 1 1 100%; }
+.pf-insp .subject-row .subject-framing input[type='range'] { flex: 1; inline-size: auto; min-inline-size: 0; }
+.pf-insp .subject-panel { position: static; flex-basis: 100%; inline-size: auto; max-inline-size: none; margin: 0; background: transparent; box-shadow: none; padding: 0; }

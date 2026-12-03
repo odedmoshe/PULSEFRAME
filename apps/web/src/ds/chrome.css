@@ -174,9 +174,12 @@
 .pf-bw-count { font-size: var(--pf-fs-digits); font-weight: var(--pf-fw-regular); color: var(--pf-text-3); }
 .pf-bw-lead { margin: 0; color: var(--pf-text-2); font-size: var(--pf-fs-sm); line-height: var(--pf-lh-sm); }
 .pf-bw-import { cursor: pointer; position: relative; background: var(--pf-surface-3); color: var(--pf-text); box-shadow: 0 0 0 1px var(--pf-line-strong); }
-.pf-bw-import:hover:not(.is-disabled) { background: var(--pf-surface-4); }
+.pf-bw-import:hover:not(.is-loading) { background: var(--pf-surface-4); }
 .pf-bw-import svg { color: var(--pf-frame); }
-.pf-bw-import.is-disabled { opacity: .5; cursor: not-allowed; }
+.pf-bw-import.is-loading { cursor: progress; }
+.pf-bw-import.is-loading svg { animation: pf-bw-wait 1.2s ease-in-out infinite; }
+@keyframes pf-bw-wait { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pf-bw-import.is-loading svg { animation: none; } }
 /* while files upload the button says so at full contrast (a status to read, not a dimmed control) */
 .pf-bw-import.is-busy { cursor: progress; }
 .pf-bw-import.is-busy input { cursor: progress; }

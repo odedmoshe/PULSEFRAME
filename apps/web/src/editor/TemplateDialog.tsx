@@ -148,7 +148,7 @@ export function TemplateDialog({ summary, onClose, onApplied }: { summary: Templ
     setMedia((m) => moveItem(m, index, by));
     if (id) focusMove.current = { id, which }; // the row is moved (re-inserted) by the next commit, which drops the focus: given back in that commit's layout effect
   };
-  const rows = plan ? planRows(plan, doc.settings.frameRate) : null;
+  const rows = plan ? planRows(plan, doc.settings.frameRate, state.lang) : null;
   const shownPlan = plan ?? lastPlan;
   const choices = shownPlan ? planChoices(shownPlan, params) : null;
   const sound = musicAssets(doc);
