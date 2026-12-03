@@ -12,6 +12,7 @@ import { canonical, sequenceDuration, type ProjectDocument } from '@pulseframe/c
 import { pictureSize, type PlaySharpness } from './pictureSize.ts';
 import { audioPlan, drawGraph, evaluate, fillPlayingOrder, FlashGuard, isDecodeBudgetReason, limiterCeilingLinear, limiterWindow, openClipVoice, PitchStretcher, RampResampler, rampSourceFrames, rampSpanOf, soundEnd, type PlannedAudioClip } from '@pulseframe/engine';
 import { interleaved, plannedClipInput, reversedBuffer } from './audioGraph.ts';
+import { LateSkipLog } from './lateSound.ts';
 import type { MediaPool } from './media.ts';
 
 /** One playback (or audition) of the sound: what every per-clip pump needs to place its buffers on the audio clock. */
@@ -143,6 +144,13 @@ export class Player {
   private fxPrimeTimedOut = false;
   private fxLateStarts = 0;
   private fxLateSkips = 0;
+  /**
+   * Plain (effect-free) sound clips: buffers started part-way or dropped because decoding fell behind the clock (final audit F5).
+   * `lateSoundAtMs()` gives the time of the last one, for the editor's quiet hint over the viewer.
+   */
+  private plainLate = new LateSkipLog();
+  /** performance.now() of the last late skip of a plain clip (−Infinity when none since the last start of sound). */
+  lateSoundAtMs(): number { return this.plainLate.lastAtMs; }
   private fxVoices = 0;
   /** True while audition() plays a draft clip. */
   auditioning = false;
@@ -472,7 +480,7 @@ export class Player {
     let markReady!: () => void;
     const s: SoundSession = { gen, sr, t0, t0Sample, now, ready: new Promise<void>((r) => { markReady = r; }), originClock: 0, K: 0, master: null, ...(until !== undefined ? { until } : {}) };
     this.scheduledAheadMax = 0;
-    this.fxPrimeMs = 0; this.fxPrimeTimedOut = false; this.fxLateStarts = 0; this.fxLateSkips = 0; this.fxVoices = 0;
+    this.fxPrimeMs = 0; this.fxPrimeTimedOut = false; this.fxLateStarts = 0; this.fxLateSkips = 0; this.fxVoices = 0; this.plainLate.reset();
     this.unavailableAudioFx = {};
     const rateOk = ctx.sampleRate === sr;
     const dry: PlannedAudioClip[] = [];
@@ -764,6 +772,7 @@ export class Player {
           const when = startAt + outPos / rate;
           outPos += frames;
           const late = Math.max(0, now() - when);
+          this.plainLate.note(Math.min(late, frames / rate), performance.now());
           if (frames / rate - late <= 0) return;
           const buf = this.actx!.createBuffer(2, frames, rate);
           const l = buf.getChannelData(0), r = buf.getChannelData(1);
@@ -808,6 +817,7 @@ export class Player {
             node.playbackRate.value = speed;
             node.connect(gain);
             const late = Math.max(0, now() - when) * speed;
+            this.plainLate.note(Math.min(late, to - from) / speed, performance.now());
             if (to - from - late <= 0) continue;
             node.start(Math.max(when, now()), b.timestamp + b.duration - to + late, to - from - late);
             this.track(node);
@@ -832,6 +842,7 @@ export class Player {
         node.playbackRate.value = speed;
         node.connect(gain);
         const late = Math.max(0, now() - when) * speed; // decode fell behind: skip the part already in the past (in source seconds)
+        this.plainLate.note(Math.min(late, to - from) / speed, performance.now()); // counted (final audit F5): proofs tell "late" from "never scheduled"
         if (to - from - late <= 0) continue;
         node.start(Math.max(when, now()), from - b.timestamp + late, to - from - late);
         this.track(node);
@@ -909,7 +920,7 @@ export class Player {
   syncStats() {
     const v = [...this.late].sort((a, b) => a - b);
     const q = (p: number) => (v.length ? +(v[Math.min(v.length - 1, Math.floor(v.length * p))]! * 1000).toFixed(2) : null);
-    return { clock: this.clock, audioContextState: this.actx?.state ?? 'none', audioSampleRate: this.actx?.sampleRate ?? null, outputLatencyMs: this.actx ? +(((this.actx.outputLatency || 0) + (this.actx.baseLatency || 0)) * 1000).toFixed(2) : null, audioScheduledAheadMaxMs: +(this.scheduledAheadMax * 1000).toFixed(1), audioLookaheadMs: Player.AUDIO_LOOKAHEAD * 1000, liveAudioNodes: this.nodes.length, loops: this.loops, audioOnsetsTimelineSeconds: [...this.onsets], audioLevels: [...this.levels], framesRequested: this.requested, framesPainted: v.length, paintLatenessByFrameMs: this.lateFrames.map(([f, v]) => [f, +(v * 1000).toFixed(2)] as [number, number]), paintLatenessMs: { median: q(0.5), p95: q(0.95), max: q(1) }, fxVoices: this.fxVoices, fxPrimeMs: this.fxPrimeMs, fxPrimeTimedOut: this.fxPrimeTimedOut, fxLateStarts: this.fxLateStarts, fxLateSkips: this.fxLateSkips, bypassAudioFx: this.bypassAudioFx, auditioning: this.auditioning, unavailableAudioFx: { ...this.unavailableAudioFx }, limiter: { active: !!this.limiterNode, ceilingDb: this.limiterNode ? this.sessionLimiter : null, unavailable: this.limiterUnavailable, reductions: [...this.limiterReductions] } };
+    return { clock: this.clock, audioContextState: this.actx?.state ?? 'none', audioSampleRate: this.actx?.sampleRate ?? null, outputLatencyMs: this.actx ? +(((this.actx.outputLatency || 0) + (this.actx.baseLatency || 0)) * 1000).toFixed(2) : null, audioScheduledAheadMaxMs: +(this.scheduledAheadMax * 1000).toFixed(1), audioLookaheadMs: Player.AUDIO_LOOKAHEAD * 1000, liveAudioNodes: this.nodes.length, loops: this.loops, audioOnsetsTimelineSeconds: [...this.onsets], audioLevels: [...this.levels], framesRequested: this.requested, framesPainted: v.length, paintLatenessByFrameMs: this.lateFrames.map(([f, v]) => [f, +(v * 1000).toFixed(2)] as [number, number]), paintLatenessMs: { median: q(0.5), p95: q(0.95), max: q(1) }, fxVoices: this.fxVoices, fxPrimeMs: this.fxPrimeMs, fxPrimeTimedOut: this.fxPrimeTimedOut, fxLateStarts: this.fxLateStarts, fxLateSkips: this.fxLateSkips, plainLateSkips: this.plainLate.count, plainLateSkippedMs: +(this.plainLate.seconds * 1000).toFixed(1), bypassAudioFx: this.bypassAudioFx, auditioning: this.auditioning, unavailableAudioFx: { ...this.unavailableAudioFx }, limiter: { active: !!this.limiterNode, ceilingDb: this.limiterNode ? this.sessionLimiter : null, unavailable: this.limiterUnavailable, reductions: [...this.limiterReductions] } };
   }
   dispose() {
     this.pause();

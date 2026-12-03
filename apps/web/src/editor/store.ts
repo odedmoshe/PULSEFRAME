@@ -20,6 +20,7 @@ import { api, ApiFailure, type Approval, type CommitResult, type JobEvent, type 
 import { ensureFonts } from '../fonts.ts';
 import { MediaPool, prefetchBudget } from '../media.ts';
 import { Player } from '../player.ts';
+import { LATE_SOUND_HINT, shouldHintLateSound } from '../lateSound.ts';
 import { parsePlaySharpness, PLAY_SHARPNESS_KEY, type PlaySharpness } from '../pictureSize.ts';
 import { timelineDerivatives } from '../clipVisuals.cache.ts';
 import { failureOf, rememberJob, type ProviderFailure } from './aiTools.recheck.ts';
@@ -605,7 +606,7 @@ export class Editor {
       // Preview decodes the frame-identical proxy once it exists; export always uses the original.
       previewUrl: async (assetId) => ghostSfxUrl(this.state.rawDoc, this.state.performGhost, assetId) ? null : ((await api.derivatives(projectId, assetId)).derivatives.find((d) => d.kind === 'proxy')?.status === 'ready' ? `/api/v1/projects/${projectId}/assets/${assetId}/derivatives/proxy` : null),
     });
-    this.player = new Player(canvas, this.pool, () => { this.set({ tick: this.state.tick + 1 }); this.announce(projectId); this.multicamTick(); this.multicamWarm(); }, (e) => void this.previewFailed(projectId, e));
+    this.player = new Player(canvas, this.pool, () => { this.set({ tick: this.state.tick + 1 }); this.lateSoundHint(); this.announce(projectId); this.multicamTick(); this.multicamWarm(); }, (e) => void this.previewFailed(projectId, e));
     this.player.sharpness = this.state.playSharpness;
     (window as any).__pfMedia = () => this.pool?.stats();
     (window as any).__pfSync = () => this.player?.syncStats();
@@ -1323,6 +1324,21 @@ export class Editor {
   closeGallery() { if (this.state.gallery) this.set({ gallery: null }); }
   /** Say a quiet line over the viewer; null takes it away. */
   sayOnStage(text: string | null) { this.set({ stageNote: text ? { text, at: Date.now() } : null }); }
+  private lateHintAt = Number.NEGATIVE_INFINITY;
+  /**
+   * «התצוגה המקדימה דילגה על קול — המחשב עמוס» (final audit F5): when the player skipped sound of a plain clip in the last second
+   * because decoding fell behind, the quiet stage note says so (polite status, fades by itself; at most once per 5 s). Never while
+   * an export runs: the note is about the preview only.
+   */
+  private lateSoundHint() {
+    const p = this.player;
+    if (!p) return;
+    const nowMs = performance.now(), job = this.state.exportJob;
+    const exporting = !!job && (job.status === 'queued' || job.status === 'running');
+    if (!shouldHintLateSound({ nowMs, lastSkipAtMs: p.lateSoundAtMs(), lastHintAtMs: this.lateHintAt, playing: p.playing, exporting })) return;
+    this.lateHintAt = nowMs;
+    this.sayOnStage(LATE_SOUND_HINT[this.state.lang]);
+  }
   /** Open the export sheet (for callers that do not import ExportSheet.tsx, such as the command registry). */
   /**
    * Open the export sheet (for callers that do not import ExportSheet.tsx, such as the command registry and the command bar).
