@@ -10,6 +10,8 @@ import { jobErrorText } from './jobError.ts';
 
 const he = {
   title: 'עבודה שנקטעה',
+  /** the accessible name of the count on the «סקירה» tab: «עבודה שנקטעה: 2» */
+  badge: (n: number) => `עבודה שנקטעה: ${n}`,
   again: 'שוב',
   dismiss: 'הסתרה',
   starting: 'מתחילים שוב…',
@@ -23,8 +25,9 @@ const he = {
   } as Record<string, string>,
   other: 'עבודה',
 } as const;
-const en: { [K in keyof typeof he]: (typeof he)[K] extends string ? string : Record<string, string> } = {
+const en: { [K in keyof typeof he]: (typeof he)[K] extends string ? string : (typeof he)[K] extends (n: number) => string ? (n: number) => string : Record<string, string> } = {
   title: 'Interrupted work',
+  badge: (n: number) => `Interrupted work: ${n}`,
   again: 'Again',
   dismiss: 'Hide',
   starting: 'Starting again…',
@@ -68,4 +71,15 @@ export const interruptedCount = {
   get: (): number => shown,
   set(n: number): void { if (n !== shown) { shown = n; for (const f of subs) f(); } },
   subscribe(f: () => void): () => void { subs.add(f); return () => { subs.delete(f); }; },
+};
+/**
+ * How many rows of interrupted or failed-retryable work the list holds now (not counting the answer to «שוב»): the count on the
+ * «סקירה» tab, beside the proposals badge (audit polish #1, 2026-12-03), so the work is seen without opening the page.
+ */
+let rowsShown = 0;
+const rowSubs = new Set<() => void>();
+export const interruptedRows = {
+  get: (): number => rowsShown,
+  set(n: number): void { if (n !== rowsShown) { rowsShown = n; for (const f of rowSubs) f(); } },
+  subscribe(f: () => void): () => void { rowSubs.add(f); return () => { rowSubs.delete(f); }; },
 };

@@ -37,7 +37,7 @@ import { useChrome } from './chromeState.ts';
 import { Copilot } from './Copilot.tsx';
 import { VersionsButton } from './craft/VersionsButton.tsx';
 import { InterruptedWork } from './InterruptedWork.tsx';
-import { interruptedCount } from './interruptedWork.ts';
+import { INTERRUPTED_STRINGS, interruptedCount, interruptedRows } from './interruptedWork.ts';
 import './inspector.css';
 import { PEARLS_UI_BUILT } from './pearls/PearlsList.tsx';
 import { ScreenTimePanel } from './pearls/ScreenTimePanel.tsx';
@@ -128,6 +128,8 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
   const waiting = state.proposals.length + state.approvals.length;
   // interrupted work (InterruptedWork.tsx) also offers the «סקירה» page it sits on; the badge still counts proposals and approvals only
   const interrupted = useSyncExternalStore(interruptedCount.subscribe, interruptedCount.get, () => 0);
+  // and its own count on the tab, with its own name: interrupted or failed work that can be started again
+  const interruptedN = useSyncExternalStore(interruptedRows.subscribe, interruptedRows.get, () => 0);
   const pages = pagesFor(state.workspace, { custom, waiting: waiting + interrupted, flat });
   // The mode narrows the panels on offer. Choosing a mode shows its first panel; a panel that is no longer offered gives way to the first one.
   const lastWs = useRef(state.workspace);
@@ -282,6 +284,9 @@ export function Inspector({ keymap }: { keymap: Keymap }) {
               <span className="inspector-tab-label">{pageLabel(id)}</span>
               {id === 'review' && waiting > 0 && (
                 <span className="tab-badge" role="img" aria-label={`${waiting} ${t('inspector.tab.review.badge')}`} data-testid="inspector-review-badge">{waiting}</span>
+              )}
+              {id === 'review' && interruptedN > 0 && (
+                <span className="tab-badge is-attention" role="img" aria-label={INTERRUPTED_STRINGS[state.lang].badge(interruptedN)} title={INTERRUPTED_STRINGS[state.lang].badge(interruptedN)} data-testid="inspector-review-interrupted">{interruptedN}</span>
               )}
             </button>
           ))}
