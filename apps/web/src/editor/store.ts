@@ -17,6 +17,7 @@ import { defaultTitleDuration, type ExportDestinationId } from '@pulseframe/core
 import { createT, dictionaries, dirOf, translateRefusal, type Key, type Lang } from '@pulseframe/i18n';
 import { initGpu, type GpuStatus, type ImageLayer, type RenderGraph, type TextLayer, type VideoLayer } from '@pulseframe/engine';
 import { api, ApiFailure, type Approval, type CommitResult, type JobEvent, type Proposal, type RevisionEvent } from '../api.ts';
+import { closeAllTips } from '../ds/tipQuiet.ts';
 import { ensureFonts } from '../fonts.ts';
 import { MediaPool, prefetchBudget } from '../media.ts';
 import { Player } from '../player.ts';
@@ -429,6 +430,8 @@ export class Editor {
     document.documentElement.lang = lang;
     document.documentElement.dir = dirOf(lang);
     localStorage.setItem('pf.lang', lang);
+    // the page mirrors: no tooltip stays open, nor opens for the control that lands under a still pointer
+    closeAllTips();
     this.set({ lang });
   }
   fail = (e: unknown) => {
