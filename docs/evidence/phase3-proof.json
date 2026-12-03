@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-02T20:31:18.404Z",
+  "ranAt": "2026-12-03T01:59:49.858Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
@@ -123,8 +123,8 @@
       "ok": true,
       "detail": {
         "xBefore": 0,
-        "xAfter": 0.1317,
-        "expectedDelta": 0.1317
+        "xAfter": 0.0573,
+        "expectedDelta": 0.0573
       }
     },
     {
@@ -155,14 +155,14 @@
     {
       "name": "activity feed is written in the interface language (Hebrew), not in server English",
       "ok": true,
-      "detail": "את/הקיפריים"
+      "detail": "אתםקיפריים"
     },
     {
       "name": "visual baselines: screenshots match the committed baselines (SSIM ≥ 0.98), or were written on first run",
       "ok": true,
       "detail": {
-        "editor-he": 0.995503,
-        "editor-en": 0.993821,
+        "editor-he": 1,
+        "editor-en": 0.99832,
         "palette-en": 1
       }
     },
@@ -524,7 +524,7 @@
       "detail": {
         "hiddenFlag": true,
         "levelHidden": 0,
-        "levelShown": 85.2,
+        "levelShown": 85.4,
         "offMark": "true",
         "lockMark": "true",
         "refused": "track_locked",
@@ -628,38 +628,44 @@
       "ok": true,
       "detail": {
         "sampled": 40,
-        "movingFramesCompared": 22,
-        "differentSourceFrames": 15,
+        "movingFramesCompared": 35,
+        "differentSourceFrames": 27,
         "firstFrames": [
           {
+            "frame": 0,
+            "quality": "full",
+            "playing": true,
+            "code": 0
+          },
+          {
             "frame": 1,
-            "quality": "draft",
+            "quality": "full",
+            "playing": true,
             "code": 1
           },
           {
-            "frame": 46,
-            "quality": "draft",
-            "code": 0
+            "frame": 6,
+            "quality": "full",
+            "playing": true,
+            "code": 6
           },
           {
-            "frame": 49,
-            "quality": "draft",
-            "code": 0
+            "frame": 9,
+            "quality": "full",
+            "playing": true,
+            "code": 9
           },
           {
-            "frame": 55,
-            "quality": "draft",
-            "code": 0
+            "frame": 16,
+            "quality": "full",
+            "playing": true,
+            "code": 16
           },
           {
-            "frame": 61,
-            "quality": "draft",
-            "code": 41
-          },
-          {
-            "frame": 70,
-            "quality": "draft",
-            "code": 50
+            "frame": 20,
+            "quality": "full",
+            "playing": true,
+            "code": 20
           }
         ],
         "mismatches": []
@@ -670,16 +676,16 @@
       "ok": true,
       "detail": {
         "frame": "0",
-        "mean": 24.2,
-        "stillMean": 24.3,
+        "mean": 74.7,
+        "stillMean": 74.3,
         "min": 0,
         "max": 255,
         "stillMin": 0,
         "stillMax": 255,
-        "histInk": 306,
-        "waveInk": 1940,
-        "vecInk": 425,
-        "saturation": 10.6
+        "histInk": 237,
+        "waveInk": 950,
+        "vecInk": 424,
+        "saturation": 35.9
       }
     },
     {
@@ -820,7 +826,7 @@
       "ok": true,
       "detail": {
         "unexpected": [],
-        "leftOut": 1
+        "leftOut": 0
       }
     }
   ]
