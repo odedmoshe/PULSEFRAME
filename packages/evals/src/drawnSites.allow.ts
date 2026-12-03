@@ -50,6 +50,9 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "apps/web/src/editor/EffectGallery.tsx", snippet: "const isText = clip.type === 'text';", class: 'words', note: "text-style tab of the gallery; drawn gets effects/looks/motion tabs (own flag)" },
   { file: "apps/web/src/editor/EffectGallery.tsx", snippet: "assetId]?.name ?? c.id) : c.type === 'text' ? c.text.sl", class: 'wrong-placement', note: "gallery names the drawing by its kind" },
   { file: "apps/web/src/editor/FollowControls.tsx", snippet: "if (!(c.type === 'text' || c.type =", class: 'wrong-placement', note: "follow controls offered for a drawing" },
+  // upgrade round 2026-12-03 (subject tools reachable from the stage): «מאחורי הדמות» is on titles and drawings alike
+  { file: "apps/web/src/editor/Inspector.tsx", snippet: "case 'subject': return kind === 'text' || kind ===", class: 'placement', note: "the subject tools of a title or a drawing open on its Place tab" },
+  { file: "apps/web/src/editor/StageHeader.tsx", snippet: "(BEHIND_ON && !!one && (one.type === 'text' || one.type", class: 'placement', note: "the «⋯» menu's subject-tools item shows for a chosen title or drawing (and a video)" },
   { file: "apps/web/src/editor/Inspector.tsx", snippet: "case 'animation': return kind === 'text' ? 'anim' :", class: 'wrong-placement', note: "ride-bar animation target: a drawing opens Position" },
   { file: "apps/web/src/editor/Inspector.tsx", snippet: "if (one && (one.clip.type === 'text' || one.clip", class: 'wrong-placement', note: "selection moves the playhead into a drawing too" },
   { file: "apps/web/src/editor/Inspector.tsx", snippet: "TRINGS[state.lang][one.clip.type === 'text' ? 'movedInt", class: 'wrong-placement', note: "stage note «moved into the drawing»" },
@@ -70,7 +73,7 @@ export const DRAWN_SITES: readonly DrawnSite[] = [
   { file: "apps/web/src/editor/Timeline.tsx", snippet: "rawnName(c.drawn)[lang] : c.type === 'text' && c.fields", class: 'words', note: "timeline label from words; drawn named by its kind before it" },
   { file: "apps/web/src/editor/Timeline.tsx", snippet: "if (tr.kind === 'text') return s.t", class: 'placement', note: "track name" },
   { file: "apps/web/src/editor/Timeline.tsx", snippet: "'adjustment' ? 'adjust' : c.type === 'text' ? 'text' :", class: 'carrier', note: "timeline kind/icon: drawn has its own" },
-  { file: "apps/web/src/editor/VoiceCleanBlock.tsx", snippet: "' ? s('measuring') : status.kind === 'text' ? status.te", class: 'n/a', note: "voice clean status kind" },
+  { file: "apps/web/src/editor/VoiceCleanBlock.tsx", snippet: "g' ? s('applying') : status.kind === 'text' ? status.te", class: 'n/a', note: "voice clean status kind (re-keyed 2026-12-03: the «מחיל…» state sits before it)" },
   { file: "apps/web/src/editor/commandBar/describe.ts", snippet: "case 'text': return t('", class: 'n/a', note: "command-bar step detail kind" },
   { file: "apps/web/src/editor/commandBar/describe.ts", snippet: "'adjustment' ? c.label : c.type === 'text' ? c.text :", class: 'wrong-placement', note: "command-bar step names the drawing by its kind" },
   { file: "apps/web/src/editor/commands.ts", snippet: "'adjustment' ? c.label : c.type === 'text' ? c.text :", class: 'wrong-placement', note: "delete toast names the drawing by its kind" },
