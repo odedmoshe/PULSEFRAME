@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-02T22:40:37.935Z",
+  "ranAt": "2026-12-03T02:37:25.685Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
@@ -59,7 +59,7 @@
       "name": "while the drum loop plays, the meter shows a real level (above -40 dB and not above 0)",
       "ok": true,
       "detail": {
-        "peakDbShown": 0
+        "peakDbShown": -1
       }
     },
     {
@@ -344,9 +344,9 @@
       "name": "Sound tab: \"end the music with the picture\" trims the music to the last detected beat before the picture ends and gives it a fade-out, in one transaction; undo restores it",
       "ok": true,
       "detail": {
-        "pictureEnd": 245,
-        "wantEnd": 239,
-        "gotEnd": 239,
+        "pictureEnd": 290,
+        "wantEnd": 284,
+        "gotEnd": 284,
         "fadeOutFrames": 30,
         "fitUndone": true
       }
@@ -384,9 +384,9 @@
       "detail": {
         "sh0": "",
         "sh1": "▶▶ ×2",
-        "fwd2": 1.98,
+        "fwd2": 2,
         "sh2": "◀◀ ×1",
-        "back1": -0.94,
+        "back1": -0.98,
         "sh3": "◀◀ ×2",
         "sh4": "",
         "still": true,
@@ -400,9 +400,9 @@
       "ok": true,
       "detail": {
         "keptPlaying": true,
-        "playSpeed": 1,
+        "playSpeed": 1.01,
         "keptShuttle": "▶▶ ×2",
-        "shuttleSpeed": 2.01,
+        "shuttleSpeed": 1.97,
         "staysPaused": true
       }
     },
@@ -430,30 +430,30 @@
         "cleared0": 0,
         "boxShown": 1,
         "during": [
-          "clp_1f4639c7e40",
-          "clp_1f4639c7e41"
+          "clp_86ec4fd6190",
+          "clp_86ec4fd6191"
         ],
         "afterAB": [
-          "clp_1f4639c7e40",
-          "clp_1f4639c7e41"
+          "clp_86ec4fd6190",
+          "clp_86ec4fd6191"
         ],
         "afterAdd": [
-          "clp_1f4639c7e40",
-          "clp_1f4639c7e41",
-          "clp_1f4639c7e42"
+          "clp_86ec4fd6190",
+          "clp_86ec4fd6191",
+          "clp_86ec4fd6192"
         ],
         "midEscape": [
-          "clp_1f4639c7e41"
+          "clp_86ec4fd6191"
         ],
         "afterEscape": [
-          "clp_1f4639c7e40",
-          "clp_1f4639c7e41",
-          "clp_1f4639c7e42"
+          "clp_86ec4fd6190",
+          "clp_86ec4fd6191",
+          "clp_86ec4fd6192"
         ],
         "afterEscapeUp": [
-          "clp_1f4639c7e40",
-          "clp_1f4639c7e41",
-          "clp_1f4639c7e42"
+          "clp_86ec4fd6190",
+          "clp_86ec4fd6191",
+          "clp_86ec4fd6192"
         ]
       }
     },
@@ -522,7 +522,7 @@
         "wantRefusal": "בטקסט של חותמת התאריך מותרים רק ספרות, רווחים והסימנים ⁦. : ' / -⁩, עד 20 תווים",
         "invalid": "true",
         "kept": true,
-        "today": "'26 12 2",
+        "today": "'26 12 3",
         "todaySet": true,
         "refusalGone": true
       }
@@ -618,7 +618,7 @@
           1
         ],
         "role": "progressbar",
-        "valueText": "עוקב קדימה 18/1799",
+        "valueText": "עוקב קדימה 25/1799",
         "jobStatus": "canceled",
         "samples": 1
       }
@@ -1064,18 +1064,18 @@
       "detail": {
         "template": "tpl.travel-montage",
         "order0": [
-          "ast_10dc03d4700",
-          "ast_d029723bb40",
-          "ast_00dae775db0",
-          "ast_dd34bbc09d0",
-          "ast_4b861461d60"
+          "ast_6f97329cb20",
+          "ast_e2bb9f43ed0",
+          "ast_e30aadac240",
+          "ast_42fee2d8c60",
+          "ast_722e5c18220"
         ],
         "order1": [
-          "ast_10dc03d4700",
-          "ast_dd34bbc09d0",
-          "ast_d029723bb40",
-          "ast_00dae775db0",
-          "ast_4b861461d60"
+          "ast_6f97329cb20",
+          "ast_42fee2d8c60",
+          "ast_e2bb9f43ed0",
+          "ast_e30aadac240",
+          "ast_722e5c18220"
         ],
         "videoOut": true,
         "musicChosen": true,
@@ -1099,7 +1099,7 @@
             "sampleRate": 22050,
             "hop": 256
           },
-          "createdAt": "2026-12-02T22:28:49.535Z",
+          "createdAt": "2026-12-03T02:29:04.914Z",
           "createdBy": "agent:local",
           "edited": false,
           "bpm": 120.19,
@@ -1294,7 +1294,7 @@
       "ok": true,
       "detail": {
         "slots": 11,
-        "victim": "clp_b2314c519e0",
+        "victim": "clp_1015d1ca090",
         "deleted": true,
         "offered": {
           "count": 1,
@@ -1397,7 +1397,7 @@
       "detail": {
         "stepsShown": 4,
         "rows": 7,
-        "scoreText": "ציון יחסי 72 (היוריסטיקה)"
+        "scoreText": "ציון יחסי 70 (היוריסטיקה)"
       }
     },
     {
@@ -1406,9 +1406,9 @@
       "detail": {
         "trimsBefore": 0,
         "trimsAfter": 0,
-        "r0": "0:25.9–0:53.0 · 27.0 שניות",
-        "r1": "0:26.3–0:52.6 · 26.2 שניות",
-        "live": "הסוף של רגע 1 זז אל 0:52.6, המילה מתחיל"
+        "r0": "0:25.9–0:49.2 · 23.3 שניות",
+        "r1": "0:26.3–0:48.8 · 22.5 שניות",
+        "live": "הסוף של רגע 1 זז אל 0:48.8, המילה וגם"
       }
     },
     {
@@ -1419,8 +1419,8 @@
         "dialog": true,
         "planOps": 4,
         "newIds": [
-          "seq_124f66a95d0",
-          "seq_124f66a95d7"
+          "seq_7bbea2eb600",
+          "seq_7bbea2eb607"
         ],
         "revisions": 1,
         "transactions": [
@@ -1430,7 +1430,7 @@
         ],
         "focused": {
           "id": "sequence-tab",
-          "seq": "seq_124f66a95d0",
+          "seq": "seq_7bbea2eb600",
           "selected": "true"
         }
       }
@@ -1461,9 +1461,9 @@
         },
         "forward": {
           "id": "sequence-tab",
-          "seq": "seq_124f66a95d0"
+          "seq": "seq_7bbea2eb600"
         },
-        "secondTab": "seq_124f66a95d0",
+        "secondTab": "seq_7bbea2eb600",
         "byArrow": {
           "id": "sequence-tab-main",
           "seq": "seq_main"
@@ -1768,7 +1768,7 @@
       "detail": {
         "marked": true,
         "he": {
-          "id": "prj_4xCvXh3QBjk",
+          "id": "prj_v9mT0sHKljk",
           "count": 1,
           "title": "הארכיון יובא",
           "body": "סימון «נבדק» של תרגום לא עובר בייבוא ארכיון: הוא ניתן במחשב אחר או בידי מישהו אחר. התרגום «English» מסומן שוב «תרגום מכונה · לא נבדק», והנוסח שלו נשמר. אפשר לעבור עליו בלוח «תמלול» ולבחור «סמן כנבדק».",
@@ -1778,7 +1778,7 @@
           "badge": 1
         },
         "en": {
-          "id": "prj_xuQw6Pcp80E",
+          "id": "prj_GnfbexDYvuY",
           "count": 1,
           "title": "The archive was imported",
           "body": "A translation's \"Reviewed\" mark does not carry over in an archive import: it was given on another computer or by someone else. The translation «English» needs review again; its wording is kept. Go through it in the \"Transcript\" panel and choose \"Mark as reviewed\".",
@@ -1965,11 +1965,11 @@
       "detail": {
         "planRows": [
           {
-            "id": "clp_9cfbf8e90c0",
+            "id": "clp_dcad4cc7060",
             "text": "send-quiet.wav · +9.1 dB"
           },
           {
-            "id": "clp_d3a2368cb00",
+            "id": "clp_7121681f160",
             "text": "send-loud.wav · −9.1 dB"
           }
         ],
@@ -1982,11 +1982,11 @@
       "detail": {
         "resRows": [
           {
-            "id": "clp_9cfbf8e90c0",
+            "id": "clp_dcad4cc7060",
             "by": ""
           },
           {
-            "id": "clp_d3a2368cb00",
+            "id": "clp_7121681f160",
             "by": ""
           }
         ],
@@ -2112,7 +2112,7 @@
       "ok": true,
       "detail": {
         "empty": 1,
-        "row": "גרסה לבדיקה 2.12.2026, 22:38 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
+        "row": "גרסה לבדיקה 3.12.2026, 2:36 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
       }
     },
     {
@@ -2201,14 +2201,14 @@
       "ok": true,
       "detail": {
         "first": [
-          "ast_e52aa3a3210",
-          "ast_068dda5e9e0",
-          "ast_cf0941963b0"
+          "ast_fabeea190e0",
+          "ast_5f85bf1d410",
+          "ast_a5ce380bf40"
         ],
         "moved": [
-          "ast_068dda5e9e0",
-          "ast_e52aa3a3210",
-          "ast_cf0941963b0"
+          "ast_5f85bf1d410",
+          "ast_fabeea190e0",
+          "ast_a5ce380bf40"
         ]
       }
     },
@@ -2380,7 +2380,7 @@
       "ok": true,
       "detail": {
         "status": 200,
-        "body": "{\"revision\":2,\"runId\":\"run_f653231c9d3\",\"createdIds\":[\"clp_f653231c9d0\",\"trk_video\",\"clp_f653231c9d1\",\"clp_f653231c9d2\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_f653231c9d0\",\"accept\":\"v"
+        "body": "{\"revision\":3,\"runId\":\"run_3dce37c7b63\",\"createdIds\":[\"clp_3dce37c7b60\",\"trk_video\",\"clp_3dce37c7b61\",\"clp_3dce37c7b62\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_3dce37c7b60\",\"accept\":\"v"
       }
     },
     {
@@ -2395,7 +2395,7 @@
       "ok": true,
       "detail": {
         "n": 1,
-        "asset": "ast_b8a09bbe940",
+        "asset": "ast_20d28881400",
         "start": "1/2",
         "end": "1/1",
         "sources": "transcript"
@@ -2681,7 +2681,7 @@
         ],
         "kept": [
           [
-            "trk_e3d36294b75",
+            "trk_da9bf9835c5",
             "#FFCC00"
           ]
         ],
@@ -2696,7 +2696,7 @@
       "detail": {
         "tracks": 1,
         "output": {
-          "trackId": "trk_e3d36294b75",
+          "trackId": "trk_da9bf9835c5",
           "reused": true
         }
       }
@@ -2772,7 +2772,7 @@
         ],
         "track": "#00FF88",
         "cueStyles": {
-          "seg_e3d36294b74": {
+          "seg_da9bf9835c4": {
             "color": "#FF3366"
           }
         },
