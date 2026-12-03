@@ -1,6 +1,8 @@
 /**
  * Visual browser for the selected clip's looks: effects, colour looks, transitions and text styles, each as a live thumbnail.
- * Thumbnails go through the same evaluate + drawGraph as the preview (ADR-0005), one tile at a time. Picking a tile is an ordinary
+ * Thumbnails go through the same evaluate + drawGraph as the preview (ADR-0005), one tile at a time, only tiles in view, the cheapest
+ * first, and none while a tile animates (galleryQueue.ts); drawn tiles are kept for the session, keyed by the picture they were
+ * drawn over. Picking a tile is an ordinary
  * registered op through editor.commit; nothing here keeps project state.
  * Tiles that move by themselves (motions, time effects, overlays, the strobe) and transition tiles animate while hovered or
  * focused, never under prefers-reduced-motion; every animated frame passes one FlashGuard per dialog (ADR-0009 decision 2),
@@ -35,6 +37,7 @@ import { useRange } from './range/range.state.ts';
 import { fullRange } from './range/range.logic.ts';
 import './effectGallery.css';
 import { focusNow } from '../ds/focus.ts';
+import { nextTile, pixelKey, tileCacheKey, type QueueTile, type TileCost } from './galleryQueue.ts';
 
 /** Where a look picked in the Look panel or the gallery goes (ADR-0016): this clip, or an adjustment layer over the whole edit. */
 export type ApplyTo = 'clip' | 'edit';
@@ -88,16 +91,16 @@ const TIME_MOTION = 'motion.loop.pendulum';
  */
 const effectFrame = (id: string) => (id === 'light.strobe' ? 1 : id === 'time.stutter' ? 13 : FRAME_AT);
 
-interface Item { key: string; kind: Kind; id: string; he: string; en: string; gpu: boolean; category?: string; kernel?: string; mkind?: (typeof MOTION_GROUPS)[number]; mframes?: number }
+interface Item { key: string; kind: Kind; id: string; he: string; en: string; gpu: boolean; cost: TileCost; category?: string; kernel?: string; mkind?: (typeof MOTION_GROUPS)[number]; mframes?: number }
 /** Tiles whose picture moves by itself, so they animate while hovered or focused; and every transition. */
 const animates = (it: Item) => it.kind === 'motion' || it.kind === 'transition' || (it.kind === 'effect' && (it.category === 'time' || it.category === 'overlay' || it.id === 'light.strobe'));
 const ITEMS: Item[] = [
   // a living picture is made from the Motion tab, after the owner draws its depth (core PICKABLE_EFFECTS, opOnlyEffect)
-  ...PICKABLE_EFFECTS.map((e) => ({ key: `effect:${e.id}`, kind: 'effect' as const, id: e.id, he: e.name.he, en: e.name.en, gpu: e.cost === 'gpu', category: e.category })),
-  ...COLOR_LOOKS.map((l) => ({ key: `look:${l.id}`, kind: 'look' as const, id: l.id, he: l.name.he, en: l.name.en, gpu: true })),
-  ...TRANSITIONS.map((x) => ({ key: `transition:${x.id}`, kind: 'transition' as const, id: x.id, he: x.name.he, en: x.name.en, gpu: x.gpu, category: x.category, kernel: x.kernel })),
-  ...TEXT_PRESETS.map((p) => ({ key: `text:${p.id}`, kind: 'text' as const, id: p.id, he: p.name.he, en: p.name.en, gpu: false })),
-  ...MOTION_PRESETS.map((m) => ({ key: `motion:${m.id}`, kind: 'motion' as const, id: m.id, he: m.name.he, en: m.name.en, gpu: false, mkind: m.kind as (typeof MOTION_GROUPS)[number], mframes: m.defaultFrames })),
+  ...PICKABLE_EFFECTS.map((e) => ({ key: `effect:${e.id}`, kind: 'effect' as const, id: e.id, he: e.name.he, en: e.name.en, gpu: e.cost === 'gpu', cost: e.cost, category: e.category })),
+  ...COLOR_LOOKS.map((l) => ({ key: `look:${l.id}`, kind: 'look' as const, id: l.id, he: l.name.he, en: l.name.en, gpu: true, cost: 'gpu' as const })),
+  ...TRANSITIONS.map((x) => ({ key: `transition:${x.id}`, kind: 'transition' as const, id: x.id, he: x.name.he, en: x.name.en, gpu: x.gpu, cost: (x.gpu ? 'gpu' : 'layer') as TileCost, category: x.category, kernel: x.kernel })),
+  ...TEXT_PRESETS.map((p) => ({ key: `text:${p.id}`, kind: 'text' as const, id: p.id, he: p.name.he, en: p.name.en, gpu: false, cost: 'layer' as const })),
+  ...MOTION_PRESETS.map((m) => ({ key: `motion:${m.id}`, kind: 'motion' as const, id: m.id, he: m.name.he, en: m.name.en, gpu: false, cost: 'filter' as const, mkind: m.kind as (typeof MOTION_GROUPS)[number], mframes: m.defaultFrames })),
 ];
 
 // ---- thumbnail documents (same approach as the Look Lab: a small in-memory project through the real ops) ----
@@ -163,8 +166,9 @@ const FAV_KEY = 'pf.gallery.fav.v1', RECENT_KEY = 'pf.gallery.recent.v1';
 const readList = (k: string): string[] => { try { const v = JSON.parse(localStorage.getItem(k) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; } };
 const writeList = (k: string, v: string[]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable: the lists last for this session */ } };
 /**
- * A drawn tile, kept so that opening the gallery again on the same picture does not draw it again. The key names the picture it
- * was drawn over (project, revision, frame, size), so a changed picture never shows a stale tile. Oldest are dropped past the cap.
+ * A drawn tile, kept for the session so that opening the gallery again on the same picture does not draw it again. The key is the
+ * picture it was drawn over itself (a fingerprint of the snapshot's pixels and size, galleryQueue.pixelKey), so any change to that
+ * picture (an edit, another frame or format, media that had not loaded yet) misses. Oldest are dropped past the cap.
  */
 const TILE_CACHE_CAP = 360;
 const tileCache = new Map<string, ImageBitmap>();
@@ -247,6 +251,33 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
   const done = useRef(new Set<string>());
   const running = useRef<Promise<void>>(Promise.resolve());
   const [hot, setHot] = useState<string | null>(null);
+  // The still-tile queue (galleryQueue.ts) reads the animating tile and what is in view from these, and sleeps until one changes.
+  // Only a tile that really animates counts (under reduced motion a hovered tile is still, and the queue goes on).
+  const hotRef = useRef<string | null>(null);
+  const wake = useRef<(() => void) | null>(null);
+  const wakeQueue = () => { const w = wake.current; wake.current = null; w?.(); };
+  const bodyRef = useRef<HTMLDivElement>(null);
+  /** Canvases (full list and the copies above it) inside the scroller's view, with about a row beyond it; tile key per canvas. */
+  const inView = useRef(new Set<HTMLCanvasElement>());
+  const keyOf = useRef(new WeakMap<HTMLCanvasElement, string>());
+  const [observer, setObserver] = useState<IntersectionObserver | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver !== 'function' || !bodyRef.current) return;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) { const c = e.target as HTMLCanvasElement; if (e.isIntersecting) inView.current.add(c); else inView.current.delete(c); }
+      wakeQueue();
+    }, { root: bodyRef.current, rootMargin: '160px 0px' });
+    for (const c of [...canvases.current.values(), ...[...mirrors.current.values()].flatMap((m) => [...m])]) io.observe(c);
+    setObserver(io);
+    return () => { io.disconnect(); inView.current.clear(); };
+  }, []);
+  /** The tiles in view now; without IntersectionObserver every tile counts as in view (the list is drawn in cost order). */
+  const visibleKeys = (): ReadonlySet<string> => {
+    if (!observer) return new Set(canvases.current.keys());
+    const out = new Set<string>();
+    for (const c of inView.current) { const k = c.isConnected ? keyOf.current.get(c) : undefined; if (k) out.add(k); else if (!c.isConnected) inView.current.delete(c); }
+    return out;
+  };
   const SP = SPREAD_STRINGS[lang];
   const [favs, setFavs] = useState<ReadonlySet<string>>(() => new Set(readList(FAV_KEY)));
   const [recents, setRecents] = useState<string[]>(() => readList(RECENT_KEY));
@@ -291,13 +322,16 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
       try {
         const bitmap = await createImageBitmap(preview, { resizeWidth: tw, resizeHeight: th, resizeQuality: 'medium' });
         const c = new OffscreenCanvas(tw, th);
-        const g = c.getContext('2d')!;
+        const g = c.getContext('2d', { willReadFrequently: true })!;
+        g.drawImage(bitmap, 0, 0);
+        const picture = pixelKey(g.getImageData(0, 0, tw, th).data, tw, th);
+        g.clearRect(0, 0, tw, th);
         g.filter = 'grayscale(1) brightness(0.45)';
         g.drawImage(bitmap, 0, 0);
         const dim = await createImageBitmap(c);
         made = [bitmap, dim];
         if (dead) { made.forEach((b) => b.close()); return; }
-        setSnap({ bitmap, dim, w: tw, h: th, key: `${editor.doc?.id}:${editor.getState().revision}:${editor.viewDoc === editor.doc ? 'm' : editor.getState().viewVariantId}:${editor.frame}:${tw}x${th}` });
+        setSnap({ bitmap, dim, w: tw, h: th, key: picture });
       } catch { if (!dead) setSnap(null); }
     })();
     return () => { dead = true; made.forEach((b) => b.close()); };
@@ -322,7 +356,10 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap, tab, query, cat, rendered.size]);
 
-  // Draw tiles of the visible tab one after another; stop when the tab, the filter or the dialog changes.
+  // Draw the visible tab's tiles one at a time (galleryQueue.nextTile): only those in view, the cheapest first, none while a tile
+  // animates; the queue sleeps until the view or the hot tile changes, and stops when the tab, the filter or the dialog changes.
+  // Each tile is drawn off screen and put on its canvas in one step, never while that tile is hot: a still drawn without the
+  // flash guard must not land on a tile the guard is animating.
   useEffect(() => {
     if (!tabs.includes(tab)) return;
     const needsSnap = tab !== 'text' && !(tab === 'motion' && isText);
@@ -336,18 +373,33 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
       const scene = makeScene(tw, th);
       const bitmaps = new Map<string, ImageBitmap>();
       if (snap) { bitmaps.set(scene.a, tab === 'transitions' ? snap.dim : snap.bitmap); bitmaps.set(scene.b, snap.bitmap); }
-      const repaint = (c: HTMLCanvasElement) => { const g = c.getContext('2d'); if (!g) return; g.clearRect(0, 0, c.width, c.height); if (snap) g.drawImage(snap.dim, 0, 0, c.width, c.height); };
-      for (const it of tabItems.filter(matches)) {
+      const repaint = (c: HTMLCanvasElement) => { if (hotRef.current !== null && canvases.current.get(hotRef.current) === c) return; const g = c.getContext('2d'); if (!g) return; g.clearRect(0, 0, c.width, c.height); if (snap) g.drawImage(snap.dim, 0, 0, c.width, c.height); };
+      const list = tabItems.filter(matches);
+      const byKey = new Map(list.map((it) => [it.key, it]));
+      const queue: QueueTile[] = list.map((it) => ({ key: it.key, cost: it.cost }));
+      // a GPU tile without a GPU is never drawn; a tile that failed keeps its poster and is not retried in this pass
+      const skip = new Set(list.filter((it) => it.gpu && !gpuOk).map((it) => it.key));
+      const back = document.createElement('canvas');
+      back.width = tw; back.height = th;
+      const bctx = back.getContext('2d')!;
+      const put = (key: string, from: CanvasImageSource) => {
+        const canvas = canvases.current.get(key);
+        if (!canvas || hotRef.current === key) return; // the hot tile's animation owns its canvas; it puts the still back on leave
+        const g = canvas.getContext('2d')!;
+        g.clearRect(0, 0, canvas.width, canvas.height); g.drawImage(from, 0, 0, canvas.width, canvas.height);
+        mirror(key);
+      };
+      for (;;) {
         if (cancelled) return;
-        if (done.current.has(it.key) || (it.gpu && !gpuOk)) continue;
-        const canvas = canvases.current.get(it.key);
-        if (!canvas) continue;
-        const ck = `${snap?.key ?? 'text'}|${isText ? 'T' : 'M'}|${it.key}`;
+        const key = nextTile(queue, { visible: visibleKeys(), done: done.current, skip, hot: hotRef.current });
+        if (!key) { await new Promise<void>((r) => { wake.current = r; }); continue; }
+        const it = byKey.get(key)!;
+        if (!canvases.current.get(key)) { skip.add(key); continue; }
+        const ck = tileCacheKey(snap?.key ?? 'text', isText, it.key);
         const hit = tileCache.get(ck);
         if (hit) {
-          const g = canvas.getContext('2d')!;
-          g.clearRect(0, 0, canvas.width, canvas.height); g.drawImage(hit, 0, 0, canvas.width, canvas.height);
-          done.current.add(it.key); mirror(it.key); setRendered(new Set(done.current));
+          put(key, hit);
+          done.current.add(key); setRendered(new Set(done.current));
           continue;
         }
         try {
@@ -356,19 +408,20 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
             const bm = bitmaps.get(l.assetId);
             return bm ? { draw: (ctx, dx, dy, dw, dh) => ctx.drawImage(bm, dx, dy, dw, dh) } : null;
           };
-          const r = await drawGraph(canvas.getContext('2d')!, evaluate(doc, f(frame)), provider);
+          bctx.clearRect(0, 0, tw, th);
+          const r = await drawGraph(bctx, evaluate(doc, f(frame)), provider);
           if (cancelled) return;
-          // a tile that could not be drawn goes back to its poster (the dimmed frame): a half-drawn canvas would show black
-          if (r.missing.length || r.unavailableEffects.length) { repaint(canvas); continue; }
-          done.current.add(it.key);
-          mirror(it.key);
-          void createImageBitmap(canvas).then((bm) => cachePut(ck, bm)).catch(() => undefined);
+          // a tile that could not be drawn keeps its poster (the dimmed frame): a half-drawn canvas would show black
+          if (r.missing.length || r.unavailableEffects.length) { skip.add(key); const c = canvases.current.get(key); if (c) repaint(c); continue; }
+          put(key, back);
+          done.current.add(key);
+          void createImageBitmap(back).then((bm) => cachePut(ck, bm)).catch(() => undefined);
           setRendered(new Set(done.current));
-        } catch { repaint(canvas); /* this tile keeps its poster and stays unmarked */ }
+        } catch { skip.add(key); const c = canvases.current.get(key); if (c) repaint(c); /* this tile keeps its poster and stays unmarked */ }
         await new Promise((r) => setTimeout(r));
       }
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; wakeQueue(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, visibleKey, snap, gpuOk, tw, th]);
 
@@ -407,6 +460,7 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
     }).finally(() => { showHeld(); mirror(it.key); });
     // This tile shows its still, drawn without the guard: what it shows is not the guard's last frame, so its next light counts as a rise.
     guard.screenUnknown();
+    hotRef.current = it.key;
     let stop = false;
     let busy: Promise<unknown> = Promise.resolve();
     let startAt = 0, last = -1, raf = 0;
@@ -421,12 +475,13 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
       busy = draw(n).catch(() => undefined).finally(() => { inflight = false; });
     };
     let inflight = false;
-    const prev = running.current;
-    void prev.then(() => { if (!stop) raf = requestAnimationFrame(tick); });
+    // at once: still tiles wait for this one (galleryQueue.nextTile), never the other way round
+    raf = requestAnimationFrame(tick);
     return () => {
       stop = true;
       cancelAnimationFrame(raf);
-      void busy.then(() => { if (canvases.current.get(it.key) === canvas) return draw(frame); }).catch(() => undefined);
+      void busy.then(() => { if (canvases.current.get(it.key) === canvas) return draw(frame); }).catch(() => undefined)
+        .finally(() => { if (hotRef.current === it.key) hotRef.current = null; wakeQueue(); });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hot, tab, snap, gpuOk]);
@@ -628,6 +683,8 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
             <canvas width={tw} height={th} style={{ ['--pf-gal-aspect' as string]: `${tw} / ${th}` }}
               ref={(c) => {
                 if (!c) { if (main) canvases.current.delete(it.key); return; }
+                keyOf.current.set(c, it.key);
+                observer?.observe(c);
                 if (main) { canvases.current.set(it.key, c); return; }
                 let set = mirrors.current.get(it.key);
                 if (!set) mirrors.current.set(it.key, (set = new Set()));
@@ -720,7 +777,7 @@ function EffectGallery({ clip, trackKind, onClose, applyTo: initialApplyTo, onAp
             {cats.map((c) => <button key={c} type="button" className="pf-gal-fchip" aria-pressed={cat === c} onClick={() => setCat(c)}>{catName(c)} <span className="num">{catCount(c)}</span></button>)}
           </div>
         )}
-        <div className="pf-gal-body">
+        <div className="pf-gal-body" ref={bodyRef}>
           {!adjustment && (tab === 'effects' || tab === 'looks') && <ApplyToGroup value={applyTo} onChange={setApplyTo} />}
           {!adjustment && (tab === 'effects' || tab === 'looks') && (
             <fieldset className="pf-apply-to" data-testid="gallery-range">
