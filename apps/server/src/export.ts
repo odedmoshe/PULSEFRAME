@@ -178,6 +178,9 @@ export interface RenderSession {
   runs?: FrameRun[];
   /** The segmented export's sink (ADR-0024); a session has either `sink` or `segments`. */
   segments?: SegmentSink | null;
+  /** Single pass: the batch handed to the encoder and not yet taken (never rejects; a failure is kept in `takeError`). */
+  taking?: Promise<void>;
+  takeError?: ApiError;
 }
 /**
  * What the plan needs to know about the incremental route on this machine, synchronously (ADR-0024). Set on the Exporter by the
@@ -731,6 +734,15 @@ export class Exporter {
     this.queue = this.queue.then(() => this.run(job.id)).catch(() => {});
   }
 
+  /**
+   * Resolves once the encoder took every batch handed to it and the flash check read them; throws render_session_closed if the
+   * encoder stopped meanwhile. The export awaits it after the page's last frame (audit 2026-12-03, E1).
+   */
+  async framesTaken(s: RenderSession): Promise<void> {
+    if (s.taking) await s.taking;
+    if (s.takeError) throw s.takeError;
+  }
+
   /** Frames posted by the render page. Enforces order, size and backpressure into the encoder. */
   async acceptFrames(token: string, first: number, data: Uint8Array): Promise<void> {
     const s = this.sessions.get(token);
@@ -742,14 +754,17 @@ export class Exporter {
     if (s.nextFrame + count > s.totalFrames) throw new ApiError(400, 'too_many_frames', 'more frames than the snapshot contains');
     s.nextFrame += count;
     if (s.segments) { await s.segments.accept(first, data); return; } // the sink checks, encodes, hashes and words the stage
-    s.flash?.feed(data); // the frames the file will hold, checked for flashing as they pass (never changes or blocks the export)
+    // Back-pressure, one batch deep (audit 2026-12-03, E1): this batch waits until the encoder took the previous one. The page
+    // is answered once its batch is handed over, so its next batch travels while the encoder works; at most two batches are
+    // held here (one with the encoder, one arriving).
+    await this.framesTaken(s);
     const sink = s.sink!;
     // The encoder going away means the job was canceled or failed: a typed conflict, not a server error. It may already be
     // gone when the frames arrive (a write to a closed pipe reports nothing further), so that is checked first, and the
     // encoder exiting while a write waits for room ends the wait.
     const closed = () => new ApiError(409, 'render_session_closed', 'the encoder for this render session has stopped');
     if (sink.exitCode !== null || sink.signalCode !== null || sink.killed || sink.stdin.destroyed || !sink.stdin.writable) throw closed();
-    await new Promise<void>((resolve, reject) => {
+    const taken = new Promise<void>((resolve, reject) => {
       const off = () => { sink.stdin.off('error', onErr); sink.off('close', onErr); sink.stdin.off('drain', done); };
       const onErr = () => { off(); reject(closed()); };
       const done = () => { off(); resolve(); };
@@ -758,6 +773,16 @@ export class Exporter {
       if (sink.stdin.write(data)) done();
       else sink.stdin.once('drain', done);
     });
+    const flash = s.flash;
+    s.taking = (async () => {
+      // the frames the file will hold, checked for flashing as they pass (never changes or blocks the export), one frame per
+      // turn of the event loop so the encoder's pipe keeps filling meanwhile
+      if (flash) for (let o = 0; o < data.length; o += s.frameBytes) {
+        flash.feed(data.subarray(o, o + s.frameBytes));
+        await new Promise<void>((r) => setImmediate(r));
+      }
+      await taken;
+    })().catch((e) => { s.takeError ??= e instanceof ApiError ? e : new ApiError(500, 'render_frames_failed', `the frames could not be handed to the encoder: ${String(e?.message ?? e).slice(0, 200)}`); });
     if (s.jobId) this.store.updateJob(s.jobId, { stage: `rendering ${s.nextFrame}/${s.totalFrames}` });
   }
 
@@ -898,6 +923,8 @@ export class Exporter {
           // A cancel that arrived while the render page was still being opened found nothing to abort: stop the page as soon as it can be stopped.
           const render = this.host.renderAll(opened.url, (abort) => { if (this.running) this.running.abort = abort; if (canceled()) abort(); }, { gpu: usesGpuEffects(doc) });
           const stats = await render;
+          if (canceled()) throw new Error('canceled');
+          await this.framesTaken(s); // the last batch is with the encoder and the flash check until this resolves
           if (canceled()) throw new Error('canceled');
           if (s.nextFrame !== s.totalFrames) throw new Error(`renderer delivered ${s.nextFrame} of ${s.totalFrames} frames`);
           flashReport = s.flash?.report(output.firstFrame) ?? null;
