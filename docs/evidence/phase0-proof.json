@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-03T03:35:39.750Z",
+  "ranAt": "2026-12-03T05:38:34.355Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1157 x64",
@@ -21,7 +21,7 @@
     "exportedFrames": 105
   },
   "measurements": {
-    "editorShellInteractiveMs": 943,
+    "editorShellInteractiveMs": 1234,
     "mcp": {
       "negotiatedProtocolVersion": "2026-07-28",
       "server": {
@@ -30,18 +30,18 @@
       }
     },
     "agentEdit": {
-      "requestToCommitMs": 27.2,
-      "requestToVisibleInEditorMs": 197.5,
+      "requestToCommitMs": 23.1,
+      "requestToVisibleInEditorMs": 250.1,
       "note": "single sample, loopback, includes Playwright polling overhead"
     },
     "restCommitLatencyMs": {
       "samples": 30,
-      "median": 4.51,
-      "p95": 10.3,
-      "max": 12.09
+      "median": 5.72,
+      "p95": 12.85,
+      "max": 14.17
     },
     "export": {
-      "file": "job_As6DyXfnXos.mp4",
+      "file": "job_oT9YF0x6NgQ.mp4",
       "mimeType": "video/mp4",
       "captions": null,
       "bytes": 107979,
@@ -75,7 +75,7 @@
         },
         "assets": [
           {
-            "id": "ast_a4d4a6911f0",
+            "id": "ast_08f095471b0",
             "contentHash": "sha256:c7e7258d199ae386d741322d2a22c5d626d2af5e3bd3822625e430fb09f7066d",
             "byteSize": 49384,
             "kind": "video",
@@ -119,8 +119,8 @@
         }
       },
       "estimate": {
-        "bytes": 3894240,
-        "basis": "heuristic bits-per-pixel for the chosen quality; real size depends on content",
+        "bytes": null,
+        "basis": "not estimated: no export of this project at this format, quality, picture size and frame rate has finished yet (the size is measured from one; a fixed rule would only guess)",
         "actualBytes": 107979
       },
       "photosensitivity": {
@@ -171,13 +171,13 @@
         "durationSeconds": 3.5
       },
       "renderStageMs": {
-        "draw": 774,
-        "readback": 825,
-        "upload": 7531
+        "draw": 1074,
+        "readback": 851,
+        "upload": 2965
       },
-      "wallSeconds": 10.735,
-      "realtimeFactor": 0.3260363297624593,
-      "uiWallSeconds": 15.066
+      "wallSeconds": 7.705,
+      "realtimeFactor": 0.45425048669695,
+      "uiWallSeconds": 11.939
     },
     "parityFrame70": {
       "psnrDb": 46.687164,
@@ -222,10 +222,10 @@
       "maxStills": 16,
       "decoderByteCacheBytes": 16777216,
       "sources": {
-        "ast_a4d4a6911f0": "original"
+        "ast_08f095471b0": "original"
       },
       "sourcesUsed": {
-        "ast_a4d4a6911f0": [
+        "ast_08f095471b0": [
           "original"
         ]
       },
@@ -235,7 +235,7 @@
       "refused": 0,
       "rangedResponses": 2,
       "statuses": [
-        "ast_a4d4a6911f0/content:206"
+        "ast_08f095471b0/content:206"
       ]
     },
     "previewSync": {
@@ -243,7 +243,7 @@
       "audioContextState": "running",
       "audioSampleRate": 48000,
       "outputLatencyMs": 42.02,
-      "audioScheduledAheadMaxMs": 2080,
+      "audioScheduledAheadMaxMs": 2061.3,
       "audioLookaheadMs": 1500,
       "liveAudioNodes": 0,
       "loops": 0,
@@ -254,7 +254,7 @@
       ],
       "audioLevels": [
         {
-          "t": -0.130667,
+          "t": -0.141333,
           "peak": 0
         },
         {
@@ -423,7 +423,7 @@
         },
         {
           "t": 1.98,
-          "peak": 0.0058
+          "peak": 0.0038
         },
         {
           "t": 2.03,
@@ -542,76 +542,36 @@
           "peak": 0
         }
       ],
-      "framesRequested": 102,
-      "framesPainted": 102,
+      "framesRequested": 101,
+      "framesPainted": 92,
       "paintLatenessByFrameMs": [
         [
           1,
-          65.33
-        ],
-        [
-          2,
-          42.67
-        ],
-        [
-          3,
-          30.67
-        ],
-        [
-          4,
-          26.67
-        ],
-        [
-          5,
-          14.67
-        ],
-        [
-          6,
-          21.33
-        ],
-        [
-          7,
-          28
-        ],
-        [
-          8,
-          13.33
+          316
         ],
         [
           9,
-          9.33
+          169.33
         ],
         [
-          10,
-          26.67
-        ],
-        [
-          11,
-          33.33
-        ],
-        [
-          12,
-          50.67
-        ],
-        [
-          14,
-          34.67
+          13,
+          86.67
         ],
         [
           15,
-          41.33
+          60
         ],
         [
           16,
-          37.33
+          56
         ],
         [
           17,
-          25.33
+          54.67
         ],
         [
           18,
-          21.33
+          34.67
         ],
         [
           19,
@@ -619,31 +579,31 @@
         ],
         [
           20,
-          13.33
+          24
         ],
         [
           21,
-          12
+          20
         ],
         [
           22,
-          18.67
+          16
         ],
         [
           23,
-          14.67
+          22.67
         ],
         [
           24,
-          21.33
+          13.33
         ],
         [
           25,
-          17.33
+          28
         ],
         [
           26,
-          16
+          34.67
         ],
         [
           27,
@@ -651,7 +611,7 @@
         ],
         [
           28,
-          18.67
+          26.67
         ],
         [
           29,
@@ -659,11 +619,15 @@
         ],
         [
           30,
-          50.67
+          10.67
+        ],
+        [
+          31,
+          17.33
         ],
         [
           32,
-          16
+          24
         ],
         [
           33,
@@ -671,7 +635,7 @@
         ],
         [
           34,
-          18.67
+          29.33
         ],
         [
           35,
@@ -679,43 +643,39 @@
         ],
         [
           36,
-          13.33
+          10.67
         ],
         [
           37,
-          20
+          17.33
         ],
         [
           38,
-          26.67
+          16
         ],
         [
           39,
-          12
+          22.67
         ],
         [
           40,
-          18.67
-        ],
-        [
-          41,
-          14.67
-        ],
-        [
-          42,
-          21.33
-        ],
-        [
-          43,
-          20
-        ],
-        [
-          44,
           37.33
         ],
         [
+          41,
+          44
+        ],
+        [
+          42,
+          53.33
+        ],
+        [
+          44,
+          26.67
+        ],
+        [
           45,
-          33.33
+          22.67
         ],
         [
           46,
@@ -727,7 +687,7 @@
         ],
         [
           48,
-          24
+          13.33
         ],
         [
           49,
@@ -743,7 +703,7 @@
         ],
         [
           52,
-          10.67
+          18.67
         ],
         [
           53,
@@ -755,19 +715,19 @@
         ],
         [
           55,
-          9.33
+          20
         ],
         [
           56,
-          26.67
+          16
         ],
         [
           57,
-          22.67
+          12
         ],
         [
           58,
-          10.67
+          18.67
         ],
         [
           59,
@@ -775,7 +735,7 @@
         ],
         [
           60,
-          53.33
+          42.67
         ],
         [
           61,
@@ -783,11 +743,11 @@
         ],
         [
           62,
-          16
+          26.67
         ],
         [
           63,
-          4
+          14.67
         ],
         [
           64,
@@ -803,15 +763,15 @@
         ],
         [
           67,
-          12
+          20
         ],
         [
           68,
-          18.67
+          16
         ],
         [
           69,
-          25.33
+          14.67
         ],
         [
           70,
@@ -819,7 +779,7 @@
         ],
         [
           71,
-          28
+          17.33
         ],
         [
           72,
@@ -831,7 +791,7 @@
         ],
         [
           74,
-          29.33
+          18.67
         ],
         [
           75,
@@ -843,11 +803,11 @@
         ],
         [
           77,
-          28
+          17.33
         ],
         [
           78,
-          24
+          13.33
         ],
         [
           79,
@@ -859,15 +819,15 @@
         ],
         [
           81,
-          4
+          14.67
         ],
         [
           82,
-          21.33
+          10.67
         ],
         [
           83,
-          20
+          17.33
         ],
         [
           84,
@@ -879,7 +839,7 @@
         ],
         [
           86,
-          8
+          18.67
         ],
         [
           87,
@@ -887,11 +847,11 @@
         ],
         [
           88,
-          13.33
+          10.67
         ],
         [
           89,
-          20
+          17.33
         ],
         [
           90,
@@ -899,19 +859,19 @@
         ],
         [
           91,
-          1.33
+          12
         ],
         [
           92,
-          18.67
+          8
         ],
         [
           93,
-          17.33
+          14.67
         ],
         [
           94,
-          24
+          13.33
         ],
         [
           95,
@@ -923,19 +883,19 @@
         ],
         [
           97,
-          4
+          12
         ],
         [
           98,
-          18.67
+          8
         ],
         [
           99,
-          17.33
+          14.67
         ],
         [
           100,
-          24
+          13.33
         ],
         [
           101,
@@ -947,23 +907,25 @@
         ],
         [
           103,
-          14.67
+          22.67
         ],
         [
           104,
-          21.33
+          18.67
         ]
       ],
       "paintLatenessMs": {
-        "median": 18.67,
-        "p95": 41.33,
-        "max": 65.33
+        "median": 17.33,
+        "p95": 56,
+        "max": 316
       },
       "fxVoices": 0,
       "fxPrimeMs": 0,
       "fxPrimeTimedOut": false,
       "fxLateStarts": 0,
       "fxLateSkips": 0,
+      "plainLateSkips": 0,
+      "plainLateSkippedMs": 0,
       "bypassAudioFx": false,
       "auditioning": false,
       "unavailableAudioFx": {},
@@ -1100,7 +1062,7 @@
       "ok": true,
       "detail": {
         "right": {
-          "id": "clp_960f92b9601",
+          "id": "clp_d92e3641ac1",
           "start": {
             "value": "2",
             "timescale": 1
@@ -1120,8 +1082,8 @@
       "name": "live UI update: agent edit appears in the open editor without reload",
       "ok": true,
       "detail": {
-        "requestToCommitMs": 27.2,
-        "requestToVisibleInEditorMs": 197.5,
+        "requestToCommitMs": 23.1,
+        "requestToVisibleInEditorMs": 250.1,
         "note": "single sample, loopback, includes Playwright polling overhead"
       }
     },
@@ -1135,11 +1097,11 @@
       "detail": {
         "before": {
           "timecode": "00:00:02:10",
-          "selected": "clip-clp_c16f575dbb0"
+          "selected": "clip-clp_16acb39a210"
         },
         "after": {
           "timecode": "00:00:02:10",
-          "selected": "clip-clp_c16f575dbb0"
+          "selected": "clip-clp_16acb39a210"
         }
       }
     },
@@ -1185,7 +1147,7 @@
       "ok": true,
       "detail": [
         {
-          "entityId": "clp_c16f575dbb0",
+          "entityId": "clp_16acb39a210",
           "changedAtRevision": 9,
           "by": "agent:local",
           "deleted": false
@@ -1241,7 +1203,7 @@
       "name": "when the export finishes the editor says so and the file starts saving by itself; the link stays for another copy",
       "ok": true,
       "detail": {
-        "savedName": "pulseframe-job_As6DyXfnXos.mp4"
+        "savedName": "pulseframe-job_oT9YF0x6NgQ.mp4"
       }
     },
     {
@@ -1342,10 +1304,10 @@
           "maxStills": 16,
           "decoderByteCacheBytes": 16777216,
           "sources": {
-            "ast_a4d4a6911f0": "original"
+            "ast_08f095471b0": "original"
           },
           "sourcesUsed": {
-            "ast_a4d4a6911f0": [
+            "ast_08f095471b0": [
               "original"
             ]
           },
@@ -1355,7 +1317,7 @@
           "refused": 0,
           "rangedResponses": 2,
           "statuses": [
-            "ast_a4d4a6911f0/content:206"
+            "ast_08f095471b0/content:206"
           ]
         }
       }
@@ -1368,7 +1330,7 @@
         "audioContextState": "running",
         "audioSampleRate": 48000,
         "outputLatencyMs": 42.02,
-        "audioScheduledAheadMaxMs": 2080,
+        "audioScheduledAheadMaxMs": 2061.3,
         "audioLookaheadMs": 1500,
         "liveAudioNodes": 0,
         "loops": 0,
@@ -1379,7 +1341,7 @@
         ],
         "audioLevels": [
           {
-            "t": -0.130667,
+            "t": -0.141333,
             "peak": 0
           },
           {
@@ -1548,7 +1510,7 @@
           },
           {
             "t": 1.98,
-            "peak": 0.0058
+            "peak": 0.0038
           },
           {
             "t": 2.03,
@@ -1667,76 +1629,36 @@
             "peak": 0
           }
         ],
-        "framesRequested": 102,
-        "framesPainted": 102,
+        "framesRequested": 101,
+        "framesPainted": 92,
         "paintLatenessByFrameMs": [
           [
             1,
-            65.33
-          ],
-          [
-            2,
-            42.67
-          ],
-          [
-            3,
-            30.67
-          ],
-          [
-            4,
-            26.67
-          ],
-          [
-            5,
-            14.67
-          ],
-          [
-            6,
-            21.33
-          ],
-          [
-            7,
-            28
-          ],
-          [
-            8,
-            13.33
+            316
           ],
           [
             9,
-            9.33
+            169.33
           ],
           [
-            10,
-            26.67
-          ],
-          [
-            11,
-            33.33
-          ],
-          [
-            12,
-            50.67
-          ],
-          [
-            14,
-            34.67
+            13,
+            86.67
           ],
           [
             15,
-            41.33
+            60
           ],
           [
             16,
-            37.33
+            56
           ],
           [
             17,
-            25.33
+            54.67
           ],
           [
             18,
-            21.33
+            34.67
           ],
           [
             19,
@@ -1744,31 +1666,31 @@
           ],
           [
             20,
-            13.33
+            24
           ],
           [
             21,
-            12
+            20
           ],
           [
             22,
-            18.67
+            16
           ],
           [
             23,
-            14.67
+            22.67
           ],
           [
             24,
-            21.33
+            13.33
           ],
           [
             25,
-            17.33
+            28
           ],
           [
             26,
-            16
+            34.67
           ],
           [
             27,
@@ -1776,7 +1698,7 @@
           ],
           [
             28,
-            18.67
+            26.67
           ],
           [
             29,
@@ -1784,11 +1706,15 @@
           ],
           [
             30,
-            50.67
+            10.67
+          ],
+          [
+            31,
+            17.33
           ],
           [
             32,
-            16
+            24
           ],
           [
             33,
@@ -1796,7 +1722,7 @@
           ],
           [
             34,
-            18.67
+            29.33
           ],
           [
             35,
@@ -1804,43 +1730,39 @@
           ],
           [
             36,
-            13.33
+            10.67
           ],
           [
             37,
-            20
+            17.33
           ],
           [
             38,
-            26.67
+            16
           ],
           [
             39,
-            12
+            22.67
           ],
           [
             40,
-            18.67
-          ],
-          [
-            41,
-            14.67
-          ],
-          [
-            42,
-            21.33
-          ],
-          [
-            43,
-            20
-          ],
-          [
-            44,
             37.33
           ],
           [
+            41,
+            44
+          ],
+          [
+            42,
+            53.33
+          ],
+          [
+            44,
+            26.67
+          ],
+          [
             45,
-            33.33
+            22.67
           ],
           [
             46,
@@ -1852,7 +1774,7 @@
           ],
           [
             48,
-            24
+            13.33
           ],
           [
             49,
@@ -1868,7 +1790,7 @@
           ],
           [
             52,
-            10.67
+            18.67
           ],
           [
             53,
@@ -1880,19 +1802,19 @@
           ],
           [
             55,
-            9.33
+            20
           ],
           [
             56,
-            26.67
+            16
           ],
           [
             57,
-            22.67
+            12
           ],
           [
             58,
-            10.67
+            18.67
           ],
           [
             59,
@@ -1900,7 +1822,7 @@
           ],
           [
             60,
-            53.33
+            42.67
           ],
           [
             61,
@@ -1908,11 +1830,11 @@
           ],
           [
             62,
-            16
+            26.67
           ],
           [
             63,
-            4
+            14.67
           ],
           [
             64,
@@ -1928,15 +1850,15 @@
           ],
           [
             67,
-            12
+            20
           ],
           [
             68,
-            18.67
+            16
           ],
           [
             69,
-            25.33
+            14.67
           ],
           [
             70,
@@ -1944,7 +1866,7 @@
           ],
           [
             71,
-            28
+            17.33
           ],
           [
             72,
@@ -1956,7 +1878,7 @@
           ],
           [
             74,
-            29.33
+            18.67
           ],
           [
             75,
@@ -1968,11 +1890,11 @@
           ],
           [
             77,
-            28
+            17.33
           ],
           [
             78,
-            24
+            13.33
           ],
           [
             79,
@@ -1984,15 +1906,15 @@
           ],
           [
             81,
-            4
+            14.67
           ],
           [
             82,
-            21.33
+            10.67
           ],
           [
             83,
-            20
+            17.33
           ],
           [
             84,
@@ -2004,7 +1926,7 @@
           ],
           [
             86,
-            8
+            18.67
           ],
           [
             87,
@@ -2012,11 +1934,11 @@
           ],
           [
             88,
-            13.33
+            10.67
           ],
           [
             89,
-            20
+            17.33
           ],
           [
             90,
@@ -2024,19 +1946,19 @@
           ],
           [
             91,
-            1.33
+            12
           ],
           [
             92,
-            18.67
+            8
           ],
           [
             93,
-            17.33
+            14.67
           ],
           [
             94,
-            24
+            13.33
           ],
           [
             95,
@@ -2048,19 +1970,19 @@
           ],
           [
             97,
-            4
+            12
           ],
           [
             98,
-            18.67
+            8
           ],
           [
             99,
-            17.33
+            14.67
           ],
           [
             100,
-            24
+            13.33
           ],
           [
             101,
@@ -2072,23 +1994,25 @@
           ],
           [
             103,
-            14.67
+            22.67
           ],
           [
             104,
-            21.33
+            18.67
           ]
         ],
         "paintLatenessMs": {
-          "median": 18.67,
-          "p95": 41.33,
-          "max": 65.33
+          "median": 17.33,
+          "p95": 56,
+          "max": 316
         },
         "fxVoices": 0,
         "fxPrimeMs": 0,
         "fxPrimeTimedOut": false,
         "fxLateStarts": 0,
         "fxLateSkips": 0,
+        "plainLateSkips": 0,
+        "plainLateSkippedMs": 0,
         "bypassAudioFx": false,
         "auditioning": false,
         "unavailableAudioFx": {},
@@ -2112,7 +2036,7 @@
           2.50006
         ],
         "maxErrorMs": 0.06,
-        "scheduledAheadMaxMs": 2080
+        "scheduledAheadMaxMs": 2061.3
       }
     },
     {
@@ -2120,7 +2044,7 @@
       "ok": true,
       "detail": {
         "sourcesUsed": {
-          "ast_a4d4a6911f0": [
+          "ast_08f095471b0": [
             "original",
             "proxy"
           ]

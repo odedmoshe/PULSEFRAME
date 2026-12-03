@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-03T03:23:11.578Z",
+  "ranAt": "2026-12-03T06:09:25.542Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1157 x64",
@@ -11,42 +11,42 @@
   "measurements": {
     "formats": {
       "mp4Draft": {
-        "wall": 0.947,
+        "wall": 1.07,
         "bytes": 12789,
-        "estimate": 30480
+        "estimate": null
       },
       "webm": {
-        "wall": 1.885,
+        "wall": 1.525,
         "bytes": 54848,
-        "estimate": 168960
+        "estimate": null
       },
       "wav": {
-        "wall": 0.258
+        "wall": 0.255
       },
       "png": {
-        "wall": 0.539
+        "wall": 0.507
       }
     },
     "cancel": {
-      "stageAtCancel": "rendering 3/600",
-      "msToCanceled": 65
+      "stageAtCancel": "rendering 9/600",
+      "msToCanceled": 29
     },
     "longExport": {
       "frames": 600,
       "size": "1920x1080",
-      "wallSeconds": 48.84,
-      "realtimeFactor": 0.40950040950040945,
+      "wallSeconds": 32.588,
+      "realtimeFactor": 0.6137228427642076,
       "renderStageMs": {
-        "draw": 6173,
-        "readback": 3736,
-        "upload": 36960
+        "draw": 8662,
+        "readback": 3685,
+        "upload": 12680
       },
       "bytes": 747124,
-      "estimateBytes": 22252800
+      "estimateBytes": null
     },
     "cancelAtRenderStart": {
       "stageAtCancel": "rendering 0/600",
-      "msToCanceled": 16
+      "msToCanceled": 18
     },
     "photosensitivity": {
       "flashing": {
@@ -107,11 +107,11 @@
       }
     },
     {
-      "name": "size estimate is labelled as an estimate with its basis",
+      "name": "no size is given as a figure before one was measured: bytes null, and the basis says why",
       "ok": true,
       "detail": {
-        "bytes": 579840,
-        "basis": "heuristic bits-per-pixel for the chosen quality; real size depends on content"
+        "bytes": null,
+        "basis": "not estimated: no export of this project at this format, quality, picture size and frame rate has finished yet (the size is measured from one; a fixed rule would only guess)"
       }
     },
     {
@@ -155,10 +155,26 @@
         ],
         "bytes": 12789,
         "estimate": {
-          "bytes": 30480,
-          "basis": "heuristic bits-per-pixel for the chosen quality; real size depends on content",
+          "bytes": null,
+          "basis": "not estimated: no export of this project at this format, quality, picture size and frame rate has finished yet (the size is measured from one; a fixed rule would only guess)",
           "actualBytes": 12789
         }
+      }
+    },
+    {
+      "name": "after it, the plan at the same settings scales that file's measured bytes per frame (60 frames = twice its 30), and names it",
+      "ok": true,
+      "detail": {
+        "replanned": {
+          "bytes": 25578,
+          "basis": "measured: the last finished export of this project at the same format, quality, picture size and frame rate made 12789 bytes for 30 frames; scaled by this export's frame count. A different picture makes a different size",
+          "from": {
+            "jobId": "job_DkBsX5ddTxA",
+            "frames": 30,
+            "bytes": 12789
+          }
+        },
+        "measuredBytes": 12789
       }
     },
     {
@@ -199,8 +215,8 @@
       "name": "a running export is canceled promptly: encoder stopped, no partial file published, scratch removed",
       "ok": true,
       "detail": {
-        "stageAtCancel": "rendering 3/600",
-        "msToCanceled": 65
+        "stageAtCancel": "rendering 9/600",
+        "msToCanceled": 29
       }
     },
     {
@@ -217,15 +233,15 @@
       "detail": {
         "frames": 600,
         "size": "1920x1080",
-        "wallSeconds": 48.84,
-        "realtimeFactor": 0.40950040950040945,
+        "wallSeconds": 32.588,
+        "realtimeFactor": 0.6137228427642076,
         "renderStageMs": {
-          "draw": 6173,
-          "readback": 3736,
-          "upload": 36960
+          "draw": 8662,
+          "readback": 3685,
+          "upload": 12680
         },
         "bytes": 747124,
-        "estimateBytes": 22252800
+        "estimateBytes": null
       }
     },
     {
@@ -237,7 +253,7 @@
       "ok": true,
       "detail": {
         "stageAtCancel": "rendering 0/600",
-        "msToCanceled": 16
+        "msToCanceled": 18
       }
     },
     {
