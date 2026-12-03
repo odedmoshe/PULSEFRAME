@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-11-26T07:08:12.247Z",
+  "ranAt": "2026-12-03T02:23:10.435Z",
   "result": "PASS",
   "checks": [
     {
@@ -8,7 +8,7 @@
       "detail": {
         "newEntries": 1,
         "cutFrames": [
-          60,
+          61,
           100,
           140,
           180,
@@ -23,7 +23,7 @@
           1001
         ],
         "paintedFrames": [
-          60,
+          61,
           100,
           140,
           180,
@@ -89,18 +89,18 @@
           "maxStills": 16,
           "decoderByteCacheBytes": 16777216,
           "sources": {
-            "ast_476a8cab4e0": "proxy",
-            "ast_1db26967d90": "original",
-            "ast_cd636783e40": "proxy"
+            "ast_8026efc12a0": "proxy",
+            "ast_df36c41d2c0": "original",
+            "ast_4229380a210": "proxy"
           },
           "sourcesUsed": {
-            "ast_476a8cab4e0": [
+            "ast_8026efc12a0": [
               "proxy"
             ],
-            "ast_1db26967d90": [
+            "ast_df36c41d2c0": [
               "original"
             ],
-            "ast_cd636783e40": [
+            "ast_4229380a210": [
               "proxy"
             ]
           },
@@ -129,18 +129,18 @@
           "maxStills": 16,
           "decoderByteCacheBytes": 16777216,
           "sources": {
-            "ast_476a8cab4e0": "original",
-            "ast_1db26967d90": "original",
-            "ast_cd636783e40": "original"
+            "ast_8026efc12a0": "original",
+            "ast_df36c41d2c0": "original",
+            "ast_4229380a210": "original"
           },
           "sourcesUsed": {
-            "ast_476a8cab4e0": [
+            "ast_8026efc12a0": [
               "original"
             ],
-            "ast_1db26967d90": [
+            "ast_df36c41d2c0": [
               "original"
             ],
-            "ast_cd636783e40": [
+            "ast_4229380a210": [
               "original"
             ]
           },
@@ -156,23 +156,23 @@
       "ok": true,
       "detail": {
         "cutFramesMeasured": 12,
-        "medianMs": 21.33,
-        "p95Ms": 40,
-        "medianFrames": 0.64,
-        "p95Frames": 1.2,
+        "medianMs": 50.67,
+        "p95Ms": 69.33,
+        "medianFrames": 1.52,
+        "p95Frames": 2.08,
         "allFrames": {
-          "median": 13.33,
-          "p95": 30.67,
-          "max": 266.67
+          "median": 25.33,
+          "p95": 69.33,
+          "max": 541.33
         },
         "baselineRun": {
-          "median": 16,
-          "p95": 29.33,
-          "max": 60
+          "median": 20,
+          "p95": 74.67,
+          "max": 150.67
         },
         "progressMd74": "median 5-15 ms, p95 about 21-24 ms after the clock reached the frame (one 3.5 s headless run)",
         "budget": "p95 <= 2 frames",
-        "budgetMet": true,
+        "budgetMet": false,
         "prefetch": {
           "off": null,
           "budgetMB": 160,
@@ -183,9 +183,9 @@
           "gaveRoom": 0
         },
         "loadAverage": [
-          2.17,
-          2.61,
-          2.57
+          9.49,
+          8.42,
+          8.58
         ]
       }
     },
@@ -194,13 +194,13 @@
       "ok": true,
       "detail": [
         {
-          "frame": 60,
+          "frame": 61,
           "preview": [
-            60,
+            61,
             2
           ],
           "renderFrame": [
-            60,
+            61,
             2
           ],
           "expectedAngleIndex": 2,
@@ -275,8 +275,8 @@
       "name": "U5: a digit while paused gives +1 history entry, the segment under the playhead shows the angle, and undo restores it",
       "ok": true,
       "detail": {
-        "angleAfter": "ang_a33a866b863",
-        "expected": "ang_a33a866b863"
+        "angleAfter": "ang_4e5927511e3",
+        "expected": "ang_4e5927511e3"
       }
     },
     {
@@ -316,64 +316,64 @@
         "shownSegments": 7,
         "badges": [
           {
-            "angle": "ang_a33a866b862",
+            "angle": "ang_4e5927511e2",
             "badge": {
-              "clipId": "clp_bdd2302d161",
-              "angleId": "ang_a33a866b862",
+              "clipId": "clp_8b971333381",
+              "angleId": "ang_4e5927511e2",
               "text": "1 · Camera 1",
               "w": 96.40625
             }
           },
           {
-            "angle": "ang_a33a866b863",
+            "angle": "ang_4e5927511e3",
             "badge": {
-              "clipId": "clp_178a8facd70",
-              "angleId": "ang_a33a866b863",
+              "clipId": "clp_e2f732ebc90",
+              "angleId": "ang_4e5927511e3",
               "text": "2 · Camera 2",
               "w": 96.40625
             }
           },
           {
-            "angle": "ang_a33a866b864",
+            "angle": "ang_4e5927511e4",
             "badge": {
-              "clipId": "clp_178a8facd71",
-              "angleId": "ang_a33a866b864",
+              "clipId": "clp_e2f732ebc91",
+              "angleId": "ang_4e5927511e4",
               "text": "3 · Camera 3",
               "w": 96.40625
             }
           },
           {
-            "angle": "ang_a33a866b863",
+            "angle": "ang_4e5927511e3",
             "badge": {
-              "clipId": "clp_178a8facd72",
-              "angleId": "ang_a33a866b863",
+              "clipId": "clp_e2f732ebc92",
+              "angleId": "ang_4e5927511e3",
               "text": "2 · Camera 2",
               "w": 96.40625
             }
           },
           {
-            "angle": "ang_a33a866b864",
+            "angle": "ang_4e5927511e4",
             "badge": {
-              "clipId": "clp_178a8facd73",
-              "angleId": "ang_a33a866b864",
+              "clipId": "clp_e2f732ebc93",
+              "angleId": "ang_4e5927511e4",
               "text": "3 · Camera 3",
               "w": 96.40625
             }
           },
           {
-            "angle": "ang_a33a866b862",
+            "angle": "ang_4e5927511e2",
             "badge": {
-              "clipId": "clp_178a8facd74",
-              "angleId": "ang_a33a866b862",
+              "clipId": "clp_e2f732ebc94",
+              "angleId": "ang_4e5927511e2",
               "text": "1 · Camera 1",
               "w": 96.40625
             }
           },
           {
-            "angle": "ang_a33a866b863",
+            "angle": "ang_4e5927511e3",
             "badge": {
-              "clipId": "clp_bdd2302d162",
-              "angleId": "ang_a33a866b863",
+              "clipId": "clp_8b971333382",
+              "angleId": "ang_4e5927511e3",
               "text": "2 · Camera 2",
               "w": 96.40625
             }
@@ -401,21 +401,21 @@
           {
             "n": "1",
             "x": 489,
-            "y": 312.5,
+            "y": 268.5,
             "pressed": "true",
             "keys": "1"
           },
           {
             "n": "2",
             "x": 379.65625,
-            "y": 312.5,
+            "y": 268.5,
             "pressed": "false",
             "keys": "2"
           },
           {
             "n": "3",
             "x": 531.9375,
-            "y": 403.390625,
+            "y": 359.390625,
             "pressed": "false",
             "keys": "3"
           }
@@ -446,27 +446,27 @@
   "measurements": {
     "sync": [
       {
-        "angleId": "ang_a33a866b861",
+        "angleId": "ang_4e5927511e1",
         "verdict": "reference",
         "offsetSeconds": 0
       },
       {
-        "angleId": "ang_a33a866b862",
+        "angleId": "ang_4e5927511e2",
         "verdict": "check",
         "offsetSeconds": -0.625
       },
       {
-        "angleId": "ang_a33a866b863",
+        "angleId": "ang_4e5927511e3",
         "verdict": "confident",
         "offsetSeconds": 1.194187
       },
       {
-        "angleId": "ang_a33a866b864",
+        "angleId": "ang_4e5927511e4",
         "verdict": "confident",
         "offsetSeconds": 0.499979
       },
       {
-        "angleId": "ang_a33a866b864",
+        "angleId": "ang_4e5927511e4",
         "verdict": "unsynced",
         "offsetSeconds": null
       }
@@ -474,23 +474,23 @@
     "initialBoundaries": [
       {
         "frame": 1001,
-        "angleId": "ang_a33a866b863"
+        "angleId": "ang_4e5927511e3"
       }
     ],
     "baseline": {
       "clock": "audio",
       "onsets": 28,
       "paintLatenessMs": {
-        "median": 16,
-        "p95": 29.33,
-        "max": 60
+        "median": 20,
+        "p95": 74.67,
+        "max": 150.67
       }
     },
     "u1": {
       "pressed": [
         {
           "digit": 2,
-          "painted": 60
+          "painted": 61
         },
         {
           "digit": 3,
@@ -539,78 +539,78 @@
       ],
       "cuts": [
         {
-          "frame": 60,
-          "angleId": "ang_a33a866b863"
+          "frame": 61,
+          "angleId": "ang_4e5927511e3"
         },
         {
           "frame": 100,
-          "angleId": "ang_a33a866b864"
+          "angleId": "ang_4e5927511e4"
         },
         {
           "frame": 140,
-          "angleId": "ang_a33a866b862"
+          "angleId": "ang_4e5927511e2"
         },
         {
           "frame": 180,
-          "angleId": "ang_a33a866b863"
+          "angleId": "ang_4e5927511e3"
         },
         {
           "frame": 220,
-          "angleId": "ang_a33a866b864"
+          "angleId": "ang_4e5927511e4"
         },
         {
           "frame": 260,
-          "angleId": "ang_a33a866b862"
+          "angleId": "ang_4e5927511e2"
         },
         {
           "frame": 300,
-          "angleId": "ang_a33a866b863"
+          "angleId": "ang_4e5927511e3"
         },
         {
           "frame": 340,
-          "angleId": "ang_a33a866b864"
+          "angleId": "ang_4e5927511e4"
         },
         {
           "frame": 380,
-          "angleId": "ang_a33a866b862"
+          "angleId": "ang_4e5927511e2"
         },
         {
           "frame": 420,
-          "angleId": "ang_a33a866b863"
+          "angleId": "ang_4e5927511e3"
         },
         {
           "frame": 460,
-          "angleId": "ang_a33a866b864"
+          "angleId": "ang_4e5927511e4"
         },
         {
           "frame": 500,
-          "angleId": "ang_a33a866b862"
+          "angleId": "ang_4e5927511e2"
         },
         {
           "frame": 1001,
-          "angleId": "ang_a33a866b863"
+          "angleId": "ang_4e5927511e3"
         }
       ]
     },
     "u4": {
       "cutFramesMeasured": 12,
-      "medianMs": 21.33,
-      "p95Ms": 40,
-      "medianFrames": 0.64,
-      "p95Frames": 1.2,
+      "medianMs": 50.67,
+      "p95Ms": 69.33,
+      "medianFrames": 1.52,
+      "p95Frames": 2.08,
       "allFrames": {
-        "median": 13.33,
-        "p95": 30.67,
-        "max": 266.67
+        "median": 25.33,
+        "p95": 69.33,
+        "max": 541.33
       },
       "baselineRun": {
-        "median": 16,
-        "p95": 29.33,
-        "max": 60
+        "median": 20,
+        "p95": 74.67,
+        "max": 150.67
       },
       "progressMd74": "median 5-15 ms, p95 about 21-24 ms after the clock reached the frame (one 3.5 s headless run)",
       "budget": "p95 <= 2 frames",
-      "budgetMet": true,
+      "budgetMet": false,
       "prefetch": {
         "off": null,
         "budgetMB": 160,
@@ -621,11 +621,11 @@
         "gaveRoom": 0
       },
       "loadAverage": [
-        2.17,
-        2.61,
-        2.57
+        9.49,
+        8.42,
+        8.58
       ],
-      "prefetchVerdict": "budget met in this run"
+      "prefetchVerdict": "budget missed in this run (prefetch on)"
     }
   },
   "notMeasured": []
