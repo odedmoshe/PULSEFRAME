@@ -749,6 +749,9 @@ async function main() {
         const waitRevision = async (want: number, ms = 120_000) => { const t = Date.now(); while ((await revision(up)) < want && Date.now() - t < ms) await sleep(200); return (await revision(up)) >= want; };
         const pictures = slotsOf(d3).filter((x) => x.kind === 'picture');
         const victim = pictures[Math.min(1, pictures.length - 1)]?.clipId ?? '';
+        // proof race fixed in the final pass (2026-12-03): right after F19's regeneration the timeline may not have drawn the new
+        // film's clips yet (one run under load counted 0 here, then clicked the same clip a moment later); wait up to 10 s for it
+        await page.locator(`.clip[data-clip-id="${victim}"]`).first().waitFor({ timeout: 10_000 }).catch(() => {});
         const onTimeline = await page.locator(`.clip[data-clip-id="${victim}"]`).count();
         const offeredBefore = await restore.count();
         // Delete as a new project has it closes the gap, so the film's later clips move earlier, by exactly the deleted clip's
