@@ -22,7 +22,7 @@ export const PROPERTY_NAMES: Readonly<Record<string, { he: string; en: string }>
   lookId: { he: 'מראה', en: 'Look' }, presetId: { he: 'סגנון מוכן', en: 'Preset' }, effectId: { he: 'אפקט', en: 'Effect' }, param: { he: 'פרמטר', en: 'Parameter' }, index: { he: 'מקום ברשימה', en: 'Position in the list' },
   exposure: { he: 'חשיפה', en: 'Exposure' }, contrast: { he: 'ניגודיות', en: 'Contrast' }, saturation: { he: 'רוויה', en: 'Saturation' }, temperature: { he: 'חום הצבע', en: 'Temperature' },
   tint: { he: 'גוון', en: 'Tint' }, highlights: { he: 'אזורים בהירים', en: 'Highlights' }, shadows: { he: 'צללים', en: 'Shadows' }, fade: { he: 'דהייה', en: 'Fade' },
-  sync: { he: 'נעילה לפעימה', en: 'Beat lock' }, velocity: { he: 'האצה במעבר', en: 'Velocity' }, seed: { he: 'וריאציה', en: 'Variation' },
+  sync: { he: 'נעילה לפעימה', en: 'Beat lock' }, makeRoom: { he: 'פינוי מקום למעבר', en: 'Make room for the transition' }, velocity: { he: 'האצה במעבר', en: 'Velocity' }, seed: { he: 'וריאציה', en: 'Variation' },
   decay: { he: 'דעיכה', en: 'Decay' }, depth: { he: 'עומק', en: 'Depth' }, every: { he: 'כל כמה פעימות', en: 'Every' },
   strength: { he: 'עוצמת הייצוב', en: 'Stabilising strength' }, maxCrop: { he: 'חיתוך מרבי', en: 'Largest crop' }, zoomPm: { he: 'הגדלה', en: 'Zoom' }, off: { he: 'כבוי', en: 'Off' },
   // title style

@@ -18,7 +18,7 @@ import { FormatPrism } from './FormatPrism.tsx';
 import { SequenceSwitcher } from './SequenceSwitcher.tsx';
 import { Menu, Seg, type MenuItem } from '../ds/index.ts';
 import { COMMANDS } from './commands.ts';
-import { ConfirmRemoveSequence, focusSequenceTab } from './SequenceSwitcher.tsx';
+import { ConfirmRemoveSequence } from './SequenceSwitcher.tsx';
 import { CAPTURE_UI_BUILT } from './capture/CaptureDialog.tsx';
 import { voiceOverBlocked } from './capture/capture.logic.ts';
 import { openCapture } from './capture/capture.open.ts';
@@ -109,7 +109,7 @@ export function StageTools({ hidden = new Set<TransportGroup>() }: { hidden?: Re
       )}
       <Menu label={S.more} items={items} onSelect={choose} className="tp-more-menu"
         trigger={(p) => <button type="button" className="stage-btn tp-more" aria-label={S.more} title={S.more} data-testid="transport-more" {...p}><MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" /></button>} />
-      <ConfirmRemoveSequence sequence={removing} onClose={() => setRemoving(null)} onRemoved={() => requestAnimationFrame(() => { if (state.rawDoc) focusSequenceTab(state.rawDoc.mainSequenceId); })} />
+      <ConfirmRemoveSequence sequence={removing} onClose={() => setRemoving(null)} /* the dialog gives the focus back to «⋯», which opened it */ />
       {source && doc.assets[source] && <SourceViewer assetId={source} onClose={() => { focusNow(document.querySelector<HTMLElement>('[data-testid=stage-view-program]')); setSource(null); }} />}
     </div>
   );

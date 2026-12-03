@@ -13,7 +13,7 @@ import { INTERRUPTED_STRINGS } from './editor/interruptedWork.ts';
 
 const SINGULAR = /(^|[\s«("'״׳:;,.!?-])(בחר|בחרי|לחץ|לחצי|הוסף|הוסיפי|מחק|מחקי|שמור|שמרי|פתח|סגור|התחל|השתמש|ערבב|כסה|מדוד|גרור|הקלד|נסה|נסי|בטל|הסר|צור|בדוק|הפעל|הזן|העלה|חזור|הורד|שלח|הגדר|הצג|הכנס|נקה|סרוק|קבע|חכה|חכי|ייבא|העתק|התעלם|הדבק|גלול|ערוך|הזז|לחצ)(?=[\s.,:;»)"'!?]|$)/;
 /** Words that are imperatives only at the start of a label (elsewhere: «כשהסרטון עצור», «לא מצא», «הוספת סמן», «קול חתוך»). */
-const AT_START = /(^|«)(עצור|מצא|סמן|חתוך)(?=[\s»]|$)/;
+const AT_START = /^(עצור|מצא|סמן|חתוך)(?=[\s»]|$)/;
 /** Reviewed: texts where the word is not an instruction to the person. Each entry: a fragment of the text and why. */
 const ALLOWED: [RegExp, string][] = [
   [/^סמן$/, 'the noun «סמן» (a marker) on its own, a column label'],
