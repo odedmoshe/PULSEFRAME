@@ -1,0 +1,581 @@
+{
+ "at": "2026-12-02T03:16:38.892Z",
+ "note": "synthetic fixtures; nobody listened or looked; one run",
+ "results": [
+  {
+   "id": "D1",
+   "tag": "PASS",
+   "seconds": 2.3
+  },
+  {
+   "id": "D2",
+   "tag": "PASS",
+   "seconds": 1.4
+  },
+  {
+   "id": "D3",
+   "tag": "PASS",
+   "seconds": 2.8
+  },
+  {
+   "id": "D4",
+   "tag": "PASS",
+   "seconds": 0.7
+  },
+  {
+   "id": "D5",
+   "tag": "PASS",
+   "seconds": 1.5
+  },
+  {
+   "id": "D6",
+   "tag": "PASS",
+   "seconds": 1.8
+  },
+  {
+   "id": "D7",
+   "tag": "PASS",
+   "seconds": 0
+  },
+  {
+   "id": "D8",
+   "tag": "PASS",
+   "seconds": 0
+  },
+  {
+   "id": "D9",
+   "tag": "PASS",
+   "seconds": 5.7
+  },
+  {
+   "id": "D10",
+   "tag": "PASS",
+   "seconds": 2.6
+  },
+  {
+   "id": "D11",
+   "tag": "PASS",
+   "seconds": 0.8
+  },
+  {
+   "id": "D12",
+   "tag": "PASS",
+   "seconds": 1.4
+  },
+  {
+   "id": "D13",
+   "tag": "PASS",
+   "seconds": 0
+  }
+ ],
+ "evidence": {
+  "fixtureBytes": {
+   "video": 905797,
+   "speech": 384078
+  },
+  "D1": {
+   "note": "peak = sample peak, stereo 48 kHz s16, max over both channels, of this machine's render; not claimed for another ffmpeg build",
+   "rows": [
+    {
+     "id": "sfx.whoosh-short",
+     "inSfx": true,
+     "seconds": 0.3,
+     "category": "whoosh",
+     "pinned": [
+      0.3,
+      "whoosh"
+     ],
+     "route": {
+      "peak": -13.886592223657885,
+      "sha": "sha256:85435ac8e7f166c53741398915ef9dcbda646459c987b6151c3d77c827976293"
+     },
+     "here": {
+      "sha": "sha256:85435ac8e7f166c53741398915ef9dcbda646459c987b6151c3d77c827976293",
+      "peak": -13.886592223657885
+     }
+    },
+    {
+     "id": "sfx.whoosh",
+     "inSfx": true,
+     "seconds": 0.6,
+     "category": "whoosh",
+     "pinned": [
+      0.6,
+      "whoosh"
+     ],
+     "route": {
+      "peak": -13.293624160616755,
+      "sha": "sha256:3b4b6e98058b516eacea6f57d2fb96cb928f320c5edeb619fc7a0a9fdb8d0175"
+     },
+     "here": {
+      "sha": "sha256:3b4b6e98058b516eacea6f57d2fb96cb928f320c5edeb619fc7a0a9fdb8d0175",
+      "peak": -13.293624160616755
+     }
+    },
+    {
+     "id": "sfx.whoosh-reverse",
+     "inSfx": true,
+     "seconds": 0.8,
+     "category": "whoosh",
+     "pinned": [
+      0.8,
+      "whoosh"
+     ],
+     "route": {
+      "peak": -14.452763274231419,
+      "sha": "sha256:372224ec0f7816104c8615c71986607078f41bb5d430f0014d5e777b10cded7f"
+     },
+     "here": {
+      "sha": "sha256:372224ec0f7816104c8615c71986607078f41bb5d430f0014d5e777b10cded7f",
+      "peak": -14.452763274231419
+     }
+    },
+    {
+     "id": "sfx.whoosh-low",
+     "inSfx": true,
+     "seconds": 0.8,
+     "category": "whoosh",
+     "pinned": [
+      0.8,
+      "whoosh"
+     ],
+     "route": {
+      "peak": -9.289037115726677,
+      "sha": "sha256:0d10c18aefbf376321004cd9475b99da4c20ceaa230d1d378729f4693b71fc8c"
+     },
+     "here": {
+      "sha": "sha256:0d10c18aefbf376321004cd9475b99da4c20ceaa230d1d378729f4693b71fc8c",
+      "peak": -9.289037115726677
+     }
+    },
+    {
+     "id": "sfx.shutter",
+     "inSfx": true,
+     "seconds": 0.16,
+     "category": "ui",
+     "pinned": [
+      0.16,
+      "ui"
+     ],
+     "route": {
+      "peak": -6.141246623291278,
+      "sha": "sha256:f3273af611d736b1fcdea4d90d1038c9ee0d83d1dbc573bc98433a1d263a4357"
+     },
+     "here": {
+      "sha": "sha256:f3273af611d736b1fcdea4d90d1038c9ee0d83d1dbc573bc98433a1d263a4357",
+      "peak": -6.141246623291278
+     }
+    },
+    {
+     "id": "sfx.thud",
+     "inSfx": true,
+     "seconds": 0.4,
+     "category": "impact",
+     "pinned": [
+      0.4,
+      "impact"
+     ],
+     "route": {
+      "peak": -4.355538958805285,
+      "sha": "sha256:9f87be3db20b88089a753686af8fdcacc5af7fa642a2586e560c2b0ad28758a3"
+     },
+     "here": {
+      "sha": "sha256:9f87be3db20b88089a753686af8fdcacc5af7fa642a2586e560c2b0ad28758a3",
+      "peak": -4.355538958805285
+     }
+    },
+    {
+     "id": "sfx.pop",
+     "inSfx": true,
+     "seconds": 0.15,
+     "category": "ui",
+     "pinned": [
+      0.15,
+      "ui"
+     ],
+     "route": {
+      "peak": -5.026342755809189,
+      "sha": "sha256:e6ecd4e387678cacee985bbe05cee7c1a2d4b4511b5e16c79d89e2321def8c47"
+     },
+     "here": {
+      "sha": "sha256:e6ecd4e387678cacee985bbe05cee7c1a2d4b4511b5e16c79d89e2321def8c47",
+      "peak": -5.026342755809189
+     }
+    },
+    {
+     "id": "sfx.chime",
+     "inSfx": true,
+     "seconds": 1.5,
+     "category": "notify",
+     "pinned": [
+      1.5,
+      "notify"
+     ],
+     "route": {
+      "peak": -5.702575320812788,
+      "sha": "sha256:e9c940a18b1adb54cc591d4cc8b72b4f570b181e60f2a17c7aa7cfba049604a0"
+     },
+     "here": {
+      "sha": "sha256:e9c940a18b1adb54cc591d4cc8b72b4f570b181e60f2a17c7aa7cfba049604a0",
+      "peak": -5.702575320812788
+     }
+    },
+    {
+     "id": "sfx.riser-short",
+     "inSfx": true,
+     "seconds": 0.8,
+     "category": "riser",
+     "pinned": [
+      0.8,
+      "riser"
+     ],
+     "route": {
+      "peak": -4.486952092071674,
+      "sha": "sha256:b59391410ad6a9a85ff648235cda079b3cb1c183e4ccb8d5830e8ecc65a99398"
+     },
+     "here": {
+      "sha": "sha256:b59391410ad6a9a85ff648235cda079b3cb1c183e4ccb8d5830e8ecc65a99398",
+      "peak": -4.486952092071674
+     }
+    },
+    {
+     "id": "sfx.riser",
+     "inSfx": true,
+     "seconds": 1.5,
+     "category": "riser",
+     "pinned": [
+      1.5,
+      "riser"
+     ],
+     "route": {
+      "peak": -6.197874585316015,
+      "sha": "sha256:4778f53534b65b17e60aa7a7c32376a617da94e096dd1576dbf7e43ed6171e69"
+     },
+     "here": {
+      "sha": "sha256:4778f53534b65b17e60aa7a7c32376a617da94e096dd1576dbf7e43ed6171e69",
+      "peak": -6.197874585316015
+     }
+    }
+   ]
+  },
+  "D3": {
+   "seconds": 20.5,
+   "transitions": 40,
+   "starts": [
+    0.4,
+    1.9,
+    10.4
+   ],
+   "minGapSeconds": 1.5,
+   "cap": 3,
+   "skippedWhy": [
+    "film-cap",
+    "gap",
+    "window"
+   ],
+   "skipped": 37,
+   "speechSources": [],
+   "createdTrackDuck": null
+  },
+  "D4": {
+   "note": "LABELLED synthetic booth answers through the booth routes; nobody listened",
+   "whooshShortBad": {
+    "used": 0,
+    "inAlternatives": 0,
+    "kinds": [
+     "title:sfx.thud",
+     "transition-move:sfx.whoosh",
+     "transition-flash:sfx.shutter",
+     "title:sfx.thud",
+     "ending:sfx.chime"
+    ]
+   },
+   "allMoveBad": {
+    "moveSuggestions": 0,
+    "droppedBad": 1
+   },
+   "unanswered": {
+    "offered": 0,
+    "apply": [
+     409,
+     "sound_not_heard"
+    ]
+   },
+   "otherBytes": [
+    "unheard",
+    "unheard",
+    "unheard",
+    "unheard",
+    "unheard",
+    "unheard",
+    "unheard",
+    "unheard",
+    "unheard",
+    "unheard"
+   ],
+   "open": {
+    "badReplace": [
+     409,
+     "sound_marked_bad"
+    ],
+    "badOffered": 0,
+    "placed": [
+     {
+      "key": "title:clp_ed206f180f0",
+      "clipId": "clp_91e26a30542",
+      "sfxId": "sfx.thud",
+      "gain": 0.4147,
+      "heard": false
+     }
+    ],
+    "warnings": [
+     {
+      "code": "sound_unheard",
+      "he": "נוספו 1 צלילים של הצעות הסאונד שעוד לא סומנו „טוב“ בתא הבדיקה במחשב הזה (Thud). אפשר לבטל ב־Ctrl+Z.",
+      "en": "Added 1 sound-suggestion sounds not yet marked good in the review booth on this computer (Thud). Undo with Ctrl+Z.",
+      "count": 1,
+      "sounds": "Thud"
+     }
+    ],
+    "openWarningRows": [
+     "sound_unheard"
+    ]
+   }
+  },
+  "D5": {
+   "keys": 4,
+   "revisionBefore": 20,
+   "revisionAfter": 21,
+   "history": [
+    "21 edit user:local apply_sound_suggestions"
+   ],
+   "undo": 200,
+   "undoneSame": true,
+   "redo": 200,
+   "redoneSame": true,
+   "assets": {
+    "afterApply": 1,
+    "afterUndo": 0,
+    "afterRedo": 1,
+    "secondApply": 1,
+    "a": {
+     "before": 1,
+     "afterApply": 1,
+     "afterUndo": 1,
+     "sameDoc": true
+    }
+   },
+   "first": 200,
+   "second": 200,
+   "third": 200
+  },
+  "D6": {
+   "note": "onset = best lag of the normalised cross-correlation with the stored bytes (±3 searched); silence outside every placed sound ±2 samples",
+   "rows": [
+    {
+     "key": "title:clp_3ed27f47190",
+     "sfxId": "sfx.thud",
+     "startSample": 48000,
+     "lag": 0,
+     "corr": 1
+    },
+    {
+     "key": "transition-move:clp_66cad499541",
+     "sfxId": "sfx.whoosh-short",
+     "startSample": 288000,
+     "lag": 0,
+     "corr": 1
+    },
+    {
+     "key": "transition-flash:clp_b3bcd8541e1",
+     "sfxId": "sfx.shutter",
+     "startSample": 581760,
+     "lag": 0,
+     "corr": 1
+    },
+    {
+     "key": "title:clp_81979eaa320",
+     "sfxId": "sfx.thud",
+     "startSample": 960000,
+     "lag": 0,
+     "corr": 1
+    },
+    {
+     "key": "ending:clp_d227d7aab00",
+     "sfxId": "sfx.chime",
+     "startSample": 1584000,
+     "lag": 0,
+     "corr": 1
+    }
+   ],
+   "outsideMaxAbs": 0
+  },
+  "D7": {
+   "note": "loudness target and master limiter absent on the proof copy (checked); sample peak of the effects track alone, not true peak",
+   "settings": {
+    "loudness": null,
+    "limiter": null
+   },
+   "ceilingDbfs": -10,
+   "rows": [
+    {
+     "key": "title:clp_3ed27f47190",
+     "sfxId": "sfx.thud",
+     "peakDbfs": -12.001001994948961
+    },
+    {
+     "key": "transition-move:clp_66cad499541",
+     "sfxId": "sfx.whoosh-short",
+     "peakDbfs": -14.000100374307355
+    },
+    {
+     "key": "transition-flash:clp_b3bcd8541e1",
+     "sfxId": "sfx.shutter",
+     "peakDbfs": -11.999946665424783
+    },
+    {
+     "key": "title:clp_81979eaa320",
+     "sfxId": "sfx.thud",
+     "peakDbfs": -21.999515337009644
+    },
+    {
+     "key": "ending:clp_d227d7aab00",
+     "sfxId": "sfx.chime",
+     "peakDbfs": -15.998959793328682
+    }
+   ]
+  },
+  "D8": {
+   "note": "scale = least-squares gain of the exported sound against stored bytes × stored gain; under the typed phrase expected −10 dB (±0.5), outside 0 (±0.5); sounds across a ramp edge are not judged",
+   "duck": {
+    "sourceTrackIds": [
+     "trk_657e59cd440"
+    ],
+    "reductionDb": 10,
+    "attackMs": 50,
+    "releaseMs": 300
+   },
+   "sources": {
+    "sources": [
+     "trk_657e59cd440"
+    ],
+    "leftOut": [
+     {
+      "trackId": "trk_087fb74af70",
+      "name": "mixed"
+     }
+    ],
+    "speechTrack": "trk_657e59cd440",
+    "cameraTrack": "trk_audio",
+    "mixedTrack": "trk_087fb74af70"
+   },
+   "under": [
+    [
+     "title:clp_81979eaa320",
+     -10
+    ]
+   ],
+   "outside": [
+    [
+     "title:clp_3ed27f47190",
+     0
+    ],
+    [
+     "transition-move:clp_66cad499541",
+     0
+    ],
+    [
+     "transition-flash:clp_b3bcd8541e1",
+     0
+    ],
+    [
+     "ending:clp_d227d7aab00",
+     0
+    ]
+   ],
+   "edge": []
+  },
+  "D10": {
+   "cueGone": [
+    {
+     "clipId": "clp_5c31c7d7406",
+     "key": "transition-move:clp_e4785830f31",
+     "why": "cue-gone"
+    }
+   ],
+   "removedByHand": [
+    "title:clp_fff7aecf4c0"
+   ],
+   "offered": [],
+   "near": [],
+   "rebuild": {
+    "placed": 2,
+    "replacedByRebuild": 5,
+    "protectedOurs": [],
+    "filmCreatedOurs": [],
+    "filmSlotsOurs": [],
+    "soundsUnchanged": true,
+    "soundRunUnchanged": true,
+    "anchorGone": [
+     "title:clp_b0de0a58cf3",
+     "ending:clp_b0de0a58cf4"
+    ],
+    "cueGoneListed": [
+     "title:clp_b0de0a58cf3",
+     "ending:clp_b0de0a58cf4"
+    ],
+    "offeredAfter": 0,
+    "near": []
+   }
+  },
+  "D11": {
+   "guardedRead": {
+    "leaks": [],
+    "contractKeys": "boothItemId/boothBuilt are contract fields of every reader",
+    "guardedNote": true
+   },
+   "guardedApply": {
+    "rest": [
+     403,
+     "owner_required"
+    ],
+    "mcp": true
+   },
+   "propose": {
+    "apply": [
+     403,
+     "insufficient_scope"
+    ],
+    "generic": [
+     403,
+     "forbidden_op"
+    ]
+   },
+   "open": {
+    "isError": false,
+    "events": [
+     {
+      "actor": "agent:local",
+      "ops": [
+       "apply_sound_suggestions"
+      ]
+     }
+    ],
+    "undo": 200,
+    "undoneSame": true
+   }
+  },
+  "UI": [
+   {
+    "id": "D13",
+    "status": "pass",
+    "detail": "strip of 10 tiles before the answers, 5 rows after (equal to the plan), Space toggles the tick, accept = revision 20→21, undo returns the document hash"
+   },
+   {
+    "id": "D9",
+    "status": "pass",
+    "detail": "the plan (5 suggestions) is equal in Chromium and on the server; the ghost's 1 sound clip(s) equal the committed ones by hash, start sample and gain"
+   }
+  ]
+ }
+}

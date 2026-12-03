@@ -1,0 +1,504 @@
+{
+ "when": "2026-12-02T19:59:54.148Z",
+ "exit": 0,
+ "namedPass": 18,
+ "named": 18,
+ "results": [
+  {
+   "check": "1",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 20.6
+  },
+  {
+   "check": "1b",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 4.4
+  },
+  {
+   "check": "2",
+   "part": "core",
+   "verdict": "PASS",
+   "seconds": 0.1
+  },
+  {
+   "check": "3",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 0
+  },
+  {
+   "check": "4",
+   "part": "core",
+   "verdict": "PASS",
+   "seconds": 0
+  },
+  {
+   "check": "5",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 0.2
+  },
+  {
+   "check": "6",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 0.3
+  },
+  {
+   "check": "7",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 4.4
+  },
+  {
+   "check": "8",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 2.3
+  },
+  {
+   "check": "9",
+   "part": "core",
+   "verdict": "PASS",
+   "seconds": 0.1
+  },
+  {
+   "check": "10",
+   "part": "core",
+   "verdict": "PASS",
+   "seconds": 0
+  },
+  {
+   "check": "11",
+   "part": "core",
+   "verdict": "PASS",
+   "seconds": 0
+  },
+  {
+   "check": "12",
+   "part": "core",
+   "verdict": "PASS",
+   "seconds": 0
+  },
+  {
+   "check": "13",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 0.1
+  },
+  {
+   "check": "14",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 9.6
+  },
+  {
+   "check": "15",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 0
+  },
+  {
+   "check": "16",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 0.1
+  },
+  {
+   "check": "17",
+   "part": "ui",
+   "verdict": "PASS",
+   "seconds": 11.8
+  },
+  {
+   "check": "16b",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 1.2
+  },
+  {
+   "check": "16c",
+   "part": "server",
+   "verdict": "PASS",
+   "seconds": 0.6
+  }
+ ],
+ "evidence": {
+  "core": {
+   "2": {
+    "shots": [
+     [
+      0,
+      150
+     ],
+     [
+      150,
+      270
+     ],
+     [
+      270,
+      750
+     ]
+    ],
+    "spans1": [
+     [
+      0,
+      150,
+      [
+       75
+      ]
+     ],
+     [
+      150,
+      270,
+      [
+       210
+      ]
+     ],
+     [
+      270,
+      510,
+      [
+       390
+      ]
+     ],
+     [
+      510,
+      750,
+      [
+       630
+      ]
+     ]
+    ],
+    "keys3": [
+     [
+      37,
+      75,
+      112
+     ],
+     [
+      180,
+      210,
+      240
+     ],
+     [
+      330,
+      390,
+      450
+     ],
+     [
+      570,
+      630,
+      690
+     ]
+    ],
+    "state": "shots_only"
+   },
+   "4": {
+    "u2": [
+     {
+      "frames": [
+       0,
+       150
+      ],
+      "start": {
+       "value": "1",
+       "timescale": 2
+      },
+      "end": {
+       "value": "11",
+       "timescale": 2
+      }
+     },
+     {
+      "frames": [
+       150,
+       270
+      ],
+      "start": {
+       "value": "11",
+       "timescale": 2
+      },
+      "end": {
+       "value": "19",
+       "timescale": 2
+      }
+     },
+     {
+      "frames": [
+       270,
+       510
+      ],
+      "start": {
+       "value": "19",
+       "timescale": 2
+      },
+      "end": {
+       "value": "35",
+       "timescale": 2
+      }
+     },
+     {
+      "frames": [
+       510,
+       750
+      ],
+      "start": {
+       "value": "35",
+       "timescale": 2
+      },
+      "end": {
+       "value": "51",
+       "timescale": 2
+      }
+     }
+    ],
+    "pictureStart": {
+     "value": "1",
+     "timescale": 2
+    }
+   },
+   "9": {
+    "blue": [
+     {
+      "assetId": "ast_u2",
+      "start": {
+       "value": "1",
+       "timescale": 2
+      },
+      "end": {
+       "value": "11",
+       "timescale": 2
+      },
+      "sources": [
+       "seen"
+      ],
+      "snippet": "כפיל בדיקה: תמונה כחולה",
+      "by": "TEST-DOUBLE-describer/1"
+     },
+     {
+      "assetId": "ast_u1",
+      "start": {
+       "value": "0",
+       "timescale": 1
+      },
+      "end": {
+       "value": "5",
+       "timescale": 1
+      },
+      "sources": [
+       "seen"
+      ],
+      "snippet": "כפיל בדיקה: תמונה כחולה",
+      "by": "TEST-DOUBLE-describer/1"
+     }
+    ],
+    "f1_210": [
+     {
+      "assetId": "ast_u1",
+      "start": {
+       "value": "5",
+       "timescale": 1
+      },
+      "end": {
+       "value": "9",
+       "timescale": 1
+      },
+      "sources": [
+       "onscreen"
+      ],
+      "snippet": "כפיל בדיקה: תמונה אדומה",
+      "by": "TEST-DOUBLE-describer/1"
+     }
+    ],
+    "year2025": [
+     [
+      "ast_u2",
+      {
+       "value": "11",
+       "timescale": 2
+      },
+      [
+       "onscreen"
+      ]
+     ],
+     [
+      "ast_u1",
+      {
+       "value": "5",
+       "timescale": 1
+      },
+      [
+       "onscreen"
+      ]
+     ]
+    ],
+    "nothing": [],
+    "heuristic": "word-form matching over a model's text (the labelled double here)"
+   },
+   "10": {
+    "core": "agentAnswerOf passes the notes section unchanged; the server part shows it through find_in_footage for an agent in open and guarded mode",
+    "notes": 2
+   },
+   "11": {
+    "pageRows": [
+     17,
+     17,
+     17,
+     9
+    ],
+    "said": "שלום",
+    "shotsPage1": [
+     [
+      0,
+      "כפיל בדיקה: תמונה כחולה"
+     ],
+     [
+      1,
+      "כפיל בדיקה: תמונה אדומה"
+     ]
+    ],
+    "limits": {
+     "rows": 20,
+     "bytes": 16384,
+     "chars": 6000
+    }
+   },
+   "12": {
+    "state": "stale_model",
+    "foundBy": [
+     "TEST-DOUBLE-describer/1"
+    ],
+    "note": "core computes the state; nothing re-describes (no job here)"
+   }
+  },
+  "server": {
+   "describer": "TEST-DOUBLE-describer/1 (labelled test double; no model was run)",
+   "u2": {
+    "startTime": {
+     "value": "1",
+     "timescale": 2
+    },
+    "cutTimes": [
+     {
+      "value": "11",
+      "timescale": 2
+     },
+     {
+      "value": "19",
+      "timescale": 2
+     }
+    ],
+    "cutFrames": [
+     150,
+     270
+    ],
+    "method": "ffmpeg scene score on the editing proxy (hard cuts only; dissolves are not detected)"
+   },
+   "keys": {
+    "u1": [
+     [
+      37,
+      75,
+      112
+     ],
+     [
+      180,
+      210,
+      240
+     ],
+     [
+      330,
+      390,
+      450
+     ],
+     [
+      570,
+      630,
+      690
+     ]
+    ],
+    "u2": [
+     [
+      37,
+      75,
+      112
+     ],
+     [
+      180,
+      210,
+      240
+     ],
+     [
+      330,
+      390,
+      450
+     ],
+     [
+      570,
+      630,
+      690
+     ]
+    ]
+   },
+   "resume": {
+    "callsAfterRestart": 1,
+    "ledger": [
+     {
+      "id": "job_yBsi7G5bgcM:1",
+      "state": "settled"
+     },
+     {
+      "id": "job_yBsi7G5bgcM:2",
+      "state": "settled"
+     },
+     {
+      "id": "job_yBsi7G5bgcM:3",
+      "state": "settled"
+     },
+     {
+      "id": "job_yBsi7G5bgcM:4",
+      "state": "unknown"
+     },
+     {
+      "id": "job_yBsi7G5bgcM:5",
+      "state": "settled"
+     }
+    ]
+   },
+   "exportWait": {
+    "callsWhileExportActive": 0,
+    "callsAfter": 4
+   },
+   "request": {
+    "system": "You describe still frames from a video or a photo, for search inside a video editor. Describe only what is visible in the frames.\nReply with ONE JSON object and nothing else, with exactly these keys:\n{\"captionHe\": string, \"captionEn\": string, \"tagsHe\": string[], \"tagsEn\": string[], \"onScreenText\": string[], \"shotSize\": \"wide\"|\"medium\"|\"close\"|\"detail\"|null}\ncaptionHe: one sentence in Hebrew, at most 200 characters; captionEn: the same in English. tagsHe / tagsEn: up to 12 short keywords each (objects, places, actions, colours).\nonScreenText: every piece of text that can be read in the frames, copied exactly as written, in its own script, at most 8 items; an empty array when there is none. Copy numbers exactly as shown; do not turn them into dates or years.\nDo not guess who a person is, their name or their age: that cannot be seen. Do not describe what might be said or heard.\nWhen several frames are given they come from one stretch of the same video, in time order; describe the stretch as a whole and mention movement only when the frames show it.",
+    "tools": [],
+    "maxOutputTokens": 800,
+    "cache": false,
+    "parallelToolCalls": false,
+    "text": "3 frames of one stretch, in time order:\nFrame 1 of 3: 00:19.0\nFrame 2 of 3: 00:21.0\nFrame 3 of 3: 00:23.0\nReply with the JSON object only.",
+    "images": 3,
+    "labels": [
+     "00:19.0",
+     "00:21.0",
+     "00:23.0"
+    ]
+   },
+   "spendLimit": {
+    "code": "spend_limit_reached",
+    "message": "this describe job reached its spend limit of 25 cents: 0 cents spent or held, and the next call is estimated at up to 446.35 cents (estimates until settled)",
+    "details": {
+     "limitCents": 25,
+     "spentCents": 0,
+     "nextCallBoundCents": 446.35,
+     "unknownCalls": 0
+    },
+    "hint": "The spans described so far are kept. Start the describe job again to continue from there with a new limit."
+   }
+  },
+  "ui": {}
+ },
+ "note": "SYNTHETIC fixtures only (made by the proof); the describer is the labelled TEST-DOUBLE-describer/1 (plumbing and frame alignment, never quality); no real model was run; timings are one sample each on a shared machine"
+}

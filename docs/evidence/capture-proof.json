@@ -1,0 +1,69 @@
+{
+  "proof": "proof:capture",
+  "date": "2026-12-02",
+  "seconds": 333,
+  "summary": "12 pass, 0 partial, 0 blocked, 0 fail (of 12); one sample each",
+  "machine": "the build container: 4 shared CPUs, headless Chromium with the fake media device flags; STAND-IN screen/microphone/camera where a row says so; nobody here sees or hears anything; not Windows",
+  "rows": [
+    {
+      "id": "1",
+      "status": "pass",
+      "sample": "files: \u001b[22m \u001b[1m\u001b[32m21 passed\u001b[39m\u001b[22m\u001b[90m (21)\u001b[39m; tests: \u001b[22m \u001b[1m\u001b[32m256 passed\u001b[39m\u001b[22m\u001b[90m (256)\u001b[39m"
+    },
+    {
+      "id": "2",
+      "status": "pass",
+      "sample": "recorded file: 120 frames at 30/1, flashes on frames 30 and 75 as predicted; control (plain import): conform null, rate 30/1, 120 frames (not forced to 30/1); one sample"
+    },
+    {
+      "id": "3",
+      "status": "pass",
+      "sample": "camera video/webm;codecs=h264,opus, rate 60/1, duration 4.18 s for wall 4.00 s, ffmpeg libx264 veryfast (recipe conform-rec-1) crf 15, constant rate 60/1 (fps filter), display rotation applied, gridFit false (one sample; the fake camera is not a Windows camera)"
+    },
+    {
+      "id": "4",
+      "status": "pass",
+      "sample": "screen take: surface monitor, mime video/webm;codecs=h264,opus (recorders reported video/webm;codecs=h264,opus), duration 3.10 s, computerSound false"
+    },
+    {
+      "id": "5",
+      "status": "pass",
+      "sample": "placed error 54 ms (limit ±67 ms); control with startOffsetUs zeroed: 595 ms; STAGES (instrument, mode tap, stand-in microphone fed a silent constant from the start): mark 1: A yes, B n/a, W yes, U yes, F yes; mark 2: A yes, B n/a, W yes, U yes, F yes; marks on the page clock 8126, 9326 ms; A {\"loud\":[{\"ctxMs\":3762,\"at\":8162},{\"ctxMs\":4960,\"at\":9367}],\"blocks\":{\"n\":262,\"samples\":536576,\"firstFrame\":1408,\"firstAt\":4508,\"gaps\":[{\"afterFrame\":1408,\"missing\":2176}]}}; B n/a; W {\"loud\":[{\"ctxMs\":3594,\"at\":8153},{\"ctxMs\":3608,\"at\":8203},{\"ctxMs\":4792,\"at\":9363}],\"blocks\":{\"n\":156,\"samples\":318336,\"firstFrame\":0,\"firstAt\":4637,\"gaps\":[{\"afterFrame\":0,\"missing\":1408}]}}; U 4 parts, 318336 samples, loud at 3.562, 4.760 s; page clock: marks expected at 2.944, 4.144 s of the screen file and 3.593, 4.793 s of the voice file; voice file 7.219 s, peak |sample| within ±0.15 s of each expected click 29491, 29491 (detector bar 16000), onsets over 4000 at 3.562, 4.76 s; the stand-in's context at each click [{\"t\":3762,\"state\":\"running\"},{\"t\":4960,\"state\":\"running\"}]; instrument: the stand-in microphone's own path ≈ 10 ms (a click into its destination heard through a second context, median of 3; not corrected for, not gated); {\"realStart\":5177.299999999814,\"marks\":[8125.700000000186,9325.599999999627],\"starts\":[{\"kind\":\"video\",\"event\":5181.4000000003725,\"now\":5181.5999999996275}],\"ctx\":[{\"sr\":44100,\"out\":0.03,\"base\":0.01,\"state\":\"running\"},{\"sr\":44100,\"out\":0.03,\"base\":0.01,\"state\":\"closed\"},{\"sr\":44100,\"out\":0.03,\"base\":0.01,\"state\":\"closed\"}]}; flash at 2.967 s of the screen file, click at 3.562 s of the voice file; recorded offsets screen 0.649 s, voice 0.000 s (the screen recorder was started 700 ms late). STAND-IN screen and microphone; one sample"
+    },
+    {
+      "id": "6",
+      "status": "pass",
+      "sample": "interrupted: true, kept 6.13 s of a 6 s take (limit ≥ 3 s); one sample"
+    },
+    {
+      "id": "7",
+      "status": "pass",
+      "sample": "complete: not interrupted, 12.97 s of about 11 s, one asset; the server was closed and started again in this process on the same data folder and port (not a separate OS process); the owner signed in again through the new launch link in a second tab while the take ran (sessions are in memory)"
+    },
+    {
+      "id": "10",
+      "status": "pass",
+      "sample": "denied (getUserMedia overridden to throw NotAllowedError): «הדפדפן לא קיבל רשות למצלמה. אפשר לאשר בסמל המנעול שליד הכתובת, ואז לנסות שוב.»; recording jobs 5; 0 tracks opened"
+    },
+    {
+      "id": "11",
+      "status": "pass",
+      "sample": "every track readyState ended after: stop: 3 tracks, discard: 3 tracks, countdown cancelled, voice-over stop; one sample"
+    },
+    {
+      "id": "15",
+      "status": "pass",
+      "sample": "inside the window 0,0,243, outside 255,0,4 (STAND-IN solid screen and camera, layout.pip-bottom-left); camera lane 2 directly above screen lane 1; preview equals the still at frame 20"
+    },
+    {
+      "id": "16",
+      "status": "pass",
+      "sample": "2 placed clips and the new lanes removed by ONE Ctrl+Z (3 tracks again); 2 recording assets remain"
+    },
+    {
+      "id": "17",
+      "status": "pass",
+      "sample": "palette opens the dialog with the focus on radio|capture-mode-screen|in; Enter started: the countdown shows; Esc cancelled with every track ended and no job row; no pointer used"
+    }
+  ]
+}

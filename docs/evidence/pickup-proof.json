@@ -1,0 +1,209 @@
+{
+  "proof": "pickup",
+  "at": "2026-12-03T19:10:35.318Z",
+  "counts": {
+    "pass": 17,
+    "fail": 0,
+    "blocked": 0
+  },
+  "notVerified": [
+    "a real iPhone (Safari saving to Files / Photos)",
+    "a real Android phone (Chrome saving to Downloads)",
+    "the Windows Firewall prompt for the pickup port",
+    "a real home Wi-Fi (the door was bound to the admitted 127.0.0.1)"
+  ],
+  "checks": [
+    {
+      "id": "K17",
+      "name": "the palette command «ייצוא לטלפון ב־QR…» (found by typing «לטלפון») opens the export sheet with the «לטלפון ב־QR» tile chosen and its note shown; nothing is exported by the command itself",
+      "status": "pass",
+      "numbers": {
+        "optionText": "ייצוא לטלפון ב־QR…ללא קיצור",
+        "sheetByCommand": true,
+        "chosenByCommand": "true",
+        "noteByCommand": 1
+      }
+    },
+    {
+      "id": "K16",
+      "name": "the sheet's «לאן?» row offers «לטלפון ב־QR» to the owner (before «מותאם אישית»); choosing it shows the note about the code; when that export is ready the pickup dialog opens by itself, with no link made before «הצגת קוד»",
+      "status": "pass",
+      "numbers": {
+        "tiles": [
+          "reels",
+          "youtube",
+          "whatsapp",
+          "computer",
+          "phone",
+          "custom"
+        ],
+        "tileText": "לטלפון ב־QRקוד בסיום",
+        "tileOn": "true",
+        "noteText": "כשהייצוא יסתיים ייפתח חלון עם קוד QR. סורקים אותו במצלמת הטלפון, כשהטלפון מחובר ",
+        "openedByItself": true,
+        "offeredBeforeCode": 0
+      }
+    },
+    {
+      "id": "K1",
+      "name": "the finished export's file card shows «לטלפון ב־QR»; it opens the dialog with the home-network-only sentence above «הצגת קוד», the not-encrypted sentence and «לא נוסה עדיין על טלפון אמיתי»; the export is ≥ 1000 bytes",
+      "status": "pass",
+      "numbers": {
+        "buttonText": "לטלפון ב־QR",
+        "refBytes": 5945
+      }
+    },
+    {
+      "id": "K2",
+      "name": "«הצגת קוד»: the QR on screen, read by jsQR, is exactly the link's url http://127.0.0.1:<port>/#<22 chars>; the status reads «ממתין לטלפון»; the owner's GET …/pickup is no-store",
+      "status": "pass",
+      "numbers": {
+        "decoded": true,
+        "status1": "ממתין לטלפון"
+      }
+    },
+    {
+      "id": "K3",
+      "name": "GET / on the door: 200 text/html, the fixed title, a CSP with exactly two sha256 sources and media-src 'none'; the page holds neither the film's name nor the job id",
+      "status": "pass",
+      "numbers": {
+        "status": 200,
+        "csp": "default-src 'none'; script-src 'sha256-aNs2ETPzcFhJy3Oj1R5K2biJDj/ntMj5Dq/LHCW7MFw='; style-src 'sha256-Y1zzQ8zSZFKMc6siLCxZeFyigbDovWXAw63fvbjgDnc='; connect-src 'self'; img-src data:; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+      }
+    },
+    {
+      "id": "K4",
+      "name": "POST /hello with the QR's token from the phone: 200 with the film's name, mp4, the export's byte count and 2 seconds; no job or project id in the answer",
+      "status": "pass",
+      "numbers": {
+        "status": 200,
+        "name": "יום ההולדת של נועה",
+        "bytes": 5945,
+        "seconds": 2
+      }
+    },
+    {
+      "id": "K5",
+      "name": "one device: the same token from another device answers 409 link_used",
+      "status": "pass",
+      "numbers": {
+        "status": 409
+      }
+    },
+    {
+      "id": "K6",
+      "name": "the file in two Range requests (as a phone resumes): 206 with exact Content-Range; together the bytes equal the export (sha256); video/mp4, attachment with filename*=<name>.mp4 and an ASCII pulseframe-<date>.mp4; the link stays open after the first part",
+      "status": "pass",
+      "numbers": {
+        "p1": 206,
+        "p2": 206,
+        "shaEqual": true,
+        "disposition": "attachment; filename=\"pulseframe-2026-12-03.mp4\"; filename*=UTF-8''%D7%99%D7%95%D7%9D%20%D7%94%D7%94%D7%95%D7%9C%D7%93%D7%AA%20%D7%A9%D7%9C%20%D7%A0%D7%95%D7%A2%D7%94.mp4",
+        "midState": "sending"
+      }
+    },
+    {
+      "id": "K7",
+      "name": "the dialog follows the owner-only event: «נשלח במלואו» with the time; the view is closed/sent with sentInFullAt and bytesSent = size",
+      "status": "pass",
+      "numbers": {
+        "status2": "נשלח במלואו",
+        "device": "נשלח במלואו · 19:10",
+        "after": {
+          "state": "closed",
+          "reason": "sent",
+          "bytesSent": 5945
+        }
+      }
+    },
+    {
+      "id": "K8",
+      "name": "after the download the code refuses: the door's port is closed (TCP connect refused), so neither the token nor the ticket opens anything",
+      "status": "pass",
+      "numbers": {
+        "t2": "refused",
+        "f2": "refused"
+      }
+    },
+    {
+      "id": "K9",
+      "name": "the editor's port: GET /f/<ticket> is not the file; GET /jobs/:id/output with no credential, with the ticket or with the token as a bearer gets 401; the token as the owner key gets no session",
+      "status": "pass",
+      "numbers": {
+        "main": 200,
+        "noCred": 401,
+        "asTicket": 401,
+        "asToken": 401,
+        "session": 401
+      }
+    },
+    {
+      "id": "K10",
+      "name": "an agent bearer gets 403 owner_required on POST, GET and DELETE …/pickup (open mode too: an owner floor); its event stream received no pickup event during the run",
+      "status": "pass",
+      "numbers": {
+        "statuses": [
+          403,
+          403,
+          403
+        ],
+        "agentChunks": 14,
+        "sawPickup": false
+      }
+    },
+    {
+      "id": "K11",
+      "name": "«קוד חדש» shows a new QR; «ביטול הקוד» reads «בוטל»; «סגירה» while the link waits closes it (owner) and the port with it",
+      "status": "pass",
+      "numbers": {
+        "status3": "בוטל",
+        "afterClose": {
+          "state": "closed",
+          "reason": "owner"
+        }
+      }
+    },
+    {
+      "id": "K12",
+      "name": "honest states: an address that is not this computer's home network → 400 invalid_address; a browser-route export → 409 not_sendable browser_route; the port taken → 503 pickup_listen_failed with that port; no home network → 409 no_private_network",
+      "status": "pass",
+      "numbers": {
+        "bad": "invalid_address",
+        "browser": "browser_route",
+        "busy": "pickup_listen_failed",
+        "none": "no_private_network"
+      }
+    },
+    {
+      "id": "K13",
+      "name": "the phone page (iPhone context, he-IL): the address bar ends in \"/\" (the token stripped), the title is fixed without the name, the name and «שמירה לטלפון» show; the download is suggested as <name>.mp4 and its bytes equal the export; the link then closes sent",
+      "status": "pass",
+      "numbers": {
+        "browserLang": "C.UTF-8",
+        "hrefNow": "http://127.0.0.1:33597/",
+        "titleNow": "PULSEFRAME · קבלת קובץ / Receive a file",
+        "shownName": "יום ההולדת של נועה",
+        "suggested": "יום ההולדת של נועה.mp4",
+        "shaEqual": true,
+        "reason": "sent"
+      }
+    },
+    {
+      "id": "K14",
+      "name": "no door answer of the run carried a header of PICKUP_NEVER_HEADERS (Set-Cookie, Access-Control-*, ETag, Server, X-Powered-By, Vary)",
+      "status": "pass",
+      "numbers": {
+        "neverSeen": []
+      }
+    },
+    {
+      "id": "K15",
+      "name": "no [pickup] log line holds an IPv4 address, an id, a token, a ticket or the film's name",
+      "status": "pass",
+      "numbers": {
+        "lines": 20,
+        "leaks": []
+      }
+    }
+  ]
+}

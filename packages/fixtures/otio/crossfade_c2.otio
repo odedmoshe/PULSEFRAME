@@ -1,0 +1,48 @@
+{
+    "OTIO_SCHEMA": "Timeline.1", "metadata": {}, "name": "audio crossfade C2", "global_start_time": null,
+    "tracks": {
+        "OTIO_SCHEMA": "Stack.1", "metadata": {}, "name": "tracks", "source_range": null, "effects": [], "markers": [], "enabled": true,
+        "children": [
+            {
+                "OTIO_SCHEMA": "Track.1", "metadata": {}, "name": "A1", "source_range": null, "effects": [], "markers": [], "enabled": true, "kind": "Audio",
+                "children": [
+                    {
+                        "OTIO_SCHEMA": "Gap.1", "metadata": {}, "name": "", "effects": [], "markers": [], "enabled": true,
+                        "source_range": {"OTIO_SCHEMA": "TimeRange.1",
+                            "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 12.0},
+                            "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0}}
+                    },
+                    {
+                        "OTIO_SCHEMA": "Clip.2", "metadata": {}, "name": "music", "enabled": true, "markers": [], "effects": [],
+                        "source_range": {"OTIO_SCHEMA": "TimeRange.1",
+                            "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 48.0},
+                            "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0}},
+                        "media_references": {"DEFAULT_MEDIA": {"OTIO_SCHEMA": "ExternalReference.1", "metadata": {}, "name": "music.wav", "target_url": "music.wav",
+                            "available_image_bounds": null,
+                            "available_range": {"OTIO_SCHEMA": "TimeRange.1",
+                                "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 240.0},
+                                "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0}}}},
+                        "active_media_reference_key": "DEFAULT_MEDIA"
+                    },
+                    {
+                        "OTIO_SCHEMA": "Transition.1", "metadata": {}, "name": "", "transition_type": "SMPTE_Dissolve",
+                        "in_offset": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0},
+                        "out_offset": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 12.0}
+                    },
+                    {
+                        "OTIO_SCHEMA": "Clip.2", "metadata": {}, "name": "voice", "enabled": true, "markers": [], "effects": [],
+                        "source_range": {"OTIO_SCHEMA": "TimeRange.1",
+                            "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 36.0},
+                            "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 24.0}},
+                        "media_references": {"DEFAULT_MEDIA": {"OTIO_SCHEMA": "ExternalReference.1", "metadata": {}, "name": "voice.wav", "target_url": "voice.wav",
+                            "available_image_bounds": null,
+                            "available_range": {"OTIO_SCHEMA": "TimeRange.1",
+                                "duration": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 240.0},
+                                "start_time": {"OTIO_SCHEMA": "RationalTime.1", "rate": 24.0, "value": 0.0}}}},
+                        "active_media_reference_key": "DEFAULT_MEDIA"
+                    }
+                ]
+            }
+        ]
+    }
+}

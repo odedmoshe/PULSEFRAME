@@ -1,0 +1,2773 @@
+{
+  "ranAt": "2026-12-02T21:55:22.637Z",
+  "result": "PASSED",
+  "machine": {
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "gpu": "none"
+  },
+  "scope": "10 random sessions of 160 steps each, at five frame rates, on synthetic media. Checks that rendering succeeds and has the right shape (frame count, rate, clean decode, equal picture and sound length); it checks that the preview, the server still and the export AGREE on the picture at three frames per project; it does NOT check against an independent reference that the picture or the sound is the right one.",
+  "passed": 2,
+  "total": 2,
+  "rows": [
+    {
+      "seed": 1,
+      "rate": "25/1",
+      "dressing": {
+        "transitionsAdded": 4,
+        "clipsWithCurves": 8,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "grandparents",
+        "variantId": "var_9cd6ee3e830"
+      },
+      "session": {
+        "accepted": 69,
+        "refused": 91,
+        "clips": 20,
+        "frames": 275,
+        "seconds": 11,
+        "formats": 2,
+        "effects": 5,
+        "freezes": 4,
+        "sped": 6,
+        "transitions": 4,
+        "masks": 2,
+        "blends": 1,
+        "captions": 0,
+        "titles": 6
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 3
+      },
+      "export": {
+        "frames": 275,
+        "rate": "25/1",
+        "videoSeconds": 11,
+        "audioSeconds": 11,
+        "bytes": 472018
+      },
+      "features": {
+        "videoClips": 8,
+        "reversed": 0,
+        "speedChanged": 3,
+        "freezeFrames": 4,
+        "withEffects": 4,
+        "withTransition": 4
+      },
+      "pictureFramesCompared": 9,
+      "parity": [
+        {
+          "frame": 71,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "speed",
+            "subject",
+            "transition"
+          ],
+          "stillMeanLevel": 95.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.87
+          }
+        },
+        {
+          "frame": 14,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes"
+          ],
+          "stillMeanLevel": 55.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.12
+          }
+        },
+        {
+          "frame": 32,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask",
+            "speed",
+            "transition"
+          ],
+          "stillMeanLevel": 64.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.87
+          }
+        },
+        {
+          "frame": 38,
+          "features": [
+            "blend",
+            "curves",
+            "freeze",
+            "keyframes",
+            "transition"
+          ],
+          "stillMeanLevel": 48.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.91
+          }
+        },
+        {
+          "frame": 52,
+          "features": [
+            "blend",
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 130.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.13
+          }
+        },
+        {
+          "frame": 5,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes"
+          ],
+          "stillMeanLevel": 48.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.17
+          }
+        },
+        {
+          "frame": 137,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes"
+          ],
+          "stillMeanLevel": 53.3,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.06
+          }
+        },
+        {
+          "frame": 55,
+          "features": [
+            "blend",
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 133,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.13
+          }
+        },
+        {
+          "frame": 220,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.1
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 2,
+      "rate": "24000/1001",
+      "dressing": {
+        "transitionsAdded": 4,
+        "clipsWithCurves": 7,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "calm",
+        "variantId": "var_a6f0fd77540"
+      },
+      "session": {
+        "accepted": 80,
+        "refused": 80,
+        "clips": 19,
+        "frames": 396,
+        "seconds": 16.52,
+        "formats": 1,
+        "effects": 3,
+        "freezes": 2,
+        "sped": 4,
+        "transitions": 4,
+        "masks": 6,
+        "blends": 1,
+        "captions": 0,
+        "titles": 2
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 3
+      },
+      "export": {
+        "frames": 396,
+        "rate": "24000/1001",
+        "videoSeconds": 16.517,
+        "audioSeconds": 16.516,
+        "bytes": 724993
+      },
+      "features": {
+        "videoClips": 7,
+        "reversed": 0,
+        "speedChanged": 2,
+        "freezeFrames": 2,
+        "withEffects": 3,
+        "withTransition": 4
+      },
+      "pictureFramesCompared": 8,
+      "parity": [
+        {
+          "frame": 283,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 54.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.77
+          }
+        },
+        {
+          "frame": 168,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed",
+            "subject"
+          ],
+          "stillMeanLevel": 74.3,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.24
+          }
+        },
+        {
+          "frame": 178,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed",
+            "subject",
+            "transition"
+          ],
+          "stillMeanLevel": 81.8,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.53
+          }
+        },
+        {
+          "frame": 158,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 73.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.15
+          }
+        },
+        {
+          "frame": 281,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 66.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.15
+          }
+        },
+        {
+          "frame": 198,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 64.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.96
+          }
+        },
+        {
+          "frame": 138,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 57.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.98
+          }
+        },
+        {
+          "frame": 257,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "subject",
+            "transition"
+          ],
+          "stillMeanLevel": 74.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.14
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 3,
+      "rate": "30000/1001",
+      "dressing": {
+        "transitionsAdded": 2,
+        "clipsWithCurves": 10,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "grandparents",
+        "variantId": "var_ec50c0abff0"
+      },
+      "session": {
+        "accepted": 73,
+        "refused": 87,
+        "clips": 21,
+        "frames": 290,
+        "seconds": 9.68,
+        "formats": 2,
+        "effects": 8,
+        "freezes": 0,
+        "sped": 0,
+        "transitions": 2,
+        "masks": 2,
+        "blends": 1,
+        "captions": 1,
+        "titles": 2
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 3
+      },
+      "export": {
+        "frames": 290,
+        "rate": "30000/1001",
+        "videoSeconds": 9.676,
+        "audioSeconds": 9.676,
+        "bytes": 605563
+      },
+      "features": {
+        "videoClips": 10,
+        "reversed": 0,
+        "speedChanged": 0,
+        "freezeFrames": 0,
+        "withEffects": 7,
+        "withTransition": 2
+      },
+      "pictureFramesCompared": 6,
+      "parity": [
+        {
+          "frame": 266,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "transition"
+          ],
+          "stillMeanLevel": 72.3,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.38
+          }
+        },
+        {
+          "frame": 105,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 55,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.05
+          }
+        },
+        {
+          "frame": 153,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 87.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.72
+          }
+        },
+        {
+          "frame": 145,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 70.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.62
+          }
+        },
+        {
+          "frame": 232,
+          "features": [
+            "blend",
+            "curves",
+            "keyframes"
+          ],
+          "stillMeanLevel": 84.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.55
+          }
+        },
+        {
+          "frame": 101,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 59.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.07
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 4,
+      "rate": "60/1",
+      "dressing": {
+        "transitionsAdded": 6,
+        "clipsWithCurves": 12,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "calm",
+        "variantId": "var_d7a31b7cdd0"
+      },
+      "session": {
+        "accepted": 77,
+        "refused": 83,
+        "clips": 33,
+        "frames": 1258,
+        "seconds": 20.97,
+        "formats": 1,
+        "effects": 10,
+        "freezes": 1,
+        "sped": 13,
+        "transitions": 6,
+        "masks": 8,
+        "blends": 1,
+        "captions": 1,
+        "titles": 4
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 4
+      },
+      "export": {
+        "frames": 1258,
+        "rate": "60/1",
+        "videoSeconds": 20.967,
+        "audioSeconds": 20.966,
+        "bytes": 1321207
+      },
+      "features": {
+        "videoClips": 12,
+        "reversed": 0,
+        "speedChanged": 6,
+        "freezeFrames": 1,
+        "withEffects": 8,
+        "withTransition": 6
+      },
+      "pictureFramesCompared": 9,
+      "parity": [
+        {
+          "frame": 149,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed"
+          ],
+          "stillMeanLevel": 80.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.31
+          }
+        },
+        {
+          "frame": 324,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed",
+            "subject"
+          ],
+          "stillMeanLevel": 92.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.56
+          }
+        },
+        {
+          "frame": 235,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed",
+            "subject",
+            "transition"
+          ],
+          "stillMeanLevel": 62.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.54
+          }
+        },
+        {
+          "frame": 423,
+          "features": [
+            "blend",
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed",
+            "transition"
+          ],
+          "stillMeanLevel": 93.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.57
+          }
+        },
+        {
+          "frame": 333,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed",
+            "subject"
+          ],
+          "stillMeanLevel": 79.8,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.59
+          }
+        },
+        {
+          "frame": 48,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes"
+          ],
+          "stillMeanLevel": 85.8,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.98
+          }
+        },
+        {
+          "frame": 629,
+          "features": [
+            "blend",
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed"
+          ],
+          "stillMeanLevel": 90.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.33
+          }
+        },
+        {
+          "frame": 251,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "speed",
+            "subject"
+          ],
+          "stillMeanLevel": 79,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.66
+          }
+        },
+        {
+          "frame": 1006,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask",
+            "speed"
+          ],
+          "stillMeanLevel": 75.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.39
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 5,
+      "rate": "30/1",
+      "dressing": {
+        "transitionsAdded": 0,
+        "clipsWithCurves": 5,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "grandparents",
+        "variantId": "var_c0cb5408a10"
+      },
+      "session": {
+        "accepted": 82,
+        "refused": 78,
+        "clips": 16,
+        "frames": 589,
+        "seconds": 19.63,
+        "formats": 1,
+        "effects": 3,
+        "freezes": 1,
+        "sped": 6,
+        "transitions": 0,
+        "masks": 2,
+        "blends": 1,
+        "captions": 0,
+        "titles": 5
+      },
+      "preflight": {
+        "blockers": 1,
+        "warnings": 4
+      },
+      "fieldTitlesMadePlain": {
+        "refusal": "people_scope_required",
+        "titles": [
+          "clp_57b6b40d700"
+        ]
+      },
+      "export": {
+        "frames": 589,
+        "rate": "30/1",
+        "videoSeconds": 19.633,
+        "audioSeconds": 19.633,
+        "bytes": 406227
+      },
+      "features": {
+        "videoClips": 5,
+        "reversed": 0,
+        "speedChanged": 3,
+        "freezeFrames": 1,
+        "withEffects": 3,
+        "withTransition": 0
+      },
+      "pictureFramesCompared": 7,
+      "parity": [
+        {
+          "frame": 82,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "speed",
+            "subject"
+          ],
+          "stillMeanLevel": 26.3,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.04
+          }
+        },
+        {
+          "frame": 94,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask",
+            "speed"
+          ],
+          "stillMeanLevel": 8.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.7
+          }
+        },
+        {
+          "frame": 79,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "speed",
+            "subject"
+          ],
+          "stillMeanLevel": 26.5,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.21
+          }
+        },
+        {
+          "frame": 90,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask",
+            "speed"
+          ],
+          "stillMeanLevel": 6.9,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.54
+          }
+        },
+        {
+          "frame": 117,
+          "features": [
+            "blend",
+            "curves",
+            "keyframes",
+            "mask",
+            "speed"
+          ],
+          "stillMeanLevel": 30.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.54
+          }
+        },
+        {
+          "frame": 206,
+          "features": [],
+          "stillMeanLevel": 1.9,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.02
+          }
+        },
+        {
+          "frame": 58,
+          "features": [],
+          "stillMeanLevel": 1.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.01
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 6,
+      "rate": "25/1",
+      "dressing": {
+        "transitionsAdded": 4,
+        "clipsWithCurves": 8,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "calm",
+        "variantId": "var_4bdcecdde30"
+      },
+      "session": {
+        "accepted": 76,
+        "refused": 84,
+        "clips": 21,
+        "frames": 630,
+        "seconds": 25.2,
+        "formats": 1,
+        "effects": 6,
+        "freezes": 3,
+        "sped": 0,
+        "transitions": 4,
+        "masks": 3,
+        "blends": 1,
+        "captions": 0,
+        "titles": 1
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 7
+      },
+      "export": {
+        "frames": 630,
+        "rate": "25/1",
+        "videoSeconds": 25.2,
+        "audioSeconds": 25.2,
+        "bytes": 2341994
+      },
+      "features": {
+        "videoClips": 8,
+        "reversed": 0,
+        "speedChanged": 0,
+        "freezeFrames": 3,
+        "withEffects": 5,
+        "withTransition": 4
+      },
+      "pictureFramesCompared": 9,
+      "parity": [
+        {
+          "frame": 105,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 48.9,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.8
+          }
+        },
+        {
+          "frame": 135,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 70.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.25
+          }
+        },
+        {
+          "frame": 104,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 53.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.62
+          }
+        },
+        {
+          "frame": 114,
+          "features": [
+            "blend",
+            "curves",
+            "keyframes",
+            "transition"
+          ],
+          "stillMeanLevel": 70.3,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.33
+          }
+        },
+        {
+          "frame": 173,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "mask",
+            "subject"
+          ],
+          "stillMeanLevel": 112.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 2.56
+          }
+        },
+        {
+          "frame": 144,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 89.3,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.41
+          }
+        },
+        {
+          "frame": 315,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 79.5,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.15
+          }
+        },
+        {
+          "frame": 126,
+          "features": [
+            "blend",
+            "curves",
+            "effect",
+            "keyframes"
+          ],
+          "stillMeanLevel": 122.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.45
+          }
+        },
+        {
+          "frame": 220,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 125.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 2.45
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 7,
+      "rate": "24000/1001",
+      "dressing": {
+        "transitionsAdded": 3,
+        "clipsWithCurves": 10,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "grandparents",
+        "variantId": "var_b1205d028d0"
+      },
+      "session": {
+        "accepted": 76,
+        "refused": 84,
+        "clips": 28,
+        "frames": 430,
+        "seconds": 17.93,
+        "formats": 1,
+        "effects": 8,
+        "freezes": 3,
+        "sped": 4,
+        "transitions": 3,
+        "masks": 4,
+        "blends": 1,
+        "captions": 0,
+        "titles": 1
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 4
+      },
+      "export": {
+        "frames": 430,
+        "rate": "24000/1001",
+        "videoSeconds": 17.935,
+        "audioSeconds": 17.934,
+        "bytes": 1620869
+      },
+      "features": {
+        "videoClips": 10,
+        "reversed": 0,
+        "speedChanged": 0,
+        "freezeFrames": 3,
+        "withEffects": 6,
+        "withTransition": 3
+      },
+      "pictureFramesCompared": 8,
+      "parity": [
+        {
+          "frame": 22,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 50.4,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.77
+          }
+        },
+        {
+          "frame": 277,
+          "features": [
+            "blend",
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 225.9,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.93
+          }
+        },
+        {
+          "frame": 132,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 217.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.83
+          }
+        },
+        {
+          "frame": 56,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask",
+            "subject"
+          ],
+          "stillMeanLevel": 78.9,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.19
+          }
+        },
+        {
+          "frame": 131,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 217.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.82
+          }
+        },
+        {
+          "frame": 215,
+          "features": [],
+          "stillMeanLevel": 217.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.81
+          }
+        },
+        {
+          "frame": 86,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 214.9,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.78
+          }
+        },
+        {
+          "frame": 344,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 215.8,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.75
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 8,
+      "rate": "30000/1001",
+      "dressing": {
+        "transitionsAdded": 0,
+        "clipsWithCurves": 1,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "calm",
+        "variantId": "var_03cd775f180"
+      },
+      "session": {
+        "accepted": 57,
+        "refused": 103,
+        "clips": 11,
+        "frames": 358,
+        "seconds": 11.95,
+        "formats": 1,
+        "effects": 11,
+        "freezes": 0,
+        "sped": 0,
+        "transitions": 0,
+        "masks": 0,
+        "blends": 1,
+        "captions": 0,
+        "titles": 5
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 2
+      },
+      "export": {
+        "frames": 358,
+        "rate": "30000/1001",
+        "videoSeconds": 11.945,
+        "audioSeconds": 11.945,
+        "bytes": 156870
+      },
+      "features": {
+        "videoClips": 1,
+        "reversed": 0,
+        "speedChanged": 0,
+        "freezeFrames": 0,
+        "withEffects": 1,
+        "withTransition": 0
+      },
+      "pictureFramesCompared": 4,
+      "parity": [
+        {
+          "frame": 92,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 61.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.69
+          }
+        },
+        {
+          "frame": 125,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 43.8,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.24
+          }
+        },
+        {
+          "frame": 96,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 88.5,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.75
+          }
+        },
+        {
+          "frame": 153,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 86.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.65
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 9,
+      "rate": "60/1",
+      "dressing": {
+        "transitionsAdded": 1,
+        "clipsWithCurves": 3,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "grandparents",
+        "variantId": "var_22dc50642f0"
+      },
+      "session": {
+        "accepted": 88,
+        "refused": 72,
+        "clips": 11,
+        "frames": 738,
+        "seconds": 12.3,
+        "formats": 1,
+        "effects": 4,
+        "freezes": 2,
+        "sped": 1,
+        "transitions": 2,
+        "masks": 1,
+        "blends": 1,
+        "captions": 0,
+        "titles": 2
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 5
+      },
+      "export": {
+        "frames": 738,
+        "rate": "60/1",
+        "videoSeconds": 12.3,
+        "audioSeconds": 12.3,
+        "bytes": 277328
+      },
+      "features": {
+        "videoClips": 3,
+        "reversed": 0,
+        "speedChanged": 0,
+        "freezeFrames": 2,
+        "withEffects": 2,
+        "withTransition": 2
+      },
+      "pictureFramesCompared": 9,
+      "parity": [
+        {
+          "frame": 182,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 60,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.19
+          }
+        },
+        {
+          "frame": 374,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes"
+          ],
+          "stillMeanLevel": 62.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 1.22
+          }
+        },
+        {
+          "frame": 346,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "transition"
+          ],
+          "stillMeanLevel": 14.3,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.4
+          }
+        },
+        {
+          "frame": 410,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 45.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.95
+          }
+        },
+        {
+          "frame": 163,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 30.9,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.59
+          }
+        },
+        {
+          "frame": 355,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes"
+          ],
+          "stillMeanLevel": 30.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.54
+          }
+        },
+        {
+          "frame": 369,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes"
+          ],
+          "stillMeanLevel": 39,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.6
+          }
+        },
+        {
+          "frame": 199,
+          "features": [
+            "curves",
+            "effect",
+            "freeze",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 35.6,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.75
+          }
+        },
+        {
+          "frame": 428,
+          "features": [
+            "curves",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 43,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.99
+          }
+        }
+      ],
+      "outcome": "renders"
+    },
+    {
+      "seed": 10,
+      "rate": "30/1",
+      "dressing": {
+        "transitionsAdded": 1,
+        "clipsWithCurves": 2,
+        "curveRefusals": [],
+        "behindTitles": 1,
+        "behindRefusals": []
+      },
+      "audienceVersion": {
+        "profile": "calm",
+        "variantId": "var_56135317410"
+      },
+      "session": {
+        "accepted": 60,
+        "refused": 100,
+        "clips": 12,
+        "frames": 498,
+        "seconds": 16.6,
+        "formats": 2,
+        "effects": 1,
+        "freezes": 1,
+        "sped": 2,
+        "transitions": 1,
+        "masks": 1,
+        "blends": 0,
+        "captions": 1,
+        "titles": 3
+      },
+      "preflight": {
+        "blockers": 0,
+        "warnings": 6
+      },
+      "export": {
+        "frames": 498,
+        "rate": "30/1",
+        "videoSeconds": 16.6,
+        "audioSeconds": 16.6,
+        "bytes": 346983
+      },
+      "features": {
+        "videoClips": 2,
+        "reversed": 0,
+        "speedChanged": 0,
+        "freezeFrames": 1,
+        "withEffects": 1,
+        "withTransition": 1
+      },
+      "pictureFramesCompared": 7,
+      "parity": [
+        {
+          "frame": 360,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask"
+          ],
+          "stillMeanLevel": 37.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.9
+          }
+        },
+        {
+          "frame": 353,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 65.8,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.44
+          }
+        },
+        {
+          "frame": 296,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 104.8,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.69
+          }
+        },
+        {
+          "frame": 354,
+          "features": [
+            "curves",
+            "freeze",
+            "keyframes",
+            "mask",
+            "transition"
+          ],
+          "stillMeanLevel": 30.1,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.5
+          }
+        },
+        {
+          "frame": 249,
+          "features": [],
+          "stillMeanLevel": 5.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.19
+          }
+        },
+        {
+          "frame": 323,
+          "features": [
+            "curves",
+            "effect",
+            "keyframes",
+            "subject"
+          ],
+          "stillMeanLevel": 84.2,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.52
+          }
+        },
+        {
+          "frame": 214,
+          "features": [],
+          "stillMeanLevel": 2.7,
+          "painted": true,
+          "previewSize": "640x360",
+          "previewVsStill": {
+            "mean": 0,
+            "worst": 0
+          },
+          "exportVsStill": {
+            "mean": 0.17
+          }
+        }
+      ],
+      "outcome": "renders"
+    }
+  ],
+  "checks": [
+    {
+      "name": "every project produced by a random editing session renders: stills, picture+sound export with exactly the timeline's frames, sound-only export, preflight, linked formats (10 of 10 sessions rendered; 0 had an empty timeline)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "on the rendered projects the paused editor preview equals the server still (mean difference ≤ 0.5 of 255) and the exported frame is close to it (≤ 6) at frames that contain a picture (76 frames compared in 10 projects; frames per feature on the picture: {\"curves\":71,\"effect\":51,\"freeze\":25,\"keyframes\":71,\"speed\":17,\"subject\":33,\"transition\":19,\"mask\":34,\"blend\":10})",
+      "ok": true,
+      "detail": [
+        {
+          "seed": 1,
+          "frames": [
+            {
+              "frame": 71,
+              "level": 95.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.87
+            },
+            {
+              "frame": 14,
+              "level": 55.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.12
+            },
+            {
+              "frame": 32,
+              "level": 64.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.87
+            },
+            {
+              "frame": 38,
+              "level": 48.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.91
+            },
+            {
+              "frame": 52,
+              "level": 130.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.13
+            },
+            {
+              "frame": 5,
+              "level": 48.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.17
+            },
+            {
+              "frame": 137,
+              "level": 53.3,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.06
+            },
+            {
+              "frame": 55,
+              "level": 133,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.13
+            },
+            {
+              "frame": 220,
+              "level": 2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.1
+            }
+          ]
+        },
+        {
+          "seed": 2,
+          "frames": [
+            {
+              "frame": 283,
+              "level": 54.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.77
+            },
+            {
+              "frame": 168,
+              "level": 74.3,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.24
+            },
+            {
+              "frame": 178,
+              "level": 81.8,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.53
+            },
+            {
+              "frame": 158,
+              "level": 73.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.15
+            },
+            {
+              "frame": 281,
+              "level": 66.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.15
+            },
+            {
+              "frame": 198,
+              "level": 64.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.96
+            },
+            {
+              "frame": 138,
+              "level": 57.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.98
+            },
+            {
+              "frame": 257,
+              "level": 74.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.14
+            }
+          ]
+        },
+        {
+          "seed": 3,
+          "frames": [
+            {
+              "frame": 266,
+              "level": 72.3,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.38
+            },
+            {
+              "frame": 105,
+              "level": 55,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.05
+            },
+            {
+              "frame": 153,
+              "level": 87.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.72
+            },
+            {
+              "frame": 145,
+              "level": 70.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.62
+            },
+            {
+              "frame": 232,
+              "level": 84.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.55
+            },
+            {
+              "frame": 101,
+              "level": 59.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.07
+            }
+          ]
+        },
+        {
+          "seed": 4,
+          "frames": [
+            {
+              "frame": 149,
+              "level": 80.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.31
+            },
+            {
+              "frame": 324,
+              "level": 92.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.56
+            },
+            {
+              "frame": 235,
+              "level": 62.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.54
+            },
+            {
+              "frame": 423,
+              "level": 93.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.57
+            },
+            {
+              "frame": 333,
+              "level": 79.8,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.59
+            },
+            {
+              "frame": 48,
+              "level": 85.8,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.98
+            },
+            {
+              "frame": 629,
+              "level": 90.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.33
+            },
+            {
+              "frame": 251,
+              "level": 79,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.66
+            },
+            {
+              "frame": 1006,
+              "level": 75.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.39
+            }
+          ]
+        },
+        {
+          "seed": 5,
+          "frames": [
+            {
+              "frame": 82,
+              "level": 26.3,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.04
+            },
+            {
+              "frame": 94,
+              "level": 8.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.7
+            },
+            {
+              "frame": 79,
+              "level": 26.5,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.21
+            },
+            {
+              "frame": 90,
+              "level": 6.9,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.54
+            },
+            {
+              "frame": 117,
+              "level": 30.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.54
+            },
+            {
+              "frame": 206,
+              "level": 1.9,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.02
+            },
+            {
+              "frame": 58,
+              "level": 1.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.01
+            }
+          ]
+        },
+        {
+          "seed": 6,
+          "frames": [
+            {
+              "frame": 105,
+              "level": 48.9,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.8
+            },
+            {
+              "frame": 135,
+              "level": 70.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.25
+            },
+            {
+              "frame": 104,
+              "level": 53.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.62
+            },
+            {
+              "frame": 114,
+              "level": 70.3,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.33
+            },
+            {
+              "frame": 173,
+              "level": 112.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 2.56
+            },
+            {
+              "frame": 144,
+              "level": 89.3,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.41
+            },
+            {
+              "frame": 315,
+              "level": 79.5,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.15
+            },
+            {
+              "frame": 126,
+              "level": 122.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.45
+            },
+            {
+              "frame": 220,
+              "level": 125.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 2.45
+            }
+          ]
+        },
+        {
+          "seed": 7,
+          "frames": [
+            {
+              "frame": 22,
+              "level": 50.4,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.77
+            },
+            {
+              "frame": 277,
+              "level": 225.9,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.93
+            },
+            {
+              "frame": 132,
+              "level": 217.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.83
+            },
+            {
+              "frame": 56,
+              "level": 78.9,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.19
+            },
+            {
+              "frame": 131,
+              "level": 217.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.82
+            },
+            {
+              "frame": 215,
+              "level": 217.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.81
+            },
+            {
+              "frame": 86,
+              "level": 214.9,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.78
+            },
+            {
+              "frame": 344,
+              "level": 215.8,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.75
+            }
+          ]
+        },
+        {
+          "seed": 8,
+          "frames": [
+            {
+              "frame": 92,
+              "level": 61.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.69
+            },
+            {
+              "frame": 125,
+              "level": 43.8,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.24
+            },
+            {
+              "frame": 96,
+              "level": 88.5,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.75
+            },
+            {
+              "frame": 153,
+              "level": 86.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.65
+            }
+          ]
+        },
+        {
+          "seed": 9,
+          "frames": [
+            {
+              "frame": 182,
+              "level": 60,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.19
+            },
+            {
+              "frame": 374,
+              "level": 62.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 1.22
+            },
+            {
+              "frame": 346,
+              "level": 14.3,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.4
+            },
+            {
+              "frame": 410,
+              "level": 45.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.95
+            },
+            {
+              "frame": 163,
+              "level": 30.9,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.59
+            },
+            {
+              "frame": 355,
+              "level": 30.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.54
+            },
+            {
+              "frame": 369,
+              "level": 39,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.6
+            },
+            {
+              "frame": 199,
+              "level": 35.6,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.75
+            },
+            {
+              "frame": 428,
+              "level": 43,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.99
+            }
+          ]
+        },
+        {
+          "seed": 10,
+          "frames": [
+            {
+              "frame": 360,
+              "level": 37.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.9
+            },
+            {
+              "frame": 353,
+              "level": 65.8,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.44
+            },
+            {
+              "frame": 296,
+              "level": 104.8,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.69
+            },
+            {
+              "frame": 354,
+              "level": 30.1,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.5
+            },
+            {
+              "frame": 249,
+              "level": 5.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.19
+            },
+            {
+              "frame": 323,
+              "level": 84.2,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.52
+            },
+            {
+              "frame": 214,
+              "level": 2.7,
+              "preview": {
+                "mean": 0,
+                "worst": 0
+              },
+              "export": 0.17
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

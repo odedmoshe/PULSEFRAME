@@ -1,0 +1,45 @@
+{
+  "ranAt": "2026-12-02T20:26:39.766Z",
+  "machine": {
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCpus": 4,
+    "memoryGiB": 15.7,
+    "gpu": "none"
+  },
+  "fixture": {
+    "seconds": 600,
+    "frames": 18000,
+    "size": "640x360",
+    "fps": "30/1",
+    "bytes": 7730745,
+    "generateSeconds": 171.4
+  },
+  "edit": {
+    "removedFrames": 1121,
+    "atFrame": 7207,
+    "outputFrames": 16879
+  },
+  "export": {
+    "wallSeconds": 785.2,
+    "realtimeFactor": 0.72,
+    "frames": 16879,
+    "renderStageMs": {
+      "draw": 73610,
+      "readback": 14552,
+      "upload": 679130
+    },
+    "bytes": 7912628
+  },
+  "sync": {
+    "flashesDetected": 563,
+    "beepsDetected": 563,
+    "expectedEventsApprox": 562,
+    "maxAbsOffsetMs": 0.063,
+    "meanOffsetMs": 0.063,
+    "driftFirstThirdToLastThirdMs": 0,
+    "frameMs": 33.333
+  },
+  "pass": true,
+  "criteria": "frame count exact; every flash has a beep within one frame (33.3 ms); mean offset of the last third differs from the first third by < 1 ms (no cumulative drift)"
+}

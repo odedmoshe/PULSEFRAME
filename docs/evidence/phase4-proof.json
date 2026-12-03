@@ -1,0 +1,295 @@
+{
+  "ranAt": "2026-12-03T06:09:25.542Z",
+  "result": "PASSED",
+  "machine": {
+    "platform": "Linux 6.18.44-fc-v1157 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCpus": 4,
+    "memoryGiB": 15.7,
+    "gpu": "none"
+  },
+  "measurements": {
+    "formats": {
+      "mp4Draft": {
+        "wall": 1.07,
+        "bytes": 12789,
+        "estimate": null
+      },
+      "webm": {
+        "wall": 1.525,
+        "bytes": 54848,
+        "estimate": null
+      },
+      "wav": {
+        "wall": 0.255
+      },
+      "png": {
+        "wall": 0.507
+      }
+    },
+    "cancel": {
+      "stageAtCancel": "rendering 9/600",
+      "msToCanceled": 29
+    },
+    "longExport": {
+      "frames": 600,
+      "size": "1920x1080",
+      "wallSeconds": 32.588,
+      "realtimeFactor": 0.6137228427642076,
+      "renderStageMs": {
+        "draw": 8662,
+        "readback": 3685,
+        "upload": 12680
+      },
+      "bytes": 747124,
+      "estimateBytes": null
+    },
+    "cancelAtRenderStart": {
+      "stageAtCancel": "rendering 0/600",
+      "msToCanceled": 18
+    },
+    "photosensitivity": {
+      "flashing": {
+        "verdict": "fail",
+        "frames": 150,
+        "ranges": [
+          {
+            "fromSeconds": 0.6333333333333333,
+            "toSeconds": 4.3,
+            "kind": "general",
+            "flashesPerSecond": 5,
+            "busiestCellFlashesPerSecond": 5,
+            "area": 1
+          }
+        ]
+      },
+      "calm": "pass"
+    }
+  },
+  "notDone": [
+    "browser export route",
+    "GIF/animated WebP",
+    "subtitle sidecars",
+    "project archive",
+    "batch variants",
+    "checkpoint/resume of a partially rendered job (a retry restarts from frame 0)"
+  ],
+  "checks": [
+    {
+      "name": "plan lists exact dependencies: asset content hash, bundled font files with SHA-256, engine versions, output geometry",
+      "ok": true,
+      "detail": {
+        "fonts": [
+          "heebo-hebrew-400-normal-CVTJgQVK.woff2",
+          "heebo-hebrew-700-normal-BmueYKsA.woff2",
+          "heebo-latin-400-normal-BGyEuwIV.woff2",
+          "heebo-latin-700-normal-PoyjiH5f.woff2"
+        ],
+        "engine": {
+          "compositor": "canvas2d/1",
+          "evaluator": "evaluate/1",
+          "audio": "plan/2 voice/1",
+          "fontFamilies": [
+            "Heebo",
+            "Rubik",
+            "Assistant",
+            "Frank Ruhl Libre",
+            "Secular One",
+            "Suez One",
+            "David Libre",
+            "Karantina",
+            "Amatic SC",
+            "Fredoka",
+            "Gveret Levin"
+          ],
+          "schemaVersion": 3
+        }
+      }
+    },
+    {
+      "name": "no size is given as a figure before one was measured: bytes null, and the basis says why",
+      "ok": true,
+      "detail": {
+        "bytes": null,
+        "basis": "not estimated: no export of this project at this format, quality, picture size and frame rate has finished yet (the size is measured from one; a fixed rule would only guess)"
+      }
+    },
+    {
+      "name": "planning started nothing",
+      "ok": true,
+      "detail": {
+        "historyBeforePlan": 3,
+        "after": 3
+      }
+    },
+    {
+      "name": "missing font: export is refused with a typed render blocker instead of silently falling back",
+      "ok": true,
+      "detail": [
+        {
+          "code": "missing_font",
+          "message": "font \"Not Installed Sans\" is not bundled with the renderer; text would silently fall back",
+          "ids": []
+        }
+      ]
+    },
+    {
+      "name": "a blocker outside the exported range does not block that range",
+      "ok": true
+    },
+    {
+      "name": "missing media: refused with the asset named",
+      "ok": true
+    },
+    {
+      "name": "bad options are rejected before any job exists",
+      "ok": true
+    },
+    {
+      "name": "MP4 range [45,75) at half size, draft: exactly 30 frames, 320x180, each showing source frames 45..74",
+      "ok": true,
+      "detail": {
+        "codes": [
+          45,
+          74
+        ],
+        "bytes": 12789,
+        "estimate": {
+          "bytes": null,
+          "basis": "not estimated: no export of this project at this format, quality, picture size and frame rate has finished yet (the size is measured from one; a fixed rule would only guess)",
+          "actualBytes": 12789
+        }
+      }
+    },
+    {
+      "name": "after it, the plan at the same settings scales that file's measured bytes per frame (60 frames = twice its 30), and names it",
+      "ok": true,
+      "detail": {
+        "replanned": {
+          "bytes": 25578,
+          "basis": "measured: the last finished export of this project at the same format, quality, picture size and frame rate made 12789 bytes for 30 frames; scaled by this export's frame count. A different picture makes a different size",
+          "from": {
+            "jobId": "job_DkBsX5ddTxA",
+            "frames": 30,
+            "bytes": 12789
+          }
+        },
+        "measuredBytes": 12789
+      }
+    },
+    {
+      "name": "range audio is cut by absolute samples: 1.000 s, and the beep of second 2 lands 0.5 s into the range",
+      "ok": true,
+      "detail": {
+        "audioSeconds": "1.000000"
+      }
+    },
+    {
+      "name": "WebM VP9 + Opus: validated codecs, 60 frames, every frame the right source frame",
+      "ok": true,
+      "detail": {
+        "error": null,
+        "bytes": 54848
+      }
+    },
+    {
+      "name": "WAV audio-only: exact sample count for the range (2 s = 96,000 samples) without rendering video",
+      "ok": true,
+      "detail": {
+        "audioCodec": "pcm_s16le",
+        "audioSampleRate": 48000,
+        "channels": 2,
+        "samples": 96000,
+        "expectedSamples": 96000
+      }
+    },
+    {
+      "name": "PNG still of frame 50: correct source frame, and byte-identical pixels to the agent render_frame sense",
+      "ok": true
+    },
+    {
+      "name": "a queued export is removed from the queue",
+      "ok": true
+    },
+    {
+      "name": "a running export is canceled promptly: encoder stopped, no partial file published, scratch removed",
+      "ok": true,
+      "detail": {
+        "stageAtCancel": "rendering 9/600",
+        "msToCanceled": 29
+      }
+    },
+    {
+      "name": "canceled output cannot be downloaded",
+      "ok": true
+    },
+    {
+      "name": "retry of a succeeded job is refused; retry of the canceled job creates a new job",
+      "ok": true
+    },
+    {
+      "name": "retry renders the same immutable snapshot (revision before the mid-export edit), although the project moved on",
+      "ok": true,
+      "detail": {
+        "frames": 600,
+        "size": "1920x1080",
+        "wallSeconds": 32.588,
+        "realtimeFactor": 0.6137228427642076,
+        "renderStageMs": {
+          "draw": 8662,
+          "readback": 3685,
+          "upload": 12680
+        },
+        "bytes": 747124,
+        "estimateBytes": null
+      }
+    },
+    {
+      "name": "the retried output records the manifest it was rendered from",
+      "ok": true
+    },
+    {
+      "name": "an export canceled as its picture render is starting stops promptly too",
+      "ok": true,
+      "detail": {
+        "stageAtCancel": "rendering 0/600",
+        "msToCanceled": 18
+      }
+    },
+    {
+      "name": "photosensitivity: an export that alternates black and white every 3 frames for 3 s reports dangerous flashing over the whole frame in that stretch (and succeeds: nothing is changed or blocked); the calm fixture export passed",
+      "ok": true,
+      "detail": {
+        "flashing": {
+          "verdict": "fail",
+          "frames": 150,
+          "ranges": [
+            {
+              "fromSeconds": 0.6333333333333333,
+              "toSeconds": 4.3,
+              "kind": "general",
+              "flashesPerSecond": 5,
+              "busiestCellFlashesPerSecond": 5,
+              "area": 1
+            }
+          ]
+        },
+        "calm": "pass"
+      }
+    },
+    {
+      "name": "editor: Cancel stops a running export and shows that it was canceled; Retry is offered",
+      "ok": true
+    },
+    {
+      "name": "editor: after exporting the flashing project the header warns of dangerous flashing (Hebrew), lists the one stretch, and its button moves the playhead to its start",
+      "ok": true,
+      "detail": {
+        "ranges": 1,
+        "playheadFrame": 19,
+        "wanted": 19,
+        "errors": []
+      }
+    }
+  ]
+}
