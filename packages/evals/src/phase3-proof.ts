@@ -876,8 +876,13 @@ async function main() {
     // A library file the proof removed may still be being looked up by the editor at that moment (its thumbnails, its list of
     // derived files): the server then rightly answers 404, which the browser logs. Those, and only those, are not errors of the editor.
     const removedLookup = (e: string) => /status of 404/.test(e) && [...removedAssets].some((id) => e.includes(`/assets/${id}/derivatives`));
-    const unexpected = errors.filter((e) => !removedLookup(e));
-    check('no uncaught errors in the editor page (404s for derived files of library files this proof had just removed are left out)', unexpected.length === 0, { unexpected: unexpected.slice(0, 4), leftOut: errors.length - unexpected.length });
+    // The same for the teach chip's reading of a clip (GET …/clips/<id>/lesson, sent 300 ms after the clip is inspected): when that
+    // moment falls between the server applying an undo that removes the clip and the page hearing of it, the server rightly answers
+    // 404 and the browser logs it; the chip shows nothing. Left out only for a clip the document no longer holds at the end.
+    const heldAtEnd = new Set(Object.values((await getDoc()).project.sequences).flatMap((q) => q.tracks.flatMap((tr) => tr.clips.map((c) => c.id))));
+    const removedClipLesson = (e: string) => { const m = /status of 404.*\/clips\/([^/\]]+)\/lesson/.exec(e); return !!m && !heldAtEnd.has(decodeURIComponent(m[1]!)); };
+    const unexpected = errors.filter((e) => !removedLookup(e) && !removedClipLesson(e));
+    check('no uncaught errors in the editor page (404s for derived files of library files this proof had just removed are left out)', unexpected.length === 0, { unexpected: unexpected.slice(0, 4), leftOut: errors.length - unexpected.length, leftOutLessonOfRemovedClip: errors.filter(removedClipLesson).length });
   } catch (e) {
     // A crash must never look like a pass: record it as a failed check so the report says FAILED.
     console.error(e);

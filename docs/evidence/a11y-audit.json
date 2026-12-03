@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-03T07:32:18.980Z",
+  "ranAt": "2026-12-03T19:09:21.609Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1157 x64",
     "browser": "153.0.8010.12"
@@ -139,7 +139,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 689,
+          "controls": 690,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -177,7 +177,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_f08a79971c0]",
+          "focusAfterClose": "button[data-testid=more-ast_84a4ee7daf0]",
           "focusReturned": true
         },
         {
@@ -893,7 +893,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 506,
+          "controls": 507,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -903,7 +903,7 @@
         },
         {
           "state": "cache-sheet-ready",
-          "controls": 513,
+          "controls": 514,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -913,7 +913,7 @@
         },
         {
           "state": "cache-sheet-nothing",
-          "controls": 510,
+          "controls": 511,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -923,7 +923,7 @@
         },
         {
           "state": "cache-sheet-disabled",
-          "controls": 509,
+          "controls": 510,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1299,7 +1299,7 @@
         },
         {
           "state": "story-bar",
-          "controls": 374,
+          "controls": 373,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1570,7 +1570,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_a79f7af1950"
+          "source": "clp_f2f69c64100"
         },
         {
           "state": "toast-in-teach",
@@ -1644,14 +1644,14 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 134,
+          "controls": 128,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "options": 2
+          "options": 0
         },
         {
           "state": "generate-refused",
@@ -2082,7 +2082,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_nVeXxxHK3iY",
+          "jobId": "job_HsyJzjCd8w0",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -2431,8 +2431,18 @@
           "closed": true
         },
         {
+          "state": "export-phone-tile",
+          "controls": 399,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "lint": [],
+          "shown": true
+        },
+        {
           "state": "send-tile",
-          "controls": 398,
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2448,7 +2458,7 @@
         },
         {
           "state": "send-size-refusal",
-          "controls": 399,
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2458,7 +2468,7 @@
         },
         {
           "state": "send-size-fitted",
-          "controls": 399,
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2475,6 +2485,17 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true
+        },
+        {
+          "state": "pickup-dialog",
+          "controls": 385,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "lint": [],
+          "shown": true,
+          "insideDialog": true
         },
         {
           "state": "limiter-on",
@@ -2559,7 +2580,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_20c9abedde0",
+          "key": "title:clp_1742e13faf0",
           "choices": 3
         },
         {
@@ -2749,7 +2770,7 @@
         },
         {
           "state": "export-qc-findings",
-          "controls": 105,
+          "controls": 106,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2759,7 +2780,7 @@
         },
         {
           "state": "export-qc-quiet",
-          "controls": 113,
+          "controls": 114,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2902,7 +2923,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 694,
+          "controls": 695,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2940,7 +2961,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_f08a79971c0]",
+          "focusAfterClose": "button[data-testid=more-ast_84a4ee7daf0]",
           "focusReturned": true
         },
         {
@@ -3656,7 +3677,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 506,
+          "controls": 507,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3666,7 +3687,7 @@
         },
         {
           "state": "cache-sheet-ready",
-          "controls": 513,
+          "controls": 514,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3676,7 +3697,7 @@
         },
         {
           "state": "cache-sheet-nothing",
-          "controls": 510,
+          "controls": 511,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3686,7 +3707,7 @@
         },
         {
           "state": "cache-sheet-disabled",
-          "controls": 509,
+          "controls": 510,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4062,7 +4083,7 @@
         },
         {
           "state": "story-bar",
-          "controls": 373,
+          "controls": 374,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4333,7 +4354,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_52b8a0bbef0"
+          "source": "clp_525b469ab90"
         },
         {
           "state": "toast-in-teach",
@@ -4407,7 +4428,7 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 134,
+          "controls": 128,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4845,7 +4866,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_3nQWN5VKqkI",
+          "jobId": "job_Z27TWD3vof4",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -5194,8 +5215,18 @@
           "closed": true
         },
         {
-          "state": "send-tile",
+          "state": "export-phone-tile",
           "controls": 399,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "lint": [],
+          "shown": true
+        },
+        {
+          "state": "send-tile",
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5211,7 +5242,7 @@
         },
         {
           "state": "send-size-refusal",
-          "controls": 399,
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5221,7 +5252,7 @@
         },
         {
           "state": "send-size-fitted",
-          "controls": 399,
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5238,6 +5269,17 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true
+        },
+        {
+          "state": "pickup-dialog",
+          "controls": 385,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "lint": [],
+          "shown": true,
+          "insideDialog": true
         },
         {
           "state": "limiter-on",
@@ -5322,7 +5364,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_7716a37e7b0",
+          "key": "title:clp_580ab8e4750",
           "choices": 3
         },
         {
@@ -5512,7 +5554,7 @@
         },
         {
           "state": "export-qc-findings",
-          "controls": 105,
+          "controls": 106,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5522,7 +5564,7 @@
         },
         {
           "state": "export-qc-quiet",
-          "controls": 113,
+          "controls": 114,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5570,7 +5612,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 505,
+          "controls": 509,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6231,7 +6273,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_2df7c7f68c0"
+          "source": "clp_9e545627210"
         },
         {
           "state": "toast-in-teach",
@@ -6305,7 +6347,7 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 133,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6852,7 +6894,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_wqUbyIBoFl4",
+          "jobId": "job_CMP3m9joASc",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -6860,7 +6902,7 @@
         },
         {
           "state": "export-qc-findings",
-          "controls": 391,
+          "controls": 392,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6870,7 +6912,7 @@
         },
         {
           "state": "export-qc-quiet",
-          "controls": 399,
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6975,7 +7017,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_e1ad510bc20",
+          "key": "title:clp_9757a725280",
           "choices": 3
         },
         {
@@ -7203,7 +7245,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 508,
+          "controls": 509,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7864,7 +7906,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_b5c7453f470"
+          "source": "clp_085577a80b0"
         },
         {
           "state": "toast-in-teach",
@@ -7938,7 +7980,7 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 133,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8485,7 +8527,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_QmokBrJ618c",
+          "jobId": "job_ZyO5CdMlWLA",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -8493,7 +8535,7 @@
         },
         {
           "state": "export-qc-findings",
-          "controls": 391,
+          "controls": 392,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8503,7 +8545,7 @@
         },
         {
           "state": "export-qc-quiet",
-          "controls": 399,
+          "controls": 400,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8608,7 +8650,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_ceba5a85820",
+          "key": "title:clp_70bbd33f500",
           "choices": 3
         },
         {
@@ -8805,13 +8847,13 @@
     {
       "theme": "dark",
       "uiLanguage": "he",
-      "states": 224,
+      "states": 226,
       "findings": 0
     },
     {
       "theme": "dark",
       "uiLanguage": "en",
-      "states": 224,
+      "states": 226,
       "findings": 0
     },
     {
