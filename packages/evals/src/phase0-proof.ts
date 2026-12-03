@@ -96,6 +96,14 @@ async function main() {
   const waitRevision = (rev: number) => page.waitForFunction((r) => Number(document.querySelector('[data-testid=revision]')?.textContent?.replace(/\D+/g, '')) >= r, rev);
   const waitPainted = (frame: number) => page.waitForFunction((f) => (document.querySelector('[data-testid=preview]') as HTMLCanvasElement)?.dataset.frame === String(f), frame);
 
+  // --- format: INTENDED CHANGE c58bb6c (2026-12-02): a project made without a format choice takes the shape of its first video,
+  // so this 640×360 fixture would make a 640×360 project, which plays at full quality from the original (pictureSize: no
+  // scaling, no proxy). The proof keeps measuring what it always measured — a 1080-wide paused canvas and draft playback from
+  // the frame-identical proxy — by making the format choice the old default stood for: «9:16» on the start hub, before the
+  // import (stale proof step fixed in the final pass, 2026-12-03; no check changed).
+  await page.getByTestId('hub-format-tall').click();
+  for (let i = 0; i < 150; i++) { const st = (await getDoc()).project.settings as { width: number; height: number; formatPending?: boolean }; if (st.width === 1080 && st.height === 1920 && !st.formatPending) break; await new Promise((r) => setTimeout(r, 100)); }
+
   // --- import
   await page.getByTestId('file-input').setInputFiles(fixture.file);
   await page.locator('.assets li').first().waitFor();
