@@ -324,8 +324,9 @@ async function main() {
         const c = clips((await get()).doc).find((x) => x.id === vc) as { audioFx?: { type: string }[] } | undefined;
         // proof step corrected (final audit F3b): the status line is read after the editor has the commit, not the moment the server
         // revision moves (the editor waits up to 1 s for its own event before re-reading); it must leave «מודד…» within 10 s
+        // (and «מחיל…», said while the cleanup is committed since the audit follow-up of 2026-12-03: proof step kept in step)
         const statusText = () => page.getByTestId('voice-clean-status').textContent().then((t) => t ?? '');
-        const settled = await until(async () => !(await statusText()).includes('מודד'), 10_000);
+        const settled = await until(async () => !/מודד|מחיל/.test(await statusText()), 10_000);
         cleanWhy = { effects: c?.audioFx?.map((x) => x.type), status: await statusText(), statusSettledMs: settled ? Date.now() - committedAt : null };
         cleanOk = cleanOk && settled && (c?.audioFx ?? []).some((x) => x.type.startsWith('cleanup.'));
       } catch (e) { cleanWhy = String(e).slice(0, 300); }

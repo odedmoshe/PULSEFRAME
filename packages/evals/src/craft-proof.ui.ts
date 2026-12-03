@@ -200,7 +200,8 @@ async function R8(): Promise<true | string> {
     if (((await call(c, 'GET', `/projects/${p.pid}/versions`)).body?.versions ?? []).length !== 0) return 'a version was saved by opening the field';
     // Enter saves it under the typed name
     const input = page.getByTestId(TID.saveVersionInput);
-    if (!/^גרסה 1 · \d\d\.\d\d \d\d:\d\d$/.test(await input.inputValue())) return `the prefilled name was «${await input.inputValue()}»`;
+    // intended change (audit follow-up 2026-12-03): the field starts empty and offers the default as its placeholder until typed in
+    if ((await input.inputValue()) !== '' || !/^גרסה 1 · \d\d\.\d\d \d\d:\d\d$/.test((await input.getAttribute('placeholder')) ?? '')) return `the field held «${await input.inputValue()}» and offered «${await input.getAttribute('placeholder')}»`;
     await input.fill('לפני הקיצור');
     await page.keyboard.press('Enter');
     if (!(await until(async () => (((await call(c, 'GET', `/projects/${p.pid}/versions`)).body?.versions ?? []) as any[]).some((v) => v.name === 'לפני הקיצור')))) return 'Enter in the name field did not save the version';

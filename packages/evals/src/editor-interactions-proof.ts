@@ -664,6 +664,23 @@ async function main() {
     const tlq = (await call(`/projects/${pid}/timeline`)).body.markers.user;
     check('markers: M adds one at the playhead; name (Hebrew + Latin) and colour are committed edits; a marker added by an agent appears; Shift+M / Alt+M jump between them; remove and undo work; the timeline query lists both', mAdded && named && shownMarkers.length === 2 && shownMarkers[0]?.frame === 60 && /פזמון chorus/.test(shownMarkers[0]?.name ?? '') && hop1 === '00:00:02:00' && hop2 === '00:00:05:00' && hop3 === '00:00:02:00' && mRemoved && undone && tlq.length === 2 && tlq[1].seconds === 5, { shownMarkers, hops: [hop1, hop2, hop3], removed: mRemoved, undone });
 
+    // intended change (audit follow-up 2026-12-03, lead decision G2): the card opens for a chosen marker only. M, Shift+M / Alt+M
+    // and a click on a flag choose one (the steps above); with the playhead resting on a marker and none chosen, no card covers the
+    // top lane; Escape closes it; a click on the ruler elsewhere closes it; the flag always shows
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=user-marker]').length === 2, undefined, { timeout: 8000 }).catch(() => {});
+    const cardOpenAfterUndo = (await page.getByTestId('marker-bar').count()) === 1;
+    await page.keyboard.press('Escape');
+    await page.getByTestId('marker-bar').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+    const restingTc = await tc();
+    const noCardWhileResting = (await page.getByTestId('marker-bar').count()) === 0 && (await page.getByTestId('user-marker').count()) === 2;
+    await page.locator('[data-testid=user-marker][data-frame="150"]').click();
+    await page.getByTestId('marker-bar').waitFor({ timeout: 3000 }).catch(() => {});
+    const flagOpens = (await page.getByTestId('marker-bar').count()) === 1 && (await tc()) === '00:00:05:00' && (await page.getByTestId('marker-label').inputValue()) === 'agent note';
+    await page.mouse.click(rb.x + 100 * PF + 0.5, rb.y + 5); // frame 100
+    await page.getByTestId('marker-bar').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
+    const rulerCloses = (await page.getByTestId('marker-bar').count()) === 0;
+    check('marker card (intended change, lead decision G2): it opens for a chosen marker only: Escape closes it and then, with the playhead resting on the marker, no card shows (the flags do); a click on a flag opens that marker\'s card; a click on the ruler elsewhere closes it', cardOpenAfterUndo && restingTc === '00:00:02:00' && noCardWhileResting && flagOpens && rulerCloses, { cardOpenAfterUndo, restingTc, noCardWhileResting, flagOpens, rulerCloses });
+
     console.log('\n# shuttle (J / L)');
     const tcFrame = async () => { const m = (await tc()).match(/(\d+):(\d+):(\d+)[:;](\d+)/); return m ? ((+m[1]! * 60 + +m[2]!) * 60 + +m[3]!) * 30 + +m[4]! : -1; };
     const shuttleText = async () => ((await page.getByTestId('shuttle').count()) ? ((await page.getByTestId('shuttle').textContent()) ?? '').replace(/\s+/g, ' ').trim() : '');

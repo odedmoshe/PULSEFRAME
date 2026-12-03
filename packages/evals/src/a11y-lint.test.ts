@@ -12,8 +12,9 @@ describe('visual lint allow-list', () => {
   it('an entry that matched nothing is reported, so an entry made for an open item fails once it lands', () => {
     const used = new Set<number>();
     expect(unusedAllowEntries(used).length).toBe(LINT_ALLOW.length);
-    const marker: LintFinding = { kind: 'covered', el: 'button.clip', text: 'שלום', detail: 'click at its centre reaches input[data-testid=marker-label]' };
-    expect(applyLintAllowList('resting', [marker], used)).toEqual([]);
+    // (the marker card's entry that served here is gone with its fix, 2026-12-03: the countdown's entry stands in)
+    const countdown: LintFinding = { kind: 'covered', el: 'button.clip', text: 'שלום', detail: 'click at its centre reaches div.pf-cap-countdown' };
+    expect(applyLintAllowList('capture-countdown', [countdown], used)).toEqual([]);
     expect(unusedAllowEntries(used).length).toBe(LINT_ALLOW.length - 1);
   });
   it('every entry names its owner, its date and why', () => {

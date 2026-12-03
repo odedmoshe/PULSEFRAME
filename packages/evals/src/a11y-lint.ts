@@ -123,7 +123,6 @@ export interface LintAllow { state: RegExp; kind: LintFinding['kind']; text: Reg
  */
 export const LINT_ALLOW: LintAllow[] = [
   { state: /^capture-countdown$/, kind: 'covered', text: /./, detail: /capture-countdown|pf-cap-/, owner: 'capture (wave 8): by design', since: '2026-12-02', why: 'the 3-2-1 countdown before a recording lies over the whole window on purpose for three seconds (Escape cancels it); nothing under it is meant to be used then' },
-  { state: /./, kind: 'covered', text: /./, detail: /marker-(label|color|remove)|marker-bar/, owner: 'lead (timeline: marker card over the top lane, the proof-migration report)', since: '2026-12-02', why: 'the marker card floats over the start of the top lane while the playhead rests on a marker; open product item, a fix changes proof:phase3 and proof:editor-interactions marker steps' },
 ];
 
 /** A token that names a file, a path, a web address or an environment variable (setup instructions name them as they are). */

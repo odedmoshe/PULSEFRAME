@@ -8,7 +8,7 @@
  * StageHeader stays as the mount App.tsx places above the viewer and draws nothing.
  */
 import { useEffect, useState } from 'react';
-import { Check, Maximize, Minimize, MoreHorizontal, SkipBack, SkipForward, Repeat, Mic, Film, Eye } from 'lucide-react';
+import { Check, Maximize, Minimize, MoreHorizontal, SkipBack, SkipForward, Repeat, Mic, Film, Eye, ScanFace } from 'lucide-react';
 import { FORMAT_PROFILES, sequenceList, type SequenceSummary } from '@pulseframe/core';
 import { variantName } from './exportSheet.logic.ts';
 import { dictionaries } from '@pulseframe/i18n';
@@ -27,6 +27,9 @@ import { STAGE_STRINGS } from './stage.strings.ts';
 import { CHROME_STRINGS } from './chrome.strings.ts';
 import './stage.css';
 import { focusNow } from '../ds/focus.ts';
+import { SUBJECT_UI_BUILT } from './subject/subject.contract.ts';
+import { BEHIND_ON } from './InspectorObject.tsx';
+import { getChrome, setRail } from './chromeState.ts';
 import { INK_UI_BUILT, InkModeButton } from './ink/InkMode.tsx';
 
 export function StageHeader() { return null; }
@@ -58,6 +61,8 @@ export function StageTools({ hidden = new Set<TransportGroup>() }: { hidden?: Re
   const seqs = state.rawDoc ? sequenceList(state.rawDoc) : [];
   const activeSeq = seqs.find((x) => x.id === state.activeSequenceId);
   const voBlocked = voiceOverBlocked(!!doc, editor.duration);
+  const one = sel && state.selection.length === 1 ? sel.clip : null;
+  const subjectHere = (SUBJECT_UI_BUILT && !!viewed) || (BEHIND_ON && !!one && (one.type === 'text' || one.type === 'drawn' || (one.type === 'media' && !!doc.assets[one.assetId]?.video)));
   const tick = (yes: boolean) => (yes ? <Check size={16} strokeWidth={1.75} aria-hidden="true" /> : <span aria-hidden="true" />);
   // the «⋯» menu: what the bar gave up at this width (transportFit.ts), then what lives only here (the picture while playing, also in
   // Settings; the safe-area guide of the viewed format). Activating an item closes the menu and puts the focus back on «⋯» (ds/Menu).
@@ -77,6 +82,9 @@ export function StageTools({ hidden = new Set<TransportGroup>() }: { hidden?: Re
     ]),
     ...(on('fullscreen') ? [] : [{ id: 'fullscreen', label: full ? S.exitFullscreen : S.fullscreen, icon: full ? <Minimize size={16} strokeWidth={1.75} aria-hidden="true" /> : <Maximize size={16} strokeWidth={1.75} aria-hidden="true" />, testId: 'transport-more-fullscreen' }]),
     ...(viewed?.safeArea ? [{ id: 'safe-area', label: `${S.safeArea}${state.safeAreaOn ? ` · ${S.on}` : ''}`, icon: tick(state.safeAreaOn), testId: 'safe-area-toggle' }] : []),
+    // «עקבו אחרי הדמות» / «מאחורי הדמות» live in the inspector (round 2 V3): reachable from the stage too, also while the inspector
+    // shows the assistant or another page (visual r2 #6, 2026-12-03); only where one of them applies now
+    ...(subjectHere ? [{ id: 'subject', label: S.subjectTools, icon: <ScanFace size={16} strokeWidth={1.75} aria-hidden="true" />, testId: 'transport-more-subject' }] : []),
     { id: 'sharp:smooth', label: `${C.playSharpness}: ${C.playSmooth}`, icon: tick(state.playSharpness !== 'sharper'), testId: 'stage-play-sharpness' },
     { id: 'sharp:sharper', label: `${C.playSharpness}: ${C.playSharper}`, icon: tick(state.playSharpness === 'sharper'), testId: 'stage-play-sharpness-sharper' },
   ];
@@ -90,6 +98,7 @@ export function StageTools({ hidden = new Set<TransportGroup>() }: { hidden?: Re
     else if (id.startsWith('add:')) { const pr = FORMAT_PROFILES.find((x) => x.id === id.slice(4)); if (pr) void editor.commit([{ op: 'add_variant', args: { profileId: pr.id, name: pr.name[state.lang] } }], 'Add format').then((r) => { const v = r?.results[0]?.output?.variantId; if (typeof v === 'string') editor.setViewVariant(v); }); }
     else if (id === 'fullscreen') toggleFull();
     else if (id === 'safe-area') editor.setSafeArea(!state.safeAreaOn);
+    else if (id === 'subject') { if (getChrome().rail === 'ai') setRail('media'); editor.openPanel('subject', null); }
     else if (id === 'sharp:smooth' || id === 'sharp:sharper') editor.setPlaySharpness(id === 'sharp:sharper' ? 'sharper' : 'smooth');
   };
   return (

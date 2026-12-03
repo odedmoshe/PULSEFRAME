@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-03T00:07:03.129Z",
+  "ranAt": "2026-12-03T03:02:48.455Z",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1157 x64",
     "browser": "153.0.8010.12"
@@ -10,7 +10,7 @@
       "lang": "he",
       "dir": "rtl",
       "title": "PULSEFRAME Studio",
-      "controls": 659,
+      "controls": 656,
       "unnamed": [],
       "lowContrast": [],
       "tabIssues": [],
@@ -177,7 +177,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_bb455bfa750]",
+          "focusAfterClose": "button[data-testid=more-ast_55163374e90]",
           "focusReturned": true
         },
         {
@@ -311,7 +311,7 @@
         },
         {
           "state": "media-card-menu",
-          "controls": 481,
+          "controls": 661,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -324,7 +324,7 @@
         },
         {
           "state": "settings-dialog",
-          "controls": 543,
+          "controls": 723,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -339,7 +339,7 @@
         },
         {
           "state": "effect-gallery",
-          "controls": 757,
+          "controls": 754,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -354,7 +354,7 @@
         },
         {
           "state": "toast-in-effect-gallery",
-          "controls": 759,
+          "controls": 756,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -384,7 +384,7 @@
         },
         {
           "state": "look-visual-wave",
-          "controls": 697,
+          "controls": 694,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -398,7 +398,7 @@
         },
         {
           "state": "ai-tools-run-sheet",
-          "controls": 136,
+          "controls": 133,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -409,7 +409,7 @@
         },
         {
           "state": "ai-result-compare",
-          "controls": 139,
+          "controls": 136,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -420,7 +420,7 @@
         },
         {
           "state": "translation-review",
-          "controls": 597,
+          "controls": 594,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -430,7 +430,7 @@
         },
         {
           "state": "tracking-video-clip",
-          "controls": 680,
+          "controls": 677,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -903,16 +903,6 @@
         },
         {
           "state": "cache-sheet-ready",
-          "controls": 516,
-          "unnamed": [],
-          "lowContrast": [],
-          "tabIssues": [],
-          "noFocusRing": [],
-          "lint": [],
-          "shown": true
-        },
-        {
-          "state": "cache-sheet-nothing",
           "controls": 513,
           "unnamed": [],
           "lowContrast": [],
@@ -922,8 +912,18 @@
           "shown": true
         },
         {
+          "state": "cache-sheet-nothing",
+          "controls": 510,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "lint": [],
+          "shown": true
+        },
+        {
           "state": "cache-sheet-disabled",
-          "controls": 512,
+          "controls": 509,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -934,7 +934,7 @@
         },
         {
           "state": "cache-lane-stale",
-          "controls": 486,
+          "controls": 483,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -945,7 +945,7 @@
         },
         {
           "state": "cache-lane-popover",
-          "controls": 487,
+          "controls": 484,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1200,7 +1200,7 @@
         },
         {
           "state": "pearls-list-empty",
-          "controls": 357,
+          "controls": 356,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1483,7 +1483,7 @@
         },
         {
           "state": "scopes-zebra",
-          "controls": 111,
+          "controls": 108,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1570,7 +1570,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_749fa306fc0"
+          "source": "clp_ebdad5ffb60"
         },
         {
           "state": "toast-in-teach",
@@ -1585,7 +1585,7 @@
         },
         {
           "state": "handoff-open",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1597,7 +1597,7 @@
         },
         {
           "state": "import-plan",
-          "controls": 489,
+          "controls": 486,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1611,7 +1611,7 @@
         },
         {
           "state": "import-missing",
-          "controls": 488,
+          "controls": 485,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1624,7 +1624,7 @@
         },
         {
           "state": "generate-empty",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1634,7 +1634,7 @@
         },
         {
           "state": "generate-running",
-          "controls": 131,
+          "controls": 128,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1644,7 +1644,7 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 137,
+          "controls": 134,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1655,7 +1655,7 @@
         },
         {
           "state": "generate-refused",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1699,7 +1699,7 @@
         },
         {
           "state": "agent-tab",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1713,7 +1713,7 @@
         },
         {
           "state": "agent-connect",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1726,7 +1726,7 @@
         },
         {
           "state": "agent-run",
-          "controls": 115,
+          "controls": 112,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1811,7 +1811,7 @@
         },
         {
           "state": "running",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1822,7 +1822,7 @@
         },
         {
           "state": "stopped",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1833,7 +1833,7 @@
         },
         {
           "state": "not_llama",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1844,7 +1844,7 @@
         },
         {
           "state": "assistant-local-row-offer",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1855,7 +1855,7 @@
         },
         {
           "state": "assistant-local-row-thinking",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1866,7 +1866,7 @@
         },
         {
           "state": "assistant-local-row-suggested",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1877,7 +1877,7 @@
         },
         {
           "state": "assistant-local-row-inserted",
-          "controls": 489,
+          "controls": 486,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1888,7 +1888,7 @@
         },
         {
           "state": "assistant-local-row-none",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1899,7 +1899,7 @@
         },
         {
           "state": "assistant-local-row-not-running",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1910,7 +1910,7 @@
         },
         {
           "state": "instruments-not-set",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1922,7 +1922,7 @@
         },
         {
           "state": "instruments-not-calibrated",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1934,7 +1934,7 @@
         },
         {
           "state": "instruments-ready-duties",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1947,7 +1947,7 @@
         },
         {
           "state": "instruments-blind-pair",
-          "controls": 531,
+          "controls": 528,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1958,7 +1958,7 @@
         },
         {
           "state": "instruments-add-refused",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1970,7 +1970,7 @@
         },
         {
           "state": "booth-first-screen",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1983,7 +1983,7 @@
         },
         {
           "state": "booth-self-check",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -1994,7 +1994,7 @@
         },
         {
           "state": "booth-music-card",
-          "controls": 492,
+          "controls": 489,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2008,7 +2008,7 @@
         },
         {
           "state": "booth-picture-card",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2024,7 +2024,7 @@
         },
         {
           "state": "booth-report",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2037,7 +2037,7 @@
         },
         {
           "state": "understand-panel",
-          "controls": 495,
+          "controls": 492,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2050,7 +2050,7 @@
         },
         {
           "state": "engines-settings",
-          "controls": 547,
+          "controls": 544,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2063,7 +2063,7 @@
         },
         {
           "state": "engines-run-dialog",
-          "controls": 496,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2075,14 +2075,14 @@
         },
         {
           "state": "engines-result-card",
-          "controls": 494,
+          "controls": 491,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_2BiHxqqU64w",
+          "jobId": "job_7xxl8E5crEM",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -2205,7 +2205,7 @@
         },
         {
           "state": "shorts-panel",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2215,7 +2215,7 @@
         },
         {
           "state": "shorts-switcher",
-          "controls": 134,
+          "controls": 131,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2309,7 +2309,7 @@
         },
         {
           "state": "multicam-panel",
-          "controls": 403,
+          "controls": 404,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2351,7 +2351,7 @@
         },
         {
           "state": "perform-view",
-          "controls": 140,
+          "controls": 137,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2361,7 +2361,7 @@
         },
         {
           "state": "perform-take-review",
-          "controls": 142,
+          "controls": 139,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2371,7 +2371,7 @@
         },
         {
           "state": "perform-calibration-dialog",
-          "controls": 143,
+          "controls": 140,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2386,7 +2386,7 @@
         },
         {
           "state": "perform-camera-overlay",
-          "controls": 171,
+          "controls": 168,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2432,7 +2432,7 @@
         },
         {
           "state": "send-tile",
-          "controls": 398,
+          "controls": 399,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -2559,7 +2559,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_36d00029600",
+          "key": "title:clp_6d963866db0",
           "choices": 3
         },
         {
@@ -2773,7 +2773,7 @@
       "lang": "en",
       "dir": "ltr",
       "title": "PULSEFRAME Studio",
-      "controls": 664,
+      "controls": 661,
       "unnamed": [],
       "lowContrast": [],
       "tabIssues": [],
@@ -2940,7 +2940,7 @@
           "tabStepsThatLeftTheDialog": 0,
           "openUntilEscape": true,
           "closed": true,
-          "focusAfterClose": "button[data-testid=more-ast_bb455bfa750]",
+          "focusAfterClose": "button[data-testid=more-ast_55163374e90]",
           "focusReturned": true
         },
         {
@@ -3074,7 +3074,7 @@
         },
         {
           "state": "media-card-menu",
-          "controls": 486,
+          "controls": 666,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3087,7 +3087,7 @@
         },
         {
           "state": "settings-dialog",
-          "controls": 548,
+          "controls": 728,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3102,7 +3102,7 @@
         },
         {
           "state": "effect-gallery",
-          "controls": 762,
+          "controls": 759,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3117,7 +3117,7 @@
         },
         {
           "state": "toast-in-effect-gallery",
-          "controls": 764,
+          "controls": 761,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3147,7 +3147,7 @@
         },
         {
           "state": "look-visual-wave",
-          "controls": 702,
+          "controls": 699,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3161,7 +3161,7 @@
         },
         {
           "state": "ai-tools-run-sheet",
-          "controls": 136,
+          "controls": 133,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3172,7 +3172,7 @@
         },
         {
           "state": "ai-result-compare",
-          "controls": 139,
+          "controls": 136,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3183,7 +3183,7 @@
         },
         {
           "state": "translation-review",
-          "controls": 597,
+          "controls": 594,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3193,7 +3193,7 @@
         },
         {
           "state": "tracking-video-clip",
-          "controls": 680,
+          "controls": 677,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3656,7 +3656,7 @@
         },
         {
           "state": "cache-sheet-first",
-          "controls": 509,
+          "controls": 506,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3666,16 +3666,6 @@
         },
         {
           "state": "cache-sheet-ready",
-          "controls": 516,
-          "unnamed": [],
-          "lowContrast": [],
-          "tabIssues": [],
-          "noFocusRing": [],
-          "lint": [],
-          "shown": true
-        },
-        {
-          "state": "cache-sheet-nothing",
           "controls": 513,
           "unnamed": [],
           "lowContrast": [],
@@ -3685,8 +3675,18 @@
           "shown": true
         },
         {
+          "state": "cache-sheet-nothing",
+          "controls": 510,
+          "unnamed": [],
+          "lowContrast": [],
+          "tabIssues": [],
+          "noFocusRing": [],
+          "lint": [],
+          "shown": true
+        },
+        {
           "state": "cache-sheet-disabled",
-          "controls": 512,
+          "controls": 509,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3697,7 +3697,7 @@
         },
         {
           "state": "cache-lane-stale",
-          "controls": 486,
+          "controls": 483,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -3708,7 +3708,7 @@
         },
         {
           "state": "cache-lane-popover",
-          "controls": 487,
+          "controls": 484,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4212,14 +4212,14 @@
         },
         {
           "state": "sources-tab",
-          "controls": 114,
+          "controls": 342,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "chips": 3
+          "chips": 5
         },
         {
           "state": "sources-results",
@@ -4246,7 +4246,7 @@
         },
         {
           "state": "scopes-zebra",
-          "controls": 111,
+          "controls": 108,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4333,7 +4333,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_9f24ef06ed0"
+          "source": "clp_4544f9055c0"
         },
         {
           "state": "toast-in-teach",
@@ -4348,7 +4348,7 @@
         },
         {
           "state": "handoff-open",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4360,7 +4360,7 @@
         },
         {
           "state": "import-plan",
-          "controls": 489,
+          "controls": 486,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4374,7 +4374,7 @@
         },
         {
           "state": "import-missing",
-          "controls": 488,
+          "controls": 485,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4387,7 +4387,7 @@
         },
         {
           "state": "generate-empty",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4397,7 +4397,7 @@
         },
         {
           "state": "generate-running",
-          "controls": 131,
+          "controls": 128,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4407,7 +4407,7 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 131,
+          "controls": 128,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4418,7 +4418,7 @@
         },
         {
           "state": "generate-refused",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4462,7 +4462,7 @@
         },
         {
           "state": "agent-tab",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4476,7 +4476,7 @@
         },
         {
           "state": "agent-connect",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4489,7 +4489,7 @@
         },
         {
           "state": "agent-run",
-          "controls": 115,
+          "controls": 112,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4574,7 +4574,7 @@
         },
         {
           "state": "running",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4585,7 +4585,7 @@
         },
         {
           "state": "stopped",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4596,7 +4596,7 @@
         },
         {
           "state": "not_llama",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4607,7 +4607,7 @@
         },
         {
           "state": "assistant-local-row-offer",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4618,7 +4618,7 @@
         },
         {
           "state": "assistant-local-row-thinking",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4629,7 +4629,7 @@
         },
         {
           "state": "assistant-local-row-suggested",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4640,7 +4640,7 @@
         },
         {
           "state": "assistant-local-row-inserted",
-          "controls": 489,
+          "controls": 486,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4651,7 +4651,7 @@
         },
         {
           "state": "assistant-local-row-none",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4662,7 +4662,7 @@
         },
         {
           "state": "assistant-local-row-not-running",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4673,7 +4673,7 @@
         },
         {
           "state": "instruments-not-set",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4685,7 +4685,7 @@
         },
         {
           "state": "instruments-not-calibrated",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4697,7 +4697,7 @@
         },
         {
           "state": "instruments-ready-duties",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4710,7 +4710,7 @@
         },
         {
           "state": "instruments-blind-pair",
-          "controls": 531,
+          "controls": 528,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4721,7 +4721,7 @@
         },
         {
           "state": "instruments-add-refused",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4733,7 +4733,7 @@
         },
         {
           "state": "booth-first-screen",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4746,7 +4746,7 @@
         },
         {
           "state": "booth-self-check",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4757,7 +4757,7 @@
         },
         {
           "state": "booth-music-card",
-          "controls": 492,
+          "controls": 489,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4771,7 +4771,7 @@
         },
         {
           "state": "booth-picture-card",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4787,7 +4787,7 @@
         },
         {
           "state": "booth-report",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4800,7 +4800,7 @@
         },
         {
           "state": "understand-panel",
-          "controls": 495,
+          "controls": 492,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4813,7 +4813,7 @@
         },
         {
           "state": "engines-settings",
-          "controls": 547,
+          "controls": 544,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4826,7 +4826,7 @@
         },
         {
           "state": "engines-run-dialog",
-          "controls": 496,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4838,14 +4838,14 @@
         },
         {
           "state": "engines-result-card",
-          "controls": 494,
+          "controls": 491,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_g5QBxoxr6fs",
+          "jobId": "job_CD9VuM9GA2w",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -4968,7 +4968,7 @@
         },
         {
           "state": "shorts-panel",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -4978,7 +4978,7 @@
         },
         {
           "state": "shorts-switcher",
-          "controls": 134,
+          "controls": 131,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5114,7 +5114,7 @@
         },
         {
           "state": "perform-view",
-          "controls": 140,
+          "controls": 137,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5124,7 +5124,7 @@
         },
         {
           "state": "perform-take-review",
-          "controls": 142,
+          "controls": 139,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5134,7 +5134,7 @@
         },
         {
           "state": "perform-calibration-dialog",
-          "controls": 143,
+          "controls": 140,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5149,7 +5149,7 @@
         },
         {
           "state": "perform-camera-overlay",
-          "controls": 171,
+          "controls": 168,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5322,7 +5322,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_27116f15d60",
+          "key": "title:clp_19fd2b86b80",
           "choices": 3
         },
         {
@@ -5570,7 +5570,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 505,
+          "controls": 508,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -5701,7 +5701,7 @@
         },
         {
           "state": "perform-view",
-          "controls": 140,
+          "controls": 137,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6144,7 +6144,7 @@
         },
         {
           "state": "scopes-zebra",
-          "controls": 113,
+          "controls": 110,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6231,7 +6231,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_64c711c6250"
+          "source": "clp_2dcfebd7180"
         },
         {
           "state": "toast-in-teach",
@@ -6246,7 +6246,7 @@
         },
         {
           "state": "handoff-open",
-          "controls": 493,
+          "controls": 490,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6258,7 +6258,7 @@
         },
         {
           "state": "import-plan",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6272,7 +6272,7 @@
         },
         {
           "state": "import-missing",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6285,7 +6285,7 @@
         },
         {
           "state": "generate-empty",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6295,7 +6295,7 @@
         },
         {
           "state": "generate-running",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6305,7 +6305,7 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 136,
+          "controls": 133,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6316,7 +6316,7 @@
         },
         {
           "state": "generate-refused",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6360,7 +6360,7 @@
         },
         {
           "state": "agent-tab",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6374,7 +6374,7 @@
         },
         {
           "state": "agent-connect",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6387,7 +6387,7 @@
         },
         {
           "state": "agent-run",
-          "controls": 115,
+          "controls": 112,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6462,7 +6462,7 @@
         },
         {
           "state": "sources-tab",
-          "controls": 473,
+          "controls": 470,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6473,7 +6473,7 @@
         },
         {
           "state": "sources-results",
-          "controls": 476,
+          "controls": 473,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6485,7 +6485,7 @@
         },
         {
           "state": "sources-connections",
-          "controls": 547,
+          "controls": 544,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6496,7 +6496,7 @@
         },
         {
           "state": "running",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6507,7 +6507,7 @@
         },
         {
           "state": "stopped",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6518,7 +6518,7 @@
         },
         {
           "state": "not_llama",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6529,7 +6529,7 @@
         },
         {
           "state": "assistant-local-row-offer",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6540,7 +6540,7 @@
         },
         {
           "state": "assistant-local-row-thinking",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6551,7 +6551,7 @@
         },
         {
           "state": "assistant-local-row-suggested",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6562,7 +6562,7 @@
         },
         {
           "state": "assistant-local-row-inserted",
-          "controls": 489,
+          "controls": 486,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6573,7 +6573,7 @@
         },
         {
           "state": "assistant-local-row-none",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6584,7 +6584,7 @@
         },
         {
           "state": "assistant-local-row-not-running",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6680,7 +6680,7 @@
         },
         {
           "state": "instruments-not-set",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6692,7 +6692,7 @@
         },
         {
           "state": "instruments-not-calibrated",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6704,7 +6704,7 @@
         },
         {
           "state": "instruments-ready-duties",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6717,7 +6717,7 @@
         },
         {
           "state": "instruments-blind-pair",
-          "controls": 531,
+          "controls": 528,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6728,7 +6728,7 @@
         },
         {
           "state": "instruments-add-refused",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6740,7 +6740,7 @@
         },
         {
           "state": "booth-first-screen",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6753,7 +6753,7 @@
         },
         {
           "state": "booth-self-check",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6764,7 +6764,7 @@
         },
         {
           "state": "booth-music-card",
-          "controls": 492,
+          "controls": 489,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6778,7 +6778,7 @@
         },
         {
           "state": "booth-picture-card",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6794,7 +6794,7 @@
         },
         {
           "state": "booth-report",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6807,7 +6807,7 @@
         },
         {
           "state": "understand-panel",
-          "controls": 495,
+          "controls": 492,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6820,7 +6820,7 @@
         },
         {
           "state": "engines-settings",
-          "controls": 547,
+          "controls": 544,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6833,7 +6833,7 @@
         },
         {
           "state": "engines-run-dialog",
-          "controls": 496,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6845,14 +6845,14 @@
         },
         {
           "state": "engines-result-card",
-          "controls": 494,
+          "controls": 491,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_jEVOnutXFZY",
+          "jobId": "job_uVdlJMxCDvM",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -6880,7 +6880,7 @@
         },
         {
           "state": "publish-dialog",
-          "controls": 521,
+          "controls": 518,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6890,7 +6890,7 @@
         },
         {
           "state": "publish-youtube-card",
-          "controls": 553,
+          "controls": 550,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -6975,7 +6975,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_fe134edb510",
+          "key": "title:clp_3c312fdd0d0",
           "choices": 3
         },
         {
@@ -7203,7 +7203,7 @@
         },
         {
           "state": "export-sheet",
-          "controls": 505,
+          "controls": 508,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7334,7 +7334,7 @@
         },
         {
           "state": "perform-view",
-          "controls": 140,
+          "controls": 137,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7777,7 +7777,7 @@
         },
         {
           "state": "scopes-zebra",
-          "controls": 113,
+          "controls": 110,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7864,7 +7864,7 @@
           "lint": [],
           "shown": true,
           "rows": 1,
-          "source": "clp_5c9a541ed10"
+          "source": "clp_0c53b71d4a0"
         },
         {
           "state": "toast-in-teach",
@@ -7879,7 +7879,7 @@
         },
         {
           "state": "handoff-open",
-          "controls": 493,
+          "controls": 490,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7891,7 +7891,7 @@
         },
         {
           "state": "import-plan",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7905,7 +7905,7 @@
         },
         {
           "state": "import-missing",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7918,7 +7918,7 @@
         },
         {
           "state": "generate-empty",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7928,7 +7928,7 @@
         },
         {
           "state": "generate-running",
-          "controls": 130,
+          "controls": 127,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7938,18 +7938,18 @@
         },
         {
           "state": "generate-candidates",
-          "controls": 130,
+          "controls": 133,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "options": 0
+          "options": 2
         },
         {
           "state": "generate-refused",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -7993,7 +7993,7 @@
         },
         {
           "state": "agent-tab",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8007,7 +8007,7 @@
         },
         {
           "state": "agent-connect",
-          "controls": 129,
+          "controls": 126,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8020,7 +8020,7 @@
         },
         {
           "state": "agent-run",
-          "controls": 115,
+          "controls": 112,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8095,7 +8095,7 @@
         },
         {
           "state": "sources-tab",
-          "controls": 473,
+          "controls": 470,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8106,7 +8106,7 @@
         },
         {
           "state": "sources-results",
-          "controls": 476,
+          "controls": 473,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8118,7 +8118,7 @@
         },
         {
           "state": "sources-connections",
-          "controls": 547,
+          "controls": 544,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8129,7 +8129,7 @@
         },
         {
           "state": "running",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8140,7 +8140,7 @@
         },
         {
           "state": "stopped",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8151,7 +8151,7 @@
         },
         {
           "state": "not_llama",
-          "controls": 539,
+          "controls": 536,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8162,7 +8162,7 @@
         },
         {
           "state": "assistant-local-row-offer",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8173,7 +8173,7 @@
         },
         {
           "state": "assistant-local-row-thinking",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8184,7 +8184,7 @@
         },
         {
           "state": "assistant-local-row-suggested",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8195,7 +8195,7 @@
         },
         {
           "state": "assistant-local-row-inserted",
-          "controls": 489,
+          "controls": 486,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8206,7 +8206,7 @@
         },
         {
           "state": "assistant-local-row-none",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8217,7 +8217,7 @@
         },
         {
           "state": "assistant-local-row-not-running",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8313,7 +8313,7 @@
         },
         {
           "state": "instruments-not-set",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8325,7 +8325,7 @@
         },
         {
           "state": "instruments-not-calibrated",
-          "controls": 529,
+          "controls": 526,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8337,7 +8337,7 @@
         },
         {
           "state": "instruments-ready-duties",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8350,7 +8350,7 @@
         },
         {
           "state": "instruments-blind-pair",
-          "controls": 531,
+          "controls": 528,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8361,7 +8361,7 @@
         },
         {
           "state": "instruments-add-refused",
-          "controls": 528,
+          "controls": 525,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8373,7 +8373,7 @@
         },
         {
           "state": "booth-first-screen",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8386,7 +8386,7 @@
         },
         {
           "state": "booth-self-check",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8397,7 +8397,7 @@
         },
         {
           "state": "booth-music-card",
-          "controls": 492,
+          "controls": 489,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8411,7 +8411,7 @@
         },
         {
           "state": "booth-picture-card",
-          "controls": 491,
+          "controls": 488,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8427,7 +8427,7 @@
         },
         {
           "state": "booth-report",
-          "controls": 490,
+          "controls": 487,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8440,7 +8440,7 @@
         },
         {
           "state": "understand-panel",
-          "controls": 495,
+          "controls": 492,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8453,7 +8453,7 @@
         },
         {
           "state": "engines-settings",
-          "controls": 547,
+          "controls": 544,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8466,7 +8466,7 @@
         },
         {
           "state": "engines-run-dialog",
-          "controls": 496,
+          "controls": 493,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8478,14 +8478,14 @@
         },
         {
           "state": "engines-result-card",
-          "controls": 494,
+          "controls": 491,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "jobId": "job_rOiSFKOO5vE",
+          "jobId": "job_ZkbslxCDJq0",
           "stills": 0,
           "checks": 1,
           "startsInside": true,
@@ -8513,7 +8513,7 @@
         },
         {
           "state": "publish-dialog",
-          "controls": 521,
+          "controls": 518,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8523,7 +8523,7 @@
         },
         {
           "state": "publish-youtube-card",
-          "controls": 553,
+          "controls": 550,
           "unnamed": [],
           "lowContrast": [],
           "tabIssues": [],
@@ -8608,7 +8608,7 @@
           "noFocusRing": [],
           "lint": [],
           "shown": true,
-          "key": "title:clp_ed2cbd9a910",
+          "key": "title:clp_1c51599cd50",
           "choices": 3
         },
         {

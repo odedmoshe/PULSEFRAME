@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import * as T from '@pulseframe/time';
 // the gallery lists every effect a person picks (a living picture is made from the Motion tab: core PICKABLE_EFFECTS, wave 8 living C4)
 import { PICKABLE_EFFECTS as EFFECTS, SPEED_CURVES, MOTION_PRESETS } from '@pulseframe/core';
@@ -33,6 +33,38 @@ const f = (n: number) => T.frameTime(n, R);
 const ff = (args: string[]) => execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', ...args], { maxBuffer: 1 << 30 });
 const W = 640, H = 360, SR = 48000;
 const full = { x: 0, y: 0, w: W, h: H };
+/**
+ * Waits until every tile of a gallery panel is drawn, scrolling the gallery to each tile not drawn yet the way a person browsing
+ * would (proof step changed on purpose, audit follow-up 2026-12-03: the gallery draws only tiles in view, galleryQueue.ts; the
+ * judged condition and its 60 s limit are unchanged). Measured, not judged: when the first screenful was drawn, and when all were.
+ */
+async function drawEveryTile(pg: Page, panel: string, unavailableCounts: boolean, timeoutMs = 60_000): Promise<{ firstScreenMs: number | null; allMs: number | null; scrolls: number }> {
+  const t0 = Date.now();
+  const arg = { sel: `[data-testid=gallery-panel-${panel}] [data-testid=gallery-tile]`, un: unavailableCounts };
+  // (a string, not a function: the TypeScript runner would wrap the named helpers in a function the page does not have)
+  const state = () => pg.evaluate(`(() => {
+    const sel = ${JSON.stringify(arg.sel)}, un = ${arg.un};
+    const body = document.querySelector('.pf-gal-body')?.getBoundingClientRect();
+    const tiles = [...document.querySelectorAll(sel)].filter((x) => !x.hidden);
+    const drawn = (x) => x.getAttribute('data-rendered') === '1' || (un && x.getAttribute('data-unavailable') === '1');
+    const inView = (x) => { const r = x.getBoundingClientRect(); return !!body && r.bottom > body.top && r.top < body.bottom; };
+    return { total: tiles.length, pending: tiles.filter((x) => !drawn(x)).map((x) => x.dataset.id), pendingInView: tiles.filter((x) => inView(x) && !drawn(x)).length };
+  })()`) as Promise<{ total: number; pending: string[]; pendingInView: number }>;
+  let firstScreenMs: number | null = null, scrolls = 0, last = '';
+  while (Date.now() - t0 < timeoutMs) {
+    const st = await state();
+    if (firstScreenMs === null && st.total > 0 && st.pendingInView === 0) firstScreenMs = Date.now() - t0;
+    if (st.total > 0 && st.pending.length === 0) return { firstScreenMs, allMs: Date.now() - t0, scrolls };
+    // bring the first tile not drawn yet into view once it is the one waited for (a tile in view is drawn without scrolling)
+    if (st.pendingInView === 0 && st.pending[0] && st.pending[0] !== last) {
+      last = st.pending[0];
+      scrolls++;
+      await pg.locator(`${arg.sel}[data-id="${last}"]`).first().evaluate((x) => x.scrollIntoView({ block: 'center' }));
+    }
+    await sleep(100);
+  }
+  return { firstScreenMs, allMs: null, scrolls };
+}
 const GPU_ARGS = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader', '--use-webgpu-adapter=swiftshader'];
 
 async function main() {
@@ -196,10 +228,10 @@ async function main() {
     const effectTiles = page.locator('[data-testid=gallery-panel-effects] [data-testid=gallery-tile]');
     const nEffects = await effectTiles.count();
     const tilesT0 = Date.now(); // measured, not judged (final audit F2): how long this machine takes to draw every effect tile
-    await page.waitForFunction(() => { const t = [...document.querySelectorAll('[data-testid=gallery-panel-effects] [data-testid=gallery-tile]')]; return t.length > 0 && t.every((x) => x.getAttribute('data-rendered') === '1' || x.getAttribute('data-unavailable') === '1'); }, undefined, { timeout: 60_000 }).catch(() => {});
+    const tilesDrawn = await drawEveryTile(page, 'effects', true);
     const rendered = await page.locator('[data-testid=gallery-panel-effects] [data-testid=gallery-tile][data-rendered="1"]').count();
     const unavailable = await page.locator('[data-testid=gallery-panel-effects] [data-testid=gallery-tile][data-unavailable="1"]').count();
-    check('the gallery opens on the effects tab with a thumbnail drawn for every effect this browser can run', nEffects === EFFECTS.length && rendered + unavailable === EFFECTS.length && rendered >= 12, { nEffects, rendered, unavailable, webgpu: gpu, tilesDrawnMs: Date.now() - tilesT0, load1: Number(os.loadavg()[0]!.toFixed(2)) });
+    check('the gallery opens on the effects tab with a thumbnail drawn for every effect this browser can run', nEffects === EFFECTS.length && rendered + unavailable === EFFECTS.length && rendered >= 12, { nEffects, rendered, unavailable, webgpu: gpu, tilesDrawnMs: Date.now() - tilesT0, firstScreenMs: tilesDrawn.firstScreenMs, scrolls: tilesDrawn.scrolls, load1: Number(os.loadavg()[0]!.toFixed(2)) });
     // the strobe tile is drawn one frame after its first flash, so it shows the light (at frame 12 it had faded): compared with the
     // same snapshot drawn plainly at the tile's size (the gallery's own resize of the preview, which shows the frame it was opened on)
     const strobeTile = await page.evaluate(async () => {
@@ -240,7 +272,8 @@ async function main() {
       await mp.getByTestId('insp-tab-effects').click(); // this page has the tabbed inspector: the gallery button is on the clip's effects tab
       await mp.getByTestId('gallery-open').click();
       await mp.getByTestId('effect-gallery').waitFor();
-      await mp.waitForFunction(() => { const t = [...document.querySelectorAll('[data-testid=gallery-panel-effects] [data-testid=gallery-tile]')]; return t.length > 0 && t.every((x) => x.getAttribute('data-rendered') === '1' || x.getAttribute('data-unavailable') === '1'); }, undefined, { timeout: 60_000 }).catch(() => {});
+      const mpDrawn = await drawEveryTile(mp, 'effects', true);
+      measurements.galleryTilesHoverPage = { ...mpDrawn, load1: Number(os.loadavg()[0]!.toFixed(2)) };
       const tile = mp.locator('[data-testid=gallery-panel-effects] [data-testid=gallery-tile][data-id="light.strobe"]');
       await tile.scrollIntoViewIfNeeded();
       // (a string, not a function: the TypeScript runner would wrap named functions in a helper the page does not have)
@@ -350,7 +383,7 @@ async function main() {
     await page.getByTestId('gallery-open').click();
     await page.getByTestId('gallery-tab-motion').click();
     const motionTiles = page.locator('[data-testid=gallery-panel-motion] [data-testid=gallery-tile]');
-    await page.waitForFunction(() => { const t = [...document.querySelectorAll('[data-testid=gallery-panel-motion] [data-testid=gallery-tile]')]; return t.length > 0 && t.every((x) => x.getAttribute('data-rendered') === '1'); }, undefined, { timeout: 60_000 }).catch(() => {});
+    measurements.galleryMotionTiles = { ...(await drawEveryTile(page, 'motion', false)), load1: Number(os.loadavg()[0]!.toFixed(2)) };
     const nMotion = await motionTiles.count(), motionRendered = await page.locator('[data-testid=gallery-panel-motion] [data-testid=gallery-tile][data-rendered="1"]').count();
     await page.locator('[data-testid=gallery-panel-motion] [data-testid=gallery-tile][data-id="motion.move.ken-burns-in"]').click();
     const kb = await until(pid, (x) => !!clipsOf(x, 'video')[0].keyframes?.scale);

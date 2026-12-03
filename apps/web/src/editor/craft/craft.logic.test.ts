@@ -3,7 +3,7 @@ import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, type DiffSummary, type OpCall, type ProjectDocument, type TextMatch } from '@pulseframe/core';
 import fs from 'node:fs';
 import path from 'node:path';
-import { counted, defaultVersionName, nameWhenVersionsArrive, diffSentence, findQueryOf, DEFAULT_FIND, frameState, groupMatches, laterThatStayed, listKey, nameProblem, pasteTargets, replaceablePicks, replacePlanOf, rippleNotice, say, snippetOf, stepFrame, timeLine, privacyAtStake } from './craft.logic.ts';
+import { counted, defaultVersionName, nextVersionNumber, versionNameToSave, diffSentence, findQueryOf, DEFAULT_FIND, frameState, groupMatches, laterThatStayed, listKey, nameProblem, pasteTargets, replaceablePicks, replacePlanOf, rippleNotice, say, snippetOf, stepFrame, timeLine, privacyAtStake } from './craft.logic.ts';
 
 const R = { num: 30000, den: 1001 };
 describe('the time field line', () => {
@@ -148,15 +148,19 @@ describe('find groups (visual audit 2026-12-02)', () => {
   });
 });
 
-describe('the version name field keeps what was typed while the saved versions load (final audit 2026-12-03)', () => {
-  it('an untouched field takes the next number; a typed name stays', () => {
-    const now = new Date(2026, 11, 3, 1, 36);
-    expect(nameWhenVersionsArrive('גרסה 1', false, 'he', ['גרסה 1'], now)).toBe(defaultVersionName('he', ['גרסה 1'], now));
-    expect(nameWhenVersionsArrive('גרסה לבדיקה', true, 'he', ['גרסה 1'], now)).toBe('גרסה לבדיקה');
+// (supersedes the test of 2026-12-03 that pinned the prefilled field's late update: the field is no longer prefilled)
+describe('the version name field offers the default only while it is empty, and the hint names the number (audit follow-up 2026-12-03)', () => {
+  it('a typed name is saved as typed; an empty field saves the offered default', () => {
+    expect(versionNameToSave('  לפני הקיצור ', 'גרסה 2 · 03.12 01:36')).toBe('לפני הקיצור');
+    expect(versionNameToSave('   ', 'גרסה 2 · 03.12 01:36')).toBe('גרסה 2 · 03.12 01:36');
+    expect(nextVersionNumber(['גרסה 3 · x', 'אחר'])).toBe(4);
+    expect(nextVersionNumber([])).toBe(1);
   });
-  it('SaveVersionField reads whether the person typed when the answer arrives, not from the first render', () => {
+  it('SaveVersionField: the field starts empty with the default as its placeholder; the server\'s answer changes only the offer; the hint says the number', () => {
     const code = fs.readFileSync(path.join(import.meta.dirname, 'SaveVersionField.tsx'), 'utf8');
-    expect(code).toMatch(/nameWhenVersionsArrive\(cur, touched\.current,/);
-    expect(code).not.toMatch(/\[touched, setTouched\]/);
+    expect(code).toMatch(/useState\(''\)/);
+    expect(code).toMatch(/placeholder=\{offered\}/);
+    expect(code).not.toMatch(/setName\(\(cur\)/);
+    expect(code).toMatch(/say\(lang, 'saveHintN', \{ n: nextVersionNumber\(existing\) \}\)/);
   });
 });
