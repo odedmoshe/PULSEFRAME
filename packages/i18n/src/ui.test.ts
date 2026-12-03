@@ -52,7 +52,7 @@ describe('reserved interface namespaces', () => {
       }
     }
     expect(problems).toEqual([]);
-  });
+  }, 40_000); // audit 2026-12-02 (X1): honest work: imports (and so transforms) every *.strings.ts of the web app; 7.0 s alone under load 16
 });
 
 describe('the check that keeps the two languages in step', () => {

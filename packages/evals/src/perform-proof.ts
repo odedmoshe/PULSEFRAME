@@ -56,6 +56,7 @@ import { BEAT_SR } from '../../../apps/server/src/beats.ts';
 import { drumLoop } from '../../../apps/server/src/beats.fixtures.ts';
 import { resolvePadAssets } from '../../../apps/web/src/editor/perform/capture.ts';
 import { PERFORM_TESTIDS as ID } from '../../../apps/web/src/editor/perform/perform.testids.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/perform/proof');
@@ -146,7 +147,7 @@ async function main() {
     return { status: r.status, body: ct.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) } as { status: number; body: any };
   };
   const txs = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed ${r.status}: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
-  const upload = async (pid: string, file: string) => ((await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as { assetId: string }).assetId;
+  const upload = async (pid: string, file: string) => { const out = ((await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as { assetId: string }).assetId; await settleImports({ origin: s.url, headers: h }, pid); return out; };
   const getDoc = async (pid: string) => (await call(`/projects/${pid}`)).body as { project: ProjectDocument; revision: number };
   const history = async (pid: string) => ((await call(`/projects/${pid}/history?since=0`)).body.events as { ops: string[] }[]);
   const still = async (pid: string, k: number) => { const r = await call(`/projects/${pid}/frame?index=${k}`); if (r.status !== 200) throw new Error(`still ${k}: ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`); return r.body as Buffer; };

@@ -348,6 +348,18 @@ describe('W2: sounds, plan, apply', () => {
     expect(after.plan.trackId).toBe(r.body.trackId);
   });
 
+  it('apply behind ONLY by a background commit (an automatic analysis or import that finished on its own) goes ahead, as Store.commit accepts it (ADR-0043 amendment)', async () => {
+    const id = film('apply-behind-bg');
+    await allOk();
+    const p = await planOf(owner, id);
+    const s1 = p.plan.suggestions[0]!;
+    const late = { kind: 'audio', name: 'arrived-later.wav', contentHash: `sha256:${'e'.repeat(64)}`, byteSize: 10, container: 'wav', mimeType: 'audio/wav', duration: T.rt(1, 1), audio: { sampleRate: 48000, channels: 2, codec: 'pcm_s16le' }, provenance: { origin: 'fixture', importedAt: '2026-12-02T00:00:00.000Z', importedBy: 'test' } };
+    store.commit({ projectId: id, actor: 'user:local', allowInternal: true, kind: 'background', ops: [{ op: 'import_asset', args: { asset: late } }] });
+    const r = await apply(owner, id, { expectedRevision: p.revision, keys: [s1.key] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.revision).toBe(p.revision + 2);
+  });
+
   it('D5: one undo restores the document byte-identical (canonical JSON); redo equal; D5a/D5b/D5c through the real store', async () => {
     await allOk();
     // D5b: a new asset is removed by undo and back on redo

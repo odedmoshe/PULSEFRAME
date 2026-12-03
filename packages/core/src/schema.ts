@@ -457,6 +457,14 @@ const ClipBase = {
   blend: z.enum(BLEND_MODES).optional(),
   /** Follow a motion track (ADR-0015): a title, or a picture on a video track, moves with the tracked point; its own transform is then an offset from that point. */
   follow: FollowSchema.optional(),
+  /**
+   * The clip-local clock of what the clip draws, when it does not start at the clip's start (audit 2026-12-02, decision D1;
+   * clipClock.ts). Read only by content that reads a clip-local clock: a title's loop animation, a confetti burst, the pages of a
+   * manual caption cue. split_clip and every edit that moves a clip's start past content (trim start, cut_range, insert_gap, freeze,
+   * the parts of a speed curve) set it so that what plays at each timeline time is unchanged. Stored only when not zero and only on
+   * a clip whose content reads the clock; absent = 0. Not a control: no op sets it on its own.
+   */
+  clockOffset: RationalTimeSchema.optional(),
 };
 /**
  * Tag of a multicam program segment (ADR-0020): this clip shows angle `angleId` of group `groupId`. Inert for rendering
@@ -593,6 +601,8 @@ export const CaptionClipSchema = z
     words: z.array(z.object({ text: z.string().min(1).max(200), start: RationalTimeSchema, duration: RationalTimeSchema }).strict()).max(500).optional(),
     /** Style fields of this cue only (owner 2026-12-01, set_caption_cue_style): they win over its track's style. Absent = the track's style. */
     style: CaptionStyleSchema.partial().optional(),
+    /** The length the cue's pages are spread over, when the cue is a part of a longer one (clipClock.ts, D1): set with clockOffset by a split, a cut or a start trim, so each part shows the pages the whole cue showed there. Absent = the cue's own duration. */
+    clockTotal: RationalTimeSchema.optional(),
   })
   .strict();
 /** One recognised or typed word, timed in SOURCE time of its asset (so captions follow every cut exactly). */
@@ -851,6 +861,17 @@ export type MulticamGroup = z.infer<typeof MulticamGroupSchema>;
  */
 export const AdjustmentTargetSchema = z.union([z.object({ trackId: Id }).strict(), z.object({ clipId: Id }).strict()]);
 export type AdjustmentTarget = z.infer<typeof AdjustmentTargetSchema>;
+/** Most parts a divided target clip can be followed into (D2). */
+export const MAX_TARGET_PARTS = 5000;
+/**
+ * What an adjustment clip STORES as its target (audit 2026-12-02, decision D2): what AdjustmentTargetSchema accepts, or {clipIds}:
+ * the parts of one target clip that an edit divided (split_clip, freeze_frame, cut_range, insert_gap, the steps of a speed ramp or
+ * curve, everything built on them), so the effect follows each part. Only those edits write it (adjustTarget.ts addTargetPart); the
+ * operations' arguments keep AdjustmentTargetSchema. An id of a part that was deleted names nothing and is skipped, as a deleted
+ * {clipId} is today.
+ */
+export const StoredAdjustmentTargetSchema = z.union([z.object({ trackId: Id }).strict(), z.object({ clipId: Id }).strict(), z.object({ clipIds: z.array(Id).min(2).max(MAX_TARGET_PARTS) }).strict()]);
+export type StoredAdjustmentTarget = z.infer<typeof StoredAdjustmentTargetSchema>;
 /**
  * Adjustment clip (ADR-0016). It has no picture of its own: its enabled effects, mask, opacity and blend act on everything
  * already drawn below it in its sequence at that time, captions included; tracks above it are not affected (track order is layer order).
@@ -859,7 +880,7 @@ export type AdjustmentTarget = z.infer<typeof AdjustmentTargetSchema>;
  * No transition, no time effect, no key.chroma, no stylize.shadow (validate.ts adjustmentRefusal).
  * The mask is in frame space (the adjustment's box is the whole frame). `target` limits it to one track or one clip.
  */
-export const AdjustmentClipSchema = z.object({ ...ClipBase, type: z.literal('adjustment'), label: z.string().max(80).optional(), mask: MaskSchema.optional(), target: AdjustmentTargetSchema.optional() }).strict();
+export const AdjustmentClipSchema = z.object({ ...ClipBase, type: z.literal('adjustment'), label: z.string().max(80).optional(), mask: MaskSchema.optional(), target: StoredAdjustmentTargetSchema.optional() }).strict();
 /**
  * A drawn overlay on a text track (wave 8 carrier, drawn.ts): a drawing or a trip map, by its `drawn.kind`. It has a title's
  * placement (transform, keyframes, effects, blend, follow) and none of its words (text, style, letter animation, live fields, role).
@@ -1053,7 +1074,13 @@ export const ProjectSchema = z
          * exactly as before the field existed (byte-identical sound). With it, export applies the loudness gain and then a
          * look-ahead brick-wall limiter so no 16-bit sample passes `ceiling` (dBTP); it is then the only ceiling of the mix.
          */
-        limiter: z.object({ ceiling: z.number().min(-9).max(0) }).strict().optional() })
+        limiter: z.object({ ceiling: z.number().min(-9).max(0) }).strict().optional(),
+        /**
+         * The project was made without a format choice (journey audit 2026-12-02, round 2): the editor gives it the shape and frame
+         * rate of the first video placed on its empty timeline, in the same transaction (set_project_format with frameRate). Any
+         * set_project_format clears it. OPTIONAL: absent on every project made before it existed, which then behave as chosen.
+         */
+        formatPending: z.literal(true).optional() })
       .strict(),
     assets: z.record(Id, AssetSchema),
     sequences: z.record(Id, SequenceSchema),
@@ -1126,6 +1153,8 @@ export interface NewProjectOptions {
    * operation, so it is not undone and an existing project's op log replays exactly as before.
    */
   timeline?: TimelineBehaviour | null;
+  /** No format was chosen: the first video placed sets it (settings.formatPending). */
+  formatPending?: boolean;
 }
 export function createProject(o: NewProjectOptions): ProjectDocument {
   const timeline = o.timeline === undefined ? { ...NEW_PROJECT_TIMELINE } : o.timeline === null ? undefined : TimelineBehaviourSchema.parse(o.timeline);
@@ -1133,7 +1162,7 @@ export function createProject(o: NewProjectOptions): ProjectDocument {
     schemaVersion: SCHEMA_VERSION,
     id: o.id,
     name: o.name,
-    settings: { width: o.width ?? 1080, height: o.height ?? 1920, frameRate: o.frameRate ?? { num: 30, den: 1 }, sampleRate: o.sampleRate ?? 48000, background: '#000000', ...(timeline ? { timeline } : {}) },
+    settings: { width: o.width ?? 1080, height: o.height ?? 1920, frameRate: o.frameRate ?? { num: 30, den: 1 }, sampleRate: o.sampleRate ?? 48000, background: '#000000', ...(timeline ? { timeline } : {}), ...(o.formatPending ? { formatPending: true as const } : {}) },
     assets: {},
     sequences: {
       seq_main: {

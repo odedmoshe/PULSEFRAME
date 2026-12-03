@@ -35,6 +35,7 @@ import * as T from '@pulseframe/time';
 import { FlashAnalyser, flashCells } from '@pulseframe/engine';
 import { startServer } from '@pulseframe/server';
 import { diffBox, overlappingPairs, type Box } from './titleBoxes.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/packs-proof');
@@ -88,7 +89,7 @@ async function main() {
     return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) } as { status: number; body: any };
   };
   const txs = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
-  const upload = async (pid: string, file: string) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); return b.assetId as string; };
+  const upload = async (pid: string, file: string) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); await settleImports({ origin: s.url, headers: h }, pid); return b.assetId as string; };
   const getDoc = async (pid: string) => (await call(`/projects/${pid}`)).body as { project: any; revision: number };
   const hashOf = async (pid: string) => sha(JSON.stringify((await getDoc(pid)).project));
   const newProject = async (name: string, rate: { num: number; den: number }, w = 540, hh = 960) => (await call('/projects', { name, width: w, height: hh, frameRate: rate })).body.project.id as string;

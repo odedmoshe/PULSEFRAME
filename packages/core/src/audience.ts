@@ -25,7 +25,7 @@
  * snapshot as resolved, C1), and W1's property test checks the same master + variant always gives the same document.
  */
 import * as T from '@pulseframe/time';
-import type { Asset, Clip, ProjectDocument, Sequence, Track, Variant, VariantAudience } from './schema.ts';
+import type { Asset, CaptionStyle, Clip, ProjectDocument, Sequence, Track, Variant, VariantAudience } from './schema.ts';
 import {
   AUDIENCE_CHANGES_METHOD, AUDIENCE_NOT_HANDLED, AUDIENCE_TABLE_V1, audienceMusicDb, DB_GAIN,
   type AudienceChange, type AudienceChanges, type AudienceFastCuts, type AudienceProfile, type AudienceRule, type KeepRule, type SoundRoleReading,
@@ -161,6 +161,27 @@ export function applyAudience(out: ProjectDocument, v: Variant, report?: Audienc
           next.preset = AUDIENCE_TABLE_V1.captionPreset; row('preset', style.preset ?? null, next.preset);
         }
         track.caption!.style = next;
+        // the captions with fields of their own (set_caption_cue_style: a cue's `style`, a phrase's `cueStyles` entry) win over the
+        // track's style, so the same rule applies to the fields they set (audit 2026-12-02, D3); a row per changed caption
+        const ownRule = (cs: Partial<CaptionStyle>, row: (detail: string, before: AudienceChange['before'], after: AudienceChange['after']) => void): Partial<CaptionStyle> => {
+          const n = { ...cs };
+          if (typeof cs.sizeFrac === 'number') { const z = audienceCaptionSize(cs.sizeFrac, mine.sizeFrac, profile); if (z !== cs.sizeFrac) { n.sizeFrac = z; row('sizeFrac', cs.sizeFrac, z); } }
+          if (mine.maxCharsPerLine === undefined && typeof cs.maxCharsPerLine === 'number' && cs.maxCharsPerLine > AUDIENCE_TABLE_V1.captionMaxCharsPerLine) { n.maxCharsPerLine = AUDIENCE_TABLE_V1.captionMaxCharsPerLine; row('maxCharsPerLine', cs.maxCharsPerLine, n.maxCharsPerLine); }
+          if (mine.background === undefined && cs.background === null) { n.background = AUDIENCE_TABLE_V1.captionBackground; row('background', null, n.background); }
+          if (mine.preset === undefined && cs.preset !== undefined && cs.preset !== AUDIENCE_TABLE_V1.captionPreset) { n.preset = AUDIENCE_TABLE_V1.captionPreset; row('preset', cs.preset, n.preset); }
+          return n;
+        };
+        for (const c of track.clips) {
+          if (c.type !== 'caption' || !c.style) continue;
+          const cat = clipFrames(c, rate);
+          c.style = ownRule(c.style, (detail, before, after) => push({ rule: 'caption_look', detail, clipId: c.id, trackId: track.id, sequenceId: seq.id, ...cat, before, after, keepable: false, kept: false }));
+        }
+        const cueStyles = track.caption!.cueStyles;
+        if (cueStyles) {
+          const next2: Record<string, Partial<CaptionStyle>> = {};
+          for (const [id, cs] of Object.entries(cueStyles)) next2[id] = ownRule(cs, (detail, before, after) => row(`${detail}@${id}`, before, after));
+          track.caption!.cueStyles = next2;
+        }
       }
   }
 

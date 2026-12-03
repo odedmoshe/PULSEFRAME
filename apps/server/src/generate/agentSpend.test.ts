@@ -88,12 +88,12 @@ describe('C2: generate inside the in-editor agent\'s run limit', () => {
     for (const s of gens.slice(0, 2)) expect(generationLedger(store, s.tool!.jobIds[0]!).map((r) => r.reservedCents)).toEqual([6, 6]);
     const money = summarizeNotUndone(a.steps).find((x) => x.kind === 'money_spent');
     expect(money).toMatchObject({ kind: 'money_spent', cents: 24 });
-  });
+  }, 30_000); // audit 2026-12-02 (X1): honest work: 3.3 s alone under load 16; the run's own wait (final) allows 20 s, which the 5 s default cut short
   it('W1 C2: a run whose generate calls reach its spend limit stops at the limit (scripted model calling generate until the limit)', async () => {
     const svc = service(Array.from({ length: 6 }, () => ({ toolCalls: [{ name: 'call_tool', input: { name: 'generate', arguments: GEN } }] })));
     const start = svc.start(OWNER, pid, { goal: 'keep making pictures', spendLimitCents: 24 });
     const a = await final(svc, start.runId);
     expect([a.run.status, a.run.stopReason, a.run.spentCents]).toEqual(['stopped_at_limit', 'spend_limit', 24]);
     expect(a.steps.filter((s) => s.tool?.tool === 'generate').map((s) => s.tool!.spentCents)).toEqual([12, 12]);
-  });
+  }, 30_000); // audit 2026-12-02 (X1): honest work: 3.3 s alone under load 16; the run's own wait (final) allows 20 s, which the 5 s default cut short
 });

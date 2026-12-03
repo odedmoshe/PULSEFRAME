@@ -8,7 +8,7 @@ import { dictionaries } from '@pulseframe/i18n';
 
 export type Lang = 'he' | 'en';
 /** The shape of a model table row the card reads (packages/providers AgentModelRow); the web app does not depend on that package. */
-export interface ModelRow { providerId: string; id: string; label: string; priceInPerMTok: number | null; priceOutPerMTok: number | null; readAt: string; vision?: boolean; note?: string; priceCacheReadPerMTok?: number | null; priceCacheWritePerMTok?: number | null; suggested?: boolean }
+export interface ModelRow { providerId: string; id: string; label: string; priceInPerMTok: number | null; priceOutPerMTok: number | null; readAt: string; vision?: boolean; note?: string; noteHe?: string; priceCacheReadPerMTok?: number | null; priceCacheWritePerMTok?: number | null; suggested?: boolean }
 
 /** One string in a language with {placeholders} filled; a missing key shows the key itself (never a blank). */
 export function tr(lang: Lang, key: string, vars: Record<string, string | number> = {}): string {

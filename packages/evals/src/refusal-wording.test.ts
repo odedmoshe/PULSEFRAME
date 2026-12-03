@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, OpError, type OpCall, type ProjectDocument, MAX_MOTION_TRACKS, MAX_PROJECT_TRACK_SAMPLES, MAX_REDACT_REGIONS, MAX_TRACK_SAMPLES, effectParams, LIFE_REFUSALS, MAX_CAPTURE_SHIFT_MINUTES, MAX_EVENT_FILES, MAX_LIFE_EVENTS, type Capture, type LifeEvent, type LifeRefusalKey, KEYFRAME_REFUSALS } from '@pulseframe/core';
-import { REFUSAL_PATTERNS, translateRefusal, TREND_REFUSAL_PATTERNS, TRACKING_REFUSAL_PATTERNS, TEMPLATE_REFUSAL_PATTERNS, LIFE_REFUSAL_PATTERNS, TIMELINE_REFUSAL_PATTERNS, KEYFRAME_REFUSAL_PATTERNS, MULTICAM_W1_REFUSAL_PATTERNS } from '../../i18n/src/index.ts';
+import { BOTH_REFUSAL_PATTERNS, EN_REFUSAL_PATTERNS, REFUSAL_PATTERNS, translateRefusal, TREND_REFUSAL_PATTERNS, TRACKING_REFUSAL_PATTERNS, TEMPLATE_REFUSAL_PATTERNS, LIFE_REFUSAL_PATTERNS, TIMELINE_REFUSAL_PATTERNS, KEYFRAME_REFUSAL_PATTERNS, MULTICAM_W1_REFUSAL_PATTERNS } from '../../i18n/src/index.ts';
+/** English: either the server's own sentence (no wording) or a deliberate wording with its next step (EN / BOTH in refusals.ts). */
+const enWorded = (message: string) => translateRefusal('en', message) === undefined || [...EN_REFUSAL_PATTERNS, ...BOTH_REFUSAL_PATTERNS].some((re) => re.test(message));
 
 const R = { num: 30, den: 1 };
 const f = (n: number) => T.frameTime(n, R);
@@ -55,7 +57,9 @@ describe('Hebrew wording of common refusals', () => {
       ['a speed on a still picture', d, [{ op: 'set_clip_speed', args: { clipId: pic, speed: 2 } }]],
       ['a volume key outside the clip', d, [{ op: 'set_volume_keyframe', args: { clipId: aSound, time: f(90), value: 1 } }]],
       ['a transition longer than the clip', d, [{ op: 'set_transition', args: { clipId: b, type: 'dissolve', frames: 100 } }]],
-      ['a transition without enough spare source', tail.doc, [{ op: 'set_transition', args: { clipId: (tail.results[1]!.output as any).clipId as string, type: 'dissolve', frames: 20 } }]],
+      // set_transition no longer refuses a short handle (lead decision D7: it warns, or makes room); the same sentence is still the
+      // refusal of set_transition_options on a transition that is already short (and of a multicam re-check)
+      ['a transition without enough spare source', tail.doc, [{ op: 'set_transition', args: { clipId: (tail.results[1]!.output as any).clipId as string, type: 'dissolve', frames: 20 } }, { op: 'set_transition_options', args: { clipId: (tail.results[1]!.output as any).clipId as string, sync: 'beat' } }]],
       ['forwards when already forwards', d, [{ op: 'set_clip_reverse', args: { clipId: a, reverse: false } }]],
       ['removing a file in use', d, [{ op: 'remove_asset', args: { assetId } }]],
       ['splitting at scenes without an analysis', d, [{ op: 'split_at_scenes', args: { clipId: a } }]],
@@ -86,6 +90,13 @@ describe('Hebrew wording of common refusals', () => {
     const fieldVariant = fielded.results[1]!.output!.variantId as string;
     cases.push(['a brace group that is not a field in a title with fields', fielded.doc, [{ op: 'update_text', args: { clipId: titleId, text: '{date} {weather}' } }]]);
     cases.push(['a brace group that is not a field in a format\'s wording of a title with fields', fielded.doc, [{ op: 'set_variant_override', args: { variantId: fieldVariant, clipId: titleId, text: 'a } b' } }]]);
+    // retime_transcript_phrase (journey audit round 3): three phrases of the file's transcript, the middle one retimed each wrong way
+    const phrased = tx(d, [{ op: 'set_transcript', args: { assetId, language: 'he', origin: 'import', segments: [{ start: f(0), duration: f(30), text: 'א' }, { start: f(40), duration: f(30), text: 'ב' }, { start: f(80), duration: f(30), text: 'ג' }] } }]).doc;
+    const mid = phrased.transcripts[assetId]!.segments[1]!.id;
+    cases.push(['a phrase retimed over the one before', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: mid, start: f(20), duration: f(10) } }]]);
+    cases.push(['a phrase retimed over the one after', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: mid, start: f(40), duration: f(60) } }]]);
+    cases.push(['a phrase retimed outside the file', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: phrased.transcripts[assetId]!.segments[2]!.id, start: f(80), duration: f(100000) } }]]);
+    cases.push(['a phrase retimed to no length', phrased, [{ op: 'retime_transcript_phrase', args: { assetId, segmentId: mid, start: f(40), duration: f(0) } }]]);
     void bSound;
     const matched = new Set<number>();
     const unrecognised: string[] = [];
@@ -95,7 +106,7 @@ describe('Hebrew wording of common refusals', () => {
       const he = translateRefusal('he', message);
       if (!he || !/[֐-׿]/.test(he)) unrecognised.push(`${what}: ${message}`);
       REFUSAL_PATTERNS.forEach((re, i) => { if (re.test(message)) matched.add(i); });
-      expect(translateRefusal('en', message)).toBeUndefined();
+      expect(enWorded(message)).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(unrecognised).toEqual([]);
     // patterns for refusals this test does not provoke (they come from the importer, or need a longer set-up); listed so that a new pattern is either provoked or named here
@@ -174,7 +185,7 @@ describe('Hebrew wording of common refusals', () => {
       let message = '';
       try { tx(doc, ops); message = '(not refused)'; } catch (e) { if (!(e instanceof OpError)) throw e; message = e.message; }
       expect(translateRefusal('he', message), `${what}: ${message}`).toBe(he);
-      expect(translateRefusal('en', message)).toBeUndefined();
+      expect(enWorded(message)).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
       TREND_REFUSAL_PATTERNS.forEach((re, i) => { if (re.test(message)) matched.add(i); });
     }
     expect(TREND_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
@@ -249,7 +260,7 @@ describe('Hebrew wording of common refusals', () => {
       const he = translateRefusal('he', message);
       if (!he || !/[֐-׿]/.test(he)) unrecognised.push(`${what}: ${message}`);
       TRACKING_REFUSAL_PATTERNS.forEach((re, i) => { if (re.test(message)) matched.add(i); });
-      expect(translateRefusal('en', message)).toBeUndefined();
+      expect(enWorded(message)).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(unrecognised).toEqual([]);
     expect(TRACKING_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
@@ -345,7 +356,7 @@ describe('Hebrew wording of common refusals', () => {
       heOf.set(what, he);
       if (!he || !/[֐-׿]/.test(he)) unrecognised.push(`${what}: ${message}`);
       TEMPLATE_REFUSAL_PATTERNS.forEach((re, i) => { if (re.test(message)) matched.add(i); });
-      expect(translateRefusal('en', message)).toBeUndefined();
+      expect(enWorded(message)).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(unrecognised).toEqual([]);
     expect(TEMPLATE_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
@@ -427,7 +438,7 @@ describe('Hebrew wording of common refusals', () => {
       const hits = LIFE_REFUSAL_PATTERNS.map((re, i) => (re.test(message) ? i : -1)).filter((i) => i >= 0);
       expect(hits.length, `${key}: ${message} is recognised by exactly one life-line pattern`).toBe(1);
       matched.add(hits[0]!);
-      expect(translateRefusal('en', message), key).toBeUndefined(); // English shows the operation's own sentence
+      expect(enWorded(message), key).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(unrecognised).toEqual([]);
     expect(LIFE_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
@@ -474,7 +485,7 @@ describe('Hebrew wording of common refusals', () => {
       const hits = TIMELINE_REFUSAL_PATTERNS.map((re, i) => (re.test(message) ? i : -1)).filter((i) => i >= 0);
       expect(hits.length, `${what}: ${message}`).toBe(1);
       matched.add(hits[0]!);
-      expect(translateRefusal('en', message)).toBeUndefined();
+      expect(enWorded(message)).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(unrecognised).toEqual([]);
     expect(TIMELINE_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
@@ -520,7 +531,7 @@ describe('Hebrew wording of the multicam operation bodies (ADR-0020 W1)', () => 
       const hits = MULTICAM_W1_REFUSAL_PATTERNS.map((re, i) => (re.test(message) ? i : -1)).filter((i) => i >= 0);
       expect(hits.length, `${what}: ${message}`).toBe(1);
       matched.add(hits[0]!);
-      expect(translateRefusal('en', message)).toBeUndefined();
+      expect(enWorded(message)).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(unrecognised).toEqual([]);
     expect(MULTICAM_W1_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
@@ -567,7 +578,7 @@ describe('Hebrew wording of the refusals of the people operations (ADR-0021, peo
       expect(hits.length, `${key}: ${message} is recognised by exactly one people pattern`).toBe(1);
       expect(LIFE_REFUSAL_PATTERNS.some((re) => re.test(message)), key).toBe(false);
       matched.add(hits[0]!);
-      expect(translateRefusal('en', message), key).toBeUndefined();
+      expect(enWorded(message), key).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(PEOPLE_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);
     expect(translateRefusal('he', messages.personNameTaken!)).toContain('נועה');
@@ -614,7 +625,7 @@ describe('Hebrew wording of the refusals of keyframe curves (ADR-0019), provoked
       const hits = KEYFRAME_REFUSAL_PATTERNS.map((re, i) => (re.test(message) ? i : -1)).filter((i) => i >= 0);
       if (hits.length !== 1) unrecognised.push(`${what}: ${hits.length} keyframe patterns match "${message}"`);
       hits.forEach((i) => matched.add(i));
-      expect(translateRefusal('en', message)).toBeUndefined();
+      expect(enWorded(message)).toBe(true); // INTENDED CHANGE (journey audit round 2): English is the server's sentence or a deliberate next-step wording (refusals.ts EN/BOTH)
     }
     expect(unrecognised).toEqual([]);
     expect(KEYFRAME_REFUSAL_PATTERNS.filter((_, i) => !matched.has(i)).map((re) => re.source)).toEqual([]);

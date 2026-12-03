@@ -23,6 +23,7 @@ import { backupDataDir } from '../../../apps/server/src/backup.ts';
 import { CRAFT_SERVER_REFUSALS, VERSIONS_TABLE } from '../../../apps/server/src/craft/contract.ts';
 import { deleteProject } from '../../../apps/server/src/storage.ts';
 import type { CraftProofPart } from './craft-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const R = { num: 30, den: 1 };
@@ -70,7 +71,7 @@ function setup(): Promise<Ctx> {
     };
     const tx: Ctx['tx'] = async (pid, ops) => { const r = await call(who.owner, 'POST', `/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${r.text.slice(0, 300)}`); return r.body; };
     const upload: Ctx['upload'] = async (pid, file) => {
-      const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...who.owner, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) });
+      const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...who.owner, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); await settleImports({ origin: s.url, headers: who.owner }, pid);
       const b = (await r.json()) as any;
       if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`);
       return b.assetId as string;

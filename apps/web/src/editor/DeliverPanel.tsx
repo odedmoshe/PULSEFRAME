@@ -17,6 +17,7 @@ import { AUDIENCE_UI_BUILT, AudiencePanel } from './audience/AudiencePanel.tsx';
 import { overrideCount } from './audience/audience.logic.ts';
 import { addVariantGuard, frameOps, isShortActive } from './shorts.view.ts';
 import { PickupButton } from './pickup/PickupButton.tsx';
+import { planStale } from './planFreshness.ts';
 
 interface BatchJob { jobId: string; variantId: string; status: string; stage: string | null }
 const ACTIVE = ['queued', 'running', 'cancel-requested'];
@@ -84,7 +85,7 @@ export function DeliverPanel() {
       setReport({ r, at: r.revision, variantId: viewVariantId });
     } catch (e) { editor.fail(e); } finally { setBusy(false); }
   };
-  const stale = !!report && (report.at !== revision || report.variantId !== viewVariantId);
+  const stale = !!report && (planStale(state, report.at) || report.variantId !== viewVariantId); // planFreshness.ts
 
   const batchActive = jobs.some((j) => ACTIVE.includes(j.status));
   const jobsRef = useRef(jobs);

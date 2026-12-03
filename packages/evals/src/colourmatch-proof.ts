@@ -37,6 +37,7 @@ import { statsDistance, type GradeParams, type PictureStats } from '@pulseframe/
 import { verdictOf } from '@pulseframe/engine/colourMatch.ts';
 import { startServer } from '@pulseframe/server';
 import { openInspectorPage } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/colourmatch-proof');
@@ -112,14 +113,14 @@ async function main() {
     await b.close();
     if (!has) { await s.close(); console.error('BLOCKED: the browser gives no WebGPU adapter on this machine, even with WebGPU enabled (see `pnpm probe:gpu`)'); process.exit(2); }
   }
-  const api = (srv: { url: string; auth: { tokens: { agent: string } } }) => {
+  const api = (srv: { url: string; auth: { tokens: { agent: string } }; store: { openJobs(type: string): unknown[] } }) => {
     const h = { authorization: `Bearer ${srv.auth.tokens.agent}`, connection: 'close' };
     const call = async (p: string, body?: unknown) => {
       const r = await fetch(`${srv.url}/api/v1${p}`, { method: body === undefined ? 'GET' : 'POST', headers: { ...h, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
       return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : null } as { status: number; body: any };
     };
     const tx = async (pid: string, ops: unknown[], extra: Record<string, unknown> = {}) => { const r = await call(`/projects/${pid}/transactions`, { ops, ...extra }); if (r.status !== 200) throw new Error(`transaction refused: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
-    const upload = async (pid: string, file: string) => { const r = await fetch(`${srv.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); return b.assetId as string; };
+    const upload = async (pid: string, file: string) => { const r = await fetch(`${srv.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); await settleImports({ origin: srv.url, headers: h }, pid); return b.assetId as string; };
     const waitJob = async (jobId: string, limitMs = 15 * 60_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${jobId}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > limitMs) throw new Error(`job ${jobId} still ${j.status}`); await sleep(500); } };
     /** match_colour as a durable job (as the panel runs it): the result, its wall time, or the refusal. */
     const match = async (pid: string, body: Record<string, unknown>): Promise<{ ok: true; result: Match; seconds: number } | { ok: false; status: number; error: any }> => {
@@ -135,6 +136,9 @@ async function main() {
     const clips = async (pid: string, files: string[]) => {
       const out: string[] = [];
       for (const [i, file] of files.entries()) out.push((await tx(pid, [{ op: 'add_clip', args: { assetId: await upload(pid, file), start: T.rt(i * SECONDS, 1), duration: T.rt(SECONDS, 1) } }])).results[0].output.clipId as string);
+      // Each import starts a background scene-cut analysis that commits when it ends; under load it landed during M2's match and
+      // moved the revision the check pins (sweep1, 2026-12-02). Let it finish, so the revision checks see only what the proof does.
+      for (let i = 0; i < 600 && srv.store.openJobs('understand').length > 0; i++) await sleep(100);
       return out;
     };
     const doc = async (pid: string) => (await call(`/projects/${pid}`)).body as { project: any; revision: number };

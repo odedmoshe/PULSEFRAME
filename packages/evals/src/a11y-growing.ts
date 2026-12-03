@@ -16,6 +16,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { GROWING_TESTIDS as ID } from '../../../apps/web/src/editor/growing/growing.testids.ts';
 import { growingStrings } from '../../../apps/web/src/editor/growing/growing.strings.ts';
+import { armFileChooser } from './file-chooser.ts';
 
 export interface GrowingA11yCtx { page: Page; lang: 'he' | 'en'; pid: string }
 export interface GrowingA11yScenario {
@@ -55,6 +56,7 @@ export async function openDialog(ctx: GrowingA11yCtx): Promise<boolean> {
   const f = makeFiles();
   const pid = (await api(page, 'POST', '/projects', { name: 'a11y-growing', width: W, height: H, frameRate: { num: 30, den: 1 } })).body?.project?.id as string | undefined;
   if (!pid) return false;
+  await armFileChooser(page); // see file-chooser.ts: armed before the step, so the first chooser is never missed
   await page.goto(`${new URL(page.url()).origin}/?project=${pid}`);
   await page.getByTestId('timecode').waitFor();
   await setLang(page, lang);

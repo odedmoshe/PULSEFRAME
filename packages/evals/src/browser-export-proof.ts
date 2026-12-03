@@ -89,6 +89,10 @@ async function main() {
       { op: 'add_text', args: { text: 'שָׁלוֹם עולם · ייצוא בדפדפן', start: f(30), duration: f(60), transform: { y: 0.3 } } },
     ] })).body;
     if (!edit.committed) throw new Error(`edit failed ${JSON.stringify(edit)}`);
+    // The import starts a background scene-cut analysis that commits to the project when it ends; under load it landed between
+    // the browser export and the server export (sweep1, 2026-12-02), so the two routes rendered different revisions. Let it
+    // finish first, so both routes export the same snapshot.
+    for (let i = 0; i < 600 && server.store.openJobs('understand').length > 0; i++) await new Promise((r) => setTimeout(r, 100));
     const TOTAL = 105;
     const W = 640, H = 360;
 
@@ -196,7 +200,7 @@ async function main() {
     const job1 = (await rest(`/jobs/${res.jobId}`)).body;
     check('job row: succeeded, route browser, location client-download, frames correct', job1.status === 'succeeded' && job1.output.route === 'browser' && job1.output.location === 'client-download' && job1.output.frames === TOTAL && job1.output.container === 'mp4' && job1.output.videoCodec === 'avc' && job1.output.audioCodec === wantAudio, { output: { ...job1.output, manifest: undefined } });
     const ps1 = job1.output.photosensitivity;
-    check('job row: the tab checked every encoded frame for flashing (ADR-0009) and the server recorded it with its method text', !!ps1 && ps1.measuredBy === 'browser' && ps1.frames === TOTAL && /WCAG 2\.3\.1/.test(ps1.method) && (ps1.verdict === 'fail') === ps1.ranges.length > 0 && JSON.stringify(res.photosensitivity) === JSON.stringify({ verdict: ps1.verdict, frames: ps1.frames, ranges: ps1.ranges }), { verdict: ps1?.verdict, frames: ps1?.frames, ranges: ps1?.ranges?.length });
+    check('job row: the tab checked every encoded frame for flashing (ADR-0009) and the server recorded it with its method text', !!ps1 && ps1.measuredBy === 'browser' && ps1.frames === TOTAL && /WCAG 2\.3\.1/.test(ps1.method) && (ps1.verdict === 'fail') === ps1.ranges.length > 0 && JSON.stringify(res.photosensitivity) === JSON.stringify({ verdict: ps1.verdict, frames: ps1.frames, ranges: ps1.ranges, areaPeak: ps1.areaPeak }), { verdict: ps1?.verdict, frames: ps1?.frames, ranges: ps1?.ranges?.length });
     check('job row sha256 and bytes equal those of the file the proof received', job1.output.sha256 === sha(bytes1) && job1.output.bytes === bytes1.length, { server: job1.output.sha256, received: sha(bytes1) });
     const again = await page.evaluate(([jobId, sid, frames]) => window.__pfBrowserExport.post(`/jobs/${jobId}/complete`, { sessionId: sid, bytes: 1, sha256: 'b'.repeat(64), videoCodec: 'avc', audioCodec: 'aac', frames, container: 'mp4' }), [res.jobId, session1, TOTAL] as const);
     check('a second complete is refused with 409 already_completed; the recorded output is unchanged', again.status === 409 && again.code === 'already_completed' && (await rest(`/jobs/${res.jobId}`)).body.output.sha256 === sha(bytes1), again.code);

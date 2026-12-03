@@ -270,7 +270,9 @@ const transitions: Planner = (env) => {
         const who = { clipId: clip.id, name: clipName(doc, clip) };
         if (track.locked) { locked.push(who); continue; }
         if (clip.transition) { has.push(who); continue; }
-        const call: OpCall = { op: 'set_transition', args: { clipId: clip.id, type, frames } };
+        // a cut without spare video makes room for its transition (audit 2026-12-02, X2): the previous clip's end is trimmed by the
+        // missing frames and the track closes up, in the same transaction; what is trimmed is summed in the commit's notice
+        const call: OpCall = { op: 'set_transition', args: { clipId: clip.id, type, frames, makeRoom: true } };
         try { applyTransaction(env.ctx.rawDoc, [env.ctx.inject(call)], { ...BAR_PREVIEW_OPTIONS }); }
         catch (e) { if (!(e instanceof OpError)) throw e; noHandle.push({ ...who, code: e.code, message: e.message }); continue; }
         calls.push(call); steps.push(step({ clip, track }));

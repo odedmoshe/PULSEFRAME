@@ -21,6 +21,7 @@ import { GROWING_TESTIDS as ID } from '../../../apps/web/src/editor/growing/grow
 import { growingStrings } from '../../../apps/web/src/editor/growing/growing.strings.ts';
 import { makePicmodelsFixtures, type DrawnFace, type PicmodelsFixtures } from './picmodels-fixtures.ts';
 import type { PicmodelsProofPart } from './picmodels-proof.ts';
+import { armFileChooser } from './file-chooser.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 type Lang = 'he' | 'en';
@@ -56,6 +57,7 @@ async function openEditor(b: Browser, s: RunningServer, pid: string, lang: Lang,
   const ctx = await b.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
   await ctx.addInitScript(INIT(lang));
   const page = await ctx.newPage();
+  await armFileChooser(page); // the hub card's file chooser: see file-chooser.ts (the harness could miss the first one)
   await page.goto(`${s.ownerUrl}&project=${pid}`);
   await page.getByTestId('timecode').waitFor({ timeout: 30000 });
   return { ctx, page };
@@ -66,14 +68,22 @@ async function openEditor(b: Browser, s: RunningServer, pid: string, lang: Lang,
  */
 async function openMarking(page: Page, e: Env, names: Still[]): Promise<Record<string, Still>> {
   await page.getByTestId(ID.open).waitFor({ timeout: 15000 });
+  // as growing-proof.ui.ts openAndTick: each attempt checks the focus reached the card and counts the card's clicks, so a failure says
+  // why (focus elsewhere, Enter not turned into a click, or a click that opened no chooser) instead of only "in 4 tries"
   let chooser: import('playwright').FileChooser | null = null;
+  const tries: string[] = [];
   for (let attempt = 1; attempt <= 4 && !chooser; attempt++) {
     await page.getByTestId(ID.open).focus();
+    const on = await page.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, ID.open);
+    if (!on) { tries.push(`attempt ${attempt}: the focus was not on the card (${await page.evaluate(() => document.activeElement?.getAttribute('data-testid') ?? document.activeElement?.tagName ?? 'none')})`); await page.waitForTimeout(500); continue; }
+    await page.evaluate((id) => { const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement & { __clicks?: number }; el.__clicks = 0; el.addEventListener('click', () => { el.__clicks!++; }); }, ID.open);
     const wait = page.waitForEvent('filechooser', { timeout: 4000 }).catch(() => null);
     await page.keyboard.press('Enter');
     chooser = await wait;
+    if (!chooser) tries.push(`attempt ${attempt}: Enter on the card opened no file chooser (clicks seen on the card: ${await page.evaluate((id) => (document.querySelector(`[data-testid="${id}"]`) as unknown as { __clicks?: number } | null)?.__clicks ?? 'card gone', ID.open)})`);
   }
-  if (!chooser) throw new Error('Enter on the start hub card opened no file chooser in 4 tries');
+  if (!chooser) throw new Error(`Enter on the start hub card opened no file chooser in 4 tries: ${tries.join('; ')}`);
+  if (tries.length) console.log(`  the card needed more than one try: ${tries.join('; ')}`);
   await chooser.setFiles(names.map((n) => e.fx.stills[n].file));
   await page.getByTestId(ID.dialog).waitFor({ timeout: 60000 });
   await page.waitForFunction(([sel, k]) => document.querySelectorAll(sel as string).length >= (k as number), [`[data-testid="${ID.pickItem}"]`, names.length] as const, { timeout: 30000 });

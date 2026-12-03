@@ -289,6 +289,9 @@ export function validateProject(doc: ProjectDocument): Issue[] {
           seenFx.add(fx.id);
         }
         if ((c.effects?.length || c.blend) && (tr.kind === 'audio' || tr.kind === 'caption')) issues.push({ code: 'incompatible_track', message: `clip ${c.id} on a ${tr.kind} track cannot carry picture effects`, ids: [c.id, tr.id] });
+        // the clip-local clock (D1, clipClock.ts): canonical (a zero offset is stored as none), a cue's page span has a length
+        if (c.clockOffset && T.isZero(c.clockOffset)) issues.push({ code: 'clip_clock', message: `clip ${c.id}: a zero clock offset is stored as no offset`, ids: [c.id] });
+        if (c.type === 'caption' && c.clockTotal && !T.lt(T.ZERO, c.clockTotal)) issues.push({ code: 'clip_clock', message: `cue ${c.id}: the length its pages are spread over must be positive`, ids: [c.id] });
         // Motion tracking (ADR-0015): new optional fields, so these rules can only fire on documents that use them.
         if (c.follow) {
           if (!(c.type === 'text' || c.type === 'drawn' || (c.type === 'media' && tr.kind === 'video'))) issues.push({ code: 'follow_clip', message: `clip ${c.id}: only a title or a drawing, or a picture on a video track, can follow a motion track`, ids: [c.id, tr.id] });

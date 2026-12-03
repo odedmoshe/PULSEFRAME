@@ -5,6 +5,8 @@
  * state and never enter the project document (SPEC §5).
  */
 import { ghostSfxUrl } from './sounddesign/ghostSfx.ts';
+import { transitionRoomNotice, withMakeRoom } from './transitionRoom.ts';
+import { opWarningsNotice } from './opWarnings.ts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import * as T from '@pulseframe/time';
 import { clipEnd, findClip, projectOutput, projectSequence, sequenceDuration, AGENT_JOB_TYPE, ENGINE_JOB_TYPE, PUBLISH_JOB_TYPE, SOURCE_JOB_TYPE, STABILISE_JOB_TYPE, TRACKING_JOB_TYPE, transformAt, type Clip, type Follow, type FollowInfo, type OpCall, type ProjectDocument, type Transform, type TrackRun, type TemplateInput, type ExportMode, type SegmentPlanView } from '@pulseframe/core';
@@ -22,7 +24,8 @@ import { parsePlaySharpness, PLAY_SHARPNESS_KEY, type PlaySharpness } from '../p
 import { timelineDerivatives } from '../clipVisuals.cache.ts';
 import { failureOf, rememberJob, type ProviderFailure } from './aiTools.recheck.ts';
 import { aiApi, type ApplyMode, type RunSource } from './api.ts';
-import { addAssetArgs, dropAssetArgs, dropStart } from './placement.ts';
+import { addAssetArgs, adoptFormatOps, dropAssetArgs, dropStart } from './placement.ts';
+import { CHROME_STRINGS } from './chrome.strings.ts';
 import { injectSequenceId } from './shorts.view.ts';
 import { followFactor, followOffsetAt, layerOf, ownFromResolved } from './tracking.math.ts';
 import { effectClipPlan, wholeEditOps, type EffectClipPlan, type WholeEditPick } from './commands.ts';
@@ -1024,6 +1027,9 @@ export class Editor {
       const r = await api.commitExact(doc.id, expectedRevision, ops, label, idempotencyKey);
       await this.load(doc.id);
       this.set({ save: 'save.saved' });
+      // «transitions between all clips» makes room at cuts without spare video (X2): one notice sums what was trimmed
+      const room = r.replayed ? null : transitionRoomNotice(r.results, this.state.lang, r.transactionId);
+      if (room) this.notify(room);
       return { kind: 'committed', result: r, replayed: !!r.replayed };
     } catch (e) {
       this.set({ save: 'save.saved' });
@@ -1042,12 +1048,16 @@ export class Editor {
     if (!made?.length) return null;
     // an operation that names a sequence and omits it works on the one shown (derived from the registered schemas)
     const raw = this.state.rawDoc;
-    const ops = raw ? made.map((c) => injectSequenceId(c, this.state.activeSequenceId, raw.mainSequenceId)) : made;
+    // a transition the editor adds makes room for itself (D7: transitionRoom.ts)
+    const ops = withMakeRoom(raw ? made.map((c) => injectSequenceId(c, this.state.activeSequenceId, raw.mainSequenceId)) : made);
     this.set({ save: 'save.saving', error: null });
     try {
       const r = await api.commit(doc.id, revision, ops, label, dependsOn);
       await this.reach(doc.id, r.revision);
       this.set({ save: 'save.saved' });
+      const room = transitionRoomNotice(r.results, this.state.lang, r.transactionId);
+      if (room) this.notify(room);
+      else { const warned = opWarningsNotice(r.results, this.state.lang); if (warned) this.notify(warned); } // the result's other warnings, said (journey audit round 3)
       return r;
     } catch (e) {
       if (e instanceof ApiFailure && (e.code === 'stale_revision' || e.code === 'conflict')) {
@@ -1434,12 +1444,14 @@ export class Editor {
     if (!a || a.kind === 'lut') return Promise.resolve(null); // a colour table is applied as an effect, never placed
     const start = T.frameTime(Math.max(0, frame), this.rate);
     // decided when this write's turn comes: the sound target is named only while it is free there (see placement.ts)
+    let adopted: ReturnType<typeof adoptFormatOps> = null;
     return this.commit(() => {
       const d = this.state.doc;
       // the first clip of an empty film starts at 0; a picture dropped onto a taken range moves to the nearest free place there
       const args = d ? dropAssetArgs(d, assetId, { start: dropStart(d, assetId, start, trackId), trackId, audioTarget: this.target('audio') }) : null;
-      return args ? [{ op: 'add_clip', args }] : null;
-    }, 'Add clip');
+      adopted = d && args ? adoptFormatOps(d, assetId) : null; // a project made without a format takes the first video's (same transaction)
+      return args ? [...(adopted ? [adopted] : []), { op: 'add_clip', args }] : null;
+    }, 'Add clip').then((r) => { if (r && adopted) this.notifyFormatAdopted(adopted.args); return r; });
   }
   addAsset(assetId: string) {
     if (this.state.doc?.assets[assetId]?.kind === 'lut') return Promise.resolve(null); // a colour table is applied as an effect, never placed
@@ -1449,10 +1461,17 @@ export class Editor {
     // a recording) starts at the playhead. Where exactly is decided when this write's turn comes, from the document as it is
     // then: pressing + twice must not put the second sound on top of the first (an occupied sound target is not named, so the
     // server places the sound on a free sound track).
+    let adopted: ReturnType<typeof adoptFormatOps> = null;
     return this.commit(() => {
       const d = this.state.doc;
-      return d ? [{ op: 'add_clip', args: addAssetArgs(d, assetId, { appendPoint: this.appendPoint(), playhead, videoTarget: this.target('video'), audioTarget: this.target('audio') }) }] : null;
-    }, 'Add clip');
+      adopted = d ? adoptFormatOps(d, assetId) : null; // a project made without a format takes the first video's (same transaction)
+      return d ? [...(adopted ? [adopted] : []), { op: 'add_clip', args: addAssetArgs(d, assetId, { appendPoint: this.appendPoint(), playhead, videoTarget: this.target('video'), audioTarget: this.target('audio') }) }] : null;
+    }, 'Add clip').then((r) => { if (r && adopted) this.notifyFormatAdopted(adopted.args); return r; });
+  }
+  /** Says that the project took the first video's shape and frame rate, and that one undo restores it (journey audit round 2). */
+  private notifyFormatAdopted(a: { width: number; height: number; frameRate: T.Rate }) {
+    const fps = Math.round((a.frameRate.num / a.frameRate.den) * 100) / 100;
+    this.notify({ kind: 'info', title: CHROME_STRINGS[this.state.lang].formatAdopted(`${a.width}×${a.height}`, String(fps)) });
   }
   async addText() {
     const rate = this.rate;

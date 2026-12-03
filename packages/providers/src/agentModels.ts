@@ -20,8 +20,10 @@ export const AgentModelRowSchema = z.object({
   /** YYYY-MM-DD the row was read, or 'owner' for a row the owner typed */
   readAt: z.string().min(1).max(10),
   source: z.string().max(200),
-  /** price notes the table cannot hold (tiers, a date change) */
+  /** price notes the table cannot hold (tiers, a date change), worded for a person */
   note: z.string().max(300).optional(),
+  /** the same note in Hebrew (the connect card shows it in the editor's language; journey audit 2026-12-02) */
+  noteHe: z.string().max(300).optional(),
   /** US dollars per million tokens READ from the prompt cache; null/absent = not read from a source (priced as plain input: an upper bound) */
   priceCacheReadPerMTok: z.number().nonnegative().nullable().optional(),
   /** US dollars per million tokens WRITTEN to the prompt cache (5-minute entries); null/absent = not read (priced as plain input) */
@@ -38,21 +40,21 @@ const R = '2026-11-26';
 const C = 'claude-api skill pricing (cached 2026-11-03), read 2026-12-01: cache read as printed; write = 1.25x input (5-minute entries)';
 export const AGENT_MODEL_TABLE: readonly AgentModelRow[] = Object.freeze([
   // R§1.1, R§1.4 (platform.claude.com models overview and pricing)
-  { providerId: 'anthropic', id: 'claude-opus-5-5', label: 'Claude Opus 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 4, priceOutPerMTok: 20, vision: true, readAt: R, source: 'R§1.1', note: 'the docs\' default recommendation', priceCacheReadPerMTok: 0.2, priceCacheWritePerMTok: 5, cacheSource: C },
+  { providerId: 'anthropic', id: 'claude-opus-5-5', label: 'Claude Opus 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 4, priceOutPerMTok: 20, vision: true, readAt: R, source: 'R§1.1', note: 'the provider\'s recommended default', noteHe: 'ברירת המחדל שהספק ממליץ עליה', priceCacheReadPerMTok: 0.2, priceCacheWritePerMTok: 5, cacheSource: C },
   { providerId: 'anthropic', id: 'claude-fable-5-2', label: 'Claude Fable 5.2', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 8, priceOutPerMTok: 40, vision: true, readAt: R, source: 'R§1.1', priceCacheReadPerMTok: 0.2, priceCacheWritePerMTok: 10, cacheSource: C },
   { providerId: 'anthropic', id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§1.1', priceCacheReadPerMTok: 0.1, priceCacheWritePerMTok: 2.5, cacheSource: C, suggested: true },
-  { providerId: 'anthropic', id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 0.1, priceOutPerMTok: 0.5, vision: true, readAt: R, source: 'R§1.1, R§1.4', note: 'prompts over 100,000 tokens: 0.50 in / 2.50 out; the cache read price was not printed where it was read (priced as input)', priceCacheReadPerMTok: null, priceCacheWritePerMTok: 0.125, cacheSource: C },
+  { providerId: 'anthropic', id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', contextTokens: 1_000_000, maxOutputTokens: 128_000, priceInPerMTok: 0.1, priceOutPerMTok: 0.5, vision: true, readAt: R, source: 'R§1.1, R§1.4', note: 'requests over 100,000 tokens: 0.50 in / 2.50 out; no cache-read price was published (counted as input)', noteHe: 'בקשות של יותר מ־100,000 יחידות: 0.50 קלט / 2.50 פלט; מחיר קריאה מהמטמון לא פורסם (נספר כקלט)', priceCacheReadPerMTok: null, priceCacheWritePerMTok: 0.125, cacheSource: C },
   // R§2.2 (developers.openai.com models)
-  { providerId: 'openai', id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 8, priceOutPerMTok: 40, vision: true, readAt: R, source: 'R§2.2', note: 'id from the page URL (the ID line was not printed); over 272K input: input x2, output x1.5' },
+  { providerId: 'openai', id: 'gpt-6.2-astra', label: 'GPT-6.2 Astra', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 8, priceOutPerMTok: 40, vision: true, readAt: R, source: 'R§2.2', note: 'over 272,000 input tokens: input ×2, output ×1.5', noteHe: 'מעל 272,000 יחידות קלט: קלט ×2, פלט ×1.5' },
   { providerId: 'openai', id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§2.2' },
   { providerId: 'openai', id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 1, priceOutPerMTok: 5, vision: true, readAt: R, source: 'R§2.2', suggested: true },
   { providerId: 'openai', id: 'gpt-6-luna', label: 'GPT-6 Luna', contextTokens: 1_050_000, maxOutputTokens: 128_000, priceInPerMTok: 0.1, priceOutPerMTok: 0.5, vision: true, readAt: R, source: 'R§2.2' },
   // R§3.1 (docs.x.ai models)
-  { providerId: 'xai', id: 'grok-4.7', label: 'Grok 4.7', contextTokens: 500_000, maxOutputTokens: null, priceInPerMTok: 2, priceOutPerMTok: 6, vision: true, readAt: R, source: 'R§3.1', note: 'prompts of 200k tokens or more: 4.00 in / 12.00 out; images jpg/png only' },
-  { providerId: 'xai', id: 'grok-4.3', label: 'Grok 4.3', contextTokens: 1_000_000, maxOutputTokens: null, priceInPerMTok: 1.25, priceOutPerMTok: 2.5, vision: true, readAt: R, source: 'R§3.1', note: 'prompts of 200k tokens or more: 2.50 in / 5.00 out', suggested: true },
+  { providerId: 'xai', id: 'grok-4.7', label: 'Grok 4.7', contextTokens: 500_000, maxOutputTokens: null, priceInPerMTok: 2, priceOutPerMTok: 6, vision: true, readAt: R, source: 'R§3.1', note: 'requests of 200,000 tokens or more: 4.00 in / 12.00 out; pictures as JPG or PNG only', noteHe: 'בקשות של 200,000 יחידות ומעלה: 4.00 קלט / 12.00 פלט; תמונות ב־JPG או PNG בלבד' },
+  { providerId: 'xai', id: 'grok-4.3', label: 'Grok 4.3', contextTokens: 1_000_000, maxOutputTokens: null, priceInPerMTok: 1.25, priceOutPerMTok: 2.5, vision: true, readAt: R, source: 'R§3.1', note: 'requests of 200,000 tokens or more: 2.50 in / 5.00 out', noteHe: 'בקשות של 200,000 יחידות ומעלה: 2.50 קלט / 5.00 פלט', suggested: true },
   // R§4.1 (ai.google.dev models and pricing; used through the OpenAI-compatible endpoint, R§4.8)
-  { providerId: 'gemini', id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', contextTokens: 1_000_000, maxOutputTokens: 64_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§4.1', note: 'from 2026-12-01: 4.00 in / 20.00 out; not on the free tier' },
-  { providerId: 'gemini', id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', contextTokens: 1_000_000, maxOutputTokens: 64_000, priceInPerMTok: 1.5, priceOutPerMTok: 7.5, vision: true, readAt: R, source: 'R§4.1', note: 'a free tier exists; on it Google may use what is sent to improve its products (R§4.7)', suggested: true },
+  { providerId: 'gemini', id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', contextTokens: 1_000_000, maxOutputTokens: 64_000, priceInPerMTok: 2, priceOutPerMTok: 10, vision: true, readAt: R, source: 'R§4.1', note: 'from 2026-12-01: 4.00 in / 20.00 out; not on the free tier', noteHe: 'מ־2026-12-01: 4.00 קלט / 20.00 פלט; לא בחבילה החינמית' },
+  { providerId: 'gemini', id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', contextTokens: 1_000_000, maxOutputTokens: 64_000, priceInPerMTok: 1.5, priceOutPerMTok: 7.5, vision: true, readAt: R, source: 'R§4.1', note: 'a free tier exists; on it Google may use what is sent to improve its products', noteHe: 'יש חבילה חינמית; בה Google רשאית להשתמש במה שנשלח כדי לשפר את המוצרים שלה', suggested: true },
 ]);
 
 /** The table the server answers: the owner's rows replace a built-in row with the same providerId and id, and the rest are added after. */

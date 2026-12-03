@@ -1,11 +1,11 @@
 {
-  "ranAt": "2026-11-26T05:46:47.807Z",
+  "ranAt": "2026-12-02T19:38:55.156Z",
   "result": "PASSED",
   "passed": 26,
   "total": 26,
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none used: the render worker ran without WebGPU (PF_RENDER_GPU=off)",
     "node": "v22.23.4",
@@ -13,7 +13,7 @@
   },
   "scope": "Time effects (echo, time split, shutter, stutter) on synthetic fixtures: a 640x360 frame-barcode video, a 320x180 flat-grey lossless video, a white bar and a coloured still image, a generated click track; server stills and exports, one browser export, the paused editor preview. Correctness, agreement, decoder budget and flash safety at defaults; one cost sample. Not covered: real footage, playback frame rate in the editor, a hardware graphics adapter, the owner's laptop.",
   "measurements": {
-    "stillMs": 328,
+    "stillMs": 1172,
     "greyDecoded": {
       "frames": 29,
       "differentFromEncodedLevel": 3,
@@ -26,7 +26,7 @@
           "sampleRate": 22050,
           "hop": 256
         },
-        "createdAt": "2026-11-26T05:46:00.869Z",
+        "createdAt": "2026-12-02T19:36:28.810Z",
         "createdBy": "agent:local",
         "edited": false,
         "bpm": 132.51,
@@ -81,7 +81,7 @@
       "opened": 10,
       "disposed": 0,
       "refused": 0,
-      "wallMs": 3714,
+      "wallMs": 12661,
       "frames": 120
     },
     "previewVsStill": {
@@ -124,12 +124,12 @@
       "size": "1080x1920",
       "frames": 30,
       "drawMsPerFrame": {
-        "noEffect": 5.7,
-        "echo5": 132.8
+        "noEffect": 12.5,
+        "echo5": 210.6
       },
       "wallSeconds": {
-        "noEffect": 2.669,
-        "echo5": 6.571
+        "noEffect": 8.291,
+        "echo5": 14.911
       },
       "note": "server export, software canvas, one run on this machine; not a target"
     }
@@ -435,9 +435,9 @@
         ],
         "frames": 120,
         "renderStageMs": {
-          "draw": 2816,
-          "readback": 93,
-          "upload": 1128
+          "draw": 9506,
+          "readback": 522,
+          "upload": 3930
         }
       }
     },
@@ -450,7 +450,7 @@
         "opened": 10,
         "disposed": 0,
         "refused": 0,
-        "wallMs": 3714,
+        "wallMs": 12661,
         "frames": 120
       }
     },
@@ -459,7 +459,7 @@
       "ok": true,
       "detail": {
         "status": 503,
-        "error": "the render worker could not produce the frame: render page failed: page.evaluate: Error: effect_unavailable: frame 0 cannot be drawn faithfully: time.echo: decode_budget: this frame needs more than 12 video decoders\n    at y (http://127.0.0.1:4318"
+        "error": "the render worker could not produce the frame: render page failed: page.evaluate: Error: effect_unavailable: frame 0 cannot be drawn faithfully: time.echo: decode_budget: this frame needs more than 12 video decoders\n    at y (http://127.0.0.1:4233"
       }
     },
     {
@@ -474,9 +474,9 @@
             "toFrame": 40,
             "peak": 15,
             "clipIds": [
-              "clp_501b0962a00",
-              "clp_a933f5c0f41",
-              "clp_b81888dfc21"
+              "clp_0b5378dc0e0",
+              "clp_0b2dfb63f61",
+              "clp_12b92dc08c1"
             ]
           }
         ]
@@ -491,9 +491,9 @@
           "severity": "warning",
           "message": "on frames 24–39, more video pictures must be decoded at once than the 12 the renderer can open (up to 15); those frames would be refused. Time effects such as echo and time split decode each earlier picture separately (a picture shown more than once in a frame is decoded once). Lower the count of a time effect, remove one, or move the overlapping clips apart",
           "ids": [
-            "clp_501b0962a00",
-            "clp_a933f5c0f41",
-            "clp_b81888dfc21"
+            "clp_0b5378dc0e0",
+            "clp_0b2dfb63f61",
+            "clp_12b92dc08c1"
           ],
           "range": {
             "startFrame": 24,
@@ -573,12 +573,12 @@
         "size": "1080x1920",
         "frames": 30,
         "drawMsPerFrame": {
-          "noEffect": 5.7,
-          "echo5": 132.8
+          "noEffect": 12.5,
+          "echo5": 210.6
         },
         "wallSeconds": {
-          "noEffect": 2.669,
-          "echo5": 6.571
+          "noEffect": 8.291,
+          "echo5": 14.911
         },
         "note": "server export, software canvas, one run on this machine; not a target"
       }

@@ -17,7 +17,7 @@ import { OVERLAY_TYPES, heldOverlayParams } from './overlays.ts';
 import { pieceAt, runStart, stutterFrame, tapOffsets, tapWeights } from './taps.ts';
 import { beatPositionAt, isTimeEffect, temporalOf, type BeatPosition, type TextAnimation, effectParamsAt, pictureSourceAt, provideSoundTails, sourceAt, sourceFrameIndexAt, transformAt, type BlendMode, type Clip, type FollowInfo, type Mask, type ProjectDocument, type ResolvedRegion, type SoundTail, type TextStyle, type Track, type TransitionType, type Transform } from '@pulseframe/core';
 import { beatSwitchFrame, lightEnvelope, makeFieldIndex, resolveFields, stampText, switchFrame, transitionDef, transitionProgress, velocityOffsets, type FieldIndex } from '@pulseframe/core';
-import { clipSourceFrames, drawnSummary, limitToCover, steadyPose, type Asset, type ClipDepth, type DrawnPayload, type GradeCurves, type MediaClip, type ResolvedSubject } from '@pulseframe/core';
+import { clockAt, clipSourceFrames, drawnSummary, limitToCover, steadyPose, type Asset, type ClipDepth, type DrawnPayload, type GradeCurves, type MediaClip, type ResolvedSubject } from '@pulseframe/core';
 import { audioPlan, soundEnd, type AudioPlan } from './audio.ts';
 import { resolveFollows, resolveRegions, type Follower } from './follow.ts';
 import { markBehind, resolveSubject } from './behind.ts';
@@ -104,7 +104,7 @@ export interface VideoLayer extends LayerLook {
  * without a depth is unchanged).
  */
 export interface ImageLayer extends LayerLook { kind: 'image'; clipId: string; trackId: string; assetId: string; sourceWidth: number; sourceHeight: number; transform: Transform; depth?: ClipDepth; /** «מאחורי הדמות»: the still's subject shape (source frame 0; never tracked, C7). */ subject?: ResolvedSubject }
-export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; trackId: string; text: string; style: TextStyle; transform: Transform; /** Letter/word/line animation with where this frame is in the clip (seconds from its start, and the clip's length). */ animation?: TextAnimation & { local: number; total: number; fps: number }; /** «מאחורי הדמות»: set by markBehind only when a subject is under it on this frame. */ behind?: BehindMark }
+export interface TextLayer extends LayerLook { kind: 'text'; clipId: string; trackId: string; text: string; style: TextStyle; transform: Transform; /** Letter/word/line animation with where this frame is in the clip (seconds from its start, and the clip's length). */ animation?: TextAnimation & { local: number; total: number; fps: number; clock?: number; enter?: number; exit?: number }; /** «מאחורי הדמות»: set by markBehind only when a subject is under it on this frame. */ behind?: BehindMark }
 /**
  * «מאחורי הדמות» (wave 8 behind): a title or drawing with `behind` knocked out by the subjects under it on this frame. Set by
  * markBehind (engine behind.ts) after resolveFollows, and ONLY when `under` is non-empty, so a frame without a subject under the
@@ -131,12 +131,13 @@ export interface AdjustLayer extends Pick<LayerLook, 'effects' | 'blend' | 'mask
    * scopedPass); where the adjust layer sits in the graph changes nothing. Absent: everything drawn before it. evaluate leaves a
    * targeted adjust layer out when no layer of the frame matches (the clip was deleted or does not play now): it draws nothing.
    */
-  only?: { trackId: string } | { clipId: string };
+  only?: { trackId: string } | { clipId: string } | { clipIds: string[] };
 }
 /** True when a targeted adjust layer acts on `layer` (a placed layer of that track, or of that clip). */
 export function adjustTargets(adj: AdjustLayer, layer: Layer): boolean {
   if (!adj.only || layer.kind === 'adjust' || layer.kind === 'caption') return false;
-  return 'trackId' in adj.only ? layer.trackId === adj.only.trackId : layer.clipId === adj.only.clipId;
+  // {clipIds}: the parts of one clip an edit divided (core StoredAdjustmentTargetSchema, D2)
+  return 'trackId' in adj.only ? layer.trackId === adj.only.trackId : 'clipIds' in adj.only ? adj.only.clipIds.includes(layer.clipId) : layer.clipId === adj.only.clipId;
 }
 /** Scratch canvas slot (look.ts `scratch`) reserved for the adjustment pass (wave-3 allocation: 14 = templates track). */
 export const ADJUST_PASS_SLOT = 14;
@@ -184,7 +185,8 @@ const look = (cx: Ctx, clip: Clip, time: T.RationalTime): LayerLook => {
     return { type: e.type, params: e.type === 'light.strobe' ? { ...params, [FLASH_SINCE]: cx.flash(clip.id, e.id) } : params };
   });
   // a mask lives on media clips (layer space) and on adjustment clips (frame space: the adjustment's box is the whole frame, ADR-0016)
-  return { ...(fx?.length ? { effects: fx } : {}), ...(clip.blend ? { blend: clip.blend } : {}), ...((clip.type === 'media' || clip.type === 'adjustment') && clip.mask ? { mask: clip.mask } : {}), local: T.toSeconds(local) };
+  // `local` is the clip-local clock a confetti burst reads: it goes on across a cut (core clipClock.ts, D1); absent offset = as before
+  return { ...(fx?.length ? { effects: fx } : {}), ...(clip.blend ? { blend: clip.blend } : {}), ...((clip.type === 'media' || clip.type === 'adjustment') && clip.mask ? { mask: clip.mask } : {}), local: T.toSeconds(clockAt(clip, local)) };
 };
 
 /**
@@ -238,7 +240,12 @@ function barePicture(doc: ProjectDocument, track: Track, clip: Extract<Clip, { t
 const withSteady = (steady: VideoLayer['steady']) => (steady ? { steady } : {});
 /** A title at `time` without any look; its letter animation is placed at `time` too. */
 const textAnimationAt = (clip: Extract<Clip, { type: 'text' }>, time: T.RationalTime, rate: T.Rate): Pick<TextLayer, 'animation'> =>
-  clip.animation ? { animation: { ...clip.animation, local: T.toSeconds(T.sub(time, clip.start)), total: T.toSeconds(clip.duration), fps: rate.num / rate.den } } : {};
+  clip.animation ? { animation: { ...clip.animation, local: T.toSeconds(T.sub(time, clip.start)), total: T.toSeconds(clip.duration), fps: rate.num / rate.den,
+    // a loop's phase reads the clip-local clock, which goes on across a cut (core clipClock.ts, D1); present only on a part of a cut title
+    ...(clip.clockOffset && clip.animation.loop ? { clock: T.toSeconds(clockAt(clip, T.sub(time, clip.start))) } : {}),
+    // the entrance and exit clocks in exact rationals, converted once (D6; textAnimation.ts entranceTime, exitTime)
+    ...(clip.animation.in ? { enter: T.toSeconds(T.add(T.sub(time, clip.start), T.frameTime(1, rate))) } : {}),
+    ...(clip.animation.out ? { exit: T.toSeconds(T.add(T.sub(T.sub(time, clip.start), clip.duration), T.frameTime(clip.animation.outFrames + 1, rate))) } : {}) } } : {};
 /**
  * The words of a title at `time`: its text, or for a title with live fields (life line, ADR-0021) the text with each field
  * resolved from the capture date of the picture under it (core fields.ts resolveFields). This is the one place a title's
@@ -270,7 +277,7 @@ function adjustLayer(cx: Ctx, track: Track, clip: Extract<Clip, { type: 'adjustm
   const lk = look(cx, clip, time);
   const effects = lk.effects?.filter((e) => !isTimeEffect(e.type));
   if (!effects?.length && !lk.mask && (!lk.blend || lk.blend === 'normal')) return null;
-  return { kind: 'adjust', clipId: clip.id, trackId: track.id, opacity, ...(effects?.length ? { effects } : {}), ...(lk.blend ? { blend: lk.blend } : {}), ...(lk.mask ? { mask: lk.mask } : {}), ...(lk.local !== undefined ? { local: lk.local } : {}), ...(clip.target ? { only: { ...clip.target } } : {}) };
+  return { kind: 'adjust', clipId: clip.id, trackId: track.id, opacity, ...(effects?.length ? { effects } : {}), ...(lk.blend ? { blend: lk.blend } : {}), ...(lk.mask ? { mask: lk.mask } : {}), ...(lk.local !== undefined ? { local: lk.local } : {}), ...(clip.target ? { only: 'clipIds' in clip.target ? { clipIds: [...clip.target.clipIds] } : { ...clip.target } } : {}) };
 }
 
 /** The document and sequence one evaluation reads. */

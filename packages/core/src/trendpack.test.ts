@@ -123,17 +123,20 @@ describe('set_transition with options (ADR-0012)', () => {
     const p = pair(22);
     const d = tx(p.doc, [{ op: 'set_transition', args: { clipId: p.b, type: 'dissolve', frames: 15 } }, { op: 'set_transition_options', args: { clipId: p.b, sync: 'beat', velocity: 2 } }]).doc;
     expect(failure(() => tx(d, [{ op: 'set_transition', args: { clipId: p.b, type: 'wipe-left', frames: 2 } }])).details).toEqual({ minFrames: 3 });
-    const e = failure(() => tx(d, [{ op: 'set_transition', args: { clipId: p.b, type: 'wipe-left', frames: 16 } }]));
-    expect([e.code, e.details.maxVelocity, e.details.maxFrames]).toEqual(['out_of_bounds', 1, 15]);
+    // a kept velocity the handle cannot feed: since the audit of 2026-12-02 (lead decision D7) set_transition warns instead of refusing
+    // (set_transition_options still refuses: see below); the frames the velocity needs and the 22 the handle has are in the warning
+    const w = tx(d, [{ op: 'set_transition', args: { clipId: p.b, type: 'wipe-left', frames: 16 } }]).results[0]!.output!.warnings as { code: string; needFrames: number; haveFrames: number }[];
+    expect(w.map((x) => [x.code, x.haveFrames, x.needFrames > 22])).toEqual([['transition_short_handle', 22, true]]);
   });
   it('the refusals without options keep their codes, messages and maxFrames', () => {
     const p = pair(10);
     const long = failure(() => tx(p.doc, [{ op: 'set_transition', args: { clipId: p.b, type: 'dissolve', frames: 61 } }]));
     expect([long.code, long.message, long.details]).toEqual(['out_of_bounds', 'the transition (61 frames) is longer than the clip (60 frames)', { maxFrames: 60 }]);
-    const short = failure(() => tx(p.doc, [{ op: 'set_transition', args: { clipId: p.b, type: 'dissolve', frames: 11 } }]));
-    expect([short.code, short.message, short.details.maxFrames, short.details.previousClipId]).toEqual(['out_of_bounds', 'the previous clip has only 10 unused source frames after its end; the transition needs 11', 10, p.a]);
+    // a short handle: a warning since the audit of 2026-12-02 (lead decision D7), with the same numbers the refusal had
+    const short = tx(p.doc, [{ op: 'set_transition', args: { clipId: p.b, type: 'dissolve', frames: 11 } }]).results[0]!.output!.warnings;
+    expect(short).toEqual([{ code: 'transition_short_handle', clipId: p.b, previousClipId: p.a, needFrames: 11, haveFrames: 10 }]);
     const none = pair(0);
-    expect(failure(() => tx(none.doc, [{ op: 'set_transition', args: { clipId: none.b, type: 'dissolve', frames: 5 } }])).details.maxFrames).toBe(0);
+    expect((tx(none.doc, [{ op: 'set_transition', args: { clipId: none.b, type: 'dissolve', frames: 5 } }]).results[0]!.output!.warnings as { haveFrames: number }[])[0]!.haveFrames).toBe(0);
   });
 });
 

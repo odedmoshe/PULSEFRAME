@@ -31,6 +31,7 @@ import { startServer } from '@pulseframe/server';
 import { renderMusic } from '../../../apps/server/src/music/render.ts';
 import { detectBeatsOfFile } from '../../../apps/server/src/analysis.ts';
 import { alignment, control } from './music-proof-lag.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/music-proof');
@@ -78,7 +79,7 @@ async function main() {
     return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) } as { status: number; body: any };
   };
   const txs = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
-  const upload = async (pid: string, file: string) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); return b.assetId as string; };
+  const upload = async (pid: string, file: string) => { const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) }); const b = (await r.json()) as any; if (!b.assetId) throw new Error(`upload failed: ${JSON.stringify(b).slice(0, 300)}`); await settleImports({ origin: s.url, headers: h }, pid); return b.assetId as string; };
   const doc = async (pid: string) => (await call(`/projects/${pid}`)).body.project as any;
   const waitJob = async (id: string) => { for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; await sleep(200); } };
   const newProject = async (name: string) => (await call('/projects', { name, width: 540, height: 960, frameRate: R })).body.project.id as string; // POST /projects answers { project, revision }

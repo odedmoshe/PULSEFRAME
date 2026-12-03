@@ -81,7 +81,7 @@ const pathText = (path: readonly Seg[]) => path.map((x, i) => (typeof x === 'num
 /** Words of the document a free-text leaf must not hold (each >= 3 characters), lower-cased. */
 function documentWords(doc: ProjectDocument, o: { titles: boolean }): string[] {
   const out = new Set<string>();
-  const add = (w: string | undefined | null) => { const x = (w ?? '').trim().toLocaleLowerCase(); if ([...x].length >= 3) out.add(x); };
+  const add = (w: string | undefined | null) => { const x = (w ?? '').trim().toLowerCase(); if ([...x].length >= 3) out.add(x); };
   const words = (text: string) => { for (const w of text.split(/[^\p{L}\p{N}]+/u)) if ([...w].filter((c) => /\p{L}/u.test(c)).length >= 3) add(w); };
   for (const [id, a] of Object.entries(doc.assets)) { add(id); add(a.name); add(a.name.replace(/\.[^./\\]*$/, '')); }
   add(doc.name);
@@ -95,7 +95,7 @@ function documentWords(doc: ProjectDocument, o: { titles: boolean }): string[] {
 }
 const DATE_SHAPES = [/\d{4}-\d{2}-\d{2}/g, /\d{1,2}[./]\d{1,2}[./]\d{2,4}/g];
 function denyMatches(text: string, words: readonly string[]): string[] {
-  const low = text.toLocaleLowerCase(), found = new Set<string>();
+  const low = text.toLowerCase(), found = new Set<string>();
   for (const w of words) if (low.includes(w)) found.add(w);
   for (const re of DATE_SHAPES) for (const m of text.matchAll(re)) found.add(m[0]);
   return [...found];

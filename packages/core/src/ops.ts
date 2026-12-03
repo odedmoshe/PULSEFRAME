@@ -6,7 +6,7 @@ import { z } from 'zod';
 import * as T from '@pulseframe/time';
 import { DRAWN_NOT_TEXT, drawnName, DrawnPayloadSchema, type DrawnPayload } from './drawn.ts';
 import {
-  ANIMATABLE, AssetSchema, EASINGS, DEFAULT_TEXT_ANIMATION, DEFAULT_TEXT_STYLE, DEFAULT_TRANSFORM, TextAnimationSchema, RationalTimeSchema as RT, TextStyleSchema, TransformSchema,
+  ANIMATABLE, AssetSchema, RateSchema, EASINGS, DEFAULT_TEXT_ANIMATION, DEFAULT_TEXT_STYLE, DEFAULT_TRANSFORM, TextAnimationSchema, RationalTimeSchema as RT, TextStyleSchema, TransformSchema,
   normaliseTextStyle, TEXT_LOOK_FIELDS, timelineBehaviour,
   CaptionStyleSchema, DEFAULT_CAPTION_STYLE, RunRangeSchema, SafeAreaSchema, MARKER_COLORS, VariantTranslationSchema,
   AdjustmentTargetSchema, type AdjustmentTarget, type AdjustmentClip, type Asset, type DrawnClip, type Transform, type CaptionStyle, type CaptionClip, type Clip, type MediaClip, type ProjectDocument, type Marker, type Sequence, type Track, type Transcript, type Variant,
@@ -32,6 +32,9 @@ import { frameOf } from './sequences.ts';
 import { cloneDocument } from './clone.ts';
 import { analysisEntityId, fingerprint, restoreEntities, trackOrderEntityId, transcriptEntityId, type EntityState } from './entities.ts';
 import { effectParamRange, effectParamsAt, sampleKeyframes, shiftKeyframes, transformAt, TRANSFORM_RANGE } from './animation.ts';
+import { clockAt, keepPageSpan, readsClock, shiftClock } from './clipClock.ts';
+import { addTargetPart } from './adjustTarget.ts';
+import { holdClipKeys } from './freezeHold.ts';
 import { channelWords, CurveHandlesSchema, isV1Easing, KEYFRAME_REFUSALS, MAX_EFFECT_KEYS, MAX_TRANSFORM_KEYS, type CurveHandles, type Easing, type InsertSplit, type Keyframe, type KeyframeRefusalKey, type ValueRange } from './keyframe.ts';
 import { splitSegment, turnsBack } from './curves.ts';
 import { isLightChannel } from './keyframeChannels.ts';
@@ -434,14 +437,18 @@ defineOp({
   name: 'set_project_format',
   version: 1,
   description: 'Change the master frame of the project: its size (even numbers; clips keep their relative position and scale, so the layout follows), the background colour, and whether pictures fill the frame (cover) or fit inside it (contain). Linked formats keep their own size. The frame rate cannot be changed after material is on the timeline.',
-  args: z.object({ width: z.number().int().min(16).max(8192).optional(), height: z.number().int().min(16).max(8192).optional(), background: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), fit: z.enum(['contain', 'cover']).optional() }).strict(),
+  args: z.object({ width: z.number().int().min(16).max(8192).optional(), height: z.number().int().min(16).max(8192).optional(), background: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), frameRate: RateSchema.optional().describe('Only while nothing is on the timeline (the editor sets it from the first video of a project made without a format choice).'), fit: z.enum(['contain', 'cover']).optional() }).strict(),
   apply(d, a) {
-    if (a.width === undefined && a.height === undefined && a.background === undefined && a.fit === undefined) throw new OpError('invalid_args', 'nothing to change: give width, height, background or fit');
+    if (a.width === undefined && a.height === undefined && a.background === undefined && a.fit === undefined && a.frameRate === undefined) throw new OpError('invalid_args', 'nothing to change: give width, height, background, fit or frameRate');
+    if (a.frameRate && (a.frameRate.num !== d.settings.frameRate.num || a.frameRate.den !== d.settings.frameRate.den) && Object.values(d.sequences).some((q) => q.tracks.some((t) => t.clips.length > 0)))
+      throw new OpError('incompatible', 'the frame rate can only change while the timeline is empty', { frameRate: d.settings.frameRate }, 'Make a new project at the frame rate you want, or keep this one.');
     const width = a.width ?? d.settings.width, height = a.height ?? d.settings.height;
     if (width % 2 || height % 2) throw new OpError('invalid_args', 'width and height must be even (video encoders require it)', { width, height });
     d.settings.width = width; d.settings.height = height;
     if (a.background !== undefined) d.settings.background = a.background;
     if (a.fit !== undefined) { if (a.fit === 'contain') delete d.settings.fit; else d.settings.fit = a.fit; }
+    if (a.frameRate) d.settings.frameRate = { num: a.frameRate.num, den: a.frameRate.den };
+    delete d.settings.formatPending; // a format is now set: chosen, or taken from the first video
     return { affectedIds: [d.id], summary: `Project frame ${width}×${height}, background ${d.settings.background}, ${d.settings.fit ?? 'contain'}` };
   },
 });
@@ -946,7 +953,7 @@ defineOp({
     const frames = speeds.map((sp) => Math.max(1, T.frameIndexAt(T.normalize({ value: (BigInt(part.value) * BigInt(sp.den)).toString(), timescale: part.timescale * sp.num }), rate)));
     const total = frames.reduce((n, x) => n + x, 0);
     const newEnd = T.add(lead.start, T.frameTime(total, rate));
-    const created: string[] = [];
+    const created: string[] = [], targetParts: string[] = [];
     const links = targets.length > 1 ? speeds.map(() => ctx.newId('lnk')) : null;
     const oldLinks = linkIdsOf(targets.map((t) => t.clip)); // ramped alone (includeLinked=false), the clip leaves its link group
     for (const { track, clip } of targets) {
@@ -960,6 +967,7 @@ defineOp({
         const p: MediaClip = structuredClone(clip);
         p.id = k === 0 ? clip.id : ctx.newId('clp'); // the first step keeps the clip's id, so references to it stay valid
         p.start = start; p.duration = duration; p.sourceIn = sourceIn;
+        if (k > 0) shiftClock(d, track, p, T.sub(start, clip.start), clip.duration); // D1: a burst goes on across the steps
         if (sp.num === sp.den) delete p.speed; else p.speed = sp;
         p.linkGroupId = links ? links[k]! : null;
         if (k > 0) delete p.fadeIn;
@@ -969,6 +977,7 @@ defineOp({
         const used = toSourceSpan(p, duration);
         if (T.lt(asset.duration, T.add(sourceIn, used))) throw new OpError('out_of_bounds', 'the ramp would read past the end of the source', { clipId: clip.id });
         if (k > 0) { copyOverrides(d, clip.id, p.id); created.push(p.id); }
+        if (k > 0) targetParts.push(...addTargetPart(d, clip.id, p.id)); // D2
         parts.push(p);
         start = T.add(start, duration); sourceIn = T.add(sourceIn, used);
       }
@@ -976,7 +985,7 @@ defineOp({
       sortClips(track);
     }
     const unlinked = dissolveLoneLinks(d, oldLinks);
-    return { affectedIds: [...targets.map((t) => t.clip.id), ...created, ...unlinked], summary: `Speed ramp ${a.from}× → ${a.to}× in ${steps} steps`, output: { createdClipIds: created, steps, durationFrames: total, speeds: speeds.map((sp) => Number((sp.num / sp.den).toFixed(3))), unlinkedClipIds: unlinked } };
+    return { affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...unlinked, ...targetParts])], summary: `Speed ramp ${a.from}× → ${a.to}× in ${steps} steps`, output: { createdClipIds: created, steps, durationFrames: total, speeds: speeds.map((sp) => Number((sp.num / sp.den).toFixed(3))), unlinkedClipIds: unlinked } };
   },
 });
 
@@ -1077,7 +1086,7 @@ defineOp({
     }
     const total = plan.reduce((n, p) => n + p.frames, 0);
     const oldEnd = clipEnd(lead), newEnd = T.add(lead.start, T.frameTime(total, rate));
-    const created: string[] = [], partIds = new Set<string>();
+    const created: string[] = [], partIds = new Set<string>(), targetParts: string[] = [];
     const links = targets.length > 1 ? plan.map(() => ctx.newId('lnk')) : null;
     for (const { track, clip } of targets) {
       const asset = d.assets[clip.assetId]!;
@@ -1087,6 +1096,7 @@ defineOp({
         const p: MediaClip = structuredClone(clip);
         p.id = k === 0 ? clip.id : ctx.newId('clp'); // the first part keeps the clip's id, so references to it stay valid
         p.start = start; p.duration = T.frameTime(pl.frames, rate); p.sourceIn = sourceIn;
+        if (k > 0) shiftClock(d, track, p, T.sub(start, clip.start), clip.duration); // D1: a burst goes on across the parts
         delete p.rampWindow;
         if (pl.speed.num === pl.speed.den) delete p.speed; else p.speed = pl.speed;
         if (pl.speedEnd) { p.speedEnd = pl.speedEnd; if (smooth) p.speedCurve = 'smooth'; else delete p.speedCurve; } else { delete p.speedEnd; delete p.speedCurve; }
@@ -1098,6 +1108,7 @@ defineOp({
         const used = toSourceSpan(p, p.duration);
         if (T.lt(asset.duration, T.add(sourceIn, used))) throw new OpError('out_of_bounds', 'the curve would read past the end of the source', { clipId: clip.id });
         if (k > 0) { copyOverrides(d, clip.id, p.id); created.push(p.id); }
+        if (k > 0) targetParts.push(...addTargetPart(d, clip.id, p.id)); // D2
         partIds.add(p.id);
         parts.push(p);
         start = T.add(start, p.duration); sourceIn = T.add(sourceIn, used);
@@ -1126,7 +1137,7 @@ defineOp({
     }
     const oldFrames = T.frameIndexAt(T.sub(oldEnd, lead.start), rate);
     return {
-      affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...moved, ...(leftAlone ? [leftAlone.id] : [])])],
+      affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...moved, ...(leftAlone ? [leftAlone.id] : []), ...targetParts])],
       summary: `Speed curve ${preset ? preset.id : `(${segments.length} parts)`}: ${plan.length} parts, ${fmt(T.frameTime(oldFrames, rate))} → ${fmt(T.frameTime(total, rate))}`,
       output: { partClipIds: [lead.id, ...created.slice(0, plan.length - 1)], createdClipIds: created, durationFrames: total, deltaFrames: total - oldFrames, movedClipIds: moved, unlinkedClipIds: leftAlone ? [leftAlone.id] : [], parts: plan.map((p) => ({ frames: p.frames, from: p.speed.num / p.speed.den, to: p.speedEnd ? p.speedEnd.num / p.speedEnd.den : p.speed.num / p.speed.den })) },
     };
@@ -1227,7 +1238,8 @@ defineOp({
     f.clip.start = a.start;
     for (const o of others) { o.clip.start = T.add(o.clip.start, delta); sortClips(o.track); }
     sortClips(target);
-    return { affectedIds: [...moving], summary: `Moved clip to ${fmt(a.start)}` };
+    const output = withHandleWarnings(d, moving, undefined);
+    return { affectedIds: [...moving], summary: `Moved clip to ${fmt(a.start)}`, ...(output ? { output } : {}) };
   },
 });
 
@@ -1259,6 +1271,7 @@ defineOp({
         }
         assertFree(track, clip.start, a.to, new Set([clip.id]));
         if (ramp && clip.type === 'media') clip.rampWindow = ramp;
+        keepPageSpan(d, track, clip, clip.duration); // X3: a cue that pages keeps its pages where they were (clipClock.ts)
         clip.duration = duration;
         clampFades(clip);
         fitTextAnimation(clip, d.settings.frameRate, { in: true, out: true }); // a title cut shorter than its text animation keeps what fits
@@ -1279,6 +1292,7 @@ defineOp({
         assertFree(track, a.to, end, new Set([clip.id]));
         shiftKeyframes(clip, delta, d.settings.frameRate); // the animation stays attached to the content, not to the moved edge
         shiftFormatKeys(d, clip.id, delta); // and so does every format's
+        shiftClock(d, track, clip, delta, clip.duration); // and the clip-local clock of a loop, a burst or a cue's pages (D1)
         clip.start = a.to;
         clip.duration = T.sub(end, a.to);
         clampFades(clip);
@@ -1286,7 +1300,8 @@ defineOp({
         sortClips(track);
       }
     }
-    return { affectedIds: targets.map((t) => t.clip.id), summary: `Trimmed ${a.edge} of clip to ${fmt(a.to)}` };
+    const output = withHandleWarnings(d, targets.map((t) => t.clip.id), undefined);
+    return { affectedIds: targets.map((t) => t.clip.id), summary: `Trimmed ${a.edge} of clip to ${fmt(a.to)}`, ...(output ? { output } : {}) };
   },
 });
 
@@ -1313,7 +1328,7 @@ defineOp({
         throw new OpError('out_of_bounds', 'the source has no material that far', { clipId: clip.id, maxEarlier: room.earlier, maxLater: room.later }, 'Slip by at most maxEarlier backwards or maxLater forwards.');
       clip.sourceIn = sourceIn;
     }
-    return { affectedIds: targets.map((t) => t.clip.id), summary: `Slipped clip by ${fmt(a.by)}`, output: { sourceIn: (f.clip as Extract<Clip, { type: 'media' }>).sourceIn } };
+    return { affectedIds: targets.map((t) => t.clip.id), summary: `Slipped clip by ${fmt(a.by)}`, output: withHandleWarnings(d, targets.map((t) => t.clip.id), { sourceIn: (f.clip as Extract<Clip, { type: 'media' }>).sourceIn }) };
   },
 });
 
@@ -1428,17 +1443,20 @@ defineOp({
     assertAligned(d, a.at, 'at');
     const targets = [{ track: f.track, clip: f.clip }, ...(a.includeLinked === false ? [] : linked(d, f.clip))];
     const newLink = targets.length > 1 ? ctx.newId('lnk') : null;
-    const created: string[] = [];
+    const created: string[] = [], targetParts: string[] = [];
     for (const { track, clip } of targets) {
       if (!T.lt(clip.start, a.at) || !T.lt(a.at, clipEnd(clip))) throw new OpError('out_of_bounds', 'split point must be strictly inside the clip', { clipId: clip.id, start: clip.start, end: clipEnd(clip) });
       const left = T.sub(a.at, clip.start);
       const right: Clip = structuredClone(clip);
       right.id = ctx.newId('clp');
       copyOverrides(d, clip.id, right.id);
+      targetParts.push(...addTargetPart(d, clip.id, right.id)); // D2: an effect clip limited to this clip follows the right part
       right.start = a.at;
       right.duration = T.sub(clip.duration, left);
       shiftKeyframes(right, left, d.settings.frameRate);
       shiftFormatKeys(d, right.id, left);
+      shiftClock(d, track, right, left, clip.duration); // D1: the right part's loop, burst or pages go on where the whole was
+      keepPageSpan(d, track, clip, clip.duration);
       if (clip.type === 'caption') { delete clip.words; delete (right as typeof clip).words; }
       if (right.type === 'media') delete right.transition; // the transition belongs to the original cut point
       if (right.type === 'media' && clip.type === 'media') { delete right.fadeIn; delete clip.fadeOut; } // fades stay on the outer edges
@@ -1454,7 +1472,7 @@ defineOp({
     }
     // the left halves keep the link they had; one that was the only clip with its link id (an older project) loses it
     const unlinked = dissolveLoneLinks(d, linkIdsOf(targets.map((t) => t.clip)));
-    return { affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...unlinked])], summary: `Split clip at ${fmt(a.at)}`, output: { rightClipId: created[0], createdClipIds: created } };
+    return { affectedIds: [...new Set([...targets.map((t) => t.clip.id), ...created, ...unlinked, ...targetParts])], summary: `Split clip at ${fmt(a.at)}`, output: { rightClipId: created[0], createdClipIds: created } };
   },
 });
 
@@ -1490,25 +1508,35 @@ defineOp({
       // «מאחורי הדמות» (BEHIND_COPY_SITES 'freeze': carried): the same file and picture, resolved at the held source frame
       ...(src.subject ? { subject: structuredClone(src.subject) } : {}),
     };
+    // D1: a burst on the held picture goes on from the moment it holds (clipClock.ts); the part after the hold resumes at that moment
+    if (readsClock(d, f.track, held)) { const c = clockAt(src, local); if (!T.isZero(c)) held.clockOffset = T.normalize(c); }
     const affected = new Set<string>([held.id]);
     const created: string[] = [held.id];
     const relink = new Map<string, string>();
+    const approximate: { clipId: string; channels: string[] }[] = [];
     for (const track of f.seq.tracks) {
       for (const clip of [...track.clips]) {
         const end = clipEnd(clip);
         if (!T.lt(a.at, end)) continue; // entirely before the point
         affected.add(clip.id);
         if (!T.lt(clip.start, a.at)) { clip.start = T.add(clip.start, a.duration); continue; } // at or after: moves later
-        if (clip.type !== 'media') { clip.duration = T.add(clip.duration, a.duration); continue; } // titles and captions stay up through the hold
+        if (clip.type !== 'media') { // titles, drawings, effect clips and captions stay up through the hold; their keys hold there (D4)
+          const approx = holdClipKeys(clip, T.sub(a.at, clip.start), a.duration, d.settings.frameRate);
+          if (approx.length) approximate.push({ clipId: clip.id, channels: approx });
+          clip.duration = T.add(clip.duration, a.duration);
+          continue;
+        }
         // a media clip crossing the point: split, right half moves later
         const left = T.sub(a.at, clip.start);
         const right: MediaClip = structuredClone(clip);
         right.id = ctx.newId('clp');
         copyOverrides(d, clip.id, right.id);
+        for (const id of addTargetPart(d, clip.id, right.id)) affected.add(id); // D2
         right.start = T.add(a.at, a.duration);
         right.duration = T.sub(clip.duration, left);
         shiftKeyframes(right, left, d.settings.frameRate);
         shiftFormatKeys(d, right.id, left);
+        shiftClock(d, track, right, left, clip.duration);
         delete right.transition;
         delete right.fadeIn;
         delete clip.fadeOut;
@@ -1524,13 +1552,14 @@ defineOp({
       }
     }
     copyOverrides(d, src.id, held.id);
+    for (const id of addTargetPart(d, src.id, held.id)) affected.add(id); // D2: the held picture is a part of the clip too
     bakeFormatKeys(d, src.id, held.id, local); // the hold shows one picture: each format's keys become its fixed position there
     f.track.clips.push(held);
     for (const track of f.seq.tracks) sortClips(track);
     // Linked clips that do not both cross the point (one was trimmed on its own): the later part of the one that does is linked to nothing.
     const unlinked = dissolveLoneLinks(d, [...relink.keys(), ...relink.values()]);
     for (const id of unlinked) affected.add(id);
-    return { affectedIds: [...affected], summary: `Freeze frame at ${fmt(a.at)} for ${fmt(a.duration)}`, output: { freezeClipId: held.id, createdClipIds: created, unlinkedClipIds: unlinked } };
+    return { affectedIds: [...affected], summary: `Freeze frame at ${fmt(a.at)} for ${fmt(a.duration)}`, output: { freezeClipId: held.id, createdClipIds: created, unlinkedClipIds: unlinked, ...(approximate.length ? { approximateHolds: approximate } : {}) } };
   },
 });
 defineOp({
@@ -1554,7 +1583,8 @@ defineOp({
     }
     for (const { clip } of items.values()) clip.start = T.add(clip.start, a.delta);
     for (const track of new Set([...items.values()].map((i) => i.track))) sortClips(track);
-    return { affectedIds: [...moving], summary: `Moved ${moving.size} clip(s) by ${fmt(a.delta)}` };
+    const output = withHandleWarnings(d, moving, undefined);
+    return { affectedIds: [...moving], summary: `Moved ${moving.size} clip(s) by ${fmt(a.delta)}`, ...(output ? { output } : {}) };
   },
 });
 defineOp({
@@ -1669,7 +1699,7 @@ defineOp({
     return {
       affectedIds: [...new Set([...deletedClipIds, ...movedClipIds, ...unlinked])],
       summary: `Deleted ${deletedClipIds.length} clip(s) and closed the gap${movedClipIds.length ? `; ${movedClipIds.length} clip(s) moved earlier` : ''}${unlinked.length ? `; ${unlinked.length} clip(s) no longer linked` : ''}`,
-      output: { deletedClipIds, movedClipIds, unlinkedClipIds: unlinked, closed },
+      output: withHandleWarnings(d, movedClipIds, { deletedClipIds, movedClipIds, unlinkedClipIds: unlinked, closed }),
     };
   },
 });
@@ -3023,7 +3053,12 @@ const startsWithTimeEffect = (c: MediaClip) => { const first = c.effects?.find((
  */
 /** Re-check the transition AT THE START of `clip` (if any) against its current handles, with set_transition's codes and words. Exported for switch_angles (ADR-0020), which re-checks every touched clip and the clip after it. */
 export function checkTransitionAt(d: ProjectDocument, track: Track, clip: MediaClip): void { if (clip.transition) checkTransition(d, track, clip, clip.transition); }
-export function checkTransition(d: ProjectDocument, track: Track, clip: MediaClip, tr: Transition): void {
+/**
+ * `shortHandle` 'warn' (set_transition, audit 2026-12-02 D7): a previous clip with too little unused source after its end, or a clip
+ * with too little before its start for a velocity ramp, is not a refusal; the caller adds the transition_short_handle warning
+ * (transitionHandleWarnings) or makes room first (makeRoom). 'refuse' (default): the codes and words set_transition always had.
+ */
+export function checkTransition(d: ProjectDocument, track: Track, clip: MediaClip, tr: Transition, shortHandle: 'refuse' | 'warn' = 'refuse'): void {
   const rate = d.settings.frameRate;
   const n = tr.frames, v = tr.velocity;
   const own = T.frameIndexAt(clip.duration, rate);
@@ -3041,7 +3076,7 @@ export function checkTransition(d: ProjectDocument, track: Track, clip: MediaCli
     if (!video(clip) && !(prev && video(prev))) throw new OpError('incompatible', 'a velocity ramp needs a video on at least one side of the transition', { clipId: clip.id }, 'Still pictures have no motion to speed up.');
   }
   const maxVelocity = maxVelocityFor(n, haveOut, haveHead);
-  if (prev && haveOut !== null) {
+  if (prev && haveOut !== null && shortHandle === 'refuse') {
     const need = v ? velocityNeeds(n, v).outFrames : n;
     if (haveOut < need) {
       if (!v) throw new OpError('out_of_bounds', `the previous clip has only ${haveOut} unused source frames after its end; the transition needs ${n}`, { maxFrames: haveOut, previousClipId: prev.id, maxVelocity }, haveOut > 0 ? 'Use at most maxFrames, or trim the end of the previous clip to free more source.' : 'Trim the end of the previous clip to free source frames for the transition.');
@@ -3050,13 +3085,52 @@ export function checkTransition(d: ProjectDocument, track: Track, clip: MediaCli
       throw new OpError('out_of_bounds', `the previous clip has only ${haveOut} unused source frames after its end; the transition at velocity ×${v} needs ${need}`, { maxFrames, previousClipId: prev.id, maxVelocity, needOutFrames: need, haveOutFrames: haveOut }, maxVelocity > 1 ? 'Use at most maxVelocity, a shorter transition (maxFrames), or trim the end of the previous clip to free more source.' : 'Remove the velocity, or trim the end of the previous clip to free more source.');
     }
   }
-  if (v && haveHead !== null) {
+  if (v && haveHead !== null && shortHandle === 'refuse') {
     const need = velocityNeeds(n, v);
     if (haveHead < need.headFrames) throw new OpError('out_of_bounds', `the clip has only ${haveHead} source frames before its start; the transition at velocity ×${v} needs ${need.headFrames}`, { maxVelocity, needOutFrames: need.outFrames, needHeadFrames: need.headFrames, haveOutFrames: haveOut, haveHeadFrames: haveHead }, maxVelocity > 1 ? 'Use at most maxVelocity, or trim the start of the clip to free source before it.' : 'Remove the velocity, or trim the start of the clip to free source before it.');
   }
   if (tr.sync && n < 3) throw new OpError('out_of_bounds', `a transition locked to the beat needs at least 3 frames; this one has ${n}`, { minFrames: 3 }, 'Use 3 frames or more, or turn the beat lock off.');
   const options = transitionDef(tr.type)?.options ?? [];
   for (const option of ['color', 'seed'] as const) if (tr[option] !== undefined && !options.includes(option)) throw new OpError('incompatible', `the ${tr.type} transition has no ${option} option`, { option, type: tr.type, options: [...options] }, 'list_catalog → transitions[].options lists the options of each type.');
+}
+/**
+ * Warn, never refuse (audit 2026-12-02, decision D5): an edit that moves, slips or trims clips (slip_clip, move_clip, move_clips,
+ * trim_clip, ripple_trim, ripple_delete_clips, close_gaps) may leave a transition with less unused source after the previous clip
+ * than it needs; the evaluator then holds the previous clip's last picture for the rest of it. set_transition refuses that state;
+ * these edits succeed and their output carries one row per such transition in `warnings` (the channel replace_clip_media's
+ * format_keys_kept uses). Only transitions whose clip or previous clip the edit touched are checked.
+ */
+export const TRANSITION_HANDLE_WARNING = {
+  code: 'transition_short_handle',
+  he: 'למעבר אין מספיק חומר אחרי סוף הקליפ שלפניו, ולכן התמונה של הקליפ הקודם קופאת בחלק מהמעבר. קצרו את המעבר או הזיזו את החיתוך.',
+  en: 'The transition has less unused source after the previous clip than it needs, so that clip\'s last picture holds still for part of it. Shorten the transition or move the cut.',
+} as const;
+export interface TransitionHandleWarningRow {
+  code: typeof TRANSITION_HANDLE_WARNING.code; clipId: string; previousClipId: string | null; needFrames: number; haveFrames: number;
+  /** 'head': a velocity ramp needs source BEFORE the clip's own start (absent: after the previous clip's end) */
+  side?: 'head';
+}
+export function transitionHandleWarnings(d: ProjectDocument, touched: Iterable<string>): TransitionHandleWarningRow[] {
+  const ids = new Set(touched), out: TransitionHandleWarningRow[] = [];
+  for (const seq of Object.values(d.sequences)) for (const track of seq.tracks) {
+    if (track.kind !== 'video') continue;
+    for (const clip of track.clips) {
+      if (clip.type !== 'media' || !clip.transition) continue;
+      const { prev, haveOut, haveHead } = transitionSource(d, track, clip);
+      if (!ids.has(clip.id) && !(prev && ids.has(prev.id))) continue;
+      const tr = clip.transition, need = tr.velocity ? velocityNeeds(tr.frames, tr.velocity) : { outFrames: tr.frames, headFrames: 0 };
+      if (prev && haveOut !== null && haveOut < need.outFrames) out.push({ code: TRANSITION_HANDLE_WARNING.code, clipId: clip.id, previousClipId: prev.id, needFrames: need.outFrames, haveFrames: Math.max(0, haveOut) });
+      if (tr.velocity && haveHead !== null && haveHead < need.headFrames) out.push({ code: TRANSITION_HANDLE_WARNING.code, clipId: clip.id, previousClipId: prev?.id ?? null, needFrames: need.headFrames, haveFrames: Math.max(0, haveHead), side: 'head' });
+    }
+  }
+  return out;
+}
+/** `output` with the D5 rows of the touched clips added to its `warnings` (none: unchanged). */
+export function withHandleWarnings(d: ProjectDocument, touched: Iterable<string>, output: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  const rows = transitionHandleWarnings(d, touched);
+  if (!rows.length) return output;
+  const had = Array.isArray(output?.warnings) ? (output!.warnings as unknown[]) : [];
+  return { ...output, warnings: [...had, ...rows] };
 }
 const transitionTarget = (d: ProjectDocument, clipId: string): { clip: MediaClip; track: Track } => {
   const { clip, track } = pictureClip(d, clipId);
@@ -3068,8 +3142,9 @@ defineOp({
   name: 'set_transition',
   version: 1,
   description: 'Put a transition at the START of a picture clip (type=null removes it). It plays over the clip\'s first frames while the previous clip on the same track keeps playing underneath, which needs that many unused source frames after the previous clip\'s out point. With no previous clip the transition reveals the clip over the layers below. Sound is not crossfaded. Changing the type keeps the beat lock and the velocity (set_transition_options), and keeps the colour and seed only where the new type has them.',
-  args: z.object({ clipId: z.string(), type: z.enum(TRANSITION_IDS).nullable(), frames: z.number().int().min(1).max(150).optional() }).strict(),
-  apply(d, a) {
+  args: z.object({ clipId: z.string(), type: z.enum(TRANSITION_IDS).nullable(), frames: z.number().int().min(1).max(150).optional(),
+    makeRoom: z.boolean().optional().describe('When the previous clip has too little unused source after its end (or, with a velocity ramp, this clip too little before its start): true = trim the end of the previous clip (and the start of this one) by the missing frames and close up the track, as ripple_trim does, so the transition has real pictures; left out or false = the transition is set anyway and a warning says that a picture holds still for part of it') }).strict(),
+  apply(d, a, ctx) {
     const { clip, track } = transitionTarget(d, a.clipId);
     if (a.type === null) { delete clip.transition; return { affectedIds: [clip.id], summary: 'Removed transition' }; }
     const frames = a.frames ?? 15;
@@ -3079,9 +3154,25 @@ defineOp({
     if (old?.velocity) next.velocity = old.velocity;
     if (old?.color !== undefined && options.includes('color')) next.color = old.color;
     if (old?.seed !== undefined && options.includes('seed')) next.seed = old.seed;
-    checkTransition(d, track, clip, next);
+    checkTransition(d, track, clip, next, 'warn');
     clip.transition = next;
-    return { affectedIds: [clip.id], summary: `Transition ${a.type} (${frames} frames)`, output: { previousClipId: previousAdjacent(track, clip)?.id ?? null } };
+    // D7: make room by trimming the previous clip's end (and this clip's start) by the missing frames, rippled like ripple_trim
+    const madeRoom: { clipId: string; edge: 'start' | 'end'; frames: number }[] = [], affected = new Set<string>([clip.id]);
+    if (a.makeRoom) for (let round = 0; round < 3; round++) {
+      const rows = transitionHandleWarnings(d, [clip.id]);
+      if (!rows.length) break;
+      for (const row of rows) {
+        const m = row.needFrames - row.haveFrames;
+        const target = row.side === 'head' ? findClip(d, clip.id)!.clip : row.previousClipId ? findClip(d, row.previousClipId)!.clip : null;
+        if (!target || T.frameIndexAt(target.duration, d.settings.frameRate) <= m) continue; // nothing left to trim: the warning stays
+        const step = T.frameTime(m, d.settings.frameRate);
+        const r = sameOp('ripple_trim').apply(d, row.side === 'head' ? { clipId: target.id, edge: 'start', to: T.add(target.start, step) } : { clipId: target.id, edge: 'end', to: T.sub(clipEnd(target), step) }, ctx);
+        for (const id of r.affectedIds) affected.add(id);
+        madeRoom.push({ clipId: target.id, edge: row.side === 'head' ? 'start' : 'end', frames: m });
+      }
+    }
+    const output = withHandleWarnings(d, [clip.id], { previousClipId: previousAdjacent(track, clip)?.id ?? null, ...(madeRoom.length ? { madeRoom } : {}) });
+    return { affectedIds: [...affected], summary: `Transition ${a.type} (${frames} frames)${madeRoom.length ? `; trimmed ${madeRoom.map((x) => `${x.frames} frame(s) off the ${x.edge} of ${x.clipId}`).join(', ')}` : ''}`, output };
   },
 });
 defineOp({
@@ -3820,6 +3911,12 @@ defineOp({
   },
 });
 
+/** merge_cues' warning (D6): what of the second cue the merged cue does not keep, in Hebrew and English with the next step. */
+export const MERGE_CUES_DROPPED = {
+  code: 'merge_dropped',
+  he: 'הכתובית המאוחדת שומרת על העיצוב ועל הנוסח בפורמטים של הכתובית הראשונה; מה שהוגדר רק לשנייה לא נשמר. אפשר לעצב אותה שוב או לבטל את האיחוד.',
+  en: 'The merged caption keeps the first caption\'s own style and its wording in the formats; what was set only on the second one was not kept. Style it again, or undo the merge.',
+} as const;
 defineOp({
   name: 'merge_cues',
   version: 1,
@@ -3833,7 +3930,10 @@ defineOp({
     f.clip.duration = T.sub(clipEnd(next), f.clip.start);
     delete f.clip.words;
     f.track.clips.splice(f.index + 1, 1);
-    return { affectedIds: [f.clip.id, next.id], summary: 'Merged two captions' };
+    // the merged cue keeps the FIRST cue's own style and per-format wording (D6); what of the second goes is said, not dropped silently
+    const formats = Object.values(d.variants ?? {}).filter((v) => Object.hasOwn(v.overrides, next.id) && v.overrides[next.id]!.text !== undefined).map((v) => v.id);
+    const dropped = [...(next.style && Object.keys(next.style).length ? ['style'] : []), ...(formats.length ? ['format_text'] : [])];
+    return { affectedIds: [f.clip.id, next.id], summary: 'Merged two captions', ...(dropped.length ? { output: { warnings: [{ code: MERGE_CUES_DROPPED.code, clipId: next.id, dropped, ...(formats.length ? { variantIds: formats } : {}) }] } } : {}) };
   },
 });
 
@@ -4012,6 +4112,7 @@ function cutRange(d: ProjectDocument, seq: Sequence, start: T.RationalTime, end:
         if (hasLeft) {
           right.id = ctx.newId('clp');
           copyOverrides(d, clip.id, right.id);
+          changed.push(...addTargetPart(d, clip.id, right.id)); // D2
           created.push(right.id);
           if (right.type === 'media' && right.linkGroupId) {
             if (!relink.has(right.linkGroupId)) relink.set(right.linkGroupId, ctx.newId('lnk'));
@@ -4025,12 +4126,14 @@ function cutRange(d: ProjectDocument, seq: Sequence, start: T.RationalTime, end:
         if (right.type === 'caption') delete right.words;
         shiftKeyframes(right, delta, d.settings.frameRate);
         shiftFormatKeys(d, right.id, delta);
+        shiftClock(d, track, right, delta, clip.duration);
         right.start = ripple ? start : end;
         right.duration = T.sub(cEnd, end);
         clampFades(right);
         fitTextAnimation(right, d.settings.frameRate, { in: !hasLeft, out: true }); // a title cut in two: the entrance stays with the first part; with only its head cut off it keeps both
       }
       if (hasLeft) {
+        keepPageSpan(d, track, clip, T.sub(cEnd, clip.start));
         if (clip.type === 'media') delete clip.fadeOut;
         if (clip.type === 'media') setPart(clip, clip, T.ZERO, T.sub(start, clip.start));
         clip.duration = T.sub(start, clip.start);
@@ -4096,6 +4199,7 @@ function openGap(d: ProjectDocument, at: T.RationalTime, len: T.RationalTime, tr
       const delta = T.sub(at, clip.start);
       right.id = ctx.newId('clp');
       copyOverrides(d, clip.id, right.id);
+      changed.push(...addTargetPart(d, clip.id, right.id)); // D2: an effect clip limited to this clip follows its parts
       created.push(right.id);
       if (right.type === 'media' && right.linkGroupId) {
         if (!relink.has(right.linkGroupId)) relink.set(right.linkGroupId, ctx.newId('lnk'));
@@ -4105,6 +4209,8 @@ function openGap(d: ProjectDocument, at: T.RationalTime, len: T.RationalTime, tr
       if (right.type === 'caption') delete right.words;
       shiftKeyframes(right, delta, d.settings.frameRate);
       shiftFormatKeys(d, right.id, delta);
+      shiftClock(d, track, right, delta, clip.duration);
+      keepPageSpan(d, track, clip, clip.duration);
       right.start = T.add(at, len);
       right.duration = T.sub(cEnd, at);
       clampFades(right);
@@ -4168,7 +4274,39 @@ defineOp({
     const affected = new Set<string>();
     for (const g of gaps.reverse()) { const c = cutRange(d, seq, g.start, g.end, seq.tracks, true, ctx); for (const id of [...c.changed, ...c.markersMoved, ...c.markersRemoved, ...c.unlinked]) affected.add(id); }
     const total = gaps.reduce((n, g) => T.add(n, T.sub(g.end, g.start)), T.ZERO);
-    return { affectedIds: [...affected], summary: `Closed ${gaps.length} gap(s), ${fmt(total)} in all`, output: { gaps: gaps.reverse(), removed: total } };
+    return { affectedIds: [...affected], summary: `Closed ${gaps.length} gap(s), ${fmt(total)} in all`, output: withHandleWarnings(d, affected, { gaps: gaps.reverse(), removed: total }) };
+  },
+});
+
+/** retime_transcript_phrase is built (journey audit round 3): the fuzz draws it, outside the v1 corpus. */
+export const RETIME_PHRASE_BUILT = true;
+defineOp({
+  name: 'retime_transcript_phrase',
+  version: 1,
+  description: 'Change when one transcript phrase starts and how long it lasts, in the SOURCE media\'s own time (exact). The audio is not changed. Every clip of this file that shows the phrase follows, because the transcript is what changed: its captions move wherever the file is used. Word times inside the phrase are scaled to the new times and marked approximate. Refused when the phrase would overlap the phrase before or after it, or reach outside the file.',
+  args: z.object({ assetId: z.string(), segmentId: z.string(), start: RT, duration: RT }).strict(),
+  apply(d, a) {
+    const segs = d.transcripts[a.assetId]?.segments;
+    const i = segs ? segs.findIndex((x) => x.id === a.segmentId) : -1;
+    if (!segs || i < 0) throw new OpError('not_found', `phrase ${a.segmentId} not found in the transcript of ${a.assetId}`, { segmentId: a.segmentId });
+    if (!T.lt(T.ZERO, a.duration)) throw new OpError('invalid_args', 'the phrase duration must be positive', { duration: a.duration });
+    const end = T.add(a.start, a.duration);
+    const asset = d.assets[a.assetId];
+    if (T.isNegative(a.start) || (asset && asset.kind !== 'image' && T.lt(asset.duration, end))) throw new OpError('out_of_bounds', 'the phrase would reach outside the file', { assetDuration: asset?.duration ?? null }, 'Keep the phrase between the start and the end of the file.');
+    const prev = segs[i - 1], next = segs[i + 1];
+    if (prev && T.lt(a.start, T.add(prev.start, prev.duration))) throw new OpError('overlap', 'the phrase would overlap the phrase before it', { segmentId: prev.id, end: T.add(prev.start, prev.duration) }, 'Start the phrase at or after the end of the phrase before it, or shorten that phrase first.');
+    if (next && T.lt(next.start, end)) throw new OpError('overlap', 'the phrase would overlap the phrase after it', { segmentId: next.id, start: next.start }, 'End the phrase at or before the start of the phrase after it, or move that phrase first.');
+    const seg = segs[i]!;
+    if (seg.words.length > 0) {
+      // the words keep their places inside the phrase, scaled to the new length on a microsecond grid (estimates from now on)
+      const oldStart = T.toMicros(seg.start), oldDur = T.toMicros(seg.duration) || 1n, newStart = T.toMicros(a.start), newDur = T.toMicros(a.duration), newEnd = newStart + newDur;
+      const at = (us: bigint) => { const v = newStart + ((us - oldStart) * newDur) / oldDur; return v < newStart ? newStart : v > newEnd ? newEnd : v; };
+      seg.words = seg.words.map((w) => { const ws = T.toMicros(w.start), from = at(ws), to = at(ws + T.toMicros(w.duration)); return { ...w, start: T.fromMicros(from), duration: T.fromMicros(to - from) }; });
+      seg.timing = 'approximate';
+    }
+    seg.start = a.start;
+    seg.duration = a.duration;
+    return { affectedIds: [transcriptEntityId(a.assetId)], summary: `Retimed transcript phrase "${seg.text.slice(0, 40)}"`, output: { timing: seg.timing } };
   },
 });
 

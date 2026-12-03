@@ -14,6 +14,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { ComfyUIAdapter, ProviderError, type ProviderAdapter } from '@pulseframe/providers';
 import { startServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/g0');
@@ -131,7 +132,7 @@ async function main() {
   const BLUR = 'comfy.image.soft-blur';
   const srcPng = path.join(art, 'edge.png');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=white:s=320x180', '-vf', 'drawbox=x=0:y=0:w=160:h=180:color=black:t=fill', '-frames:v', '1', srcPng]);
-  const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'edge.png', connection: 'close' }, body: fs.readFileSync(srcPng) });
+  const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'edge.png', connection: 'close' }, body: fs.readFileSync(srcPng) }); await settleImports({ origin: s.url, headers: { authorization: `Bearer ${s.auth.tokens.agent}` } }, pid);
   const upBody: any = await up.json();
   check('still image upload: probed as an image asset with exact dimensions', up.status === 201 && upBody.asset.kind === 'image' && upBody.asset.image.width === 320 && upBody.asset.image.height === 180 && upBody.asset.image.hasAlpha === false, upBody.asset?.image);
   const hBlur = await historyCount();

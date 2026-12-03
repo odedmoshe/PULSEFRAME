@@ -46,6 +46,7 @@ import { KF_TESTIDS } from '../../../apps/web/src/editor/keyframes.testids.ts';
 import { curveHash, curveSampleBound, curveSampleSegment, curveSamples, pathPointsMs, ulpDistance, v1Shapes } from '../../../apps/web/src/curveHash.ts';
 import { chooseFormat } from './editor-ui.ts';
 import { seekTo } from './seek.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/keyframes-proof');
@@ -136,7 +137,7 @@ async function main() {
     return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) } as { status: number; body: any };
   };
   const txs = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
-  const upload = async (pid: string, file: string) => (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
+  const upload = async (pid: string, file: string) => { const out = (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: s.url, headers: h }, pid); return out; };
   const get = async (pid: string) => (await call(`/projects/${pid}`)).body as { project: ProjectDocument; revision: number };
   const waitJob = async (id: string, ms = 600_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > ms) throw new Error(`job ${id} did not finish`); await sleep(150); } };
   const clipIn = (d: ProjectDocument, id: string): Clip | undefined => Object.values(d.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).find((c) => c.id === id);

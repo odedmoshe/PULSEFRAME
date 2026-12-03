@@ -263,7 +263,7 @@ export class Capabilities implements CapabilityService {
           id: d.id, version: d.version, provider: d.provider, state: d.state, title: d.title, description: d.description, graphDigest: logicDigest(d), logicDigest: logicDigest(d),
           inputs: d.inputs.map(({ binding: _b, reviewed: _r, ...i }) => i), outputs: d.outputs.map((o) => ({ name: o.name, role: o.role, mediaType: o.mediaType, encoding: o.encoding, expectFrames: o.expectFrames })),
           frames: d.provider === 'comfyui' ? d.frames : null, task: d.provider === 'local' ? d.task : null,
-          models: d.models.map((m, i) => ({ ...m, status: modelStatus[i] })), modelsReady, missingDownloadBytes: modelStatus.reduce((n, m) => n + (m.state === 'ready' ? 0 : m.missingBytes), 0), resources: d.resources, limits: d.limits, limitations: d.limitations, qualification: d.qualification,
+          models: d.models.map((m, i) => ({ ...m, status: modelStatus[i] })), modelsReady, missingDownloadBytes: modelStatus.reduce((n, m) => n + (m.state === 'ready' ? 0 : m.missingBytes), 0), resources: d.resources, limits: d.limits, limitations: d.limitations, limitationsHe: d.limitationsHe ?? null, qualification: d.qualification,
           blockers, setup, runnable: engineAvailable && modelsReady && this.split(d, this.executionBlockers(blockers)).blockers.length === 0,
           experimental: blockers.some((b) => NEEDS_REVIEW.has(b.code)), openReviews: blockers.filter((b) => NEEDS_REVIEW.has(b.code)).map((b) => b.code.slice(4)),
         };
@@ -290,7 +290,7 @@ export class Capabilities implements CapabilityService {
    * different (larger) download. Refused before any byte moves when a source host is not in PF_MODEL_HOSTS (host_not_allowed) or the
    * models volume lacks the download plus a 2 GiB margin (disk_insufficient). Each provider has its own model store.
    */
-  async startDownload(projectId: string, capabilityId: string, confirmBytes: number, by: string | Principal): Promise<JobRow> {
+  async startDownload(projectId: string, capabilityId: string, confirmBytes: number, by: string | Principal, extra: { retryOf?: string } = {}): Promise<JobRow> {
     const actor = typeof by === 'string' ? by : by.actor;
     if (!actor.startsWith('user:') && !(typeof by !== 'string' && actsAsOwner(by))) throw new ApiError(403, 'human_approval_required', 'model downloads must be started from the owner\'s own session, not by an agent credential', {}, 'Ask for the download (request_model_download); the owner approves it.');
     const d = this.descriptor(capabilityId);
@@ -310,9 +310,21 @@ export class Capabilities implements CapabilityService {
     if (free !== null && free < missing + DOWNLOAD_MARGIN_BYTES) throw new ApiError(409, 'disk_insufficient', `the download is ${missing} bytes and ${DOWNLOAD_MARGIN_BYTES} must stay free; ${free} are free`, { missingBytes: missing, marginBytes: DOWNLOAD_MARGIN_BYTES, freeBytes: free }, 'Free some disk space and try again.');
     const told = [...lic.warnings, ...(hosts.length ? hostWarnings(hosts).warnings! : [])];
     const opened = anyHost ? { admittedOpen: true, ...(told.length ? { openWarnings: told } : {}) } : {};
-    const job = this.store.createJob(projectId, 'model-download', actor, { capabilityId: d.id, capabilityVersion: d.version, provider: d.provider, approvedBytes: missing, models: d.models.map((m) => ({ path: m.path, sha256: m.sha256, bytes: m.bytes, source: m.source })), ...opened });
+    const job = this.store.createJob(projectId, 'model-download', actor, { capabilityId: d.id, capabilityVersion: d.version, provider: d.provider, approvedBytes: missing, models: d.models.map((m) => ({ path: m.path, sha256: m.sha256, bytes: m.bytes, source: m.source })), ...opened, ...(extra.retryOf ? { retryOf: extra.retryOf } : {}) });
     void this.driveDownload(job.id, d, store, anyHost);
     return job;
+  }
+  /**
+   * Start an ended model download again (POST /jobs/:jobId/retry; jobsRecent.ts AGAIN): through startDownload, with the bytes
+   * missing now (a kept .part makes them fewer), never more than the owner approved for the first one.
+   */
+  async retryDownload(old: JobRow, by: string | Principal): Promise<JobRow> {
+    if (old.status !== 'failed' && old.status !== 'canceled') throw new ApiError(409, 'job_not_retryable', `job is ${old.status}`, { status: old.status }, 'Wait until it ends; only a failed or canceled download starts again.');
+    const d = this.descriptor(String(old.input?.capabilityId));
+    const missing = (await this.modelStatus(d)).reduce((n, m) => n + (m.state === 'ready' ? 0 : m.missingBytes), 0);
+    const approved = Number(old.input?.approvedBytes ?? 0);
+    if (missing > approved) throw new ApiError(409, 'download_size_mismatch', `this download is now ${missing} bytes; ${approved} were approved`, { missingDownloadBytes: missing, approvedBytes: approved }, 'Open the tool again and confirm the size it shows now.');
+    return this.startDownload(old.projectId, d.id, missing, by, { retryOf: old.id });
   }
   private async driveDownload(jobId: string, d: CapabilityDescriptor, store: ModelStore, anyHost = false) {
     const started = Date.now();

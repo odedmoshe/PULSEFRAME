@@ -43,7 +43,9 @@
 /* panes: placed by the shell only, and never larger than their cell */
 .app > * { min-inline-size: 0; min-block-size: 0; }
 .app > .pf-top { grid-area: top; }
-.app > .error { grid-area: err; }
+/* the error bar floats under the top bar (journey audit 2026-12-02, round 2): out of the flow, so it never moves a pane or a drag
+   target; at the top centre, so it never covers the transport or the timeline's ruler; the 'err' row stays empty (auto = 0) */
+.app > .error { position: absolute; inset-block-start: calc(var(--pf-shell-top) + 8px); left: 50%; transform: translateX(-50%); inline-size: max-content; max-inline-size: min(760px, calc(100% - 32px)); z-index: 40; border-radius: var(--pf-r-md, 8px); box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
 .app > [data-shell-slot='rail'] { grid-area: rail; }
 .app > .library { grid-area: browser; }
 .app > .stage { grid-area: stage; }

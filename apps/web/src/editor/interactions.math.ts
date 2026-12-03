@@ -299,7 +299,7 @@ export function beatSnapTargets(beats: readonly T.RationalTime[], downbeats: rea
 }
 
 /** The spacing of the ruler's labels: the smallest step from a fixed ladder that keeps two labels at least `minPx` apart. */
-const RULER_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+const RULER_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600]; // to an hour: a film of hours fits the screen (journey audit round 2)
 export function rulerStep(pxPerSecond: number, minPx = 72): number {
   return RULER_STEPS.find((s) => s * pxPerSecond >= minPx) ?? RULER_STEPS[RULER_STEPS.length - 1]!;
 }

@@ -1,7 +1,7 @@
 {
   "proof": "proof:tripmap",
-  "ranAt": "2026-11-26T11:46:10.340Z",
-  "seconds": 225,
+  "ranAt": "2026-12-02T18:45:35.723Z",
+  "seconds": 254,
   "note": "Measurements on synthetic fixtures in the pinned headless Chromium. Nobody here has looked at a map: no check says how a map looks.",
   "passed": 18,
   "gated": 18,
@@ -490,7 +490,7 @@
         "proposed": {
           "isError": false,
           "proposed": true,
-          "proposalId": "prp_PuFsTZHubeE",
+          "proposalId": "prp_mW08Wx5H7mk",
           "revisionMoved": 0
         },
         "placeTools": [],
@@ -598,20 +598,20 @@
       "detail": {
         "Israel view": {
           "frames": 120,
-          "drawMsPerFrame": 1.28,
+          "drawMsPerFrame": 1.58,
           "export": "succeeded",
           "note": "one sample, this container, the whole frame (sea, outlines, route, labels) at 1920×1080 with round joins"
         },
         "Europe view": {
           "frames": 120,
-          "drawMsPerFrame": 2.55,
+          "drawMsPerFrame": 1.66,
           "export": "succeeded",
           "note": "one sample, this container, the whole frame (sea, outlines, route, labels) at 1920×1080 with round joins"
         },
         "joins": {
           "msPerDraw": {
-            "round": 8.61,
-            "bevel": 11.17
+            "round": 6.2,
+            "bevel": 4.78
           },
           "groups": 5,
           "vertices": 8083,
@@ -625,20 +625,20 @@
     "timing": {
       "Israel view": {
         "frames": 120,
-        "drawMsPerFrame": 1.28,
+        "drawMsPerFrame": 1.58,
         "export": "succeeded",
         "note": "one sample, this container, the whole frame (sea, outlines, route, labels) at 1920×1080 with round joins"
       },
       "Europe view": {
         "frames": 120,
-        "drawMsPerFrame": 2.55,
+        "drawMsPerFrame": 1.66,
         "export": "succeeded",
         "note": "one sample, this container, the whole frame (sea, outlines, route, labels) at 1920×1080 with round joins"
       },
       "joins": {
         "msPerDraw": {
-          "round": 8.61,
-          "bevel": 11.17
+          "round": 6.2,
+          "bevel": 4.78
         },
         "groups": 5,
         "vertices": 8083,

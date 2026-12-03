@@ -17,6 +17,7 @@ import { MIC_BURSTS, makeStoryFixtures, type StoryFixtureName } from './story-fi
 import { STORY_TESTIDS as ID } from '../../../apps/web/src/editor/story/story.testids.ts';
 import { storyStrings } from '../../../apps/web/src/editor/story/story.strings.ts';
 import type { StoryProofPart } from './story-proof.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/story-proof-ui');
@@ -57,7 +58,7 @@ async function makeEnv(): Promise<Env> {
   return { s, fx, stills, more, call };
 }
 async function upload(e: Env, pid: string, file: string): Promise<string> {
-  const r = await fetch(`${e.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${e.s.auth.tokens.agent}`, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) });
+  const r = await fetch(`${e.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${e.s.auth.tokens.agent}`, connection: 'close', 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: e.s.url, headers: { authorization: `Bearer ${e.s.auth.tokens.agent}` } }, pid);
   const b = (await r.json()) as any;
   if (!b.assetId) throw new Error(`upload of ${path.basename(file)}: ${r.status} ${JSON.stringify(b).slice(0, 300)}`);
   return b.assetId as string;

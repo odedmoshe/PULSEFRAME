@@ -19,6 +19,7 @@ import { canonical, findClip, FORMAT_PROFILES, type ProjectDocument } from '@pul
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer, type RunningServer } from '@pulseframe/server';
 import { AUDIENCE_TESTIDS as ID } from '../../../apps/web/src/editor/audience/audience.testids.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
 const R = { num: 30, den: 1 };
@@ -58,7 +59,7 @@ const until = async (get: () => Promise<boolean>, ms = 8000) => { const t = Date
 /** Two 60-frame clips back to back, the first with a shake effect, a title; the editor open on it in the Deliver workspace. */
 async function open(c: Ctx, lang: 'he' | 'en', name: string, allFormats: boolean) {
   const pid = (await call(c, 'POST', '/projects', { name, width: 320, height: 180, frameRate: R })).body.project.id as string;
-  const up = await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.agent, 'x-filename': 'sea.mp4' }, body: fs.readFileSync(path.join(c.art, 'sea.mp4')) });
+  const up = await fetch(`${c.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...c.agent, 'x-filename': 'sea.mp4' }, body: fs.readFileSync(path.join(c.art, 'sea.mp4')) }); await settleImports({ origin: c.s.url, headers: c.agent }, pid);
   const asset = ((await up.json()) as any).assetId as string;
   const a = (await tx(c, pid, [{ op: 'add_clip', args: { assetId: asset, start: f(0), duration: f(60), withLinkedAudio: false } }])).results[0].output.clipId as string;
   const trackId = findClip((await getDoc(c, pid)).doc, a)!.track.id;

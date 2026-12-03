@@ -14,3 +14,8 @@ export function asrBlock(o: { job: boolean; ready: boolean; reason: string | nul
   if (!o.overwrite) return 'notConfigured';
   return null;
 }
+
+/** The «תמלול» header's hint: clicking words when the phrases have words, else a line about sentence timing (an imported SRT/VTT). */
+export function transcriptHint(segments: readonly { words: readonly unknown[] }[]): 'words' | 'sentences' {
+  return segments.some((s) => s.words.length > 0) ? 'words' : 'sentences';
+}

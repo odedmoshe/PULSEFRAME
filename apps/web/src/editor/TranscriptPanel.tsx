@@ -10,7 +10,7 @@ import { api, ApiFailure, type SilenceResult, type SpeechStatus } from '../api.t
 import { IconRename } from './icons.tsx';
 import { CaptionLooks } from './CaptionLooks.tsx';
 import { EngineInstall } from './EngineInstall.tsx';
-import { asrBlock } from './asrBlock.ts';
+import { asrBlock, transcriptHint } from './asrBlock.ts';
 import { CAP_STRINGS } from './captions.strings.ts';
 import { captionSource, duplicateCaptions, showTranscriptOps, transcriptNotShown } from './captionSource.logic.ts';
 import './captionsPanel.css';
@@ -19,6 +19,7 @@ import { openItems, readingLimitFor, readReadingLimits, reviewRows, writeReading
 import { recordingAt, recordingToTimeline, skippedNotes, speechClipsOf, transcriptOfSelection } from './transcriptLineage.logic.ts';
 import { PEARLS_UI_BUILT } from './pearls/PearlsList.tsx';
 import { SavePearlFromWords } from './pearls/SavePearlFromWords.tsx';
+import { planStale } from './planFreshness.ts';
 
 type MediaClip = Extract<Clip, { type: 'media' }>;
 type Transcript = ProjectDocument['transcripts'][string];
@@ -208,7 +209,7 @@ export function TranscriptPanel() {
   return (
     <div className="transcript pf-ds pf-cap" data-testid="transcript-panel" data-state="ready" data-asset-id={assetId ?? undefined}>
       {/* one heading on this page: the inspector's «תמלול»; here the count and the one-line hint (design review D6) */}
-      <header className="pf-cap-head"><span className="pf-cap-count" data-testid="transcript-count">{CAP_STRINGS[state.lang].phrasesCount(transcript.segments.length)}</span><span className="pf-cap-hint"><span>{CAP_STRINGS[state.lang].wordsHintGo}</span> <span><kbd>Shift</kbd> {CAP_STRINGS[state.lang].wordsHintPick}</span></span></header>
+      <header className="pf-cap-head"><span className="pf-cap-count" data-testid="transcript-count">{CAP_STRINGS[state.lang].phrasesCount(transcript.segments.length)}</span><span className="pf-cap-hint" data-testid="transcript-hint" data-kind={transcriptHint(transcript.segments)}>{transcriptHint(transcript.segments) === 'words' ? <><span>{CAP_STRINGS[state.lang].wordsHintGo}</span> <span><kbd>Shift</kbd> {CAP_STRINGS[state.lang].wordsHintPick}</span></> : <span>{CAP_STRINGS[state.lang].sentencesHint}</span>}</span></header>
       <ShowAsCaptions where="speech" />
       <TranslationReview />
       <div className="row">
@@ -459,9 +460,13 @@ export function FillerPanel() {
   };
   const apply = async () => {
     if (!res || res.candidates.length === 0) return;
-    if (editor.getState().revision !== res.revision) { setRes(null); setStale(true); return; }
-    const r = await editor.commit(res.ops, 'Remove filler words');
-    if (r) setRes(null);
+    // planned at res.revision: only an edit since then makes the list stale (an import's automatic analysis does not); the server
+    // checks the exact plan again (commitExact: strict at res.revision, behind only by background commits accepted)
+    if (planStale(editor.getState(), res.revision)) { setRes(null); setStale(true); return; }
+    const r = await editor.commitExact(res.ops, 'Remove filler words', res.revision, `fillers:${crypto.randomUUID()}`);
+    if (r.kind === 'committed') setRes(null);
+    else if (r.kind === 'stale') { setRes(null); setStale(true); }
+    else setErr(r.message);
   };
   return (
     <div className="fields fillers" data-testid="filler-panel" data-asset-id={assetId}>
@@ -524,9 +529,13 @@ export function SilencePanel() {
   };
   const apply = async () => {
     if (!res || res.candidates.length === 0) return;
-    if (editor.getState().revision !== res.revision) { setRes(null); setStale(true); return; }
-    const r = await editor.commit(res.ops, 'Remove silences');
-    if (r) setRes(null);
+    // planned at res.revision: only an edit since then makes the list stale (an import's automatic analysis does not); the server
+    // checks the exact plan again (commitExact: strict at res.revision, behind only by background commits accepted)
+    if (planStale(editor.getState(), res.revision)) { setRes(null); setStale(true); return; }
+    const r = await editor.commitExact(res.ops, 'Remove silences', res.revision, `silences:${crypto.randomUUID()}`);
+    if (r.kind === 'committed') setRes(null);
+    else if (r.kind === 'stale') { setRes(null); setStale(true); }
+    else setErr(r.message);
   };
   const valid = Number(minS) > 0 && minS !== '' && Number(keepS) >= 0 && keepS !== '';
   return (

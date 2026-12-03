@@ -17,6 +17,7 @@ import * as T from '@pulseframe/time';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { seekTo } from './seek.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/speed');
@@ -54,7 +55,7 @@ async function main() {
     return { status: r.status, body: r.headers.get('content-type')?.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) } as { status: number; body: any };
   };
   const txs = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`tx failed: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
-  const upload = async (pid: string, file: string) => (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
+  const upload = async (pid: string, file: string) => { const out = (await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: s.url, headers: h }, pid); return out; };
   const doc = async (pid: string) => (await call(`/projects/${pid}`)).body.project;
   const waitJob = async (id: string) => { for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; await sleep(100); } };
   let n = 0;
@@ -139,7 +140,7 @@ async function main() {
 
     console.log('\n# speed ramp');
     const rp = (await call('/projects', { name: 'ramp', width: W, height: H })).body.project.id;
-    const ra: any = await (await fetch(`${s.url}/api/v1/projects/${rp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'barcode.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const ra: any = await (await fetch(`${s.url}/api/v1/projects/${rp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'barcode.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, rp);
     const rc = (await txs(rp, [{ op: 'add_clip', args: { assetId: ra.assetId, start: f(0) } }])).results[0].output.clipId as string;
     const ramp = await txs(rp, [{ op: 'speed_ramp', args: { clipId: rc, from: 0.5, to: 2, steps: 4 } }]);
     const rampOut = ramp.results[0].output;

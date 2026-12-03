@@ -76,7 +76,11 @@ export function kitchenSink() {
     { op: 'set_effect_keyframe', args: { clipId: adj, effectId: adjFx, param: 'amount', time: f(0), value: 0 } },
     { op: 'set_effect_keyframe', args: { clipId: adj, effectId: adjFx, param: 'amount', time: f(99), value: 1 } },
     { op: 'set_clip_mask', args: { clipId: adj, mask: { shape: 'ellipse', width: 0.5, height: 0.5, invert: true } } },
+    // clip-local clocks (D1): a confetti burst on the photo, and a manual cue long enough to page
+    { op: 'add_effect', args: { clipId: photo, type: 'overlay.confetti', params: { mode: 'burst' } } },
+    { op: 'add_cue', args: { start: f(120), duration: f(120), text: 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix' } },
   ]);
   expect(validateProject(r.doc)).toEqual([]);
-  return { doc: r.doc, A, B, S, pre, pic, snd, V1, V2, title, fmt, cue, photo, mt, ink, adj };
+  const longCue = r.results[r.results.length - 1]!.output!.clipId as string;
+  return { doc: r.doc, A, B, S, pre, pic, snd, V1, V2, title, fmt, cue, longCue, photo, mt, ink, adj };
 }

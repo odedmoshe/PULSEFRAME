@@ -1,5 +1,5 @@
 {
- "when": "2026-11-26T07:43:08.998Z",
+ "when": "2026-12-02T18:13:54.970Z",
  "aBuilt": true,
  "web": true,
  "pageErrors": [],
@@ -91,7 +91,6 @@
    "withWords": {
     "warnings": [
      "snapped_to_words",
-     "no_scene_cuts",
      "upscaled"
     ],
     "start": 1.9,
@@ -100,9 +99,9 @@
   },
   "P15": {
    "documents": 20,
-   "ranges": 154,
-   "node": "ef0c39bb311a72f5",
-   "browser": "ef0c39bb311a72f5"
+   "ranges": 152,
+   "node": "7d8035b074834f7e",
+   "browser": "7d8035b074834f7e"
   }
  }
 }

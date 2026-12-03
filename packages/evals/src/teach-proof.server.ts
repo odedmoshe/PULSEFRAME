@@ -124,6 +124,9 @@ async function upload(e: Env, pid: string, file: string): Promise<string> {
   const b = (await r.json()) as any;
   const id = b.assetId ?? b.asset?.id;
   if (!id) throw new Error(`upload of ${path.basename(file)}: ${r.status} ${j(b)}`);
+  // every check counts revisions or compares documents around ONE edit: the import's automatic scene-cut run (a background commit,
+  // server:understand) lands first, so it is never counted as part of the edit (checks 3, 5 and 9 failed so under load, 2026-12-02)
+  await settleAutoAnalysis(e.s.store, pid);
   return id as string;
 }
 const newProject = async (e: Env, name: string, rate = R30) => must(await e.owner('/projects', { name, width: W, height: H, frameRate: rate }), 'create project').project.id as string;

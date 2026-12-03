@@ -20,6 +20,7 @@ import { chromium } from 'playwright';
 import * as T from '@pulseframe/time';
 import { startServer } from '@pulseframe/server';
 import { seekTo } from './seek.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const R = { num: 30, den: 1 };
@@ -42,7 +43,7 @@ export async function runCaptionSelectUi(check: (name: string, ok: boolean, deta
   try {
     // a portrait project with one talking clip and its typed transcript, captions from the transcript (the button's op)
     const base = (await call('/projects', { name: 'captions', width: 360, height: 640 })).body.project.id as string;
-    const up = (await (await fetch(`${s.url}/api/v1/projects/${base}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'talk.mp4' }, body: fs.readFileSync(talk) })).json()) as any;
+    const up = (await (await fetch(`${s.url}/api/v1/projects/${base}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'talk.mp4' }, body: fs.readFileSync(talk) })).json()) as any; await settleImports({ origin: s.url, headers: h }, base);
     await txs(base, [
       { op: 'add_clip', args: { assetId: up.assetId, start: f(0) } },
       { op: 'set_transcript', args: { assetId: up.assetId, language: 'he', segments: [{ start: T.rt(0, 1), duration: T.rt(2, 1), text: 'שלום לכולם' }, { start: T.rt(2, 1), duration: T.rt(2, 1), text: 'זה הטיול שלנו' }] } },
@@ -88,8 +89,8 @@ export async function runCaptionSelectUi(check: (name: string, ok: boolean, deta
     const playhead = Number(await page.getByTestId('playhead').getAttribute('data-frame'));
     const chosen = await second.getAttribute('data-selected');
     const header = await page.getByTestId('insp-header').textContent();
-    check('B1 a click on a cue of the transcript caption lane chooses it like a clip: the inspector names «כתובית מהתמלול» with its phrase, the cue is drawn selected, the playhead moves to the cue; the cue is filled like a clip (not dashed), with a pointer, and its tooltip says its times follow the transcript',
-      chosen === 'true' && playhead === want && /כתובית מהתמלול/.test(header ?? '') && /זה הטיול שלנו/.test(header ?? '') && look.bg !== 'rgba(0, 0, 0, 0)' && look.border !== 'dashed' && look.cursor === 'pointer' && /עוקבים אחרי התמלול/.test(tip ?? ''),
+    check('B1 a click on a cue of the transcript caption lane chooses it like a clip: the inspector names «כתובית מהתמלול» with its phrase, the cue is drawn selected, the playhead moves to the cue; the cue is filled like a clip (not dashed), with a pointer, and its tooltip says its edges retime the transcript phrase',
+      chosen === 'true' && playhead === want && /כתובית מהתמלול/.test(header ?? '') && /זה הטיול שלנו/.test(header ?? '') && look.bg !== 'rgba(0, 0, 0, 0)' && look.border !== 'dashed' && look.cursor === 'pointer' && /זמני המשפט בתמלול/.test(tip ?? ''), // INTENDED CHANGE (journey audit round 3): the cue's edges retime its phrase (retime_transcript_phrase); was «הזמנים עוקבים אחרי התמלול»
       { want, playhead, chosen, header, look, tip });
     // keyboard: Tab focus on the first cue, Enter chooses it
     const first = visibleCues.nth(0);

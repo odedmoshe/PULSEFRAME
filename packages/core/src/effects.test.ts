@@ -102,10 +102,19 @@ describe('look ops', () => {
     expect(validateProject(t.doc)).toEqual([]);
     // the first clip of the track has no previous clip: allowed (reveals over what is below)
     expect(code(() => tx(s.doc, [{ op: 'set_transition', args: { clipId, type: 'wipe-left', frames: 10 } }]))).toBe('ok');
-    // no handle: previous clip already uses its source to the end
+    // no handle: previous clip already uses its source to the end. Since the audit of 2026-12-02 (lead decision D7) that is not a
+    // refusal: the transition is set and the output warns that a picture holds still; with makeRoom the previous clip's end is
+    // trimmed by the missing frames and the track closes up, so nothing holds
     const whole = tx(doc, [{ op: 'add_clip', args: { assetId: Object.keys(doc.assets)[0], start: f(240) } }]);
     const second = whole.results[0]!.output!.clipId as string;
-    expect(code(() => tx(whole.doc, [{ op: 'set_transition', args: { clipId: second, type: 'dissolve', frames: 10 } }]))).toBe('out_of_bounds');
+    const warned = tx(whole.doc, [{ op: 'set_transition', args: { clipId: second, type: 'dissolve', frames: 10 } }]);
+    expect(warned.results[0]!.output!.warnings).toEqual([{ code: 'transition_short_handle', clipId: second, previousClipId: clipId, needFrames: 10, haveFrames: 0 }]);
+    expect(validateProject(warned.doc)).toEqual([]);
+    const roomy = tx(whole.doc, [{ op: 'set_transition', args: { clipId: second, type: 'dissolve', frames: 10, makeRoom: true } }]);
+    expect(roomy.results[0]!.output!.warnings).toBeUndefined();
+    expect(roomy.results[0]!.output!.madeRoom).toEqual([{ clipId, edge: 'end', frames: 10 }]);
+    expect(findClip(roomy.doc, second)!.clip.start).toEqual(f(230));
+    expect(validateProject(roomy.doc)).toEqual([]);
     expect(code(() => tx(s.doc, [{ op: 'set_transition', args: { clipId: right, type: 'dissolve', frames: 150 } }]))).toBe('ok');
     expect(code(() => tx(s.doc, [{ op: 'set_transition', args: { clipId: right, type: 'star-wipe', frames: 10 } }]))).toBe('invalid_args');
     const split2 = tx(t.doc, [{ op: 'split_clip', args: { clipId: right, at: f(100) } }]);

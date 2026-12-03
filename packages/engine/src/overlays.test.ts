@@ -243,6 +243,13 @@ describe('overlay model (ADR-0011)', () => {
     const report = flashVerdict((t) => (Math.round(t * FPS) % 4 < 2 ? rasterise(overlayParticles('overlay.snow', p, W, H, t, t, null), fw, fh, scale, false) : new Uint8ClampedArray(fw * fh * 4).fill(255).map((v, i) => (i % 4 === 3 ? 255 : 0))), 3, fw, fh);
     expect(report.verdict).toBe('fail');
   }, 120_000);
+  it('latticeSites works the kind out once per frame and gives exactly the sites latticeSite gives cell by cell (audit 2026-12-02)', () => {
+    for (const type of ['overlay.snow', 'overlay.confetti', 'overlay.hearts', 'overlay.bokeh'] as const) for (const [w, h] of [[1920, 1080], [320, 180]] as const) for (const sec of [0, 2.5]) {
+      const p = defaults(type), all = latticeSites(type, p, w, h, sec, null);
+      expect(all.length, type).toBeGreaterThan(0);
+      for (const site of all) expect(latticeSite(type, p, w, h, site.l, site.i, site.j, sec, null), `${type} ${w}×${h} ${sec}`).toStrictEqual(site);
+    }
+  });
   it('speed limit: far above the default speed of snow, confetti and hearts for every frame shape from 2:1 to 1:2, so the defaults look as they did', () => {
     for (const [type, over] of [['overlay.snow', {}], ['overlay.confetti', {}], ['overlay.confetti', { palette: 'gold' }], ['overlay.hearts', {}], ['overlay.hearts', { follow: 'music' }]] as const) {
       const p = defaults(type, over);
@@ -270,7 +277,7 @@ describe('overlay model (ADR-0011)', () => {
     }
     expect(speedLimit('overlay.bokeh', defaults('overlay.bokeh', { size: 0.15, speed: 0.2, density: 1, amount: 1 }), W / H)).toBe(Infinity);
     expect(speedLimit('overlay.confetti', defaults('overlay.confetti', { mode: 'burst' }), W / H)).toBe(Infinity);
-  });
+  }, 20_000); // audit 2026-12-02 (X1): honest work: three 800×800 integrations of the shapes (2.2 s of the 3.2 s alone under load 16); the per-cell kind recomputation it also met is fixed in overlays.ts
 
   it('speed limit: below it the particles move as asked, above it at the limit; it falls as they grow brighter, larger or denser, and a red or dark colour counts more', () => {
     const big = defaults('overlay.snow', { size: 0.04, density: 1, amount: 1, speed: 1 });

@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T05:34:13.999Z",
+  "ranAt": "2026-12-02T23:03:43.206Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "memoryGiB": 15.7,
     "gpu": "none (software)",
@@ -59,14 +59,14 @@
     },
     "browserExport": {
       "frames": 105,
-      "wallSeconds": 0.79,
-      "realtimeFactor": 4.419,
+      "wallSeconds": 1.04,
+      "realtimeFactor": 3.359,
       "bytes": 283785,
-      "wallInPageMs": 772,
+      "wallInPageMs": 1015,
       "note": "headless Chromium, software (no GPU), 640x360 high quality; wall time includes asset fetch, audio mix, encode, SHA-256, base64 transfer"
     },
     "parity": {
-      "serverRouteWallSeconds": 1.932,
+      "serverRouteWallSeconds": 3.029,
       "serverBytes": 76665,
       "browserBytes": 283785,
       "ssimByFrame": {
@@ -88,6 +88,7 @@
             "to": 4.3,
             "kind": "general",
             "perSecond": 5,
+            "busiestCell": 5,
             "area": 1
           }
         ]
@@ -100,23 +101,24 @@
             "to": 4.3,
             "kind": "general",
             "perSecond": 5,
+            "busiestCell": 5,
             "area": 1
           }
         ]
       }
     },
     "leaseLoss": {
-      "closedTabToFailedSeconds": 12.58,
+      "closedTabToFailedSeconds": 12.04,
       "leaseSeconds": 15
     },
     "agentCancel": {
       "frames": 3600,
-      "framesAtCancel": 37,
-      "framesAtStop": 1265,
-      "cancelToStopSeconds": 4.8,
+      "framesAtCancel": 41,
+      "framesAtStop": 973,
+      "cancelToStopSeconds": 4.7,
       "heartbeatSeconds": 5,
       "tool": {
-        "jobId": "job_1YsuzeuYJuQ",
+        "jobId": "job_KdqZ3OUx474",
         "status": "cancel-requested",
         "outcome": "stopping",
         "note": "the tab stops at its next heartbeat (every 5 s) and discards its partial output; if it does not answer, the job is canceled when its lease of 15 s expires"
@@ -260,6 +262,7 @@
               "to": 4.3,
               "kind": "general",
               "perSecond": 5,
+              "busiestCell": 5,
               "area": 1
             }
           ]
@@ -272,6 +275,7 @@
               "to": 4.3,
               "kind": "general",
               "perSecond": 5,
+              "busiestCell": 5,
               "area": 1
             }
           ]
@@ -290,6 +294,7 @@
               "to": 4.3,
               "kind": "general",
               "perSecond": 5,
+              "busiestCell": 5,
               "area": 1
             }
           ]
@@ -302,6 +307,7 @@
               "to": 4.3,
               "kind": "general",
               "perSecond": 5,
+              "busiestCell": 5,
               "area": 1
             }
           ]
@@ -317,13 +323,13 @@
           "location": "client-download",
           "note": "the media bytes were produced and stay in the browser tab that held the lease; the server stores only this record",
           "bytes": 283785,
-          "sha256": "a7af552a94cced642f029fb82a791c2b89b4f64eacc067f8764a6a4aaa493f88",
+          "sha256": "20ad2f41030c02ea2ae2a56b9657f88abca5edeed2cf3f42d7a3694feb6db0cc",
           "videoCodec": "avc",
           "audioCodec": "opus",
           "frames": 105,
           "container": "mp4",
           "mimeType": "video/mp4",
-          "revision": 4,
+          "revision": 5,
           "options": {
             "format": "mp4-h264-aac",
             "captions": "burned",
@@ -331,11 +337,33 @@
             "scale": 1
           },
           "photosensitivity": {
-            "method": "General and red flash thresholds of WCAG 2.3.1 (ITU-R BT.1702 family), approximated on 24 × 24 cells of the rendered frames: a stretch fails when more than a quarter of a 10-degree window (a third of the width and height) flashes more than three times in a second. A guide, not a certification.",
+            "method": "General and red flash thresholds of WCAG 2.3.1 (ITU-R BT.1702 family), approximated on 24 × 24 cells of the rendered frames: a stretch fails when more than a quarter of a 10-degree window (a third of the width and height) flashes more than three times in a second. The rate given per stretch is the rate over that failing area; the busiest single cell is given apart. A guide, not a certification.",
             "measuredBy": "browser",
             "verdict": "pass",
             "frames": 105,
-            "ranges": []
+            "ranges": [],
+            "areaPeak": {
+              "general": 2,
+              "red": 1
+            }
+          },
+          "checks": {
+            "picture": {
+              "method": "browser route: the picture checks are not run on this route in this version (use the server export to have them)",
+              "status": "not_measured",
+              "findings": []
+            },
+            "sound": {
+              "method": "browser route: the tab mixes the sound itself and it is not measured on this route in this version (use the server export to have it)",
+              "status": "not_measured",
+              "findings": []
+            },
+            "lookedFor": [
+              "black",
+              "frozen",
+              "silence",
+              "clipped"
+            ]
           }
         }
       }
@@ -353,8 +381,8 @@
       "name": "job row sha256 and bytes equal those of the file the proof received",
       "ok": true,
       "detail": {
-        "server": "a7af552a94cced642f029fb82a791c2b89b4f64eacc067f8764a6a4aaa493f88",
-        "received": "a7af552a94cced642f029fb82a791c2b89b4f64eacc067f8764a6a4aaa493f88"
+        "server": "20ad2f41030c02ea2ae2a56b9657f88abca5edeed2cf3f42d7a3694feb6db0cc",
+        "received": "20ad2f41030c02ea2ae2a56b9657f88abca5edeed2cf3f42d7a3694feb6db0cc"
       }
     },
     {
@@ -394,7 +422,7 @@
       "detail": {
         "status": "failed",
         "error": "lease_lost",
-        "afterSeconds": 12.58
+        "afterSeconds": 12.04
       }
     },
     {
@@ -409,8 +437,8 @@
       "name": "restart: a NEW job over a fresh snapshot succeeds; exactly one succeeded job carries its output; the lost job published nothing",
       "ok": true,
       "detail": {
-        "newJob": "job_dlCN4mlAPMA",
-        "lostJob": "job_l1eTsrgWgxE"
+        "newJob": "job_07uVx02x9zo",
+        "lostJob": "job_daxF6cOBAxo"
       }
     },
     {
@@ -418,12 +446,12 @@
       "ok": true,
       "detail": {
         "frames": 3600,
-        "framesAtCancel": 37,
-        "framesAtStop": 1265,
-        "cancelToStopSeconds": 4.8,
+        "framesAtCancel": 41,
+        "framesAtStop": 973,
+        "cancelToStopSeconds": 4.7,
         "heartbeatSeconds": 5,
         "tool": {
-          "jobId": "job_1YsuzeuYJuQ",
+          "jobId": "job_KdqZ3OUx474",
           "status": "cancel-requested",
           "outcome": "stopping",
           "note": "the tab stops at its next heartbeat (every 5 s) and discards its partial output; if it does not answer, the job is canceled when its lease of 15 s expires"

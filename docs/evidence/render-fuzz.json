@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-02T12:06:48.822Z",
+  "ranAt": "2026-12-02T21:55:22.637Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "gpu": "none"
   },
   "scope": "10 random sessions of 160 steps each, at five frame rates, on synthetic media. Checks that rendering succeeds and has the right shape (frame count, rate, clean decode, equal picture and sound length); it checks that the preview, the server still and the export AGREE on the picture at three frames per project; it does NOT check against an independent reference that the picture or the sound is the right one.",
@@ -22,7 +22,7 @@
       },
       "audienceVersion": {
         "profile": "grandparents",
-        "variantId": "var_febd8e7fa60"
+        "variantId": "var_9cd6ee3e830"
       },
       "session": {
         "accepted": 69,
@@ -255,7 +255,7 @@
       },
       "audienceVersion": {
         "profile": "calm",
-        "variantId": "var_e12613e4870"
+        "variantId": "var_a6f0fd77540"
       },
       "session": {
         "accepted": 80,
@@ -470,7 +470,7 @@
       },
       "audienceVersion": {
         "profile": "grandparents",
-        "variantId": "var_1ded6cced90"
+        "variantId": "var_ec50c0abff0"
       },
       "session": {
         "accepted": 73,
@@ -637,7 +637,7 @@
       },
       "audienceVersion": {
         "profile": "calm",
-        "variantId": "var_8ef2fe95a90"
+        "variantId": "var_d7a31b7cdd0"
       },
       "session": {
         "accepted": 77,
@@ -876,7 +876,7 @@
       },
       "audienceVersion": {
         "profile": "grandparents",
-        "variantId": "var_610dc609090"
+        "variantId": "var_c0cb5408a10"
       },
       "session": {
         "accepted": 82,
@@ -901,7 +901,7 @@
       "fieldTitlesMadePlain": {
         "refusal": "people_scope_required",
         "titles": [
-          "clp_6b5905903a0"
+          "clp_57b6b40d700"
         ]
       },
       "export": {
@@ -1062,7 +1062,7 @@
       },
       "audienceVersion": {
         "profile": "calm",
-        "variantId": "var_4a8b80fe770"
+        "variantId": "var_4bdcecdde30"
       },
       "session": {
         "accepted": 76,
@@ -1292,7 +1292,7 @@
       },
       "audienceVersion": {
         "profile": "grandparents",
-        "variantId": "var_813d6a72770"
+        "variantId": "var_b1205d028d0"
       },
       "session": {
         "accepted": 76,
@@ -1319,7 +1319,7 @@
         "rate": "24000/1001",
         "videoSeconds": 17.935,
         "audioSeconds": 17.934,
-        "bytes": 1621300
+        "bytes": 1620869
       },
       "features": {
         "videoClips": 10,
@@ -1497,7 +1497,7 @@
       },
       "audienceVersion": {
         "profile": "calm",
-        "variantId": "var_efa032c28a0"
+        "variantId": "var_03cd775f180"
       },
       "session": {
         "accepted": 57,
@@ -1627,7 +1627,7 @@
       },
       "audienceVersion": {
         "profile": "grandparents",
-        "variantId": "var_8a15cc49990"
+        "variantId": "var_22dc50642f0"
       },
       "session": {
         "accepted": 88,
@@ -1855,7 +1855,7 @@
       },
       "audienceVersion": {
         "profile": "calm",
-        "variantId": "var_25751d545e0"
+        "variantId": "var_56135317410"
       },
       "session": {
         "accepted": 60,

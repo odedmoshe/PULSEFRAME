@@ -1,6 +1,6 @@
 {
  "proof": "audiences",
- "when": "2026-12-02T07:05:57.869Z",
+ "when": "2026-12-02T18:41:16.223Z",
  "cpus": 4,
  "note": "one sample of each check; every check is a measurement; nobody has looked at or listened to anything; fixtures are synthetic and deleted",
  "results": [
@@ -8,64 +8,64 @@
    "id": "1",
    "part": "core",
    "status": "PASS",
-   "seconds": 0.2,
-   "load1": 5.88,
+   "seconds": 1,
+   "load1": 20.26,
    "note": null
   },
   {
    "id": "2",
    "part": "core",
    "status": "PASS",
-   "seconds": 0.2,
-   "load1": 5.88,
+   "seconds": 1.1,
+   "load1": 19.6,
    "note": null
   },
   {
    "id": "3",
    "part": "core",
    "status": "PASS",
-   "seconds": 0.1,
-   "load1": 5.88,
+   "seconds": 0.8,
+   "load1": 19.6,
    "note": null
   },
   {
    "id": "4",
    "part": "core",
    "status": "PASS",
-   "seconds": 0.1,
-   "load1": 5.88,
+   "seconds": 0.7,
+   "load1": 19.6,
    "note": null
   },
   {
    "id": "5",
    "part": "core",
    "status": "PASS",
-   "seconds": 0.1,
-   "load1": 5.88,
+   "seconds": 0.8,
+   "load1": 19.6,
    "note": null
   },
   {
    "id": "6",
    "part": "server",
    "status": "PASS",
-   "seconds": 8.5,
-   "load1": 5.88,
+   "seconds": 25.3,
+   "load1": 19.6,
    "note": null
   },
   {
    "id": "9",
    "part": "core",
    "status": "PASS",
-   "seconds": 0.1,
-   "load1": 6.21,
+   "seconds": 0.6,
+   "load1": 19.47,
    "note": null
   },
   {
    "id": "14",
    "part": "server",
    "status": "PASS",
-   "seconds": 4.4,
-   "load1": 6.21,
+   "seconds": 13,
+   "load1": 19.44,
    "note": null
   },
   {
@@ -73,39 +73,39 @@
    "part": "server",
    "status": "PASS",
    "seconds": 0,
-   "load1": 5.79,
+   "load1": 20.33,
    "note": null
   },
   {
    "id": "16",
    "part": "server",
    "status": "PASS",
-   "seconds": 6.2,
-   "load1": 5.79,
+   "seconds": 15.7,
+   "load1": 20.33,
    "note": null
   },
   {
    "id": "17",
    "part": "server",
    "status": "PASS",
-   "seconds": 1.2,
-   "load1": 6.11,
+   "seconds": 3.1,
+   "load1": 21.13,
    "note": null
   },
   {
    "id": "20",
    "part": "ui",
    "status": "PASS",
-   "seconds": 2.4,
-   "load1": 6.11,
+   "seconds": 7.6,
+   "load1": 21.44,
    "note": null
   },
   {
    "id": "21",
    "part": "ui",
    "status": "PASS",
-   "seconds": 5.6,
-   "load1": 6.11,
+   "seconds": 15.4,
+   "load1": 20.93,
    "note": null
   }
  ],
@@ -133,7 +133,7 @@
     "classNoneChanged": [],
     "adjustmentStrobeOff": 1,
     "masterStillOn": 14,
-    "masterHash": "sha256:81d2946518edf090b1dfb2d2c1319a4218bd3ef7ee87c0685820b83f8ed018c6"
+    "masterHash": "sha256:d985cd6557333db0ae83dd93b55bc3acd601ebea98ea47ef6c6637d6842d6bae"
    },
    "c2": {
     "softened": 20,
@@ -157,14 +157,14 @@
     "keptBeforeSplit": true,
     "pieces": [
      {
-      "id": "clp_b18f0a56091",
+      "id": "clp_170f81d7fa1",
       "keep": [
        "effect"
       ],
       "strobeOn": true
      },
      {
-      "id": "clp_7a0b7de4571",
+      "id": "clp_4c99f700341",
       "keep": [
        "effect"
       ],
@@ -263,15 +263,15 @@
      },
      "outside": [],
      "kept": [
-      "effect:clp_67cfd309b91",
-      "effect:clp_67cfd309b91",
-      "effect:clp_67cfd309b91",
-      "effect:clp_67cfd309b91",
-      "text_loop:clp_40007d59200"
+      "effect:clp_cb9e3c6c971",
+      "effect:clp_cb9e3c6c971",
+      "effect:clp_cb9e3c6c971",
+      "effect:clp_cb9e3c6c971",
+      "text_loop:clp_af5ca88bfa0"
      ],
      "keptWant": [
-      "effect:clp_67cfd309b91",
-      "text_loop:clp_40007d59200"
+      "effect:clp_cb9e3c6c971",
+      "text_loop:clp_af5ca88bfa0"
      ],
      "keysUnique": true,
      "stable": true
@@ -300,15 +300,15 @@
      },
      "outside": [],
      "kept": [
-      "effect:clp_67cfd309b91",
-      "effect:clp_67cfd309b91",
-      "effect:clp_67cfd309b91",
-      "effect:clp_67cfd309b91",
-      "text_loop:clp_40007d59200"
+      "effect:clp_cb9e3c6c971",
+      "effect:clp_cb9e3c6c971",
+      "effect:clp_cb9e3c6c971",
+      "effect:clp_cb9e3c6c971",
+      "text_loop:clp_af5ca88bfa0"
      ],
      "keptWant": [
-      "effect:clp_67cfd309b91",
-      "text_loop:clp_40007d59200"
+      "effect:clp_cb9e3c6c971",
+      "text_loop:clp_af5ca88bfa0"
      ],
      "keysUnique": true,
      "stable": true
@@ -409,7 +409,7 @@
     "frames": 180,
     "sameFrames": true,
     "sameManifest": true,
-    "retryOf": "job_NxadxW2TY7c",
+    "retryOf": "job_sZpwIj7dCPM",
     "firstOutput": {
      "width": 320,
      "height": 180,
@@ -439,7 +439,7 @@
     "frames": 180,
     "sameFrames": true,
     "sameManifest": true,
-    "retryOf": "job_O713bv2qbB4",
+    "retryOf": "job_JABNpnS3RTM",
     "firstOutput": {
      "width": 320,
      "height": 180,
@@ -484,13 +484,13 @@
      "frames": 180,
      "ranges": []
     },
-    "masterWallSeconds": 2.676
+    "masterWallSeconds": 6.636
    },
    "c16": [
     {
      "profile": "calm",
      "frame": 0,
-     "chose": "var_ae71988f940",
+     "chose": "var_c23e4db9490",
      "previewSame": true,
      "maxDiff": 0,
      "exportPsnr": 64.35,
@@ -501,7 +501,7 @@
     {
      "profile": "grandparents",
      "frame": 0,
-     "chose": "var_0c1e3cfd4c0",
+     "chose": "var_f9b998934e0",
      "previewSame": true,
      "maxDiff": 0,
      "exportPsnr": 61.57,

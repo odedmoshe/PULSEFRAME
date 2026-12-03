@@ -1,5 +1,5 @@
 {
- "when": "2026-12-02T09:21:00.182Z",
+ "when": "2026-12-02T19:59:54.148Z",
  "exit": 0,
  "namedPass": 18,
  "named": 18,
@@ -8,19 +8,19 @@
    "check": "1",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 7
+   "seconds": 20.6
   },
   {
    "check": "1b",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 2.4
+   "seconds": 4.4
   },
   {
    "check": "2",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.1
   },
   {
    "check": "3",
@@ -38,31 +38,31 @@
    "check": "5",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.2
   },
   {
    "check": "6",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.3
   },
   {
    "check": "7",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1
+   "seconds": 4.4
   },
   {
    "check": "8",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.6
+   "seconds": 2.3
   },
   {
    "check": "9",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.1
   },
   {
    "check": "10",
@@ -86,13 +86,13 @@
    "check": "13",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.1
   },
   {
    "check": "14",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 3.9
+   "seconds": 9.6
   },
   {
    "check": "15",
@@ -104,25 +104,25 @@
    "check": "16",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0
+   "seconds": 0.1
   },
   {
    "check": "17",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 4.4
+   "seconds": 11.8
   },
   {
    "check": "16b",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.3
+   "seconds": 1.2
   },
   {
    "check": "16c",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.2
+   "seconds": 0.6
   }
  ],
  "evidence": {
@@ -447,23 +447,23 @@
     "callsAfterRestart": 1,
     "ledger": [
      {
-      "id": "job_9mD9b0Vidjk:1",
+      "id": "job_yBsi7G5bgcM:1",
       "state": "settled"
      },
      {
-      "id": "job_9mD9b0Vidjk:2",
+      "id": "job_yBsi7G5bgcM:2",
       "state": "settled"
      },
      {
-      "id": "job_9mD9b0Vidjk:3",
+      "id": "job_yBsi7G5bgcM:3",
       "state": "settled"
      },
      {
-      "id": "job_9mD9b0Vidjk:4",
+      "id": "job_yBsi7G5bgcM:4",
       "state": "unknown"
      },
      {
-      "id": "job_9mD9b0Vidjk:5",
+      "id": "job_yBsi7G5bgcM:5",
       "state": "settled"
      }
     ]

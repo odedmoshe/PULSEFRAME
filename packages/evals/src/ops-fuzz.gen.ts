@@ -8,6 +8,7 @@ import { CAPTURE_LAYOUTS, CAPTURE_OPS_BUILT } from '@pulseframe/core';
 import { SUBJECT_OPS_BUILT } from '@pulseframe/core';
 import { animatableParams, LIVING_BUILT, MOMENTS_ALGO, AUDIO_EFFECTS, AUDIO_PRESETS, encodeNoiseProfile, GENERIC_NOISE_PROFILE, knownGridOf, LIFE_OPS_BUILT, MUSIC_GENERATOR, musicLayout, musicProvenanceParams, sha256Hex, transitionDef, type Capture, type OpCall, type ProjectDocument, fingerprint, PEOPLE_OPS_BUILT, SEQUENCE_OPS_BUILT, SEQUENCE_OPS, EASINGS, KEYFRAME_OPS, KEYFRAME_OPS_BUILT, MULTICAM_OPS, MULTICAM_OPS_BUILT, LIBRARY_OPS_BUILT, CRAFT_OPS_BUILT, ATTRIBUTE_GROUPS, STEADY_OPS_BUILT, SST, SOURCE_RANGE_OPS_BUILT, MUSICFIT_OPS_BUILT, AUDIENCE_PROJECTION_BUILT, KEEP_RULES, GRADE_CURVE_PRESETS, LESSON_OPS_BUILT, LESSON_PART_ORDER, MAP_OPS_BUILT, MAP_MODES, MAP_LOOKS, musicAt, sourceAt, type MediaClip } from '@pulseframe/core';
 import { BEHIND_OPS_BUILT } from '@pulseframe/core';
+import { RETIME_PHRASE_BUILT } from '@pulseframe/core';
 
 export const RATES = [{ num: 30, den: 1 }, { num: 25, den: 1 }, { num: 24000, den: 1001 }, { num: 30000, den: 1001 }, { num: 60, den: 1 }];
 
@@ -465,6 +466,8 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       () => ({ op: 'set_transition', args: { clipId: touchingVideo.length && rnd() < 0.85 ? pick(touchingVideo).c.id : videoId(), type: rnd() < 0.2 ? null : pick(['cross-dissolve', 'dip-to-black', 'wipe-left', 'slide-left']), frames: 1 + int(30) } }),
       // transition options (ADR-0012): real types with and without colour and seed, then options on clips that carry a transition
       () => ({ op: 'set_transition', args: { clipId: touchingVideo.length && rnd() < 0.85 ? pick(touchingVideo).c.id : videoId(), type: pick(['dissolve', 'slices-h', 'shape-heart', 'film-burn', 'punch-in']), frames: 1 + int(20) } }),
+      // a transition that makes room for itself (audit 2026-12-02, lead decision D7): trims the previous clip's end and closes up
+      ...(opts.v1Replay ? [] : [() => ({ op: 'set_transition', args: { clipId: touchingVideo.length && rnd() < 0.9 ? pick(touchingVideo).c.id : videoId(), type: pick(['dissolve', 'dip-to-black', 'wipe-left'] as const), frames: 1 + int(40), makeRoom: true } })]),
       () => {
         // aim at what the transition allows (ADR-0012): beat lock on 3+ frames, colour and seed only where the type declares them;
         // velocity needs source handles, so it is often refused, and that refusal is exercised too
@@ -520,6 +523,15 @@ export function createFuzz(seed: number, opts: FuzzOptions = {}) {
       // owner report 2026-12-01: the duplicate caption lanes merged in one step (the setup makes one copy; afterwards it is refused: nothing to merge).
       // Not in the v1 corpus (keyframe-replay, ripple-delete-golden): a new row there shifts every later draw of the seeded run.
       ...(opts.v1Replay ? [] : [() => ({ op: 'remove_duplicate_caption_tracks', args: rnd() < 0.1 ? { sequenceId: 'seq_none' } : {} })]),
+      // a transcript phrase retimed in source time (journey audit round 3): inside its room, over a neighbour or the file's end (refused),
+      // or a phrase that is not there. Not in the v1 corpus (keyframe-replay, ripple-delete-golden).
+      ...(opts.v1Replay || !RETIME_PHRASE_BUILT ? [] : [() => {
+        const segs = Object.values(doc.transcripts ?? {}).flatMap((t) => t.segments.map((sg) => ({ assetId: t.assetId, sg })));
+        const one = segs.length && rnd() < 0.9 ? pick(segs) : null;
+        const shift = T.rt(Math.round((rnd() - 0.5) * 1000), 1000), stretch = T.rt(Math.round((0.5 + rnd()) * 1000), 1000);
+        return one ? { op: 'retime_transcript_phrase', args: { assetId: one.assetId, segmentId: one.sg.id, start: T.add(one.sg.start, shift), duration: T.add(stretch, T.rt(Math.round(rnd() * 1000), 1000)) } }
+          : { op: 'retime_transcript_phrase', args: { assetId: 'ast_none', segmentId: 'seg_none', start: T.ZERO, duration: T.rt(1, 1) } };
+      }]),
       // per-caption style (owner 2026-12-01): one caption's own fields (a cue clip, or a transcript phrase of a transcript track),
       // sometimes an empty style, a wrong caption or a track that is not a caption track (refused); and the reset of one caption,
       // some fields or every caption (refused when nothing is its own). Not in the v1 corpus (keyframe-replay, ripple-delete-golden).

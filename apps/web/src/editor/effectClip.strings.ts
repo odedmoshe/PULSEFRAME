@@ -23,6 +23,7 @@ export const EFFECT_CLIP_STRINGS = {
     // what the effect clip acts on (set_adjustment_target)
     targetLegend: 'על מה האפקט חל',
     targetAll: 'הכול מתחת', targetTrack: 'שורה אחת', targetClip: 'קליפ אחד',
+    partsOf: (n: number, name: string) => `${n} חלקים של «${name}»`,
     pickLane: 'השורה', pickClip: 'הקליפ',
     noteAll: 'האפקט חל על כל מה שמתחת לשורה שלו בזמן הזה.',
     noteTrack: 'האפקט חל רק על השורה שנבחרה, בזמן הזה, במקום שלה בסדר השכבות. מה שמעליה ומתחתיה לא משתנה.',
@@ -62,6 +63,7 @@ export const EFFECT_CLIP_STRINGS = {
     clipTime: (a: string, b: string, len: string) => `${a} to ${b} s · ${len} s long`,
     targetLegend: 'What the effect acts on',
     targetAll: 'Everything under it', targetTrack: 'One row', targetClip: 'One clip',
+    partsOf: (n: number, name: string) => `${n} parts of «${name}»`,
     pickLane: 'Row', pickClip: 'Clip',
     noteAll: 'The effect acts on everything under its row at this time.',
     noteTrack: 'The effect acts only on the chosen row, at this time, in its own place in the layer order. What is above and below it does not change.',

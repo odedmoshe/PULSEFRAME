@@ -20,6 +20,7 @@ import { FONT_CATALOG, parseSubtitles } from '@pulseframe/core';
 import { evaluate, type CaptionLayer } from '@pulseframe/engine';
 import { generateBarcodeFixture, readBarcode } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/phase6');
@@ -96,7 +97,7 @@ async function main() {
     await page.waitForFunction(() => !!document.querySelector('[data-testid=project-name]')?.textContent);
     let upid = '';
     for (let i = 0; i < 100 && !upid; i++) { upid = (await call('/projects')).body.projects[0]?.id ?? ''; if (!upid) await sleep(100); }
-    const uup: any = await (await fetch(`${s.url}/api/v1/projects/${upid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const uup: any = await (await fetch(`${s.url}/api/v1/projects/${upid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, upid);
     await call(`/projects/${upid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: uup.assetId, start: f(0) } }] });
     await page.getByTestId('transcript-panel').waitFor();
     check('no transcript: the panel says so and offers import; it does not invent text', (await page.getByTestId('transcript-panel').getAttribute('data-state')) === 'empty' && (await page.getByTestId('transcript-word').count()) === 0, await page.getByTestId('transcript-empty').textContent());
@@ -127,7 +128,7 @@ async function main() {
     await page.close();
 
     const pid = (await call('/projects', { name: 'phase6', width: W, height: H })).body.project.id;
-    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up: any = await (await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, pid);
     const assetId = up.assetId;
     // Every beep (first 100 ms of each second) is one "word".
     const word = (k: number) => ({ text: WORDS[k]!, start: T.rt(k * 1000, 1000), duration: T.rt(100, 1000) });
@@ -278,7 +279,7 @@ async function main() {
 
     console.log('\n# silence candidates and clip animation (no model needed)');
     const pid4 = (await call('/projects', { name: 'phase6-silence', width: W, height: H })).body.project.id;
-    const up4: any = await (await fetch(`${s.url}/api/v1/projects/${pid4}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const up4: any = await (await fetch(`${s.url}/api/v1/projects/${pid4}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, pid4);
     await call(`/projects/${pid4}/transactions`, { ops: [{ op: 'add_clip', args: { assetId: up4.assetId, start: f(0) } }] });
     const sil = await call(`/projects/${pid4}/analysis/silences`, { assetId: up4.assetId, minSeconds: 0.5, keepSeconds: 0.1 });
     const revBefore = (await call(`/projects/${pid4}`)).body.revision;
@@ -339,7 +340,7 @@ async function main() {
 
     console.log('\n# clean picture with a subtitle file; animated GIF');
     const cp = (await call('/projects', { name: 'phase6-sidecar', width: W, height: H })).body.project.id;
-    const cu: any = await (await fetch(`${s.url}/api/v1/projects/${cp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json();
+    const cu: any = await (await fetch(`${s.url}/api/v1/projects/${cp}/assets`, { method: 'POST', headers: { ...h, 'x-filename': 'speech.mp4' }, body: fs.readFileSync(fixture.file) })).json(); await settleImports({ origin: s.url, headers: h }, cp);
     await call(`/projects/${cp}/transactions`, { ops: [
       { op: 'add_clip', args: { assetId: cu.assetId, start: f(0) } },
       { op: 'set_transcript', args: { assetId: cu.assetId, language: 'he', segments: [{ start: T.rt(0, 1), duration: T.rt(4, 1), text: WORDS.slice(0, 4).join(' '), words: [0, 1, 2, 3].map(word) }, { start: T.rt(4, 1), duration: T.rt(4, 1), text: WORDS.slice(4).join(' '), words: [4, 5, 6, 7].map(word) }] } },

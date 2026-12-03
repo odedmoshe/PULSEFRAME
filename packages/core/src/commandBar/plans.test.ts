@@ -102,14 +102,18 @@ describe('gain', () => {
 });
 
 describe('transitions between all clips', () => {
-  it('leaves out, and names, the cut without enough material; keeps existing transitions', () => {
+  it('a cut without enough material makes room in the same step (audit 2026-12-02, X2: it was left out and named); keeps existing transitions', () => {
     const r = interpret('הוסף מעבר בין כל הקליפים', context(fx.doc)) as BarPlan;
-    expect(r.ops.map((o) => (o.args as { clipId: string }).clipId)).toEqual([fx.c2, fx.c3, fx.c5]);
-    const skipped = r.notes.find((n) => n.code === 'skipped_no_handle')!.data.clips as { clipId: string; name: string }[];
-    expect(skipped.map((s) => [s.clipId, s.name])).toEqual([[fx.c4, 'a.mp4']]);
+    expect(r.ops.map((o) => (o.args as { clipId: string }).clipId)).toEqual([fx.c2, fx.c3, fx.c4, fx.c5]);
+    expect(r.ops.every((o) => (o.args as { makeRoom?: boolean }).makeRoom === true)).toBe(true);
+    expect(r.notes.find((n) => n.code === 'skipped_no_handle')).toBeUndefined();
     expect(r.steps[0]!.detail).toEqual({ kind: 'transition', type: 'dissolve', frames: 15, clipId: fx.c2, name: 'b.mp4' });
-    // after it, the same request keeps the three and adds nothing
-    const after = applyTransaction(fx.doc, r.ops, { idSeed: 't_', actor: 'user:local' }).doc;
+    // one transaction: the cut with no spare video is given room (the previous clip's end trimmed), no transition holds a picture
+    const done = applyTransaction(fx.doc, r.ops, { idSeed: 't_', actor: 'user:local' });
+    expect(done.results.flatMap((x) => (x.output?.warnings as unknown[] | undefined) ?? [])).toEqual([]);
+    expect(done.results.flatMap((x) => (x.output?.madeRoom as unknown[] | undefined) ?? []).length).toBeGreaterThan(0);
+    // after it, the same request keeps the four and adds nothing
+    const after = done.doc;
     const again = interpret('הוסף מעבר בין כל הקליפים', context(after));
     expect(again).toMatchObject({ kind: 'refused', code: 'nothing_to_do' });
   });

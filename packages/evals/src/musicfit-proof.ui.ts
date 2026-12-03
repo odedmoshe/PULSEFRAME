@@ -28,6 +28,7 @@ import { startServer, type RunningServer } from '@pulseframe/server';
 import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { MUSICFIT_TESTIDS as ID } from '../../../apps/web/src/editor/musicfit/musicFit.testids.ts';
 import { openInspectorPage } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const R = { num: 30, den: 1 };
@@ -68,7 +69,7 @@ let fxP: Promise<Fx> | null = null;
 const makeFixture = async (): Promise<Fx> => {
   const w = await world();
   const pid = (await must('POST', '/projects', { name: 'musicfit ui', width: 640, height: 360, frameRate: R })).project.id as string;
-  const up = await fetch(`${w.origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { origin: w.origin, cookie: w.cookie, connection: 'close', 'x-filename': 'bar30.mp4' }, body: new Uint8Array(fs.readFileSync(w.barcode)) });
+  const up = await fetch(`${w.origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { origin: w.origin, cookie: w.cookie, connection: 'close', 'x-filename': 'bar30.mp4' }, body: new Uint8Array(fs.readFileSync(w.barcode)) }); await settleImports({ origin: w.origin, headers: { origin: w.origin, cookie: w.cookie } }, pid);
   const assetId = ((await up.json()) as { assetId?: string }).assetId;
   if (!assetId) throw new Error('upload failed');
   const tx = await must('POST', `/projects/${pid}/transactions`, { ops: [{ op: 'add_clip', args: { assetId, start: T.ZERO, sourceIn: T.rt(2, 1), duration: T.rt(4, 1), withLinkedAudio: true } }] });
@@ -346,7 +347,7 @@ async function heardFlow(lang: 'he' | 'en'): Promise<true | string> {
   const f = await makeFixture();
   const aba = abaSong(), file = path.join(w.base, 'fx', `aba-${lang}.wav`);
   fs.writeFileSync(file, songWav(aba));
-  const up = await fetch(`${w.origin}/api/v1/projects/${f.pid}/assets`, { method: 'POST', headers: { origin: w.origin, cookie: w.cookie, connection: 'close', 'x-filename': 'aba.wav' }, body: new Uint8Array(fs.readFileSync(file)) });
+  const up = await fetch(`${w.origin}/api/v1/projects/${f.pid}/assets`, { method: 'POST', headers: { origin: w.origin, cookie: w.cookie, connection: 'close', 'x-filename': 'aba.wav' }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: w.origin, headers: { origin: w.origin, cookie: w.cookie } }, f.pid);
   const song = ((await up.json()) as { assetId?: string }).assetId!;
   w.s.store.commit({ projectId: f.pid, actor: 'user:local', ops: [{ op: 'edit_analysis', args: { assetId: song, kind: 'beats', replace: aba.beats, downbeats: aba.downbeats, bpm: aba.bpm, meter: 4 } }] });
   const req = { target: { clipId: f.musicClip }, music: { assetId: song }, tailor: true };

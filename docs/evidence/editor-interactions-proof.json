@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-12-02T12:29:25.928Z",
+  "ranAt": "2026-12-02T22:40:37.935Z",
   "result": "PASSED",
   "machine": {
     "platform": "Linux 6.18.44-fc-v1098 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -384,9 +384,9 @@
       "detail": {
         "sh0": "",
         "sh1": "▶▶ ×2",
-        "fwd2": 1.99,
+        "fwd2": 1.98,
         "sh2": "◀◀ ×1",
-        "back1": -0.99,
+        "back1": -0.94,
         "sh3": "◀◀ ×2",
         "sh4": "",
         "still": true,
@@ -400,7 +400,7 @@
       "ok": true,
       "detail": {
         "keptPlaying": true,
-        "playSpeed": 1.01,
+        "playSpeed": 1,
         "keptShuttle": "▶▶ ×2",
         "shuttleSpeed": 2.01,
         "staysPaused": true
@@ -430,30 +430,30 @@
         "cleared0": 0,
         "boxShown": 1,
         "during": [
-          "clp_41b87321c90",
-          "clp_41b87321c91"
+          "clp_1f4639c7e40",
+          "clp_1f4639c7e41"
         ],
         "afterAB": [
-          "clp_41b87321c90",
-          "clp_41b87321c91"
+          "clp_1f4639c7e40",
+          "clp_1f4639c7e41"
         ],
         "afterAdd": [
-          "clp_41b87321c90",
-          "clp_41b87321c91",
-          "clp_41b87321c92"
+          "clp_1f4639c7e40",
+          "clp_1f4639c7e41",
+          "clp_1f4639c7e42"
         ],
         "midEscape": [
-          "clp_41b87321c91"
+          "clp_1f4639c7e41"
         ],
         "afterEscape": [
-          "clp_41b87321c90",
-          "clp_41b87321c91",
-          "clp_41b87321c92"
+          "clp_1f4639c7e40",
+          "clp_1f4639c7e41",
+          "clp_1f4639c7e42"
         ],
         "afterEscapeUp": [
-          "clp_41b87321c90",
-          "clp_41b87321c91",
-          "clp_41b87321c92"
+          "clp_1f4639c7e40",
+          "clp_1f4639c7e41",
+          "clp_1f4639c7e42"
         ]
       }
     },
@@ -482,7 +482,10 @@
     {
       "name": "no uncaught errors in the page during these interactions",
       "ok": true,
-      "detail": []
+      "detail": {
+        "errors": [],
+        "failedRequests": []
+      }
     },
     {
       "name": "a clip is removed from the timeline in one step three ways: the action bar above the tracks (disabled until a clip is selected), the right-click menu (opens with the keyboard focus inside and closes after use), and a button in the clip panel; undo brings it back",
@@ -615,7 +618,7 @@
           1
         ],
         "role": "progressbar",
-        "valueText": "עוקב קדימה 15/1799",
+        "valueText": "עוקב קדימה 18/1799",
         "jobStatus": "canceled",
         "samples": 1
       }
@@ -1061,18 +1064,18 @@
       "detail": {
         "template": "tpl.travel-montage",
         "order0": [
-          "ast_d089c0ce7b0",
-          "ast_d6c3b19db50",
-          "ast_304d24678c0",
-          "ast_da9fae561c0",
-          "ast_71901dfd0e0"
+          "ast_10dc03d4700",
+          "ast_d029723bb40",
+          "ast_00dae775db0",
+          "ast_dd34bbc09d0",
+          "ast_4b861461d60"
         ],
         "order1": [
-          "ast_d089c0ce7b0",
-          "ast_da9fae561c0",
-          "ast_d6c3b19db50",
-          "ast_304d24678c0",
-          "ast_71901dfd0e0"
+          "ast_10dc03d4700",
+          "ast_dd34bbc09d0",
+          "ast_d029723bb40",
+          "ast_00dae775db0",
+          "ast_4b861461d60"
         ],
         "videoOut": true,
         "musicChosen": true,
@@ -1096,7 +1099,7 @@
             "sampleRate": 22050,
             "hop": 256
           },
-          "createdAt": "2026-12-02T12:24:09.372Z",
+          "createdAt": "2026-12-02T22:28:49.535Z",
           "createdBy": "agent:local",
           "edited": false,
           "bpm": 120.19,
@@ -1291,7 +1294,7 @@
       "ok": true,
       "detail": {
         "slots": 11,
-        "victim": "clp_6025ceb0200",
+        "victim": "clp_b2314c519e0",
         "deleted": true,
         "offered": {
           "count": 1,
@@ -1344,7 +1347,7 @@
       }
     },
     {
-      "name": "Welcome (an empty project) offers «התחל מתבנית», which opens the Templates drawer with the focus on its first card",
+      "name": "Welcome (an empty project) offers «התחלה מתבנית», which opens the Templates drawer with the focus on its first card",
       "ok": true,
       "detail": {
         "opened": true,
@@ -1416,8 +1419,8 @@
         "dialog": true,
         "planOps": 4,
         "newIds": [
-          "seq_76efc23fa10",
-          "seq_76efc23fa17"
+          "seq_124f66a95d0",
+          "seq_124f66a95d7"
         ],
         "revisions": 1,
         "transactions": [
@@ -1427,7 +1430,7 @@
         ],
         "focused": {
           "id": "sequence-tab",
-          "seq": "seq_76efc23fa10",
+          "seq": "seq_124f66a95d0",
           "selected": "true"
         }
       }
@@ -1436,8 +1439,8 @@
       "name": "shorts, the canvas of the active short is 720:1280 (9:16) within 1 px",
       "ok": true,
       "detail": {
-        "w": 360,
-        "h": 640
+        "w": 330.75,
+        "h": 588
       }
     },
     {
@@ -1458,9 +1461,9 @@
         },
         "forward": {
           "id": "sequence-tab",
-          "seq": "seq_76efc23fa10"
+          "seq": "seq_124f66a95d0"
         },
-        "secondTab": "seq_76efc23fa10",
+        "secondTab": "seq_124f66a95d0",
         "byArrow": {
           "id": "sequence-tab-main",
           "seq": "seq_main"
@@ -1765,7 +1768,7 @@
       "detail": {
         "marked": true,
         "he": {
-          "id": "prj_ajSBP8FANaQ",
+          "id": "prj_4xCvXh3QBjk",
           "count": 1,
           "title": "הארכיון יובא",
           "body": "סימון «נבדק» של תרגום לא עובר בייבוא ארכיון: הוא ניתן במחשב אחר או בידי מישהו אחר. התרגום «English» מסומן שוב «תרגום מכונה · לא נבדק», והנוסח שלו נשמר. אפשר לעבור עליו בלוח «תמלול» ולבחור «סמן כנבדק».",
@@ -1775,7 +1778,7 @@
           "badge": 1
         },
         "en": {
-          "id": "prj_Kjm9fSoHrLY",
+          "id": "prj_xuQw6Pcp80E",
           "count": 1,
           "title": "The archive was imported",
           "body": "A translation's \"Reviewed\" mark does not carry over in an archive import: it was given on another computer or by someone else. The translation «English» needs review again; its wording is kept. Go through it in the \"Transcript\" panel and choose \"Mark as reviewed\".",
@@ -1892,7 +1895,7 @@
       "ok": true,
       "detail": {
         "found": "0",
-        "checksText": "בדיקות הקובץ\nלא נמצאו: תמונה שחורה, תמונה קפואה, שקט ארוך, קול חתוך\nHEURISTIC on the 24 × 24 cells of the flash check (block means of a sample, so a small detail can be missed): black = every cell at or under 8-bit level 4 for at least 0.5 s; frozen = every cell unchanged for at least 2 s while the "
+        "checksText": "בדיקות הקובץ\nלא נמצאו: תמונה שחורה, תמונה קפואה, שקט ארוך, קול חתוך\nהערכה לפי כלל קבוע, לא בדיקה של כל פיקסל · הבדיקות מדווחות בלבד; הקובץ נשמר בכל מקרה\nאיך נבדק"
       }
     },
     {
@@ -1910,7 +1913,7 @@
         "rows": [
           {
             "kind": "black",
-            "text": "תמונה שחורה\n·\n0:02.0–0:03.0\n· אין תמונה בקטע הזה (רווח בציר)\n· frames 30 · minFrames 15 · brightestCellLinear 0 · limitLinear 0.001 · level8 4 · drawnFrames 0\nמעבר לקטע"
+            "text": "תמונה שחורה\n·\n0:02.0–0:03.0\n· אין תמונה בקטע הזה (רווח בציר)\nמעבר לקטע"
           }
         ]
       }
@@ -1962,11 +1965,11 @@
       "detail": {
         "planRows": [
           {
-            "id": "clp_ddea1c71e00",
+            "id": "clp_9cfbf8e90c0",
             "text": "send-quiet.wav · +9.1 dB"
           },
           {
-            "id": "clp_03b8936dcb0",
+            "id": "clp_d3a2368cb00",
             "text": "send-loud.wav · −9.1 dB"
           }
         ],
@@ -1979,11 +1982,11 @@
       "detail": {
         "resRows": [
           {
-            "id": "clp_ddea1c71e00",
+            "id": "clp_9cfbf8e90c0",
             "by": ""
           },
           {
-            "id": "clp_03b8936dcb0",
+            "id": "clp_d3a2368cb00",
             "by": ""
           }
         ],
@@ -2109,7 +2112,7 @@
       "ok": true,
       "detail": {
         "empty": 1,
-        "row": "גרסה לבדיקה 2.12.2026, 12:28 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
+        "row": "גרסה לבדיקה 2.12.2026, 22:38 · אני · 100 פריימים · 3 KB · המדיה לא מועתקת זהה למצב הנוכחי השוואה שינוי שם מחיקה"
       }
     },
     {
@@ -2146,7 +2149,7 @@
       }
     },
     {
-      "name": "pearls: Escape in the pearl form closes the form only (the viewer stays open, the focus is on «שמור כפנינה», nothing is committed)",
+      "name": "pearls: Escape in the pearl form closes the form only (the viewer stays open, the focus is on «שמירה כפנינה», nothing is committed)",
       "ok": true,
       "detail": {
         "marks": {
@@ -2198,14 +2201,14 @@
       "ok": true,
       "detail": {
         "first": [
-          "ast_da1f2eec4f0",
-          "ast_5f4612fd400",
-          "ast_ed3cbf09f80"
+          "ast_e52aa3a3210",
+          "ast_068dda5e9e0",
+          "ast_cf0941963b0"
         ],
         "moved": [
-          "ast_5f4612fd400",
-          "ast_da1f2eec4f0",
-          "ast_ed3cbf09f80"
+          "ast_068dda5e9e0",
+          "ast_e52aa3a3210",
+          "ast_cf0941963b0"
         ]
       }
     },
@@ -2377,7 +2380,7 @@
       "ok": true,
       "detail": {
         "status": 200,
-        "body": "{\"revision\":2,\"runId\":\"run_f76891d28b3\",\"createdIds\":[\"clp_f76891d28b0\",\"trk_video\",\"clp_f76891d28b1\",\"clp_f76891d28b2\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_f76891d28b0\",\"accept\":\"v"
+        "body": "{\"revision\":2,\"runId\":\"run_f653231c9d3\",\"createdIds\":[\"clp_f653231c9d0\",\"trk_video\",\"clp_f653231c9d1\",\"clp_f653231c9d2\"],\"slots\":[{\"key\":\"shot1\",\"kind\":\"picture\",\"clipId\":\"clp_f653231c9d0\",\"accept\":\"v"
       }
     },
     {
@@ -2392,7 +2395,7 @@
       "ok": true,
       "detail": {
         "n": 1,
-        "asset": "ast_b78f3a83960",
+        "asset": "ast_b8a09bbe940",
         "start": "1/2",
         "end": "1/1",
         "sources": "transcript"
@@ -2641,7 +2644,7 @@
       }
     },
     {
-      "name": "B1 a click on a cue of the transcript caption lane chooses it like a clip: the inspector names «כתובית מהתמלול» with its phrase, the cue is drawn selected, the playhead moves to the cue; the cue is filled like a clip (not dashed), with a pointer, and its tooltip says its times follow the transcript",
+      "name": "B1 a click on a cue of the transcript caption lane chooses it like a clip: the inspector names «כתובית מהתמלול» with its phrase, the cue is drawn selected, the playhead moves to the cue; the cue is filled like a clip (not dashed), with a pointer, and its tooltip says its edges retime the transcript phrase",
       "ok": true,
       "detail": {
         "want": 60,
@@ -2654,7 +2657,7 @@
           "cursor": "pointer",
           "color": "rgb(237, 239, 243)"
         },
-        "tip": "זה הטיול שלנו · לחיצה: בחירה ועיצוב · לחיצה כפולה: עריכה בתמלול · הזמנים עוקבים אחרי התמלול"
+        "tip": "זה הטיול שלנו · לחיצה: בחירה ועיצוב · לחיצה כפולה: עריכה בתמלול · גרירת קצה: זמני המשפט בתמלול"
       }
     },
     {
@@ -2678,7 +2681,7 @@
         ],
         "kept": [
           [
-            "trk_75b9adc4285",
+            "trk_e3d36294b75",
             "#FFCC00"
           ]
         ],
@@ -2693,7 +2696,7 @@
       "detail": {
         "tracks": 1,
         "output": {
-          "trackId": "trk_75b9adc4285",
+          "trackId": "trk_e3d36294b75",
           "reused": true
         }
       }
@@ -2769,7 +2772,7 @@
         ],
         "track": "#00FF88",
         "cueStyles": {
-          "seg_75b9adc4284": {
+          "seg_e3d36294b74": {
             "color": "#FF3366"
           }
         },

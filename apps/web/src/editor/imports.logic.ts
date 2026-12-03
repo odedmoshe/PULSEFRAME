@@ -173,7 +173,7 @@ export function cardText(item: { kind: 'job'; view: ImportJobView } | { kind: 'l
     }
     case 'ready': return { chip: S.ready, detail: null };
     case 'canceled': return { chip: S.canceled, detail: null };
-    case 'failed': return { chip: S.failed, detail: v.error ? failureText(v.error.code, lang, v.error.message) : S.failedUnknown };
+    case 'failed': return { chip: S.failed, detail: v.error ? failureText(v.error.code, lang, (v.error as { he?: string; en?: string })[lang] ?? v.error.message) : S.failedUnknown }; // a row's own words before its message (journey audit round 3)
   }
 }
 

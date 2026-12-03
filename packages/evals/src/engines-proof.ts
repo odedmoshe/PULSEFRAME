@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as T from '@pulseframe/time';
 import { archiveLibraryPlan, collectCredits, ENGINE_BUILT, timingRelations, type EngineJobReport, type LibraryRecord } from '@pulseframe/core';
+import { settleImports } from './settle-understand.ts';
 
 export const ENGINES_PROOF_CHECKS = [
   '1 list_engines: ffmpeg ready with its version and a 64-hex digest of the binary that runs (absolute path); yt-dlp not_installed with where the editor looks (unless PF_YTDLP_PATH); manim/blender/remotion/hyperframes planned; test.stand-in labelled «מנוע בדיקה — לא אמיתי» and present only with PF_ENGINES_TEST=1',
@@ -107,7 +108,7 @@ async function main() {
   const newProject = async (name: string) => (await call(owner, 'POST', '/projects', { name, width: W, height: H, frameRate: R })).body.project.id as string;
   const doc = async (pid: string) => (await call(owner, 'GET', `/projects/${pid}`)).body.project;
   const upload = async (pid: string, file: string) => {
-    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': encodeURIComponent(path.basename(file)) }, body: fs.readFileSync(file) });
+    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...owner, 'x-filename': encodeURIComponent(path.basename(file)) }, body: fs.readFileSync(file) }); await settleImports({ origin: s.url, headers: owner }, pid);
     const b = (await r.json()) as { assetId?: string };
     if (!b.assetId) throw new Error(`upload ${file}: ${r.status} ${JSON.stringify(b).slice(0, 300)}`);
     return b.assetId;

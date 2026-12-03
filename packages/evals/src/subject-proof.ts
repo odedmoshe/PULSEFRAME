@@ -24,6 +24,7 @@ import path from 'node:path';
 import * as T from '@pulseframe/time';
 import { projectOutput, REFRAME_DEFAULTS, SUBJECT_OPS_BUILT, SUBJECT_PLAN_BUILT, transformAt, type FormatReframePlanView, type Keyframe, type ProjectDocument } from '@pulseframe/core';
 import { SUBJECT_UI_BUILT } from '../../../apps/web/src/editor/subject/subject.contract.ts';
+import { settleImports } from './settle-understand.ts';
 
 export const SUBJECT_PROOF_CHECKS = [
   '1 set_variant_keyframes sets, clears (per property and keys null) and one undo restores exactly; the master document and the other formats are byte-unchanged',
@@ -127,7 +128,7 @@ async function serverChecks() {
   const undo = (pid: string) => must(`/projects/${pid}/undo`, {});
   const doc = async (pid: string) => (await must(`/projects/${pid}`)).project as ProjectDocument;
   const waitJob = async (id: string, ms = 900_000) => { const t0 = Date.now(); for (;;) { const j = (await call(`/jobs/${id}`)).body; if (['succeeded', 'failed', 'canceled'].includes(j.status)) return j; if (Date.now() - t0 > ms) throw new Error(`job ${id} did not finish`); await sleep(200); } };
-  const upload = async (pid: string, file: string) => (await (await fetch(`${server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any;
+  const upload = async (pid: string, file: string) => { const out = (await (await fetch(`${server.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': path.basename(file) }, body: fs.readFileSync(file) })).json()) as any; await settleImports({ origin: server.url, headers: h }, pid); return out; };
   const waitProxy = async (pid: string, assetId: string) => { for (let i = 0; i < 1200; i++) { const d = (await call(`/projects/${pid}/assets/${assetId}/derivatives`)).body; const p = d.derivatives?.find((x: any) => x.kind === 'proxy'); if (!p || p.status === 'ready' || p.status === 'failed') return p?.status ?? 'none'; await sleep(250); } return 'timeout'; };
   const still = async (pid: string, index: number, variant?: string) => { const r = await call(`/projects/${pid}/frame?index=${index}${variant ? `&variant=${variant}` : ''}`); if (r.status !== 200) throw new Error(`still ${index} failed: ${JSON.stringify(r.body).slice(0, 300)}`); return decodePng(r.body as Buffer); };
   const plan = async (pid: string, variantId: string, body: Record<string, unknown> = {}) => must(`/projects/${pid}/variants/${variantId}/reframe-plan`, body) as Promise<FormatReframePlanView>;

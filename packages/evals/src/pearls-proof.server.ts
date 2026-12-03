@@ -26,6 +26,7 @@ import { HE_PEARLS } from '../../i18n/src/pearls.ts';
 import { HUMAN_TAG_REFUSALS } from '../../../apps/server/src/peoplePrivacy.ts';
 import { PEARLS_SERVER_REFUSALS } from '../../../apps/server/src/pearls.ts';
 import { assistantSummary } from '../../../apps/server/src/assistant/summary.ts';
+import { settleImports } from './settle-understand.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const R = { num: 30, den: 1 };
@@ -102,7 +103,7 @@ const ownerTx = async (pid: string, ops: unknown[]) => (await must((await world(
 const newProject = async (name: string) => (await must((await world()).owner, 'POST', '/projects', { name, width: 640, height: 360, frameRate: R })).project.id as string;
 async function upload(pid: string, file: string): Promise<string> {
   const w = await world();
-  const r = await fetch(`${w.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...w.owner, 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) });
+  const r = await fetch(`${w.s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...w.owner, 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: w.s.url, headers: w.owner }, pid);
   const b = (await r.json()) as any;
   if (!b.assetId) throw new Error(`upload of ${file} failed: ${JSON.stringify(b).slice(0, 300)}`);
   return b.assetId as string;

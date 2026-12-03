@@ -8,6 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@pulseframe/i18n';
 import * as i18n from '@pulseframe/i18n';
+// tables that live outside a *.strings.ts file
+import { INTERRUPTED_STRINGS } from './editor/interruptedWork.ts';
 
 const SINGULAR = /(^|[\s«("'״׳:;,.!?-])(בחר|בחרי|לחץ|לחצי|הוסף|הוסיפי|מחק|מחקי|שמור|שמרי|פתח|סגור|התחל|השתמש|ערבב|כסה|מדוד|גרור|הקלד|נסה|נסי|בטל|הסר|צור|בדוק|הפעל|הזן|העלה|חזור|הורד|שלח|הגדר|הצג|הכנס|נקה|סרוק|קבע|חכה|חכי|ייבא|העתק|התעלם|הדבק|גלול|ערוך|הזז|לחצ)(?=[\s.,:;»)"'!?]|$)/;
 /** Words that are imperatives only at the start of a label (elsewhere: «כשהסרטון עצור», «לא מצא», «הוספת סמן», «קול חתוך»). */
@@ -43,6 +45,7 @@ describe('Hebrew interface wording has no singular imperative', () => {
     expect(Object.keys(mods).length).toBeGreaterThan(40);
     const bad: string[] = [];
     for (const [file, mod] of Object.entries(mods)) { const out: string[] = []; texts(mod, out); for (const t of offending(out)) bad.push(`${file}: ${t.slice(0, 140)}`); }
+    for (const [name, table] of [['interruptedWork.ts', INTERRUPTED_STRINGS.he]] as const) { const out: string[] = []; texts(table, out); for (const t of offending(out)) bad.push(`${name}: ${t.slice(0, 140)}`); }
     expect(bad).toEqual([]);
   });
   it('the allow-list stays small and says why', () => { expect(ALLOWED.length).toBeLessThanOrEqual(8); for (const [, why] of ALLOWED) expect(why.length).toBeGreaterThan(10); });

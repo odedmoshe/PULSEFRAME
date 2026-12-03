@@ -105,7 +105,7 @@ export function scanScript(text: string, mode: EngineMode): EngineScanFinding[] 
   if (mode !== 'script') rules.push(['scan', /\b(?:a?movie|frei0r|ladspa|lv2)\b|\btextfile=/g]);
   else rules.push(['scan', /\bsubprocess\b|\bos\.system\b|\bshutil\.rmtree\b|\burllib\b|\brequests\b/g]);
   for (const [kind, re] of rules) for (const m of text.matchAll(re)) found.push({ kind, what: m[0], at: m.index });
-  return found.sort((a, b) => a.at - b.at || a.kind.localeCompare(b.kind));
+  return found.sort((a, b) => a.at - b.at || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)); // code units: the same order on every machine (X5)
 }
 
 /**

@@ -142,6 +142,22 @@ describe('ImportCards', () => {
     // the card list is not the library's ul.assets
     expect(h).not.toContain('class="assets"');
   });
+  it('failed imports after the first fold into one dismissible summary row, so they do not push the library below the fold (journey audit round 2)', () => {
+    const failed = (jobId: string, name: string) => job({ jobId, state: 'failed', waitingFor: null, name, error: { code: 'unsupported_media', message: 'x', retryable: false } });
+    const h = cards(state({ jobs: [failed('f1', 'a.txt'), job({ jobId: 'r', state: 'ready', waitingFor: null, name: 'ok.mp4' }), failed('f2', 'b.mp4'), failed('f3', 'c.mov')] }));
+    const outside = h.replace(/<details[\s\S]*?<\/details>/g, '');
+    expect(outside).toContain(id(IMPORT_TESTIDS.card('f1')));
+    expect(outside).toContain(id(IMPORT_TESTIDS.card('r')));
+    expect(outside).not.toContain(id(IMPORT_TESTIDS.card('f2')));
+    expect(outside).not.toContain(id(IMPORT_TESTIDS.card('f3')));
+    expect(h).toContain(id(IMPORT_TESTIDS.failedMore));
+    expect(outside).toContain('עוד 2 קבצים לא יובאו');
+    expect(outside).toContain(id(IMPORT_TESTIDS.dismissFailed));
+    expect(h).toContain(id(IMPORT_TESTIDS.card('f2'))); // still reachable, inside the closed list
+    // one failure only: no summary row
+    expect(cards(state({ jobs: [failed('f1', 'a.txt')] }))).not.toContain(id(IMPORT_TESTIDS.failedMore));
+    expect(cards(state({ jobs: [failed('f1', 'a.txt'), failed('f2', 'b.txt')] }), 'en')).toContain('1 more file was not imported');
+  });
   it('announces only the ready and failed cards in one live region, never a percent', () => {
     const h = cards(state({ jobs: [job({ jobId: 'c', state: 'converting', waitingFor: null, percent: 42, name: 'b.mov' }), job({ jobId: 'r', state: 'ready', waitingFor: null, name: 'c.jpg' }), job({ jobId: 'f', state: 'failed', waitingFor: null, name: 'd.avi', error: { code: 'internal_error', message: '', retryable: true } })] }));
     const live = /<div class="pf-sr" role="status"[^>]*>(.*?)<\/div>/.exec(h)![1]!;

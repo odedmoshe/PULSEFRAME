@@ -1,11 +1,14 @@
 /** Settings (rail, bottom) and the status centre (status-bar pips): language, theme, and what still needs setting up, said plainly. */
 import { useState } from 'react';
-import { Dialog, Seg } from '../ds/index.ts';
+import { Button, Dialog, Seg } from '../ds/index.ts';
+import { api } from '../api.ts';
+import { signOut } from './signOut.ts';
 import { CHROME_STRINGS } from './chrome.strings.ts';
 import { setSettingsOpen, useChrome } from './chromeState.ts';
 import { useEditorState } from './store.ts';
 import { BackupSettings } from './BackupSettings.tsx';
 import { RenderCacheStorage } from './RenderCacheStorage.tsx';
+import { DataFolderSettings } from './DataFolderSettings.tsx';
 import { AssistantSettings } from './commandBar/AssistantSettings.tsx';
 import { LibrarySettings } from './library/LibrarySettings.tsx';
 import { UNDERSTAND_UI_BUILT, UnderstandSettings } from './understand/ShotNotes.tsx';
@@ -37,6 +40,7 @@ export function SettingsDialog() {
   const S = CHROME_STRINGS[state.lang];
   const [theme, setTheme] = useState<'dark' | 'light'>(readTheme);
   const rows = capRows(state.gpu, state.provider, S);
+  const [signOutErr, setSignOutErr] = useState<string | null>(null);
   return (
     <Dialog open={settingsOpen} onClose={() => setSettingsOpen(false)} title={S.settingsTitle} closeLabel={S.settingsClose} size="md" testId="settings-dialog">
       <div className="pf-set">
@@ -55,6 +59,8 @@ export function SettingsDialog() {
         </ul>
         {/* the render cache of the fast export (ADR-0024): its size and «ניקוי» (the owner's own session) */}
         {settingsOpen && <RenderCacheStorage />}
+        {/* «תיקיית הנתונים»: path, free space, temp and export sizes, the file-system warning and a clean (server dataFolder.ts) */}
+        {settingsOpen && <DataFolderSettings />}
         {/* «גיבוי»: the folder, the schedule, the last good backup and a failure in words (server backup.ts) */}
         {settingsOpen && <BackupSettings />}
         {/* the command bar's language assistant (ADR-0027): the owner's own session only (AssistantSettings decides) */}
@@ -68,6 +74,9 @@ export function SettingsDialog() {
         {settingsOpen && ENGINES_UI_BUILT && <EnginesPanel />}
         {/* «מה יש בקליפ» (wave 8 understand): auto, stretch length, the describing model; mounted only once built (W3) */}
         {settingsOpen && UNDERSTAND_UI_BUILT && <UnderstandSettings />}
+        {/* sign this browser out (journey audit round 3): DELETE /api/v1/session, then the «open the owner link» screen */}
+        <div className="pf-set-row" data-testid="settings-sign-out"><span>{S.signOut}<small className="pf-set-note" id="pf-set-sign-out-why">{S.signOutWhy}</small>{signOutErr && <small className="pf-set-note danger" role="alert">{signOutErr}</small>}</span>
+          <Button size="sm" variant="secondary" aria-describedby="pf-set-sign-out-why" data-testid="sign-out" onClick={() => void signOut({ endSession: () => api.endSession(), reload: () => location.replace(location.pathname + location.search.replace(/([?&])key=[^&]*&?/, '$1')) }, state.lang).then(setSignOutErr)}>{S.signOut}</Button></div>
       </div>
     </Dialog>
   );

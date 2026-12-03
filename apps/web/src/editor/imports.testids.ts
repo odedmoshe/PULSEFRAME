@@ -11,6 +11,8 @@ export const IMPORT_TESTIDS = {
   // job (or per local upload before it has a job), its state chip, its buttons, and the skipped-files notice of a folder
   list: 'imports-list', summary: 'imports-summary', card: (jobId: string) => `import-card-${jobId}`, localCard: (localId: string) => `import-local-${localId}`,
   state: 'import-state', progress: 'import-progress', retry: 'import-retry', cancel: 'import-cancel', dismiss: 'import-dismiss', skipped: 'imports-skipped',
+  // failed imports after the first, folded into one row (journey audit round 2): the row and its «remove all» button
+  failedMore: 'imports-failed-more', dismissFailed: 'imports-dismiss-failed',
 } as const;
 export const PHONE_DROP_TESTIDS = {
   // the dialog, its address picker (the owner confirms the address), the open button, the QR plate, the typed address and code

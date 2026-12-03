@@ -27,6 +27,7 @@ import { withExif } from '../../../apps/server/src/captureMeta.fixtures.ts';
 import { LIFE_TESTIDS, fieldSlug } from '../../../apps/web/src/editor/lifeline/lifeline.testids.ts';
 import { PEOPLE_TESTIDS } from '../../../apps/web/src/editor/lifeline/people.testids.ts';
 import { openInspectorPage } from './editor-ui.ts';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(os.tmpdir(), 'pf-lifeline-ui-proof');
@@ -62,7 +63,7 @@ async function main() {
   };
   const tx = async (pid: string, ops: unknown[]) => { const r = await call(`/projects/${pid}/transactions`, { ops }); if (r.status !== 200) throw new Error(`transaction failed ${r.status}: ${JSON.stringify(r.body).slice(0, 400)}`); return r.body; };
   const upload = async (pid: string, file: string) => {
-    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) });
+    const r = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...h, 'x-filename': encodeURIComponent(path.basename(file)) }, body: new Uint8Array(fs.readFileSync(file)) }); await settleImports({ origin: s.url, headers: h }, pid);
     const b = (await r.json()) as { assetId?: string };
     if (!b.assetId) throw new Error(`upload of ${file} failed: ${JSON.stringify(b).slice(0, 300)}`);
     return b.assetId;

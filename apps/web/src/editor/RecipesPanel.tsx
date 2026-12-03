@@ -6,6 +6,7 @@ import { api, ApiFailure, type RecipeAlternative, type RecipeParams, type Recipe
 import { useEditorState } from './store.ts';
 import { RECIPE_FORM_IDS, recipeParams, recipeSources } from './recipeParams.ts';
 import { skippedNotes } from './transcriptLineage.logic.ts';
+import { planStale } from './planFreshness.ts';
 
 /** Only the recipes this panel has a form for (recipeParams.test.ts checks that every recipe has one). */
 const RECIPES = describeRecipes().filter((r) => RECIPE_FORM_IDS.includes(r.id));
@@ -202,7 +203,7 @@ export function RecipesPanel() {
         // in Hebrew a refusal that has its own Hebrew sentence carries the way forward in it (as in the command bar); otherwise the server's words and hint
         const errSaid = err ? translateRefusal(lang, err.message) : undefined;
         const entry = plans[r.id];
-        const stale = !!entry && entry.plan.revision !== revision;
+        const stale = !!entry && planStale(state, entry.plan.revision); // planFreshness.ts: background commits do not make a plan stale
         const done = outcomes[r.id];
         const heading = `recipe-h-${r.id}`;
         return (

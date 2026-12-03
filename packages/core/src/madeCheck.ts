@@ -95,7 +95,7 @@ export function checkMadePage(html: string): { problems: MadePageProblem[]; warn
       warnings.push({ what: m.what === 'internet address' ? `internet address ${x[0].slice(0, 120)}` : m.what, at: x.index });
     }
   }
-  warnings.sort((p, q) => p.at - q.at || p.what.localeCompare(q.what));
+  warnings.sort((p, q) => p.at - q.at || (p.what < q.what ? -1 : p.what > q.what ? 1 : 0)); // code units, not the machine's locale (X5)
   return { problems, warnings: warnings.slice(0, MADE_CHECK_MAX_WARNINGS) };
 }
 

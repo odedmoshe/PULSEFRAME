@@ -183,6 +183,9 @@ export async function renderMusic(styleId: string, bars: number, seed: number, o
       }
       work += n;
     }
+    // a turn of the event loop between the notes and the room (audit 2026-12-02): up to WORK_PER_YIELD of note work and then the
+    // reverb and the master of a whole step ran as one stretch, about 100 ms for music.cinematic; the samples are the same
+    if (work > 0) { await pause(opts.cancel); work = 0; }
     // the room: one reverb for the whole mix, fed by every note's send
     reverb.process(send, L, R, from, to, spec.mix.wet, MASK);
     // the master: a DC blocker, the style's gain, a clamp to [−1, 1] and the soft clip x − x³/3 (at most 2/3), the ending's

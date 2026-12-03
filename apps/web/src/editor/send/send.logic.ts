@@ -66,7 +66,7 @@ export function frameAt(t: RationalTime, rate: { num: number; den: number }): nu
   const q = n / d;
   return Number(n < 0n && n % d !== 0n ? q - 1n : q);
 }
-export interface FindingRow { key: string; kind: ExportFinding['kind']; from: RationalTime; to: RationalTime; fromText: string; toText: string; frame: number; context: ExportFinding['context'] | null; soundPlays: boolean | null; measured: string; /** set when the edit explains the finding (wave 8 qc) */ why: ExplainedReason | null }
+export interface FindingRow { key: string; kind: ExportFinding['kind']; from: RationalTime; to: RationalTime; fromText: string; toText: string; frame: number; context: ExportFinding['context'] | null; soundPlays: boolean | null; measured: string; /** the measurement itself, for the «איך נבדק» words */ raw: Record<string, number>; /** set when the edit explains the finding (wave 8 qc) */ why: ExplainedReason | null }
 const lt = (a: RationalTime, b: RationalTime) => BigInt(a.value) * BigInt(b.timescale) < BigInt(b.value) * BigInt(a.timescale);
 /** The measured numbers as "name value" pairs (the raw keys stay as they are; translating them is not in v1). */
 export const measuredText = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).map(([k, v]) => `${k} ${Number.isInteger(v) ? v : Number(v.toFixed(3))}`).join(' · ');
@@ -76,7 +76,7 @@ export function rowsOfFindings(findings: readonly ExportFinding[], rate: { num: 
   all.sort((a, b) => (lt(a.from, b.from) ? -1 : lt(b.from, a.from) ? 1 : 0));
   return all.map((f, i) => ({
     key: `${f.kind}:${f.from.value}/${f.from.timescale}:${i}`, kind: f.kind, from: f.from, to: f.to, fromText: clockOf(f.from), toText: clockOf(f.to), frame: frameAt(f.from, rate),
-    context: f.context ?? null, soundPlays: f.soundPlays ?? null, measured: measuredText(f.measured), why: f.explained ?? null,
+    context: f.context ?? null, soundPlays: f.soundPlays ?? null, measured: measuredText(f.measured), raw: { ...(f.measured ?? {}) }, why: f.explained ?? null,
   }));
 }
 const allFindings = (checks: ExportChecks) => [...checks.picture.findings, ...checks.sound.findings];

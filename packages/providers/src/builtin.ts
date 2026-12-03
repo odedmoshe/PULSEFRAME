@@ -36,7 +36,12 @@ export const SMOKE_SOLID_IMAGE: ComfyDescriptor = ComfyDescriptorSchema.parse({
   resources: { downloadBytes: 0, estimatedResidencyBytes: 0, hostRamBytes: null, measuredProfiles: [] },
   egress: 'none',
   languages: [],
-  limitations: ['Diagnostic only: the output is a flat colour. It can be placed on the timeline solely to exercise the attachment path.'],
+  limitations: [
+    "Diagnostic only: the output is a flat colour. It can be placed on the timeline only to check that results reach the timeline.",
+  ],
+  limitationsHe: [
+    "לבדיקה בלבד: התוצאה היא צבע אחיד. אפשר להניח אותה בציר הזמן רק כדי לבדוק שתוצאות מגיעות אליו.",
+  ],
   qualification: {
     schemaValid: { status: 'pass', evidence: 'DescriptorSchema + graph digest' },
     dependencyReady: { status: 'pass', evidence: 'no models; core nodes only (checked against /object_info at run time)' },
@@ -79,7 +84,12 @@ export const IMAGE_SOFT_BLUR: ComfyDescriptor = ComfyDescriptorSchema.parse({
   resources: { downloadBytes: 0, estimatedResidencyBytes: 0, hostRamBytes: null, measuredProfiles: [] },
   egress: 'none',
   languages: [],
-  limitations: ['Still images only. Alpha is not preserved (output is opaque RGB).', 'A native compositor blur effect (Phase 7) will supersede this for timeline use; it stays as the reference media-input workflow.'],
+  limitations: [
+    "Still images only. Transparency is not kept (the output is opaque).",
+  ],
+  limitationsHe: [
+    "תמונות סטילס בלבד. שקיפות לא נשמרת (התוצאה אטומה).",
+  ],
   qualification: {
     schemaValid: { status: 'pass', evidence: 'DescriptorSchema + graph digest' },
     dependencyReady: { status: 'pass', evidence: 'no models; core nodes only (checked against /object_info at run time)' },
@@ -140,10 +150,16 @@ export const IMAGE_REMOVE_BACKGROUND: ComfyDescriptor = ComfyDescriptorSchema.pa
   egress: 'none',
   languages: [],
   limitations: [
-    'Still images only. Applying an image matting model to video needs separate flicker, hair, blur and occlusion tests.',
-    'Not quality-reviewed: no reviewed fixtures for hair, fine edges, motion blur or occlusion.',
-    'Only run on a CPU device so far; no GPU memory or speed figures exist. Model file size is not runtime memory.',
-    'The matte isolates existing pixels; it does not reconstruct what was behind the subject.',
+    "Still images only. Using it on video would need its own checks for flicker, hair, blur and hidden parts.",
+    "Not quality-reviewed: no reviewed examples for hair, fine edges, motion blur or hidden parts.",
+    "Run only on a processor (CPU) so far; there are no memory or speed figures for a graphics card. The model file's size is not the memory it uses.",
+    "The cut-out keeps the pixels that are there; it does not rebuild what was behind the subject.",
+  ],
+  limitationsHe: [
+    "תמונות סטילס בלבד. שימוש בו על וידאו ידרוש בדיקות משלו להבהובים, לשיער, לטשטוש ולחלקים מוסתרים.",
+    "האיכות לא נבדקה: אין דוגמאות בדוקות לשיער, לקצוות דקים, לטשטוש תנועה או לחלקים מוסתרים.",
+    "הורץ עד עכשיו רק על המעבד (CPU); אין נתוני זיכרון או מהירות לכרטיס מסך. גודל קובץ המודל אינו הזיכרון שהוא תופס.",
+    "החיתוך שומר את הפיקסלים שקיימים; הוא לא משחזר את מה שהיה מאחורי הדמות.",
   ],
   qualification: {
     schemaValid: { status: 'pass', evidence: 'DescriptorSchema + graph digest' },
@@ -241,11 +257,18 @@ export function imageUpscaleDescriptor(licence: RealEsrganLicence = 'owner-accep
     egress: 'none',
     languages: [],
     limitations: [
-      'Still images only; video uses comfy.video.enhance.',
-      'Not quality-reviewed: no reviewed fixtures. Upscaling invents detail and can alter faces, text and fine patterns.',
-      'Inputs up to 1 megapixel on the CPU; memory and speed are measured per profile, not promised. Model file size is not runtime memory.',
-      'Alpha is not kept: the model works on the colour channels only.',
-      'The model file is a PyTorch .pth, read by ComfyUI through its weights-only loader (nodes_upscale_model.py, safe_load=True).',
+      "Still images only; for video use «Sharpen and upscale video».",
+      "Not quality-reviewed: no reviewed examples. Upscaling invents detail and can change faces, text and fine patterns.",
+      "Pictures up to 1 megapixel on the processor; memory and speed are measured per computer, not promised. The model file's size is not the memory it uses.",
+      "Transparency is not kept: the model works on the colours only.",
+      "The model file is read with a loader that accepts only model weights, never code.",
+    ],
+    limitationsHe: [
+      "תמונות סטילס בלבד; לווידאו יש כלי נפרד להגדלה וחידוד.",
+      "האיכות לא נבדקה: אין דוגמאות בדוקות. הגדלה ממציאה פרטים ויכולה לשנות פנים, טקסט ודוגמאות עדינות.",
+      "תמונות עד מגה־פיקסל אחד על המעבד; זיכרון ומהירות נמדדים לכל מחשב ואינם מובטחים. גודל קובץ המודל אינו הזיכרון שהוא תופס.",
+      "שקיפות לא נשמרת: המודל עובד על הצבעים בלבד.",
+      "קובץ המודל נקרא בטוען שמקבל רק משקלות של מודל, אף פעם לא קוד.",
     ],
     qualification: {
       schemaValid: { status: 'pass', evidence: 'DescriptorSchema + graph digest' },
@@ -319,12 +342,20 @@ export const VIDEO_SMOOTH_SLOWMO: ComfyDescriptor = ComfyDescriptorSchema.parse(
   egress: 'none',
   languages: [],
   limitations: [
-    'Not quality-reviewed: fast motion, occlusion, thin structures and text can smear or warp in the new frames.',
-    'On the CPU: up to 1280x720 and 150 source frames per run; the output rate may not exceed 120 frames per second.',
-    'Pairs across a scene cut found by the scenes analysis are held, not interpolated; without that analysis a cut is blended.',
-    'The last frame is held m−1 times so the result has exactly m times the frames and the same length as the source range.',
-    'Clips that change speed gradually, play backwards or freeze are refused.',
-    'The model file is a key-renamed repack by Comfy-Org of the publisher\'s RIFE v4.25; Vimeo-90K training terms not reviewed.',
+    "Not quality-reviewed: fast motion, hidden parts, thin structures and text can smear or bend in the new frames.",
+    "On the processor: up to 1280×720 and 150 source frames per run; the result may not exceed 120 frames per second.",
+    "At a scene cut found by the scene analysis the frame is held, not blended; without that analysis a cut is blended.",
+    "The last frame is repeated so the result has exactly the chosen multiple of frames and the same length as the source range.",
+    "Clips that change speed gradually, play backwards or freeze are refused.",
+    "The model file is a repack by Comfy-Org of the publisher's RIFE v4.25; the terms of its Vimeo-90K training data were not reviewed.",
+  ],
+  limitationsHe: [
+    "האיכות לא נבדקה: תנועה מהירה, חלקים מוסתרים, מבנים דקים וטקסט עלולים להימרח או להתעקם בפריימים החדשים.",
+    "על המעבד: עד 1280×720 ו־150 פריימים של המקור בכל הרצה; התוצאה לא תעלה על 120 פריימים לשנייה.",
+    "בחיתוך סצנה שזוהה בניתוח הסצנות הפריים מוחזק ולא מעורבב; בלי הניתוח הזה חיתוך מעורבב.",
+    "הפריים האחרון חוזר כדי שבתוצאה יהיו בדיוק פי כמה שנבחר פריימים, באותו אורך כמו קטע המקור.",
+    "קליפים שמשנים מהירות בהדרגה, מתנגנים לאחור או קפואים לא מתקבלים.",
+    "קובץ המודל הוא אריזה מחדש של Comfy-Org למודל RIFE v4.25 של המפרסם; תנאי נתוני האימון שלו (Vimeo-90K) לא נבדקו.",
   ],
   qualification: {
     schemaValid: { status: 'pass', evidence: 'DescriptorSchema + graph digest' },
@@ -378,11 +409,18 @@ export function videoEnhanceDescriptor(licence: RealEsrganLicence = 'owner-accep
     egress: 'none',
     languages: [],
     limitations: [
-      'This model file is the strongest denoising setting of Real-ESRGAN general x4v3 (no blend with the weak-denoise model): fine texture can be smoothed away.',
-      'Frame-to-frame flicker has not been reviewed; each frame is processed on its own.',
-      'On the CPU: inputs up to 640x360 and 300 frames per run.',
-      'Not quality-reviewed: upscaling invents detail and can alter faces, text and fine patterns.',
-      'Clips that change speed gradually, play backwards or freeze are refused.',
+      "This model file is the strongest noise-removal setting of Real-ESRGAN general x4v3: fine texture can be smoothed away.",
+      "Flicker between frames has not been reviewed; each frame is processed on its own.",
+      "On the processor: up to 640×360 and 300 frames per run.",
+      "Not quality-reviewed: upscaling invents detail and can change faces, text and fine patterns.",
+      "Clips that change speed gradually, play backwards or freeze are refused.",
+    ],
+    limitationsHe: [
+      "קובץ המודל הזה הוא ההגדרה החזקה ביותר של הסרת רעש ב־Real-ESRGAN general x4v3: מרקם עדין יכול להימחק.",
+      "הבהוב בין פריימים לא נבדק; כל פריים מעובד לבד.",
+      "על המעבד: עד 640×360 ו־300 פריימים בכל הרצה.",
+      "האיכות לא נבדקה: הגדלה ממציאה פרטים ויכולה לשנות פנים, טקסט ודוגמאות עדינות.",
+      "קליפים שמשנים מהירות בהדרגה, מתנגנים לאחור או קפואים לא מתקבלים.",
     ],
     qualification: {
       schemaValid: { status: 'pass', evidence: 'DescriptorSchema + graph digest' },

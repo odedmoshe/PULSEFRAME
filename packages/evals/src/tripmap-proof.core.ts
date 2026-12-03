@@ -20,6 +20,7 @@ import * as T from '@pulseframe/time';
 import { MAP_REFUSALS, evenStopFrames, type ProjectDocument } from '@pulseframe/core';
 import { startServer } from '@pulseframe/server';
 import { translateRefusal } from '../../i18n/src/index.ts';
+import { settleImports } from './settle-understand.ts';
 
 export interface TripmapCheck { ok: boolean; detail: unknown }
 export type TripmapCoreResult = Record<'1' | '8' | '12' | '14', TripmapCheck> | { blocked: string };
@@ -93,7 +94,7 @@ export async function runTripmapCore(): Promise<TripmapCoreResult> {
       const pid = await newProject('tripmap-8');
       const file = path.join(dir, 'click-loop-120.wav');
       clickLoop(file, 12);
-      const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'click-loop-120.wav', connection: 'close' }, body: fs.readFileSync(file) });
+      const up = await fetch(`${s.url}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { authorization: `Bearer ${s.auth.tokens.agent}`, 'x-filename': 'click-loop-120.wav', connection: 'close' }, body: fs.readFileSync(file) }); await settleImports({ origin: s.url, headers: { authorization: `Bearer ${s.auth.tokens.agent}` } }, pid);
       const assetId = ((await up.json()) as { assetId: string }).assetId;
       const an = await agent('POST', `/projects/${pid}/assets/${assetId}/analyze`, { kind: 'beats' });
       const placed = await tx(pid, [

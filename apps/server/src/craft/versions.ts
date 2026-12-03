@@ -152,7 +152,9 @@ export function restoreVersion(store: Store, gov: Governance, p: Principal, proj
   const cur = currentOf(store, projectId);
   const r = readableRow(store, p, projectId, versionId, cur.digest);
   const now = cur.whole;
-  if (opts.expectRevision !== undefined && opts.expectRevision !== now.revision) throw craftError('staleRevision', { expectRevision: opts.expectRevision, currentRevision: now.revision }, now.revision);
+  // behind only by background commits (an import or automatic analysis that finished on its own) goes ahead as Store.commit accepts it
+  // (ADR-0043 amendment): the commit below is made against expectRevision, so the store checks the restore lands exactly as composed
+  if (opts.expectRevision !== undefined && !store.strictMayProceed(projectId, opts.expectRevision)) throw craftError('staleRevision', { expectRevision: opts.expectRevision, currentRevision: now.revision }, now.revision);
   // composed from the WHOLE documents (the library and the people stay exactly as stored); only the answer is the reader's
   const version = parse(r.doc);
   const changes = diffEntities(now.doc, composeRestore(now.doc, version));
@@ -164,7 +166,7 @@ export function restoreVersion(store: Store, gov: Governance, p: Principal, proj
   const diff = describeDiff(docForPrincipal(version, p), docForPrincipal(now.doc, p));
   let res;
   try {
-    res = gov.commitAs(p, { projectId, expectedRevision: now.revision, allowInternal: true, label: `שחזור גרסה: ${r.name}`, ops: [{ op: 'restore_entities', args: { targets: changes.map((c) => ({ id: c.id, state: c.after })) } }] });
+    res = gov.commitAs(p, { projectId, expectedRevision: opts.expectRevision ?? now.revision, allowInternal: true, label: `שחזור גרסה: ${r.name}`, ops: [{ op: 'restore_entities', args: { targets: changes.map((c) => ({ id: c.id, state: c.after })) } }] });
   } catch (e) {
     if (e instanceof ApiError && e.code === 'invalid_result') throw craftError('versionConflict', { versionId }, e.message.replace(/^(cannot restore: |transaction would produce an invalid project: )/, ''));
     throw e;

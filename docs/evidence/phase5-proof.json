@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T05:34:24.701Z",
+  "ranAt": "2026-12-02T22:04:20.333Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -23,7 +23,7 @@
       "name": "discovery: editing, senses, proposals, jobs and control tools are all listed from one registry",
       "ok": true,
       "detail": {
-        "tools": 210
+        "tools": 285
       }
     },
     {
@@ -76,11 +76,11 @@
       "detail": {
         "proposed": true,
         "committed": false,
-        "proposalId": "prp_9Zrb9aVsfVE",
-        "baseRevision": 10,
+        "proposalId": "prp_dnxilD4424w",
+        "baseRevision": 11,
         "summary": "Updated text \"פתיחה חלופית\"",
         "changedIds": [
-          "clp_42404fc3470"
+          "clp_eb50c656130"
         ],
         "status": "open"
       }
@@ -113,7 +113,7 @@
       "name": "goal 10 — scoped agent: may edit the text track; video, mixed transactions and other projects are refused with typed errors, and nothing partial is applied",
       "ok": true,
       "detail": {
-        "entityId": "clp_268b1976204",
+        "entityId": "clp_9469cce5994",
         "reason": "track trk_video is outside the grant"
       }
     },
@@ -236,10 +236,10 @@
       "ok": true
     },
     {
-      "name": "every response carries nosniff, no-referrer and a frame ban; pages allow only same-origin scripts (no inline, eval or blob:), no plugins and no framing; API and media responses allow nothing and are sandboxed",
+      "name": "every response carries nosniff, no-referrer and a frame ban; pages allow only same-origin scripts (no inline, eval or blob:), no plugins and no framing; workers only from this origin and blob: (mediabunny's alpha merger, wave 8 motioncode G1), never wider; API and media responses allow nothing and are sandboxed",
       "ok": true,
       "detail": {
-        "page": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        "page": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         "api": "default-src 'none'; frame-ancestors 'none'; sandbox",
         "media": {
           "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
@@ -270,8 +270,8 @@
             "script-src-elem|inline|:1:119",
             "script-src-elem|blob|:1:276",
             "script-src-elem|https://example.invalid/x.js|:1:386",
-            "script-src-attr|inline|:1:0",
-            "script-src|eval|:1:578"
+            "script-src|eval|:1:578",
+            "script-src-attr|inline|:1:0"
           ]
         }
       }

@@ -21,6 +21,7 @@ import { CHROME_STRINGS } from './chrome.strings.ts';
 import { onMenuKeyDown } from './menuKeys.ts';
 import { InlineRename } from './InlineRename.tsx';
 import { openExportSheet, useExportSheet } from './ExportSheet.tsx';
+import { saveWordOf } from './saveWord.ts';
 import { describeExport, isActiveJob, jobFraction, overallFraction } from './exportSheet.logic.ts';
 import { ProjectsDialog } from './ProjectsDialog.tsx';
 import { GROWING_BUILT } from '@pulseframe/core';
@@ -81,7 +82,7 @@ export function Header() {
   const shownMode: Workspace = MODES.includes(state.workspace) ? state.workspace : 'pro';
 
   const clock = filmClock(doc);
-  const saveWord = save === 'save.offline' ? S.offline : save === 'save.conflict' ? S.conflict : save === 'save.saving' ? S.saving : S.saved;
+  const saveWord = saveWordOf(S, save, state.sessionLost);
   const saveTone = save === 'save.conflict' ? 'warn' : save === 'save.offline' ? 'quiet' : '';
   const SaveIcon = save === 'save.offline' ? CloudOff : save === 'save.conflict' ? CircleAlert : Check;
 

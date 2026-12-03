@@ -16,6 +16,7 @@ import { generateBarcodeFixture } from '@pulseframe/fixtures';
 import { startServer } from '@pulseframe/server';
 import { FLOOR_SITES, OPEN_GATES } from '@pulseframe/server/autonomy.ts';
 import * as T from '@pulseframe/time';
+import { settleImports } from './settle-understand.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/autonomy');
@@ -67,7 +68,7 @@ async function main() {
     check('GET /autonomy tells the agent: open, in Hebrew and English', mode0.body?.mode === 'open' && mode0.body?.words?.he?.name === 'מצב פתוח', { mode: mode0.body?.mode, he: mode0.body?.words?.he?.line });
     const pr = await rest('/projects', { name: 'autonomy', width: 640, height: 360 }, agent);
     const pid = pr.body?.project?.id as string;
-    const up = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) });
+    const up = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) }); await settleImports({ origin: origin, headers: agent }, pid);
     const upBody: any = await up.json();
     let assetId: string | undefined = upBody.assetId;
     if (!assetId && upBody.jobId) { const j = await waitJob(upBody.jobId); assetId = j?.output?.assetId; }
@@ -134,7 +135,7 @@ async function main() {
     check('guarded: renaming a version is refused (owner_required), as today', ren2.isError && ren2.code === 'owner_required', { code: ren2.code });
     const dl2 = await call2('start_model_download', { projectId: pid, kind: 'capability', id: 'image.upscale', confirmBytes: 1 });
     check('guarded: starting a model download is refused (human_approval_required), as today', dl2.isError && dl2.code === 'human_approval_required', { code: dl2.code });
-    const up2 = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture2.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) });
+    const up2 = await fetch(`${origin}/api/v1/projects/${pid}/assets`, { method: 'POST', headers: { ...agent, 'x-filename': 'fixture2.mp4', connection: 'close' }, body: fs.readFileSync(fixture.file) }); await settleImports({ origin: origin, headers: agent }, pid);
     check('guarded: the same upload above 4096 bytes is refused 413 upload_too_large, as today', up2.status === 413, { status: up2.status });
     const nar2 = await call2('narrate_script', { projectId: pid, text: Array.from({ length: 61 }, (_, i) => `Sentence number ${i + 1}.`).join(' '), start: T.frameTime(0, R) });
     check('guarded: the 61-sentence script is refused script_too_long, as today', nar2.isError && nar2.code === 'script_too_long', { code: nar2.code });
@@ -160,7 +161,9 @@ async function main() {
     check(`source walk: the ${FLOOR_SITES.length} floor sites read isOwnerFloor and never actsAsOwner`, bad.length === 0, bad.length ? bad : undefined);
     const wRows = OPEN_GATES.filter((g) => g.reads === 'mode');
     const badW = wRows.filter((g) => { const line = fs.readFileSync(path.join(src, g.file), 'utf8').split('\n').find((l) => l.includes(g.needle)); return !line || !line.includes('warnsOpen(') || line.includes('isOwnerFloor('); });
-    check(`source walk: the ${wRows.length} warn-and-continue sites (D1 D5 D6 D8 H1 H2 I9 I11) read the server mode (warnsOpen), never the floor`, badW.length === 0 && new Set(wRows.map((g) => g.id)).size === 8, badW.length ? badW : undefined);
+    // S3 (sound suggestions, 2026-12-02) joined the rows; the set is the one autonomy.test.ts pins (stale proof step, sweep1).
+    const wIds = [...new Set(wRows.map((g) => g.id))].sort(), wantIds = ['D1', 'D5', 'D6', 'D8', 'H1', 'H2', 'I9', 'I11', 'S3'].sort();
+    check(`source walk: the ${wRows.length} warn-and-continue sites (${wantIds.join(' ')}) read the server mode (warnsOpen), never the floor`, badW.length === 0 && JSON.stringify(wIds) === JSON.stringify(wantIds), badW.length ? badW : JSON.stringify(wIds) === JSON.stringify(wantIds) ? undefined : { ids: wIds });
   } finally {
     await s.close();
     const failed = checks.filter((c) => !c.ok);
