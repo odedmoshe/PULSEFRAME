@@ -320,12 +320,17 @@ async function main() {
         await vbtn.scrollIntoViewIfNeeded();
         await vbtn.click({ timeout: 8000 });
         cleanOk = await until(async () => (await get()).revision > c0.revision, 30_000);
+        const committedAt = Date.now();
         const c = clips((await get()).doc).find((x) => x.id === vc) as { audioFx?: { type: string }[] } | undefined;
-        cleanWhy = { effects: c?.audioFx?.map((x) => x.type), status: await page.getByTestId('voice-clean-status').textContent() };
-        cleanOk = cleanOk && (c?.audioFx ?? []).some((x) => x.type.startsWith('cleanup.'));
+        // proof step corrected (final audit F3b): the status line is read after the editor has the commit, not the moment the server
+        // revision moves (the editor waits up to 1 s for its own event before re-reading); it must leave «מודד…» within 10 s
+        const statusText = () => page.getByTestId('voice-clean-status').textContent().then((t) => t ?? '');
+        const settled = await until(async () => !(await statusText()).includes('מודד'), 10_000);
+        cleanWhy = { effects: c?.audioFx?.map((x) => x.type), status: await statusText(), statusSettledMs: settled ? Date.now() - committedAt : null };
+        cleanOk = cleanOk && settled && (c?.audioFx ?? []).some((x) => x.type.startsWith('cleanup.'));
       } catch (e) { cleanWhy = String(e).slice(0, 300); }
     }
-    row('12a «נקה את הקול» on the voice clip: one commit with cleanup effects', 'ui', cleanOk, cleanWhy);
+    row('12a «נקה את הקול» on the voice clip: one commit with cleanup effects, and the status line reports it', 'ui', cleanOk, cleanWhy);
     const wav = await call('POST', `/projects/${pid}/exports`, { format: 'wav' });
     const wj = wav.status === 202 ? await waitJob(wav.body.jobId, 600_000) : { status: `refused ${wav.status}`, error: wav.body };
     let wp: any = null;
