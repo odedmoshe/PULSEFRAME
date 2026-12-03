@@ -1,8 +1,8 @@
 {
   "proof": "pickup",
-  "at": "2026-12-03T18:55:02.287Z",
+  "at": "2026-12-03T19:10:35.318Z",
   "counts": {
-    "pass": 16,
+    "pass": 17,
     "fail": 0,
     "blocked": 0
   },
@@ -13,6 +13,17 @@
     "a real home Wi-Fi (the door was bound to the admitted 127.0.0.1)"
   ],
   "checks": [
+    {
+      "id": "K17",
+      "name": "the palette command «ייצוא לטלפון ב־QR…» (found by typing «לטלפון») opens the export sheet with the «לטלפון ב־QR» tile chosen and its note shown; nothing is exported by the command itself",
+      "status": "pass",
+      "numbers": {
+        "optionText": "ייצוא לטלפון ב־QR…ללא קיצור",
+        "sheetByCommand": true,
+        "chosenByCommand": "true",
+        "noteByCommand": 1
+      }
+    },
     {
       "id": "K16",
       "name": "the sheet's «לאן?» row offers «לטלפון ב־QR» to the owner (before «מותאם אישית»); choosing it shows the note about the code; when that export is ready the pickup dialog opens by itself, with no link made before «הצגת קוד»",
@@ -97,7 +108,7 @@
       "status": "pass",
       "numbers": {
         "status2": "נשלח במלואו",
-        "device": "נשלח במלואו · 18:55",
+        "device": "נשלח במלואו · 19:10",
         "after": {
           "state": "closed",
           "reason": "sent",
@@ -136,7 +147,7 @@
           403,
           403
         ],
-        "agentChunks": 13,
+        "agentChunks": 14,
         "sawPickup": false
       }
     },
@@ -169,7 +180,7 @@
       "status": "pass",
       "numbers": {
         "browserLang": "C.UTF-8",
-        "hrefNow": "http://127.0.0.1:41095/",
+        "hrefNow": "http://127.0.0.1:33597/",
         "titleNow": "PULSEFRAME · קבלת קובץ / Receive a file",
         "shownName": "יום ההולדת של נועה",
         "suggested": "יום ההולדת של נועה.mp4",

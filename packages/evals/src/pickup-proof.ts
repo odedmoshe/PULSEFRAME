@@ -92,6 +92,22 @@ async function main() {
     await page.goto(s.ownerUrl);
     await page.goto(`${s.url}/?project=${pid}`);
     await page.getByTestId('export').waitFor({ timeout: 60_000 });
+    // the palette's way in: «ייצוא לטלפון ב־QR…» opens the sheet with the tile already chosen (then a reload: the sheet keeps its choice per page)
+    await page.getByTestId('open-palette').focus();
+    await page.keyboard.press('Control+k');
+    await page.getByTestId('palette-input').waitFor({ timeout: 10_000 });
+    await page.getByTestId('palette-input').fill('לטלפון');
+    const option = page.locator('[data-testid=palette-option][data-command-id="export.phone"]');
+    const optionText = (await option.first().textContent({ timeout: 10_000 }).catch(() => null)) ?? '';
+    await option.first().click().catch(() => undefined);
+    const sheetByCommand = await page.getByTestId('export-sheet').waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    const chosenByCommand = await page.locator('[data-testid=export-dest][data-id=phone]').getAttribute('aria-checked', { timeout: 5_000 }).catch(() => null);
+    const noteByCommand = await page.getByTestId('export-phone-note').count();
+    check('K17', 'the palette command «ייצוא לטלפון ב־QR…» (found by typing «לטלפון») opens the export sheet with the «לטלפון ב־QR» tile chosen and its note shown; nothing is exported by the command itself',
+      optionText.includes('QR') && sheetByCommand && chosenByCommand === 'true' && noteByCommand === 1 && (await page.getByTestId('export-start').count()) === 1 && (await owner.call(`/jobs?projectId=${pid}`)).body.jobs.filter((j: { type: string }) => j.type === 'export').length === 0,
+      { optionText, sheetByCommand, chosenByCommand, noteByCommand });
+    await page.reload();
+    await page.getByTestId('export').waitFor({ timeout: 60_000 });
     // the owner's way in (2026-12-03): «לטלפון ב־QR» among the «לאן?» tiles; the dialog then opens by itself when the file is ready
     await page.getByTestId('export').click();
     await page.getByTestId('export-sheet').waitFor({ timeout: 15_000 });
