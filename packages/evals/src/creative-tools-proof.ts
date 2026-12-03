@@ -195,10 +195,11 @@ async function main() {
     const gpu = await page.evaluate(() => 'gpu' in navigator);
     const effectTiles = page.locator('[data-testid=gallery-panel-effects] [data-testid=gallery-tile]');
     const nEffects = await effectTiles.count();
+    const tilesT0 = Date.now(); // measured, not judged (final audit F2): how long this machine takes to draw every effect tile
     await page.waitForFunction(() => { const t = [...document.querySelectorAll('[data-testid=gallery-panel-effects] [data-testid=gallery-tile]')]; return t.length > 0 && t.every((x) => x.getAttribute('data-rendered') === '1' || x.getAttribute('data-unavailable') === '1'); }, undefined, { timeout: 60_000 }).catch(() => {});
     const rendered = await page.locator('[data-testid=gallery-panel-effects] [data-testid=gallery-tile][data-rendered="1"]').count();
     const unavailable = await page.locator('[data-testid=gallery-panel-effects] [data-testid=gallery-tile][data-unavailable="1"]').count();
-    check('the gallery opens on the effects tab with a thumbnail drawn for every effect this browser can run', nEffects === EFFECTS.length && rendered + unavailable === EFFECTS.length && rendered >= 12, { nEffects, rendered, unavailable, webgpu: gpu });
+    check('the gallery opens on the effects tab with a thumbnail drawn for every effect this browser can run', nEffects === EFFECTS.length && rendered + unavailable === EFFECTS.length && rendered >= 12, { nEffects, rendered, unavailable, webgpu: gpu, tilesDrawnMs: Date.now() - tilesT0, load1: Number(os.loadavg()[0]!.toFixed(2)) });
     // the strobe tile is drawn one frame after its first flash, so it shows the light (at frame 12 it had faded): compared with the
     // same snapshot drawn plainly at the tile's size (the gallery's own resize of the preview, which shows the frame it was opened on)
     const strobeTile = await page.evaluate(async () => {

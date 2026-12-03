@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import * as T from '@pulseframe/time';
 import { applyTransaction, createProject, type ApplyLessonArgs, type DerivedLesson, type LessonPlan } from '@pulseframe/core';
-import { chipClipId, clipAndPartners, clipRows, detailPairs, eventNamesAny, honestLines, offeredClips, planOf } from './teach.logic.ts';
+import { readFileSync } from 'node:fs';
+import { chipClipId, clipAndPartners, clipRows, detailPairs, eventNamesAny, honestLines, lessonClipId, offeredClips, planOf } from './teach.logic.ts';
 
 const f = (n: number) => T.frameTime(n, { num: 30, den: 1 });
 const made = applyTransaction(createProject({ id: 'p', name: 't' }), [
@@ -33,6 +34,20 @@ describe('who sees the chip', () => {
     expect(chipClipId({ actor: 'user:local', selection: ['c', 'd'], viewVariantId: null })).toBeNull();
     expect(chipClipId({ actor: 'user:local', selection: [], viewVariantId: null })).toBeNull();
     expect(chipClipId({ actor: 'user:local', selection: ['c'], viewVariantId: 'v' })).toBeNull();
+  });
+  it('never asks for a clip the document no longer holds (an undo removed it while it stayed selected; final audit F3a)', () => {
+    const own = { actor: 'user:local', viewVariantId: null };
+    expect(lessonClipId({ ...own, selection: [ids[1]!], doc })).toBe(ids[1]);
+    const undone = applyTransaction(doc, [{ op: 'delete_clip', args: { clipId: ids[1]! } }], { idSeed: 'u', actor: 'test' }).doc;
+    expect(chipClipId({ ...own, selection: [ids[1]!] })).toBe(ids[1]); // the selection still names it…
+    expect(lessonClipId({ ...own, selection: [ids[1]!], doc: undone })).toBeNull(); // …but the chip does not ask
+    expect(lessonClipId({ ...own, selection: [ids[1]!], doc: null })).toBeNull();
+    expect(lessonClipId({ ...own, actor: 'agent:x', selection: [ids[0]!], doc })).toBeNull();
+    // the chip uses it, and drops a request still out when the clip goes (aborted, so the browser logs no 404)
+    const chip = readFileSync(new URL('./TeachChip.tsx', import.meta.url), 'utf8');
+    expect(chip).toMatch(/lessonClipId\(state\)/);
+    expect(chip).toMatch(/deriveLesson\(projectId, clipId, abort\.signal\)/);
+    expect(chip).toMatch(/abort\.abort\(\)/);
   });
   it('a revision event concerns the clip or a partner', () => {
     expect(clipAndPartners(doc, ids[0]!)).toEqual([ids[0]]);

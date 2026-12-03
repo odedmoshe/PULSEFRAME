@@ -2570,6 +2570,9 @@ async function main() {
       const h0 = await shash(), r0 = await srev();
       await sp.getByTestId('story-build-no-taps').click();
       const bar = await sp.getByTestId('story-bar').waitFor({ timeout: 30000 }).then(() => true, () => false);
+      // proof step corrected (final audit 2026-12-03): the bar shows as soon as the run is known and the dialog closes after the
+      // editor has re-read the project, so the dialog is waited for (up to 15 s) instead of counted at the moment the bar appears
+      await sp.getByTestId('story-dialog').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
       const r1 = await srev();
       check('story: «בנו בלי הקשות» applies the story as ONE revision, closes the dialog and shows the story bar', bar && r1 === r0 + 1 && (await sp.getByTestId('story-dialog').count()) === 0, { r0, r1, bar });
       await sp.getByTestId('story-bar-rebuild').focus();

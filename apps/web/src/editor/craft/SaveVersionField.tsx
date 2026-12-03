@@ -8,7 +8,7 @@ import { api } from '../../api.ts';
 import { useEditorState } from '../store.ts';
 import { CRAFT_TESTIDS as TID } from './craft.testids.ts';
 import { closeSurface } from './craft.state.ts';
-import { craftFailure, defaultVersionName, nameProblem, say, type Failure } from './craft.logic.ts';
+import { craftFailure, defaultVersionName, nameProblem, nameWhenVersionsArrive, say, type Failure } from './craft.logic.ts';
 
 export function SaveVersionField() {
   const { editor, state } = useEditorState();
@@ -17,7 +17,7 @@ export function SaveVersionField() {
   const [name, setName] = useState(() => defaultVersionName(lang, [], new Date()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
-  const [touched, setTouched] = useState(false);
+  const touched = useRef(false); // read when the versions arrive: a typed name is kept
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null);
   const id = useId();
@@ -28,7 +28,7 @@ export function SaveVersionField() {
   useEffect(() => {
     if (!pid) return;
     let live = true;
-    api.versions(pid).then((r) => { if (live) setName((cur) => (touched ? cur : defaultVersionName(lang, r.versions.map((v) => v.name), new Date()))); }, () => undefined);
+    api.versions(pid).then((r) => { if (live) setName((cur) => nameWhenVersionsArrive(cur, touched.current, lang, r.versions.map((v) => v.name), new Date())); }, () => undefined);
     return () => { live = false; };
   }, [pid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!pid) return null;
@@ -53,7 +53,7 @@ export function SaveVersionField() {
     <div className="pf-craft-pop pf-craft-save" role="dialog" aria-modal="false" aria-labelledby={`${id}-t`} dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} data-testid={TID.saveVersionField}>
       <h2 id={`${id}-t`}>{say(lang, 'saveVersion')}</h2>
       <input ref={input} type="text" dir="auto" value={name} maxLength={200} aria-label={say(lang, 'saveNameLabel')} aria-describedby={`${id}-h`} aria-invalid={!!error || undefined} data-testid={TID.saveVersionInput}
-        onChange={(e) => { setTouched(true); setName(e.target.value); setError(null); }} onKeyDown={onKey} />
+        onChange={(e) => { touched.current = true; setName(e.target.value); setError(null); }} onKeyDown={onKey} />
       {error && <p className="pf-craft-error" role="alert" data-code={error.code ?? undefined}><bdi dir="auto">{error.message}</bdi>{error.hint ? <> — <bdi dir="auto">{error.hint}</bdi></> : null}</p>}
       <p id={`${id}-h`} className="pf-craft-hint">{busy ? say(lang, 'saving') : say(lang, 'saveHint')}</p>
       <div className="pf-craft-row">

@@ -20,7 +20,7 @@ import { decay60, flush, Noise, Reverb, SR, sqrtOf } from './dsp.ts';
 import { styleSpec } from './styles.ts';
 import { renderNote } from './voices.ts';
 import { allocWav, wavSampleWriter } from './wav.ts';
-import { planZones, renderSampled, SamplerBankError, SamplerRangeError, type ResolvedBank, type SampledNote } from './sampler.ts';
+import { planZones, SamplerBankError, SamplerRangeError, startSampled, type ResolvedBank, type SampledNote } from './sampler.ts';
 
 export interface RenderedMusic {
   /** The whole WAV file: 44-byte header + 4 · layout.totalFrames bytes. */
@@ -79,6 +79,8 @@ export class MusicNotBuilt extends Error {
 const WORK_PER_YIELD = 120_000;
 /** A sampled frame counts this much work (8 taps a channel, stereo, layered regions), so recorded renders yield as often (bytes untouched). */
 const SAMPLED_WORK = 8;
+/** A sampled note is rendered in spans of this many frames, with a yield between spans when WORK_PER_YIELD is reached. */
+const SAMPLED_SPAN = WORK_PER_YIELD / SAMPLED_WORK;
 const isKitPart = (p: string): p is KitPartRole => (KIT_PART_ROLES as readonly string[]).includes(p);
 /** The arranger's notes of the parts a kit samples, as the sampler sees them (the loader plans and decodes from these). */
 export function sampledNotesOf(styleId: string, bars: number, seed: number, parts: readonly KitPartRole[], endFrames?: number): SampledNote[] {
@@ -163,15 +165,23 @@ export async function renderMusic(styleId: string, bars: number, seed: number, o
       const sampled = bank && isKitPart(note.part) ? bank.parts[note.part] : undefined;
       if (sampled) {
         // the stereo sampled path: balance by the note's pan, the send fed by the mid (L + R)/2
-        const n = renderSampled(sampled, note.midi, note.vel, note.gate, tmp.subarray(0, room), tmpR.subarray(0, room));
-        if (note.at >= endAt) for (let i = 0, g = 1; i < n; i++) { tmp[i] = tmp[i]! * g; tmpR[i] = tmpR[i]! * g; g = flush(g * endDecay); }
-        for (let i = 0, k = note.at; i < n; i++, k++) {
-          const vl = tmp[i]!, vr = tmpR[i]!, r = k & MASK;
-          L[r] = L[r]! + vl * gl;
-          R[r] = R[r]! + vr * gr;
-          send[r] = send[r]! + (vl + vr) * 0.5 * gs;
+        // in spans of SAMPLED_SPAN frames with a yield between them when the work is due (final audit F2): a long note no longer
+        // runs as one stretch; per frame the same operations in the same order, so the bytes are the same
+        const voice = startSampled(sampled, note.midi, note.vel, note.gate, tmp.subarray(0, room), tmpR.subarray(0, room));
+        const n = voice.n, ending = note.at >= endAt;
+        for (let i0 = 0, g = 1; i0 < n; i0 += SAMPLED_SPAN) {
+          if (work > WORK_PER_YIELD) { await pause(opts.cancel); work = 0; }
+          const i1 = Math.min(n, i0 + SAMPLED_SPAN);
+          voice.render(i0, i1);
+          if (ending) for (let i = i0; i < i1; i++) { tmp[i] = tmp[i]! * g; tmpR[i] = tmpR[i]! * g; g = flush(g * endDecay); }
+          for (let i = i0, k = note.at + i0; i < i1; i++, k++) {
+            const vl = tmp[i]!, vr = tmpR[i]!, r = k & MASK;
+            L[r] = L[r]! + vl * gl;
+            R[r] = R[r]! + vr * gr;
+            send[r] = send[r]! + (vl + vr) * 0.5 * gs;
+          }
+          work += SAMPLED_WORK * (i1 - i0);
         }
-        work += SAMPLED_WORK * n;
         continue;
       }
       const n = renderNote(note.voice, note.midi, note.vel, note.gate, noise, tmp.subarray(0, room));
