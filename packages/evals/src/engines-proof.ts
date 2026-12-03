@@ -293,9 +293,14 @@ async function main() {
       const log = (await call(owner, 'GET', `/projects/${pid}/engines/runs/${jobId}/log`)).raw.toString('utf8');
       const env = Object.fromEntries(log.split('\n').map((l) => l.replace(/^\[(out|err)\] /, '')).filter((l) => /^[A-Z_][A-Z0-9_]*=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
       const secrets = [s.auth.tokens.owner, s.auth.tokens.agent, s.auth.tokens.observer].filter(Boolean);
-      const inside = (k: string) => typeof env[k] === 'string' && path.resolve(env[k]!).startsWith(runFolder(jobId));
-      const ok = rep?.status === 'succeeded' && Object.keys(env).length > 0 && !Object.keys(env).some((k) => k.startsWith('PF_')) && !secrets.some((t) => log.includes(t))
-        && inside('HOME') && (inside('TMP') || inside('TMPDIR')) && typeof env.XDG_CACHE_HOME === 'string' && path.resolve(env.XDG_CACHE_HOME!).startsWith(path.join(enginesDir, 'cache'));
+      // INTENDED CHANGE 626c910 (2026-12-02): the engine log download replaces this machine's folders with placeholders, so the
+      // data folder reads `<data>` there. The placeholder is put back before the path checks, which are unchanged (stale proof
+      // step fixed in the final pass, 2026-12-03); the log must also no longer hold the absolute data folder.
+      const dataDir = path.join(work, 'data');
+      const real = (v: string) => (v.startsWith('<data>') ? dataDir + v.slice('<data>'.length) : v);
+      const inside = (k: string) => typeof env[k] === 'string' && path.resolve(real(env[k]!)).startsWith(runFolder(jobId));
+      const ok = rep?.status === 'succeeded' && Object.keys(env).length > 0 && !Object.keys(env).some((k) => k.startsWith('PF_')) && !secrets.some((t) => log.includes(t)) && !log.includes(dataDir)
+        && inside('HOME') && (inside('TMP') || inside('TMPDIR')) && typeof env.XDG_CACHE_HOME === 'string' && path.resolve(real(env.XDG_CACHE_HOME!)).startsWith(path.join(enginesDir, 'cache'));
       record(ENGINES_PROOF_CHECKS[9], ok, { status: rep?.status, names: Object.keys(env).sort(), HOME: env.HOME, XDG_CACHE_HOME: env.XDG_CACHE_HOME });
     });
 
