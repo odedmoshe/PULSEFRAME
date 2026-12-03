@@ -331,7 +331,7 @@ export const api = {
   // ----- «גרסה לכל קהל» (wave 8 audiences; apps/server/src/audiences/routes.ts): 501 audience_not_built until built -----
   audienceChanges: (projectId: string, variantId: string) => call<AudienceChanges>(`/projects/${projectId}/variants/${encodeURIComponent(variantId)}/audience`),
   // ----- «למדו אותי פעם אחת» (wave 8 teach): the lesson of one clip, the owner's own session only (501 teach_not_built until built) -----
-  deriveLesson: (projectId: string, clipId: string) => call<DerivedLessonView>(`/projects/${projectId}/clips/${encodeURIComponent(clipId)}/lesson`),
+  deriveLesson: (projectId: string, clipId: string, signal?: AbortSignal) => call<DerivedLessonView>(`/projects/${projectId}/clips/${encodeURIComponent(clipId)}/lesson`, signal ? { signal } : undefined),
   markJoinHeard: (projectId: string, assetId: string, heard: boolean) => call<unknown>(`/projects/${projectId}/assets/${encodeURIComponent(assetId)}/music-join/heard`, json({ heard })),
   // ----- «כלים מוקלטים» (wave 7 instruments; apps/server/src/instruments/routes.ts) -----
   musicKits: () => call<{ kits: MusicKitStatus[] }>('/music/kits'),

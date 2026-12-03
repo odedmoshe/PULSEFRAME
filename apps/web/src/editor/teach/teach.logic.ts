@@ -5,7 +5,7 @@
  * can pass a labelled stand-in while the lesson routine is not merged; the product always passes core's.
  */
 import * as T from '@pulseframe/time';
-import { EFFECTS, LESSON_LIMITS, lessonArgsOf, planApplyLesson, type ApplyLessonArgs, type DerivedLesson, type LessonPlan, type ProjectDocument } from '@pulseframe/core';
+import { EFFECTS, findClip, LESSON_LIMITS, lessonArgsOf, planApplyLesson, type ApplyLessonArgs, type DerivedLesson, type LessonPlan, type ProjectDocument } from '@pulseframe/core';
 import { translateRefusal } from '@pulseframe/i18n';
 import { ApiFailure } from '../../api.ts';
 
@@ -14,6 +14,15 @@ export type Lang = 'he' | 'en';
 /** The chip's clip: the owner's own session, exactly one selected clip, the main version (no format viewed). Null otherwise. */
 export function chipClipId(s: { actor: string | null; selection: readonly string[]; viewVariantId: string | null }): string | null {
   return s.actor === 'user:local' && s.selection.length === 1 && !s.viewVariantId ? s.selection[0]! : null;
+}
+/**
+ * The clip whose lesson the chip asks for: chipClipId, and only while the current document still holds that clip. A selection can
+ * name a clip an undo has just removed (the undo's own revision event names the clip, which used to ask the server again and log a
+ * 404 in the browser console — final audit F3a); a clip the document no longer holds is never asked for.
+ */
+export function lessonClipId(s: { actor: string | null; selection: readonly string[]; viewVariantId: string | null; doc: ProjectDocument | null }): string | null {
+  const id = chipClipId(s);
+  return id && s.doc && findClip(s.doc, id) ? id : null;
 }
 /** The clip and the clips linked to it (its sound or picture partner): a revision that names one of them can change its lesson. */
 export function clipAndPartners(doc: ProjectDocument | null, clipId: string): string[] {
