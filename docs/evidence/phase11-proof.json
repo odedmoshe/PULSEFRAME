@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-02T22:45:28.627Z",
+  "ranAt": "2026-12-03T03:58:42.724Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
@@ -189,7 +189,7 @@
           "said": "הוחלפו: 12 · נשארו כי נערכו ידנית: 1",
           "offered": 0,
           "over": 2,
-          "revision": 23
+          "revision": 24
         },
         "withDefaultDelete": {
           "deleteOps": [
