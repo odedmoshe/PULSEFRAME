@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-11-26T07:09:59.066Z",
+  "ranAt": "2026-12-03T04:56:57.551Z",
   "result": "PASS",
   "passed": 28,
   "failed": 0,
   "blocked": 0,
   "total": 28,
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "webgpu": "present (on this Linux container it is a software adapter, as in proof:gpu)"
   },
@@ -122,9 +122,9 @@
       "name": "SHA-256 of the canonical apply_take args: equal across two server dry runs and the browser view",
       "status": "pass",
       "detail": {
-        "browser": "3aee621d38031833e7c1c85233c34abcddb45a27401585615a37a2eaf4c2e654",
-        "server1": "3aee621d38031833e7c1c85233c34abcddb45a27401585615a37a2eaf4c2e654",
-        "server2": "3aee621d38031833e7c1c85233c34abcddb45a27401585615a37a2eaf4c2e654"
+        "browser": "5fc97ef5d41b04bb39dc90bd596be00ac5e6d5504d5d0b078300f4e9fa6e4530",
+        "server1": "5fc97ef5d41b04bb39dc90bd596be00ac5e6d5504d5d0b078300f4e9fa6e4530",
+        "server2": "5fc97ef5d41b04bb39dc90bd596be00ac5e6d5504d5d0b078300f4e9fa6e4530"
       }
     },
     {
@@ -144,11 +144,11 @@
       "name": "undo (Ctrl+Z in the editor): the document hash equals the one before the take; redo (Ctrl+Shift+Z) equals the one after; Store.replay of that revision equals the stored document",
       "status": "pass",
       "detail": {
-        "before": "57be2051fed00481",
-        "after": "35099b4a7bc7550f",
-        "undone": "57be2051fed00481",
-        "redone": "35099b4a7bc7550f",
-        "replay": "35099b4a7bc7550f"
+        "before": "dd699ff57fd59230",
+        "after": "b65384e4b71201a7",
+        "undone": "dd699ff57fd59230",
+        "redone": "b65384e4b71201a7",
+        "replay": "b65384e4b71201a7"
       }
     },
     {
@@ -409,33 +409,33 @@
         "rows": [
           {
             "pad": 0,
-            "down": 2.0317,
-            "clock": 2.0322350000059606,
-            "diffMs": -0.5
+            "down": 2.0285,
+            "clock": 2.0301929999999997,
+            "diffMs": -1.7
           },
           {
             "pad": 1,
-            "down": 2.3148,
-            "clock": 2.3325300000059603,
-            "diffMs": -17.7
+            "down": 2.2889,
+            "clock": 2.2937655,
+            "diffMs": -4.9
           },
           {
             "pad": 2,
-            "down": 2.5917,
-            "clock": 2.5919316666666665,
-            "diffMs": -0.2
+            "down": 2.5561,
+            "clock": 2.5571191666666664,
+            "diffMs": -1
           },
           {
             "pad": 3,
-            "down": 2.8558,
-            "clock": 2.8567053333303534,
-            "diffMs": -0.9
+            "down": 2.8226,
+            "clock": 2.8326396666674114,
+            "diffMs": -10
           },
           {
             "pad": 5,
-            "down": 3.132,
-            "clock": 3.132603666675607,
-            "diffMs": -0.6
+            "down": 3.0937,
+            "clock": 3.099758166664432,
+            "diffMs": -6.1
           }
         ]
       }
@@ -457,21 +457,21 @@
       "detail": {
         "hits": 200,
         "runsMs": [
-          11.9,
-          11.6,
-          12.4,
-          9.2,
-          12.1,
-          17.4,
-          13.1,
-          18.3,
-          12.5,
-          15
+          14,
+          12.7,
+          11.7,
+          21.8,
+          13.6,
+          19.9,
+          11.2,
+          14.2,
+          13.5,
+          10.6
         ],
-        "warmupMs": 14.4,
-        "slowestMs": 18.3,
+        "warmupMs": 16.8,
+        "slowestMs": 21.8,
         "budgetMs": 33.33,
-        "machine": "Intel(R) Xeon(R) Processor @ 2.30GHz ×4",
+        "machine": "Intel(R) Xeon(R) Processor @ 2.10GHz ×4",
         "note": "one sample of this machine, under whatever else ran on it; not a general claim"
       }
     },
@@ -883,7 +883,7 @@
       "name": "the camera overlay from the keyboard (+ to zoom, Enter, Shift+→ while filming at half speed, Enter): a review with the confirm saying the framing outside the range stays, nothing written while filming, accept = one transaction (history lists its op once: replace_clip_keyframes) that keyed x, y and scale",
       "status": "pass",
       "detail": {
-        "confirm": "הצילום יחליף 30 נקודות מפתח של מיקום וגודל בטווח שצולם. המסגור מחוץ לטווח נשאר כמו שהוא. אפשר לבטל בבת אחת. נקודות מפתח חדשות: 12",
+        "confirm": "הצילום יחליף 36 נקודות מפתח של מיקום וגודל בטווח שצולם. המסגור מחוץ לטווח נשאר כמו שהוא. אפשר לבטל בבת אחת. נקודות מפתח חדשות: 13",
         "revisions": 1,
         "ops": [
           "replace_clip_keyframes"
@@ -891,15 +891,15 @@
         "keys": [
           {
             "p": "x",
-            "keys": 34
+            "keys": 33
           },
           {
             "p": "y",
-            "keys": 34
+            "keys": 33
           },
           {
             "p": "scale",
-            "keys": 34
+            "keys": 33
           }
         ],
         "errors": []
@@ -911,7 +911,7 @@
     "beatAnalysis": {
       "analysedBeats": 79,
       "generatedBeats": 79,
-      "bpm": 120.19,
+      "bpm": null,
       "worstDistanceToAGeneratedBeatSeconds": 0.01
     },
     "q1": {
@@ -1122,21 +1122,21 @@
     "n1LivePath": {
       "hits": 200,
       "runsMs": [
-        11.9,
-        11.6,
-        12.4,
-        9.2,
-        12.1,
-        17.4,
-        13.1,
-        18.3,
-        12.5,
-        15
+        14,
+        12.7,
+        11.7,
+        21.8,
+        13.6,
+        19.9,
+        11.2,
+        14.2,
+        13.5,
+        10.6
       ],
-      "warmupMs": 14.4,
-      "slowestMs": 18.3,
+      "warmupMs": 16.8,
+      "slowestMs": 21.8,
       "budgetMs": 33.33,
-      "machine": "Intel(R) Xeon(R) Processor @ 2.30GHz ×4",
+      "machine": "Intel(R) Xeon(R) Processor @ 2.10GHz ×4",
       "note": "one sample of this machine, under whatever else ran on it; not a general claim"
     },
     "F1": {
