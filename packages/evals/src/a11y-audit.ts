@@ -1691,7 +1691,7 @@ async function main() {
   report.result = report.findings === 0 ? 'NO FINDINGS (heuristic)' : 'FINDINGS';
   report.viewport = `${VW}x${VH}`; report.languages = LANGS;
   fs.writeFileSync(process.env.PF_A11Y_EVIDENCE ?? path.join(root, 'docs/evidence/a11y-audit.json'), JSON.stringify(report, null, 2) + '\n');
-  console.log(`a11y audit: ${report.result}, ${report.findings} finding(s) (${lintTotal} from the visual lint). Evidence: docs/evidence/a11y-audit.json`);
+  console.log(`a11y audit: ${report.result}, ${report.findings} finding(s) (${lintTotal} from the visual lint). Evidence: ${process.env.PF_A11Y_EVIDENCE ?? 'docs/evidence/a11y-audit.json'}`);
   for (const r of report.runs) for (const st of r.states ?? []) if (stateFindings(st)) console.log(`  [${r.uiLanguage} ${r.theme}] state ${st.state}:`, JSON.stringify({ unnamed: st.unnamed.slice(0, 6), lowContrast: st.lowContrast.slice(0, 6), tabIssues: st.tabIssues.slice(0, 6), noFocusRing: st.noFocusRing.slice(0, 6), startsInside: st.startsInside, leftDialog: st.tabStepsThatLeftTheDialog, closed: st.closed, focusReturned: st.focusReturned, shown: st.shown, formatSelected: st.formatSelected }));
   for (const r of report.runs) { console.log(`  [${r.uiLanguage} ${r.theme}] unnamed:`, r.unnamed.slice(0, 12)); console.log(`  [${r.uiLanguage} ${r.theme}] low contrast:`, r.lowContrast.slice(0, 12)); console.log(`  [${r.uiLanguage} ${r.theme}] no focus ring:`, r.focus.missing.slice(0, 12)); }
   if (process.env.PF_A11Y_STRICT === '1' && report.findings > 0) process.exitCode = 1;
