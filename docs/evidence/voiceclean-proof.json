@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-02T23:13:31.276Z",
+  "ranAt": "2026-12-03T04:53:57.218Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cores": 4,
     "gpu": "none"
@@ -61,11 +61,11 @@
           {
             "op": "clean_voice",
             "args": {
-              "clipId": "clp_de8b53a4690",
+              "clipId": "clp_38b5abedfc0",
               "includeLinked": false,
               "strength": 0.6,
               "profile": "KtKlLDL6M1NiOZO3PRPiPkPjPdPYPPPEPAO_PDPOPhP5QWQ3",
-              "source": "ast_6533df1e9c0",
+              "source": "ast_9a5fd84daf0",
               "mainsHz": "50"
             }
           }
@@ -231,11 +231,11 @@
         ],
         "weakestNormalisedCorrelation": 0.981,
         "cleanVoice": {
-          "clipId": "clp_cb29b86e610",
+          "clipId": "clp_ff1fb281150",
           "includeLinked": false,
           "strength": 0.6,
           "profile": "F9F8GiLyMyNkOQO1PPPiPqPpPkPYPNPFO_O-PEPOPhP5QWQ4",
-          "source": "ast_50d8c29df70",
+          "source": "ast_a560e02d340",
           "mainsHz": "50"
         }
       }
@@ -246,19 +246,19 @@
       "detail": [
         {
           "effects": "cleanup.dehum",
-          "realtime": 152
+          "realtime": 206
         },
         {
           "effects": "cleanup.denoise",
-          "realtime": 54
+          "realtime": 47
         },
         {
           "effects": "cleanup.speech",
-          "realtime": 91
+          "realtime": 109
         },
         {
           "effects": "cleanup.dehum + cleanup.denoise + cleanup.speech",
-          "realtime": 34
+          "realtime": 29
         }
       ]
     },
@@ -334,19 +334,19 @@
         "machineLoad": {
           "cores": 4,
           "loadAverageBefore": [
-            5.53,
-            8.21,
-            9.07
+            1.67,
+            2.23,
+            3
           ],
           "loadAverageAfter": [
-            6.18,
-            7.89,
-            8.91
+            1.45,
+            2.09,
+            2.91
           ]
         },
         "comparedRun": {
           "fxVoices": 4,
-          "fxPrimeMs": 170,
+          "fxPrimeMs": 143,
           "fxLateStarts": 0,
           "fxLateSkips": 0,
           "firstWindowAtSeconds": -0.12
@@ -430,7 +430,7 @@
           }
         ],
         "prime": {
-          "fxPrimeMs": 299,
+          "fxPrimeMs": 381,
           "fxPrimeTimedOut": false,
           "fxLateStarts": 0
         },
@@ -444,8 +444,8 @@
           },
           "bypassed": {
             "fxVoices": 0,
-            "longTaskMs": 636,
-            "longTasks": 9
+            "longTaskMs": 0,
+            "longTasks": 0
           }
         }
       }
@@ -551,11 +551,11 @@
         {
           "op": "clean_voice",
           "args": {
-            "clipId": "clp_de8b53a4690",
+            "clipId": "clp_38b5abedfc0",
             "includeLinked": false,
             "strength": 0.6,
             "profile": "KtKlLDL6M1NiOZO3PRPiPkPjPdPYPPPEPAO_PDPOPhP5QWQ3",
-            "source": "ast_6533df1e9c0",
+            "source": "ast_9a5fd84daf0",
             "mainsHz": "50"
           }
         }
@@ -709,30 +709,30 @@
       ],
       "weakestNormalisedCorrelation": 0.981,
       "cleanVoice": {
-        "clipId": "clp_cb29b86e610",
+        "clipId": "clp_ff1fb281150",
         "includeLinked": false,
         "strength": 0.6,
         "profile": "F9F8GiLyMyNkOQO1PPPiPqPpPkPYPNPFO_O-PEPOPhP5QWQ4",
-        "source": "ast_50d8c29df70",
+        "source": "ast_a560e02d340",
         "mainsHz": "50"
       }
     },
     "C6": [
       {
         "effects": "cleanup.dehum",
-        "realtime": 152
+        "realtime": 206
       },
       {
         "effects": "cleanup.denoise",
-        "realtime": 54
+        "realtime": 47
       },
       {
         "effects": "cleanup.speech",
-        "realtime": 91
+        "realtime": 109
       },
       {
         "effects": "cleanup.dehum + cleanup.denoise + cleanup.speech",
-        "realtime": 34
+        "realtime": 29
       }
     ],
     "C8": {
@@ -792,19 +792,19 @@
       "machineLoad": {
         "cores": 4,
         "loadAverageBefore": [
-          5.53,
-          8.21,
-          9.07
+          1.67,
+          2.23,
+          3
         ],
         "loadAverageAfter": [
-          6.18,
-          7.89,
-          8.91
+          1.45,
+          2.09,
+          2.91
         ]
       },
       "comparedRun": {
         "fxVoices": 4,
-        "fxPrimeMs": 170,
+        "fxPrimeMs": 143,
         "fxLateStarts": 0,
         "fxLateSkips": 0,
         "firstWindowAtSeconds": -0.12
@@ -888,7 +888,7 @@
         }
       ],
       "prime": {
-        "fxPrimeMs": 299,
+        "fxPrimeMs": 381,
         "fxPrimeTimedOut": false,
         "fxLateStarts": 0
       },
@@ -902,8 +902,8 @@
         },
         "bypassed": {
           "fxVoices": 0,
-          "longTaskMs": 636,
-          "longTasks": 9
+          "longTaskMs": 0,
+          "longTasks": 0
         }
       }
     },
@@ -913,42 +913,42 @@
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 29.2
+        "chromiumMs": 17.6
       },
       {
         "type": "cleanup.dehum",
         "params": "{\"mainsHz\":\"60\",\"harmonics\":8,\"width\":1}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 31.1
+        "chromiumMs": 22.5
       },
       {
         "type": "cleanup.denoise",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 102.6
+        "chromiumMs": 49
       },
       {
         "type": "cleanup.denoise",
         "params": "{\"reductionDb\":30,\"sensitivityDb\":10,\"profile\":\"MgMgMgMgMgMgMgMgMgMgMgMgMgMgMgMg",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 94.4
+        "chromiumMs": 37
       },
       {
         "type": "cleanup.speech",
         "params": "{}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 120.2
+        "chromiumMs": 36.8
       },
       {
         "type": "cleanup.speech",
         "params": "{\"lowCutHz\":150,\"presence\":1,\"levelDb\":15,\"targetDb\":-12,\"ceilingDb\":-6}",
         "maxAbsDiff": 0,
         "bitEqual": true,
-        "chromiumMs": 43.5
+        "chromiumMs": 30.1
       }
     ]
   }

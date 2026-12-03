@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-02T19:56:55.499Z",
+  "when": "2026-12-03T04:52:37.374Z",
   "checks": 23,
   "failed": 0,
   "skipped": 1,
@@ -74,7 +74,7 @@
           "docs/evidence/engines-proof/check2-wave-1.png",
           "docs/evidence/engines-proof/check2-wave-2.png"
         ],
-        "seconds": 1,
+        "seconds": 0.4,
         "note": "stills written for the integrator to look at; nobody has looked at them"
       }
     },
@@ -119,7 +119,7 @@
         "status": "succeeded",
         "opaquePixelsFrame10": 2708,
         "opaqueInLowerBox": 2708,
-        "runFolderPath": "/tmp/pf-engines-proof-6armjp/data/מנועים עם רווח",
+        "runFolderPath": "/tmp/pf-engines-proof-fWYQRp/data/מנועים עם רווח",
         "stills": [
           "docs/evidence/engines-proof/check4-ass-0.png",
           "docs/evidence/engines-proof/check4-ass-1.png",
@@ -137,8 +137,8 @@
           "status": "applied",
           "revision": 10
         },
-        "pictureAsset": "ast_9c5dec56060",
-        "soundAsset": "ast_9c5dec56060",
+        "pictureAsset": "ast_1600f343af0",
+        "soundAsset": "ast_1600f343af0",
         "linked": true
       }
     },
@@ -148,7 +148,7 @@
       "numbers": {
         "failure": "engine_exit",
         "tailLines": 20,
-        "logSha256": "sha256:589357a3ee9fd05b4ed25ee27a2e24ee4dbe9e2a85c16cea4fcefb11a79150fd",
+        "logSha256": "sha256:37c75d7c8fbcd5bbdc08fbecae78c36837602574e1a40c4745c5183531e8ed3e",
         "pinned": true,
         "revisionUnchanged": true
       }
@@ -185,13 +185,13 @@
       "pass": true,
       "numbers": {
         "failure": "engine_timeout",
-        "ms": 5290,
+        "ms": 5045,
         "pidJson": {
-          "pid": 6251,
-          "startTime": "684197",
+          "pid": 4860,
+          "startTime": "1763763",
           "platform": "linux"
         },
-        "grandchild": 6253,
+        "grandchild": 4861,
         "grandchildAlive": false,
         "pidInJobRow": true,
         "note": "one timing sample on this machine"
@@ -233,8 +233,8 @@
           "USERPROFILE",
           "XDG_CACHE_HOME"
         ],
-        "HOME": "/tmp/pf-engines-proof-6armjp/data/מנועים עם רווח/runs/job_p0UEDhNzOcA/home",
-        "XDG_CACHE_HOME": "/tmp/pf-engines-proof-6armjp/data/מנועים עם רווח/cache/test.stand-in"
+        "HOME": "<data>/מנועים עם רווח/runs/job_5GHdVGtlBn0/home",
+        "XDG_CACHE_HOME": "<data>/מנועים עם רווח/cache/test.stand-in"
       }
     },
     {
@@ -252,7 +252,7 @@
       "numbers": {
         "status": "failed",
         "failure": "engine_restarted",
-        "pid": 6660,
+        "pid": 4875,
         "alive": false,
         "attempt": 0
       }
@@ -282,15 +282,15 @@
           "Proof song by Nobody, CC BY-NC 4.0"
         ],
         "nonCommercial": [
-          "ast_a1e2610d7b0"
+          "ast_de3c1cc2840"
         ],
         "archiveOmits": [
-          "ast_a1e2610d7b0",
-          "ast_a98300f4980"
+          "ast_8c7e09e9430",
+          "ast_de3c1cc2840"
         ],
         "relation": {
           "kind": "untimed",
-          "viaAssetId": "ast_a1e2610d7b0"
+          "viaAssetId": "ast_de3c1cc2840"
         }
       }
     },
@@ -341,10 +341,10 @@
       "numbers": {
         "status": "succeeded",
         "images": 3,
-        "logLines": 33,
+        "logLines": 32,
         "next": null,
         "argvInLog": true,
-        "otherAgent": "{\"error\":{\"code\":\"engine_not_yours\",\"message\":\"this run was started by another credential\",\"details\":{\"jobId\":\"job_zTUJr"
+        "otherAgent": "{\"error\":{\"code\":\"engine_not_yours\",\"message\":\"this run was started by another credential\",\"details\":{\"jobId\":\"job_YaEro"
       }
     },
     {
