@@ -464,7 +464,7 @@ const checks: GradeProofPart['checks'] = {
     const trend = run('trend-baseline.ts', ['--check']);
     const gpu = run('gpu-proof.ts');
     const fails = gpu.out.split('\n').filter((l) => /^\s*FAIL\s/.test(l));
-    const total = /GPU proof (?:FAILED|passed)[^0-9]*(\d+)\/(\d+)/.exec(gpu.out);
+    const total = /GPU proof (?:FAILED|PASSED|BLOCKED)[^0-9]*(\d+)\/(\d+)/.exec(gpu.out); // proof step corrected (final audit F2): the summary is upper case, and BLOCKED when only the shuttle check was blocked by load (exit 2)
     const SHUTTLE = /^\s*FAIL\s+Strobes together, in the editor shuttled at 8x/;
     const shuttleOnly = fails.length > 0 && fails.every((l) => SHUTTLE.test(l));
     const verdictOf = (l: string) => /"verdict":"([^"]*)"/.exec(l)?.[1] ?? null;

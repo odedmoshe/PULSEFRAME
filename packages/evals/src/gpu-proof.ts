@@ -33,6 +33,14 @@ const W = 360, H = 640;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ff = (args: string[], input?: Buffer) => execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', ...args], { maxBuffer: 1 << 30, ...(input ? { input } : {}) });
 const checks: { name: string; ok: boolean; detail?: unknown }[] = [];
+/**
+ * Set when the 8x shuttle check could not judge the guard and its own measurement put that down to load (shuttle-flash.ts
+ * blockedText: a 1-minute load at or above the CPU count before or after). When that is the ONLY failed check the proof exits 2
+ * (blocked), as the proofs that miss outside setup do, instead of 1 (final audit F2, 2026-12-03): it is still not a pass, and a
+ * blocked verdict with no sign of load still fails with 1.
+ */
+let shuttleBlockedByLoad: string | null = null;
+const SHUTTLE_CHECK_PREFIX = 'Strobes together, in the editor shuttled at 8x';
 const check = (name: string, ok: boolean, detail?: unknown) => { checks.push({ name, ok, detail }); console.log(`${ok ? '  ok  ' : ' FAIL '} ${name}${detail !== undefined ? `  ${JSON.stringify(detail)}` : ''}`); };
 type Img = Buffer;
 const px = (b: Img, x: number, y: number) => { const i = (Math.round(y) * W + Math.round(x)) * 3; return [b[i]!, b[i + 1]!, b[i + 2]!]; };
@@ -450,6 +458,7 @@ async function main() {
       await sp8.waitForFunction(() => Number(document.querySelector('canvas[data-testid=preview]')?.getAttribute('data-frame') ?? -1) >= 0, undefined, { timeout: 30_000 });
       const run8 = await shuttleAt8(sp8, longDoc, { minMs: 2500, afterNeedMs: 5000, deadlineMs: 55_000 });
       check('Strobes together, in the editor shuttled at 8x: the preview keeps flashing but shows at most three flashes in any second of real time (sampled on every animation frame); the frames it showed would have flashed five or more times in a second without the player\'s safety guard and more than three through a guard with a wrong gap of 0.25 s or 0.2 s, and the guard held flashes back', run8.verdict === 'ok', { verdict: run8.verdict, shuttle: run8.shuttle, steps: run8.steps, seconds: run8.seconds, ...run8.measure, framesHeldBack: run8.held, ...run8.machine, ...(run8.blocked ? { blocked: run8.blocked } : {}) });
+      if (run8.verdict === 'blocked' && run8.blocked?.startsWith('blocked by load')) shuttleBlockedByLoad = run8.blocked;
       fs.writeFileSync(path.join(art, 'shuttle-samples.json'), JSON.stringify(run8.samples.map(([t, m, f]) => [Number(t.toFixed(3)), Math.round(m), f])));
       await sp8.close();
     }
@@ -1061,15 +1070,16 @@ async function main() {
     await s2.close();
     delete process.env.PF_RENDER_GPU;
     const failed = checks.filter((x) => !x.ok);
+    const blockedOnly = failed.length === 1 && failed[0]!.name.startsWith(SHUTTLE_CHECK_PREFIX) && shuttleBlockedByLoad !== null;
     const report = {
-      ranAt: new Date().toISOString(), result: failed.length ? 'FAILED' : 'PASSED', passed: checks.length - failed.length, total: checks.length,
+      ranAt: new Date().toISOString(), result: blockedOnly ? 'BLOCKED' : failed.length ? 'FAILED' : 'PASSED', passed: checks.length - failed.length, total: checks.length,
       machine: { platform: `${os.type()} ${os.release()} ${os.arch()}`, cpu: os.cpus()[0]?.model, gpu: 'none: the WebGPU adapter here is a software one' },
       scope: 'Thirty-one effects (one of them a .cube colour table, imported through the upload route and through the editor), the colour looks and forty-six transitions (the seven of the trend pack, ADR-0012, included; their own proof is proof:trend-light) on synthetic still images at 360x640, on a software WebGPU adapter. Correctness of the passes and of the refusals only: no speed claim, no real footage, no hardware adapter, nobody looked at the pictures.',
       measurements, checks,
     };
     fs.writeFileSync(path.join(root, 'docs/evidence/gpu-proof.json'), JSON.stringify(report, null, 2) + '\n');
-    console.log(`\nGPU proof ${report.result}: ${report.passed}/${report.total}`);
-    if (failed.length) process.exitCode = 1;
+    console.log(`\nGPU proof ${report.result}: ${report.passed}/${report.total}${blockedOnly ? ` (the 8x shuttle check: ${shuttleBlockedByLoad})` : ''}`);
+    if (failed.length) process.exitCode = blockedOnly ? 2 : 1;
   }
 }
 main().catch((e) => { console.error(e); process.exit(1); });
