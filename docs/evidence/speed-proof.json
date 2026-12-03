@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-02T22:36:59.844Z",
+  "ranAt": "2026-12-03T04:04:02.812Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
@@ -58,7 +58,7 @@
       "name": "set_clip_speed 2: one transaction halves the clip (120 → 60 frames) and its linked sound together, source span unchanged",
       "ok": true,
       "detail": {
-        "revision": 3
+        "revision": 4
       }
     },
     {
@@ -130,7 +130,7 @@
       "name": "freeze_frame at timeline frame 45 for 30 frames: the export has 150 frames — 0..44 play, 45..74 all show source frame 45, 75..149 continue from 45 — every frame read from its barcode; a title crossing the point stays up through the hold",
       "ok": true,
       "detail": {
-        "revision": 3,
+        "revision": 4,
         "frames": 150,
         "mismatched": [],
         "around": [
@@ -291,7 +291,7 @@
       "ok": true,
       "detail": {
         "headline": "אין מקום פנוי ברצועה",
-        "detail": "הטווח תפוס על ידי קליפ אחר באותה רצועה",
+        "detail": "הטווח תפוס על ידי קליפ אחר באותה רצועה. אפשר להניח במקום פנוי או ברצועה אחרת, או להזיז קודם את הקליפ השני",
         "detailDir": "rtl",
         "pageDir": "rtl",
         "unchanged": true
