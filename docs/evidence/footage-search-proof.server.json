@@ -1,5 +1,5 @@
 {
- "when": "2026-12-02T20:27:52.341Z",
+ "when": "2026-12-03T04:31:28.441Z",
  "aBuilt": true,
  "evidence": {
   "core": "builder A (real)",
@@ -60,7 +60,7 @@
   },
   "S8": {
    "canceledAfterBatches": 1,
-   "exportMs": 1504,
+   "exportMs": 1501,
    "batchesAfterExport": 1
   },
   "S11": {
@@ -112,9 +112,9 @@
   },
   "S15": {
    "scanLabels": [
-    "local.search.picture scan prj_LUuhWpJ84Lw"
+    "local.search.picture scan prj_H4UCdl6zl0I"
    ],
-   "toolMs": 375,
+   "toolMs": 358,
    "queryDuringScan": "busy"
   },
   "S16": {
