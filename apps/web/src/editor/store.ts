@@ -270,7 +270,7 @@ const readPathOn = () => { try { return localStorage.getItem(MOTION_PATH_KEY) !=
 const readFastExport = () => { try { return localStorage.getItem(FAST_EXPORT_KEY) === '1'; } catch { return false; } };
 const readPlaySharpness = (): PlaySharpness => { try { return parsePlaySharpness(localStorage.getItem(PLAY_SHARPNESS_KEY)); } catch { return 'smooth'; } };
 /** A place the ride bar can ask the editor to show: a tab of the inspector, or a gallery (RideBar.tsx, Inspector.tsx). */
-export type PanelTarget = 'speed' | 'animation' | 'effects' | 'transition' | 'transitions-gallery' | 'sound' | 'replace';
+export type PanelTarget = 'speed' | 'animation' | 'effects' | 'transition' | 'transitions-gallery' | 'sound' | 'replace' | 'subject';
 /** The tabs of the effects gallery that can be asked for from outside it. */
 export type GalleryTab = 'effects' | 'looks' | 'transitions' | 'text' | 'motion';
 /**

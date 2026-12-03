@@ -74,6 +74,8 @@ export function panelTab(target: PanelTarget, kind: string): ObjectTab | null {
     case 'transition': return 'transition';
     case 'sound': return 'audio';
     case 'replace': return kind === 'sound' ? 'beat' : 'basic';
+    // «מאחורי הדמות» of a title or a drawing is on its Place tab, the subject of a picture on its Mask tab (InspectorObject.tsx)
+    case 'subject': return kind === 'text' || kind === 'drawn' ? 'place' : kind === 'video' || kind === 'image' ? 'mask' : null;
     default: return null;
   }
 }
@@ -81,6 +83,8 @@ export function panelTab(target: PanelTarget, kind: string): ObjectTab | null {
 const PANEL_FOCUS: Partial<Record<PanelTarget, string>> = {
   speed: '[data-testid=clip-speed]', animation: '[data-testid=text-animation], [data-testid=animate-controls]', transition: '[data-testid=transition-type], [data-testid=transition-controls]',
   replace: '[data-testid=replace-media-block]', sound: '[data-testid=insp-panel-audio]',
+  // the format view's row (SubjectRow, at the top of the clip page) first, else the selected clip's «מאחורי הדמות» block
+  subject: '[data-testid=subject-row], [data-testid=behind-section], [data-testid=behind-subject-section]',
 };
 /** Opens the closed section around `el` (its toggle), scrolls it into view and moves the focus to its first control. */
 /** Scroll the control (or the first control inside it) into view and focus it, now: the caller has made sure it is shown (see the layout effect in Inspector). */

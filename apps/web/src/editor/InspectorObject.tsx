@@ -835,7 +835,7 @@ function EffectsTab({ clip, look }: PanelProps) {
 }
 
 /** «מאחורי הדמות» (wave 8 behind) is shown only when the editor's blocks and both halves of the engine are built: no dead toggle. */
-const BEHIND_ON = BEHIND_UI_BUILT && BEHIND_GRAPH_BUILT && BEHIND_COVERAGE_BUILT;
+export const BEHIND_ON = BEHIND_UI_BUILT && BEHIND_GRAPH_BUILT && BEHIND_COVERAGE_BUILT;
 function MaskTab({ clip }: PanelProps) {
   const { state } = useEditorState();
   const S = INSPECTOR_STRINGS[state.lang];
