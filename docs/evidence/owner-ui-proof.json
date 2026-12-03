@@ -1,9 +1,9 @@
 {
-  "ranAt": "2026-11-26T05:59:00.100Z",
+  "ranAt": "2026-12-03T02:17:20.207Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "gpu": "none"
   },
@@ -59,7 +59,7 @@
         "backupShown": true,
         "backupTwo": true,
         "backupOnDisk": true,
-        "backupLast": "11/26/2026, 5:58:57 AM"
+        "backupLast": "3.12.2026, 2:17:16"
       }
     },
     {

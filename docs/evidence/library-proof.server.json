@@ -1,5 +1,5 @@
 {
- "when": "2026-11-26T15:16:43.218Z",
+ "when": "2026-12-03T00:38:38.856Z",
  "rasteriser": true,
  "evidence": {
   "1": {
@@ -131,7 +131,7 @@
    }
   },
   "11": {
-   "libraryAnswers": 58,
+   "libraryAnswers": 59,
    "svgAnswers": 0
   },
   "16": {
@@ -153,9 +153,9 @@
   "18": {
    "rows": 600000,
    "problems": [],
-   "indexMs": 29840,
-   "queryMs": 352,
-   "prefixQueryMs": 1623,
+   "indexMs": 19391,
+   "queryMs": 132,
+   "prefixQueryMs": 828,
    "firstPage": 50,
    "note": "one sample, recorded, not gated"
   },

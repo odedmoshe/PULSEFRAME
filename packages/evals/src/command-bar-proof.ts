@@ -346,6 +346,9 @@ async function main() {
           det.push({ text, browser: v.planHash, node: np.kind === 'plan' ? np.planHash : np.kind, same: np.kind === 'plan' && np.planHash === v.planHash });
           const shownOps = v.lastPlan?.ops as OpCall[];
           const live = v.live;
+          // transitions_all: the cuts as they stand before the commit (every clip of the still's track but the first, in time order)
+          const trackOfImg = Object.values(stored(p.pid).doc.sequences).flatMap((q) => q.tracks).find((t) => t.clips.some((c) => c.id === p.img));
+          const cutsBefore = trackOfImg ? [...trackOfImg.clips].sort((a, b) => T.cmp(a.start, b.start)).slice(1).map((c) => c.id) : [];
           await page.keyboard.press('Enter');
           await page.getByTestId('palette-dialog').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
           const committed = await waitRev(p.pid, rev0 + 1);
@@ -373,9 +376,18 @@ async function main() {
           Object.assign(row, { ops: rowOps.length, steps: v.steps.length, notes: v.notes.map((n) => n.code), shownIsRun: same, oneTransaction: one, label: row1?.label, focusBack, liveBefore: live, announced: toast.find((t) => /בוצע|Done/.test(t)) ?? null, undo: undone && hU === h0, redo: redone && hR === h1, replayOk });
           ok &&= same && one && focusBack && undone && hU === h0 && redone && hR === h1 && replayOk && v.steps.length === rowOps.length && toast.some((t) => (lang === 'he' ? /^בוצע: /.test(t) : /^Done: /.test(t)));
           if (e.intent === 'transitions_all') {
+            // INTENDED CHANGE (4d84225, audit X2, 2026-12-02; stale proof step fixed in the final pass): the cut after the clip without
+            // spare material (c4 → the still) is no longer left out and named; every cut gets a set_transition with makeRoom (the
+            // previous clip's end is trimmed in the same transaction). Checked as strictly as before: exactly one call per cut of the
+            // track as it stood before the commit (after the earlier examples split c2 and ripple-deleted c1), the still's cut among
+            // them, each with makeRoom, no skipped note, and after redo the still's clip holds its transition.
             const skipped = v.notes.find((n) => n.code === 'skipped_no_handle');
             row.skipped = skipped?.text ?? null;
-            ok &&= rowOps.length >= 2 && !!skipped && skipped.text!.includes(p.still); // the cut after the clip without material is left out and NAMED
+            const targets = rowOps.filter((o) => o.op === 'set_transition' && (o.args as { makeRoom?: boolean }).makeRoom === true).map((o) => (o.args as { clipId: string }).clipId).sort();
+            const imgClip = Object.values(stored(p.pid).doc.sequences).flatMap((q) => q.tracks.flatMap((t) => t.clips)).find((c) => c.id === p.img) as { transition?: unknown } | undefined;
+            row.makeRoomTargets = targets; row.stillHasTransition = !!imgClip?.transition;
+            row.cutsBefore = cutsBefore;
+            ok &&= cutsBefore.length >= 3 && cutsBefore.includes(p.img) && rowOps.length === cutsBefore.length && targets.join() === [...cutsBefore].sort().join() && !skipped && !!imgClip?.transition;
           }
           if (e.intent === 'delete_clip') { row.rippleMovesNote = v.notes.find((n) => n.code === 'ripple_moves')?.text ?? null; ok &&= !!row.rippleMovesNote && !/ 0 /.test(String(row.rippleMovesNote)); }
           if (e.intent === 'add_title') ok &&= shownOps.length === 1 && T.eq((shownOps[0]!.args as { start: T.RationalTime }).start, f(90));

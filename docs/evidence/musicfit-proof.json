@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-02T20:24:57.036Z",
-  "wallSeconds": 373.988,
+  "at": "2026-12-03T04:26:32.465Z",
+  "wallSeconds": 137.073,
   "note": "partial is its own state and is never counted as a pass; nobody here listened: every value is a measurement",
   "summary": {
     "pass": [
@@ -443,8 +443,8 @@
               1
             ],
             "apply": 200,
-            "madeFrom": "ast_1839995bbb0",
-            "copyId": "ast_1839995bbb0"
+            "madeFrom": "ast_3368a722610",
+            "copyId": "ast_3368a722610"
           }
         }
       }
@@ -474,7 +474,7 @@
           "credits_for_description"
         ],
         "exportPlan": 200,
-        "strip": "{\"omit\":[\"sha256:83215cec202035e5f095a132a56f532575ae116bb35a9ab44a5b3605dc4d1c23\",\"sha256:cc88126215b2bdbdc8f4b4701f6a87dad79665eea76afb6fdd389a69a2a332d8\"],\"omitted\":[{\"hash\":\"sha256:83215cec202035e5f095a132a56f532575ae116bb35a9ab44a5b3605dc4d1c23\",\"assetId\":\"ast_7b2edecca10\",\"itemId\":\"mf-proof/so"
+        "strip": "{\"omit\":[\"sha256:83215cec202035e5f095a132a56f532575ae116bb35a9ab44a5b3605dc4d1c23\",\"sha256:cc88126215b2bdbdc8f4b4701f6a87dad79665eea76afb6fdd389a69a2a332d8\"],\"omitted\":[{\"hash\":\"sha256:83215cec202035e5f095a132a56f532575ae116bb35a9ab44a5b3605dc4d1c23\",\"assetId\":\"ast_3d57de28020\",\"itemId\":\"mf-proof/so"
       }
     },
     {
@@ -551,7 +551,7 @@
           110
         ],
         "offGrid": [
-          "clp_a68c8fb5c30"
+          "clp_59f18568480"
         ],
         "off": []
       }
@@ -724,10 +724,10 @@
         "hosts": {
           "status": "pass",
           "measured": {
-            "copyId": "ast_1d1ae94ecc0",
+            "copyId": "ast_6383cc4cdd0",
             "sourceRangeStart": 1,
-            "viaAssetId": "ast_516c2903fd0",
-            "song": "ast_516c2903fd0",
+            "viaAssetId": "ast_3ceb787da80",
+            "song": "ast_3ceb787da80",
             "beatFrame": 40,
             "white": [
               40
@@ -747,7 +747,7 @@
       "status": "pass",
       "measured": {
         "listed": {
-          "clipId": "clp_d17aa0bf090",
+          "clipId": "clp_ff156b193b0",
           "framesFromBeatBefore": 0,
           "framesFromBeatAfter": 2
         },

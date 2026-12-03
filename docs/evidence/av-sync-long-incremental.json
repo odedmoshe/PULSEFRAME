@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-11-26T02:40:08.349Z",
+  "ranAt": "2026-12-03T03:21:56.880Z",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "memoryGiB": 15.7,
     "gpu": "none"
@@ -21,22 +21,22 @@
     "thenTitleAtSeconds": 300
   },
   "times": {
-    "singlePassSeconds": 201.1,
+    "singlePassSeconds": 332.9,
     "singlePassSource": "measured here on the same project, one run",
-    "cleanSegmentedSeconds": 221.5,
-    "incrementalSeconds": 26.1,
-    "cleanOverSingle": 1.101,
-    "incrementalOverClean": 0.118
+    "cleanSegmentedSeconds": 299,
+    "incrementalSeconds": 33.4,
+    "cleanOverSingle": 0.898,
+    "incrementalOverClean": 0.112
   },
   "clean": {
-    "wallSeconds": 221.5,
+    "wallSeconds": 299,
     "frames": 16879,
     "bytes": 8121232,
     "route": "server-segmented-canvas2d",
     "renderStageMs": {
-      "draw": 20539,
-      "readback": 9337,
-      "upload": 175565
+      "draw": 28965,
+      "readback": 10630,
+      "upload": 239344
     },
     "report": {
       "segFrames": 60,
@@ -48,7 +48,7 @@
       "notStored": 0,
       "selfCheck": {
         "mode": "every-segment",
-        "seed": "46072298ee0447f924dbb4918a11493770408fa56a7f24bb5da61e315d7e9337",
+        "seed": "61b5acabc7b55f4a1eab91471177f58a303b09d3d7ac7c879a84f43bf5579478",
         "segmentsChecked": 0,
         "framesChecked": 0,
         "framesPerSegment": 3,
@@ -56,16 +56,16 @@
       },
       "encoderId": "59d7b227390c86cc40ded2ca12bff9c16a08bdce78baff2b4ae0a50b9dd06b26",
       "engine": {
-        "bundle": "944afc4e8d7c20d58739047f441e72155fa43e19dbfd38ef7fe862a03fc35692",
+        "bundle": "a6dc48e5d7ed8bad17ec9f60b38f06bc8e6de657e490468f227b478c52affba4",
         "browser": "153.0.8010.12|launch=auto",
         "schemaVersion": 3
       },
-      "cacheBytesAfter": 17953940,
+      "cacheBytesAfter": 17954032,
       "ms": {
-        "keying": 383,
+        "keying": 739,
         "selfCheck": 0,
-        "render": 205902,
-        "join": 7907
+        "render": 279643,
+        "join": 9651
       }
     },
     "sync": {
@@ -78,14 +78,14 @@
     }
   },
   "incremental": {
-    "wallSeconds": 26.1,
+    "wallSeconds": 33.4,
     "frames": 16879,
     "bytes": 8136127,
     "route": "server-segmented-canvas2d",
     "renderStageMs": {
-      "draw": 5128,
-      "readback": 477,
-      "upload": 4479
+      "draw": 6827,
+      "readback": 546,
+      "upload": 5411
     },
     "report": {
       "segFrames": 60,
@@ -97,7 +97,7 @@
       "notStored": 0,
       "selfCheck": {
         "mode": "every-segment",
-        "seed": "3b752a900fec3a100d3d330724f0e4b4d56e2bbe9fe029cd238269d1f91b82ed",
+        "seed": "bf05242669f4e951e92ab084d2f6ff62d78ad121f2ec533736b360a03d95ef6a",
         "segmentsChecked": 281,
         "framesChecked": 843,
         "framesPerSegment": 3,
@@ -105,16 +105,16 @@
       },
       "encoderId": "59d7b227390c86cc40ded2ca12bff9c16a08bdce78baff2b4ae0a50b9dd06b26",
       "engine": {
-        "bundle": "944afc4e8d7c20d58739047f441e72155fa43e19dbfd38ef7fe862a03fc35692",
+        "bundle": "a6dc48e5d7ed8bad17ec9f60b38f06bc8e6de657e490468f227b478c52affba4",
         "browser": "153.0.8010.12|launch=auto",
         "schemaVersion": 3
       },
-      "cacheBytesAfter": 18038021,
+      "cacheBytesAfter": 18038113,
       "ms": {
-        "keying": 354,
-        "selfCheck": 9691,
-        "render": 899,
-        "join": 7129
+        "keying": 592,
+        "selfCheck": 12576,
+        "render": 994,
+        "join": 9394
       }
     },
     "sync": {

@@ -1,5 +1,5 @@
 {
- "when": "2026-12-02T18:13:54.583Z",
+ "when": "2026-12-03T04:19:05.114Z",
  "aBuilt": true,
  "web": true,
  "evidence": {
@@ -10,10 +10,12 @@
      1,
      2,
      3,
-     4
+     4,
+     5
     ],
     "summaries": [
      "Imported video \"a30.mp4\"",
+     "Found 0 scene cuts",
      "Marked a pearl in \"a30.mp4\"",
      "Changed a marked range in \"a30.mp4\"",
      "Removed a marked range from \"a30.mp4\""
@@ -62,7 +64,7 @@
     ]
    ],
    "untimedCopies": [
-    "ast_7209ff5bc71"
+    "ast_483153638f1"
    ]
   },
   "P9": {
@@ -91,19 +93,19 @@
   "P12": {
    "picks": [
     [
-     "ast_4d2263adbf0",
+     "ast_afdd73246e0",
      "pearl",
      "rng_a1",
      60
     ],
     [
-     "ast_3036ccc4a40",
+     "ast_1a7a0064ae0",
      "pearl",
      "rng_b",
      44
     ],
     [
-     "ast_53b47ae88d0",
+     "ast_74f7cd59470",
      "pearl",
      "rng_c",
      15

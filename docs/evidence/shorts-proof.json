@@ -2,7 +2,7 @@
   "proof": "shorts",
   "adr": "ADR-0018",
   "status": "pass",
-  "generatedAt": "2026-12-02T13:59:56.155Z",
+  "generatedAt": "2026-12-03T00:18:57.323Z",
   "machine": {
     "platform": "linux",
     "cpus": 4,
@@ -125,7 +125,7 @@
       "id": "S1",
       "name": "ranking time with cached features",
       "value": {
-        "ms": 37.67
+        "ms": 64.28
       },
       "budget": "≤ 2000 ms",
       "pass": true
@@ -209,8 +209,8 @@
       "id": "S3",
       "name": "commit p95 with six shorts in the project",
       "value": {
-        "beforeMs": 18.7,
-        "afterMs": 18.94
+        "beforeMs": 13.05,
+        "afterMs": 22.76
       },
       "budget": "≤ +15 ms",
       "pass": true
@@ -513,8 +513,8 @@
       "name": "real-time factor of measuring 20 minutes",
       "value": {
         "seconds": 1200,
-        "wallSeconds": 7.35,
-        "rtf": 163.35
+        "wallSeconds": 6.36,
+        "rtf": 188.65
       },
       "budget": "≥ 20×",
       "pass": true
@@ -523,9 +523,9 @@
       "id": "S10",
       "name": "RSS growth while measuring",
       "value": {
-        "baselineMB": 396,
-        "peakMB": 404,
-        "growthMB": 8
+        "baselineMB": 408,
+        "peakMB": 412,
+        "growthMB": 4
       },
       "budget": "≤ 400 MB",
       "pass": true
@@ -574,8 +574,8 @@
       "id": "S10",
       "name": "commit p95 on the 20-minute project",
       "value": {
-        "ms": 6.65,
-        "baselineMs": 18.7
+        "ms": 14.78,
+        "baselineMs": 13.05
       },
       "budget": "≤ +15 ms over the 4-minute project",
       "pass": true
@@ -593,7 +593,7 @@
         4200,
         5700
       ],
-      "generateSeconds": 139.72
+      "generateSeconds": 270.1
     },
     "sceneCuts": {
       "planted": [
@@ -606,18 +606,18 @@
     },
     "s1MeasuredByJob": true,
     "commitP95": {
-      "beforeMs": 18.7,
-      "afterMs": 18.94,
+      "beforeMs": 13.05,
+      "afterMs": 22.76,
       "shorts": 6
     },
     "long": {
       "seconds": 1200,
-      "wallSeconds": 7.35,
-      "realtimeFactor": 163.35,
-      "rssBaselineMB": 396,
-      "rssPeakMB": 404,
+      "wallSeconds": 6.36,
+      "realtimeFactor": 188.65,
+      "rssBaselineMB": 408,
+      "rssPeakMB": 412,
       "cpus": 4
     },
-    "longCommitP95Ms": 6.65
+    "longCommitP95Ms": 14.78
   }
 }

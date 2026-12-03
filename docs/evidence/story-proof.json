@@ -1,13 +1,13 @@
 {
-  "ranAt": "2026-12-02T07:22:26.540Z",
+  "ranAt": "2026-12-03T04:21:45.256Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
     "logicalCpus": 4,
     "loadAverage": [
-      3.8,
-      4.6,
-      6
+      4.9,
+      4.8,
+      4.9
     ]
   },
   "scope": "Synthetic fixtures only (tones over seeded noise, solid-colour pictures); headless Chromium with a fake microphone fed from a file. Nobody listened; no real microphone or voice.",
@@ -18,19 +18,19 @@
       "id": "S1",
       "part": "server",
       "ok": true,
-      "seconds": 3.2
+      "seconds": 4.1
     },
     {
       "id": "S1b",
       "part": "server",
       "ok": true,
-      "seconds": 0.3
+      "seconds": 0.4
     },
     {
       "id": "S2",
       "part": "server",
       "ok": true,
-      "seconds": 0.5
+      "seconds": 0.7
     },
     {
       "id": "S2b",
@@ -42,7 +42,7 @@
       "id": "S3",
       "part": "server",
       "ok": true,
-      "seconds": 2.4
+      "seconds": 2.9
     },
     {
       "id": "S4",
@@ -54,31 +54,31 @@
       "id": "S5",
       "part": "server",
       "ok": true,
-      "seconds": 0.8
+      "seconds": 1
     },
     {
       "id": "S6",
       "part": "server",
       "ok": true,
-      "seconds": 0.6
+      "seconds": 0.8
     },
     {
       "id": "S7",
       "part": "server",
       "ok": true,
-      "seconds": 2.2
+      "seconds": 3.8
     },
     {
       "id": "S8",
       "part": "server",
       "ok": true,
-      "seconds": 14.6
+      "seconds": 12.2
     },
     {
       "id": "S9",
       "part": "server",
       "ok": true,
-      "seconds": 3.2
+      "seconds": 3.1
     },
     {
       "id": "S13",
@@ -90,13 +90,13 @@
       "id": "S11",
       "part": "server",
       "ok": true,
-      "seconds": 1.5
+      "seconds": 1.7
     },
     {
       "id": "S12",
       "part": "server",
       "ok": true,
-      "seconds": 0.9
+      "seconds": 0.8
     },
     {
       "id": "S14",
@@ -108,115 +108,115 @@
       "id": "S15",
       "part": "server",
       "ok": true,
-      "seconds": 0.8
+      "seconds": 0.7
     },
     {
       "id": "S16",
       "part": "server",
       "ok": true,
-      "seconds": 0.7
+      "seconds": 0.5
     },
     {
       "id": "S19",
       "part": "server",
       "ok": true,
-      "seconds": 0.7
+      "seconds": 0.6
     },
     {
       "id": "S20",
       "part": "server",
       "ok": true,
-      "seconds": 0.7
+      "seconds": 0.6
     },
     {
       "id": "U1",
       "part": "ui",
       "ok": true,
-      "seconds": 4.7
+      "seconds": 4.5
     },
     {
       "id": "U2",
       "part": "ui",
       "ok": true,
-      "seconds": 6.7
+      "seconds": 6.8
     },
     {
       "id": "U3",
       "part": "ui",
       "ok": true,
-      "seconds": 7.8
+      "seconds": 7.7
     },
     {
       "id": "U4",
       "part": "ui",
       "ok": true,
-      "seconds": 5.7
+      "seconds": 4.9
     },
     {
       "id": "U5",
       "part": "ui",
       "ok": true,
-      "seconds": 5.2
+      "seconds": 5.4
     },
     {
       "id": "U6",
       "part": "ui",
       "ok": true,
-      "seconds": 7.7
+      "seconds": 7.9
     },
     {
       "id": "U7",
       "part": "ui",
       "ok": true,
-      "seconds": 11
+      "seconds": 11.1
     },
     {
       "id": "U8",
       "part": "ui",
       "ok": true,
-      "seconds": 8.4
+      "seconds": 8.6
     },
     {
       "id": "U9",
       "part": "ui",
       "ok": true,
-      "seconds": 10.1
+      "seconds": 10.7
     },
     {
       "id": "U10",
       "part": "ui",
       "ok": true,
-      "seconds": 7.4
+      "seconds": 7.6
     },
     {
       "id": "U12",
       "part": "ui",
       "ok": true,
-      "seconds": 8.3
+      "seconds": 8.7
     },
     {
       "id": "U13",
       "part": "ui",
       "ok": true,
-      "seconds": 7.5
+      "seconds": 8.2
     },
     {
       "id": "U14",
       "part": "ui",
       "ok": true,
-      "seconds": 9.5
+      "seconds": 10.5
     },
     {
       "id": "U15",
       "part": "ui",
       "ok": true,
-      "seconds": 2.5
+      "seconds": 3.3
     },
     {
       "id": "S11e",
       "part": "ui",
       "ok": true,
-      "seconds": 10.9
+      "seconds": 11.1
     }
   ]
 }

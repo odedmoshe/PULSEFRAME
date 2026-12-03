@@ -46,12 +46,16 @@ async function main() {
     const rect = { x: 0, y: 0, w: 640, h: 360 };
 
     console.log('\n# manifest and preflight');
+    // stale proof step fixed in the final pass (2026-12-03): the history before planning is counted here instead of assumed to be
+    // the import + the edit, because the import's automatic analysis (scene cuts, a background commit; settleImports waits for it)
+    // adds an entry of its own. The check is unchanged: planning adds no history entry.
+    const historyBeforePlan = (await call(`/projects/${pid}/history?since=0`)).body.events.length as number;
     const plan = (await call(`/projects/${pid}/exports/plan`, {})).body;
     const m = plan.manifest;
     check('plan lists exact dependencies: asset content hash, bundled font files with SHA-256, engine versions, output geometry', plan.blockers.length === 0 && m.assets[0].contentHash === up.asset.contentHash && m.fonts[0].family === 'Heebo' && m.fonts[0].files.length >= 2 && m.fonts[0].files.every((x: any) => /^[0-9a-f]{64}$/.test(x.sha256)) && m.engine.compositor === 'canvas2d/1' && m.output.frames === 120 && m.output.width === 640, { fonts: m.fonts[0].files.map((x: any) => x.name), engine: m.engine });
     // audit 2026-12-03 (E2): a fixed bits-per-pixel figure planned 22.3 MB for a 0.75 MB file; a size is now shown only once measured
     check('no size is given as a figure before one was measured: bytes null, and the basis says why', m.estimate.bytes === null && /^not estimated: no export of this project/.test(m.estimate.basis), m.estimate);
-    check('planning started nothing', (await call(`/projects/${pid}/history?since=0`)).body.events.length === 2);
+    { const after = (await call(`/projects/${pid}/history?since=0`)).body.events.length; check('planning started nothing', historyBeforePlan >= 2 && after === historyBeforePlan, { historyBeforePlan, after }); }
     await call(`/projects/${pid}/transactions`, { ops: [{ op: 'update_text', args: { clipId: textId, style: { fontFamily: 'Not Installed Sans' } } }] });
     const blockedFont = await call(`/projects/${pid}/exports`, {});
     check('missing font: export is refused with a typed render blocker instead of silently falling back', blockedFont.status === 422 && blockedFont.body.error.code === 'render_blocked' && blockedFont.body.error.details.blockers[0].code === 'missing_font', blockedFont.body.error?.details?.blockers);

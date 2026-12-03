@@ -1,7 +1,7 @@
 {
   "proof": "family-film",
   "status": "passed",
-  "at": "2026-12-02T21:25:26.352Z",
+  "at": "2026-12-03T03:34:38.370Z",
   "summary": "45/45 checks passed, 0 section(s) blocked",
   "checks": [
     {
@@ -78,7 +78,7 @@
           "attached": 6,
           "revision": 31,
           "skipped": [],
-          "wallSeconds": 3.515,
+          "wallSeconds": 1.6,
           "mediaSeconds": 82
         },
         "revisionBefore": 30,
@@ -99,7 +99,7 @@
           "attached": 6,
           "revision": 33,
           "skipped": [],
-          "wallSeconds": 0.039,
+          "wallSeconds": 0.013,
           "mediaSeconds": 82
         },
         "sameRecords": true,
@@ -120,7 +120,7 @@
           "attached": 0,
           "revision": null,
           "skipped": [],
-          "wallSeconds": 3.013,
+          "wallSeconds": 1.543,
           "mediaSeconds": 82
         },
         "digests": {
@@ -622,9 +622,9 @@
       "name": "R1: the moved clip and the trimmed clip are byte-identical and present after regenerating at 30 s",
       "value": {
         "protected": [
-          "clp_9a65321b714",
-          "clp_9a65321b716",
-          "clp_9a65321b717"
+          "clp_e3994a71844",
+          "clp_e3994a71846",
+          "clp_e3994a71847"
         ],
         "replaced": 11
       },
@@ -732,11 +732,11 @@
         "movedEarlier": true,
         "protected": [],
         "movedBack": [
-          "mafc74d5ae83c",
-          "m8a964cb0f47e",
-          "m02f70e1e5c63",
-          "m33f6c6b98524",
-          "mf95b9c5da958"
+          "m914249eb5671",
+          "mc1b946c58056",
+          "m45d9b4b30059",
+          "m5f680a95bd43",
+          "m1044a7b54f48"
         ],
         "holes": 0,
         "offGrid": [],
@@ -976,74 +976,74 @@
           "sameLayout": true,
           "layout": [
             [
-              "ast_bd85e4fc680",
+              "ast_a2ed6154530",
               0,
               120
             ],
             [
-              "ast_d3d46995690",
+              "ast_af839634660",
               120,
               120
             ],
             [
-              "ast_d1ff3875850",
+              "ast_e213fc93f50",
               240,
               120
             ],
             [
-              "ast_0b6a11cab30",
+              "ast_a5a7c0574c0",
               360,
               120
             ],
             [
-              "ast_494575fd920",
+              "ast_e306761d9d0",
               480,
               120
             ],
             [
-              "ast_c316e920540",
+              "ast_fe119a11c90",
               600,
               120
             ],
             [
-              "ast_7a8a0dd4800",
+              "ast_0c8f3bbd850",
               720,
               60
             ]
           ],
           "layoutBefore": [
             [
-              "ast_bd85e4fc680",
+              "ast_a2ed6154530",
               0,
               120
             ],
             [
-              "ast_d3d46995690",
+              "ast_af839634660",
               120,
               120
             ],
             [
-              "ast_d1ff3875850",
+              "ast_e213fc93f50",
               240,
               120
             ],
             [
-              "ast_0b6a11cab30",
+              "ast_a5a7c0574c0",
               360,
               120
             ],
             [
-              "ast_494575fd920",
+              "ast_e306761d9d0",
               480,
               120
             ],
             [
-              "ast_c316e920540",
+              "ast_fe119a11c90",
               600,
               120
             ],
             [
-              "ast_7a8a0dd4800",
+              "ast_0c8f3bbd850",
               720,
               60
             ]
@@ -1091,74 +1091,74 @@
             "sameLayout": true,
             "layout": [
               [
-                "ast_bd85e4fc680",
+                "ast_a2ed6154530",
                 0,
                 120
               ],
               [
-                "ast_d3d46995690",
+                "ast_af839634660",
                 120,
                 120
               ],
               [
-                "ast_d1ff3875850",
+                "ast_e213fc93f50",
                 240,
                 120
               ],
               [
-                "ast_0b6a11cab30",
+                "ast_a5a7c0574c0",
                 360,
                 120
               ],
               [
-                "ast_494575fd920",
+                "ast_e306761d9d0",
                 480,
                 120
               ],
               [
-                "ast_c316e920540",
+                "ast_fe119a11c90",
                 600,
                 120
               ],
               [
-                "ast_7a8a0dd4800",
+                "ast_0c8f3bbd850",
                 720,
                 60
               ]
             ],
             "layoutBefore": [
               [
-                "ast_bd85e4fc680",
+                "ast_a2ed6154530",
                 0,
                 120
               ],
               [
-                "ast_d3d46995690",
+                "ast_af839634660",
                 120,
                 120
               ],
               [
-                "ast_d1ff3875850",
+                "ast_e213fc93f50",
                 240,
                 120
               ],
               [
-                "ast_0b6a11cab30",
+                "ast_a5a7c0574c0",
                 360,
                 120
               ],
               [
-                "ast_494575fd920",
+                "ast_e306761d9d0",
                 480,
                 120
               ],
               [
-                "ast_c316e920540",
+                "ast_fe119a11c90",
                 600,
                 120
               ],
               [
-                "ast_7a8a0dd4800",
+                "ast_0c8f3bbd850",
                 720,
                 60
               ]
@@ -1225,7 +1225,7 @@
           "offset": 0
         }
       ],
-      "generateSeconds": 18.79
+      "generateSeconds": 14.57
     },
     "capturesReadOnUpload": {
       "film-a.mp4": {
@@ -1329,16 +1329,16 @@
       "downbeats": 47
     },
     "measureSpeed": {
-      "wallSeconds": 3.66,
+      "wallSeconds": 1.66,
       "mediaSeconds": 82,
-      "timesRealTime": 22.38,
+      "timesRealTime": 49.35,
       "output": {
         "measured": 6,
         "cached": 0,
         "attached": 6,
         "revision": 31,
         "skipped": [],
-        "wallSeconds": 3.515,
+        "wallSeconds": 1.6,
         "mediaSeconds": 82
       }
     },
@@ -1346,8 +1346,8 @@
       "origin"
     ],
     "commitLatencyMs": {
-      "before": 20.12,
-      "afterMeasuring": 12.02
+      "before": 6.32,
+      "afterMeasuring": 6.39
     },
     "plan": {
       "picks": [
@@ -1562,9 +1562,9 @@
           "shorter_than_target"
         ],
         "protected": [
-          "clp_9a65321b714",
-          "clp_9a65321b716",
-          "clp_9a65321b717"
+          "clp_e3994a71844",
+          "clp_e3994a71846",
+          "clp_e3994a71847"
         ],
         "replaced": 11
       },
@@ -1633,7 +1633,7 @@
           "longer_than_target"
         ],
         "protected": [
-          "clp_9a65321b71f"
+          "clp_e3994a7184f"
         ],
         "replaced": 13
       },
@@ -1703,7 +1703,7 @@
           "pictures_missing"
         ],
         "protected": [
-          "clp_9a65321b71f"
+          "clp_e3994a7184f"
         ],
         "replaced": 13
       },

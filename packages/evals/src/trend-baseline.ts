@@ -1,8 +1,9 @@
 /**
  * Trend pack (ADR-0012), step 0: the byte-identical regression baseline of what the pack must not change.
  *
- *   pnpm build && pnpm proof:trend-baseline           records docs/evidence/trend-baseline.json from this build
- *   pnpm build && pnpm proof:trend-baseline --check   renders everything again and fails on any difference
+ *   pnpm build && pnpm proof:trend-baseline            renders everything again and fails on any difference (the default)
+ *   pnpm build && pnpm proof:trend-baseline --record   rewrites docs/evidence/trend-baseline.json from this build (only on purpose)
+ *   (`--check` is accepted as the default, for callers such as proof:trend-light L0 and proof:grade G9)
  *
  * Everything goes through the server API and its render worker, the same path as every still and export (ADR-0005).
  * - Transitions: the 51 transitions that existed before the pack (the ids are fixed below, not read from the catalogue, so
@@ -24,11 +25,12 @@ import os from 'node:os';
 import path from 'node:path';
 import * as T from '@pulseframe/time';
 import { startServer } from '@pulseframe/server';
+import { baselineMode } from './baseline-mode.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/trend-baseline');
 const evidence = path.join(root, 'docs/evidence/trend-baseline.json');
-const CHECK = process.argv.includes('--check');
+const CHECK = baselineMode(process.argv) === 'check';
 const ff = (args: string[], input?: Buffer) => execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', ...args], { maxBuffer: 1 << 30, ...(input ? { input } : {}) });
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 /** SHA-256 of the decoded RGBA pixels of a PNG. */

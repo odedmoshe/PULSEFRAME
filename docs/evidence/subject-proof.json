@@ -1,7 +1,7 @@
 {
   "proof": "proof:subject",
-  "date": "2026-12-02",
-  "seconds": 278,
+  "date": "2026-12-03",
+  "seconds": 136,
   "summary": "13 pass, 0 fail, 0 blocked, 0 pending, 1 reported (of 14); one sample each",
   "machine": "the build container: 4 shared CPUs, no hardware GPU, headless Chromium; nobody here has looked at the framing",
   "checks": [
@@ -69,7 +69,7 @@
     {
       "id": "12",
       "status": "pass",
-      "sample": "{\"got\":{\"planned\":[[\"set_variant_keyframes\",\"clp_8580105bd70\"],[\"set_variant_override\",\"clp_5ca2ff16ad1\"],[\"set_variant_override\",\"clp_5ca2ff16ad2\"]],\"shots\":[[\"clp_8580105bd70\",\"track\",\"mtk_218e1313fb0\"],[\"clp_5ca2ff16ad1\",\"centre\",null],[\"clp_5ca2ff16ad2\",\"centre\",null]],\"warnings\":[[\"rotated_skipped\",\"clp_5ca2ff16ad0\"],[\"clip_centred\",\"clp_5ca2ff16ad1\"],[\"still_centred\",\"clp_5ca2ff16ad2\"],[\"follow_skipped\",\"clp_5ca2ff16ad3\"]],\"revision\":12},\"nothingCommitted\":true}"
+      "sample": "{\"got\":{\"planned\":[[\"set_variant_keyframes\",\"clp_5e2c7da1b00\"],[\"set_variant_override\",\"clp_bb8ffadefd1\"],[\"set_variant_override\",\"clp_bb8ffadefd2\"]],\"shots\":[[\"clp_5e2c7da1b00\",\"track\",\"mtk_55bb4d8a6c0\"],[\"clp_bb8ffadefd1\",\"centre\",null],[\"clp_bb8ffadefd2\",\"centre\",null]],\"warnings\":[[\"rotated_skipped\",\"clp_bb8ffadefd0\"],[\"clip_centred\",\"clp_bb8ffadefd1\"],[\"still_centred\",\"clp_bb8ffadefd2\"],[\"follow_skipped\",\"clp_bb8ffadefd3\"]],\"revision\":12},\"nothingCommitted\":true}"
     },
     {
       "id": "16",
@@ -79,7 +79,7 @@
     {
       "id": "T",
       "status": "reported",
-      "sample": "{\"flat\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":6,\"firstUnusableFrame\":6,\"worstErrorPx\":539.8,\"worstUsableErrorPx\":3.1,\"plan\":{\"shots\":[{\"clipId\":\"clp_f7411882420\",\"source\":\"track\",\"motionTrackId\":\"mtk_4167c49d150\",\"xKeys\":0,\"yKeys\":0,\"heldFrames\":90}],\"warnings\":[\"track_mostly_lost\"]}},\"textured\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":90,\"firstUnusableFrame\":null,\"worstErrorPx\":2.2,\"worstUsableErrorPx\":2.2,\"plan\":{\"shots\":[{\"clipId\":\"clp_f6836e36360\",\"source\":\"track\",\"motionTrackId\":\"mtk_f7dd88a5fa0\",\"xKeys\":80,\"yKeys\":0,\"heldFrames\":0}],\"warnings\":[]}}}"
+      "sample": "{\"flat\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":6,\"firstUnusableFrame\":6,\"worstErrorPx\":539.8,\"worstUsableErrorPx\":3.1,\"plan\":{\"shots\":[{\"clipId\":\"clp_bd6fe0a0e90\",\"source\":\"track\",\"motionTrackId\":\"mtk_ad911f7e690\",\"xKeys\":0,\"yKeys\":0,\"heldFrames\":90}],\"warnings\":[\"track_mostly_lost\"]}},\"textured\":{\"job\":\"succeeded\",\"error\":null,\"frames\":90,\"usable\":90,\"firstUnusableFrame\":null,\"worstErrorPx\":2.2,\"worstUsableErrorPx\":2.2,\"plan\":{\"shots\":[{\"clipId\":\"clp_57e15bef6b0\",\"source\":\"track\",\"motionTrackId\":\"mtk_a3adf0aa8e0\",\"xKeys\":80,\"yKeys\":0,\"heldFrames\":0}],\"warnings\":[]}}}"
     },
     {
       "id": "13",
@@ -111,9 +111,9 @@
       ],
       "shots": [
         {
-          "clipId": "clp_31f2dbebdb0",
+          "clipId": "clp_5fd5bed5120",
           "source": "track",
-          "motionTrackId": "mtk_6124a554fb0",
+          "motionTrackId": "mtk_36cd8229f60",
           "xKeys": 79,
           "yKeys": 0,
           "heldFrames": 0
@@ -134,9 +134,9 @@
         "plan": {
           "shots": [
             {
-              "clipId": "clp_f7411882420",
+              "clipId": "clp_bd6fe0a0e90",
               "source": "track",
-              "motionTrackId": "mtk_4167c49d150",
+              "motionTrackId": "mtk_ad911f7e690",
               "xKeys": 0,
               "yKeys": 0,
               "heldFrames": 90
@@ -158,9 +158,9 @@
         "plan": {
           "shots": [
             {
-              "clipId": "clp_f6836e36360",
+              "clipId": "clp_57e15bef6b0",
               "source": "track",
-              "motionTrackId": "mtk_f7dd88a5fa0",
+              "motionTrackId": "mtk_a3adf0aa8e0",
               "xKeys": 80,
               "yKeys": 0,
               "heldFrames": 0

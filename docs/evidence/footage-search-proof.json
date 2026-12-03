@@ -1,5 +1,5 @@
 {
- "when": "2026-12-02T20:27:52.655Z",
+ "when": "2026-12-03T04:31:28.531Z",
  "exit": 0,
  "checksPassed": 19,
  "checks": 19,
@@ -8,13 +8,13 @@
    "check": "S1",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.4
+   "seconds": 0.5
   },
   {
    "check": "S1",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 10.4
+   "seconds": 4.4
   },
   {
    "check": "S2",
@@ -26,55 +26,55 @@
    "check": "S3",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 0.1
+   "seconds": 0
   },
   {
    "check": "S3",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 1.8
+   "seconds": 0.4
   },
   {
    "check": "S3",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 0.4
+   "seconds": 0.1
   },
   {
    "check": "S4",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.3
+   "seconds": 0.1
   },
   {
    "check": "S5",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.8
+   "seconds": 0.2
   },
   {
    "check": "S6",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.8
+   "seconds": 0.4
   },
   {
    "check": "S7",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.7
+   "seconds": 0.9
   },
   {
    "check": "S8",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 3.8
+   "seconds": 2.7
   },
   {
    "check": "S8",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 18.8
+   "seconds": 10.2
   },
   {
    "check": "S9",
@@ -86,49 +86,49 @@
    "check": "S9",
    "part": "integration",
    "verdict": "PASS",
-   "seconds": 1.7
+   "seconds": 0.4
   },
   {
    "check": "S10",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 11.1
+   "seconds": 5.2
   },
   {
    "check": "S11",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 3.5
+   "seconds": 1.5
   },
   {
    "check": "S12",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.7
+   "seconds": 0.2
   },
   {
    "check": "S13",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 0.9
+   "seconds": 0.2
   },
   {
    "check": "S14",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 3.2
+   "seconds": 3.7
   },
   {
    "check": "S15",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.5
+   "seconds": 0.8
   },
   {
    "check": "S16",
    "part": "server",
    "verdict": "PASS",
-   "seconds": 1.9
+   "seconds": 0.4
   },
   {
    "check": "S17",
@@ -140,13 +140,13 @@
    "check": "S18",
    "part": "core",
    "verdict": "PASS",
-   "seconds": 1.8
+   "seconds": 0.9
   },
   {
    "check": "U1",
    "part": "ui",
    "verdict": "PASS",
-   "seconds": 25.5
+   "seconds": 15.6
   }
  ],
  "evidence": {
@@ -249,8 +249,8 @@
     "sample": "one sample on a shared 4-CPU machine, not gated",
     "vectors": 200000,
     "dim": 768,
-    "dotMs": 690.1,
-    "top200Ms": 160.3,
+    "dotMs": 380.2,
+    "top200Ms": 69.9,
     "best": 911833
    }
   },
@@ -313,7 +313,7 @@
    },
    "S8": {
     "canceledAfterBatches": 1,
-    "exportMs": 1504,
+    "exportMs": 1501,
     "batchesAfterExport": 1
    },
    "S11": {
@@ -365,9 +365,9 @@
    },
    "S15": {
     "scanLabels": [
-     "local.search.picture scan prj_LUuhWpJ84Lw"
+     "local.search.picture scan prj_H4UCdl6zl0I"
     ],
-    "toolMs": 375,
+    "toolMs": 358,
     "queryDuringScan": "busy"
    },
    "S16": {
@@ -385,7 +385,7 @@
     },
     "found": [
      {
-      "asset": "ast_516e442c1e0",
+      "asset": "ast_6bcc0eabae0",
       "start": "",
       "end": "",
       "sources": "name",
@@ -414,7 +414,7 @@
      "start": "9/10",
      "end": "13/10",
      "sources": "transcript",
-     "asset": "ast_a03bc061140"
+     "asset": "ast_a9dfe4124e0"
     },
     "placed": {
      "commits": 1,
@@ -490,7 +490,7 @@
    },
    "S8": {
     "route": "server-software-canvas2d",
-    "exportSeconds": 4.208,
+    "exportSeconds": 0.783,
     "exportStatus": "succeeded",
     "exportBytes": 3111,
     "batches": 6,
