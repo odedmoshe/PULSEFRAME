@@ -4,8 +4,10 @@
  * proof:phone-drop P18 compares the queue's result against this file in a fresh data directory (a comparison of the new code
  * with itself could not fail, because the queue reuses an earlier conversion of the same original).
  *
- *   pnpm proof:phone-drop-baseline            records the evidence (run on a tree whose ingest.ts and upload route are today's)
- *   pnpm proof:phone-drop-baseline --check    uploads the same files again through POST …/assets and compares with the record
+ *   pnpm proof:phone-drop-baseline            uploads the same files again through POST …/assets and compares with the record
+ *                                             (the default; exits 1 with the differing paths when the record differs)
+ *   pnpm proof:phone-drop-baseline --record   rewrites the record (only on purpose, and say why in the commit)
+ *   (`--check` is accepted as the default, for callers such as proof:phone-drop P18)
  *
  * Fixtures (made here by ffmpeg, deterministic encoder settings; nothing binary is committed). Each one's sha256 is recorded,
  * so a comparison that regenerates them knows whether it is looking at the same bytes:
@@ -25,6 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '@pulseframe/server';
+import { baselineMode, jsonDiffPaths } from './baseline-mode.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const art = path.join(root, '.artifacts/phone-drop-baseline');
@@ -94,7 +97,7 @@ export interface PhoneDropBaseline {
 }
 
 async function main(): Promise<number> {
-  const CHECK = process.argv.includes('--check');
+  const CHECK = baselineMode(process.argv) === 'check';
   fs.rmSync(art, { recursive: true, force: true });
   fs.mkdirSync(art, { recursive: true });
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
@@ -146,8 +149,14 @@ async function main(): Promise<number> {
     if (now.source.sha256 !== then.source.sha256) { console.error(`${k}: the fixture's bytes differ from the recorded ones (this ffmpeg makes another file); the comparison of this file is not meaningful`); differences++; continue; }
     const same = JSON.stringify(comparableAsset(now.body.asset)) === JSON.stringify(comparableAsset(then.body.asset)) && now.conformedSha256 === then.conformedSha256;
     console.log(`${k}: ${same ? 'same asset and conformed bytes as recorded' : 'DIFFERENT'}`);
-    if (!same) differences++;
+    if (!same) {
+      differences++;
+      for (const d of jsonDiffPaths(comparableAsset(then.body.asset), comparableAsset(now.body.asset), 20, 'asset')) console.log(`  ${d}`);
+      if (now.conformedSha256 !== then.conformedSha256) console.log(`  conformedSha256: ${then.conformedSha256} -> ${now.conformedSha256}`);
+    }
   }
+  if (differences) console.error(`phone-drop baseline check FAILED: ${differences} of ${Object.keys(recorded!.files).length} files differ from ${path.relative(root, PHONE_DROP_BASELINE_EVIDENCE)} (recorded at ${recorded!.commit.slice(0, 12)}); re-record only on purpose with --record`);
+  else console.log(`phone-drop baseline check PASSED against ${recorded!.commit.slice(0, 12)}`);
   return differences ? 1 : 0;
 }
 
