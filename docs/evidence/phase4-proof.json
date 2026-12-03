@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-12-02T23:02:05.774Z",
+  "ranAt": "2026-12-03T03:23:11.578Z",
   "result": "PASSED",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v1098 x64",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
     "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "memoryGiB": 15.7,
@@ -11,42 +11,42 @@
   "measurements": {
     "formats": {
       "mp4Draft": {
-        "wall": 1.771,
+        "wall": 0.947,
         "bytes": 12789,
         "estimate": 30480
       },
       "webm": {
-        "wall": 2.549,
+        "wall": 1.885,
         "bytes": 54848,
         "estimate": 168960
       },
       "wav": {
-        "wall": 0.25
+        "wall": 0.258
       },
       "png": {
-        "wall": 0.703
+        "wall": 0.539
       }
     },
     "cancel": {
       "stageAtCancel": "rendering 3/600",
-      "msToCanceled": 46
+      "msToCanceled": 65
     },
     "longExport": {
       "frames": 600,
       "size": "1920x1080",
-      "wallSeconds": 63.662,
-      "realtimeFactor": 0.31415915302692343,
+      "wallSeconds": 48.84,
+      "realtimeFactor": 0.40950040950040945,
       "renderStageMs": {
-        "draw": 6533,
-        "readback": 4100,
-        "upload": 50112
+        "draw": 6173,
+        "readback": 3736,
+        "upload": 36960
       },
       "bytes": 747124,
       "estimateBytes": 22252800
     },
     "cancelAtRenderStart": {
       "stageAtCancel": "rendering 0/600",
-      "msToCanceled": 166
+      "msToCanceled": 16
     },
     "photosensitivity": {
       "flashing": {
@@ -116,7 +116,11 @@
     },
     {
       "name": "planning started nothing",
-      "ok": true
+      "ok": true,
+      "detail": {
+        "historyBeforePlan": 3,
+        "after": 3
+      }
     },
     {
       "name": "missing font: export is refused with a typed render blocker instead of silently falling back",
@@ -196,7 +200,7 @@
       "ok": true,
       "detail": {
         "stageAtCancel": "rendering 3/600",
-        "msToCanceled": 46
+        "msToCanceled": 65
       }
     },
     {
@@ -213,12 +217,12 @@
       "detail": {
         "frames": 600,
         "size": "1920x1080",
-        "wallSeconds": 63.662,
-        "realtimeFactor": 0.31415915302692343,
+        "wallSeconds": 48.84,
+        "realtimeFactor": 0.40950040950040945,
         "renderStageMs": {
-          "draw": 6533,
-          "readback": 4100,
-          "upload": 50112
+          "draw": 6173,
+          "readback": 3736,
+          "upload": 36960
         },
         "bytes": 747124,
         "estimateBytes": 22252800
@@ -233,7 +237,7 @@
       "ok": true,
       "detail": {
         "stageAtCancel": "rendering 0/600",
-        "msToCanceled": 166
+        "msToCanceled": 16
       }
     },
     {

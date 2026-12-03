@@ -1,8 +1,8 @@
 {
-  "ranAt": "2026-11-26T02:14:36.392Z",
+  "ranAt": "2026-12-03T02:41:19.333Z",
   "machine": {
-    "platform": "Linux 6.18.44-fc-v880 x64",
-    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "platform": "Linux 6.18.44-fc-v1157 x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "logicalCpus": 4,
     "memoryGiB": 15.7
   },
@@ -59,7 +59,7 @@
       }
     }
   },
-  "wallMinutes": 29.3,
+  "wallMinutes": 46.5,
   "claims": {
     "frameEquality": "encoder deterministic (I3): decoded frame md5 lists are equal, and the per-segment RGBA hashes",
     "soundEquality": "decoded 48 kHz stereo PCM of the incremental file equals the clean segmented file sample by sample",
@@ -68,11 +68,11 @@
   "measurements": {
     "sizeRatio": 1.0281,
     "minPsnrDb": 38.35,
-    "singlePassSeconds": 28.3,
-    "cleanSegmentedSeconds": 35.5,
+    "singlePassSeconds": 36.6,
+    "cleanSegmentedSeconds": 51.6,
     "encoderDeterministic": true,
-    "soundOnlyExportSeconds": 4.7,
-    "incrementalOneTitleSeconds": 7,
+    "soundOnlyExportSeconds": 8,
+    "incrementalOneTitleSeconds": 11.2,
     "soundUnchangedByTitleEdit": true,
     "halfStale": {
       "project": "fixture B, 5 segments, R <= 8 so sample mode checks every segment once",
@@ -80,34 +80,34 @@
       "everySegmentDetected": true,
       "everySegmentNote": "every-segment checks the first, the last and one seeded frame of each stretch; the last frame is in the stale half, so detection is asserted",
       "sampleRuns": 20,
-      "sampleDetections": 11,
-      "sampleDetectionRate": 0.55,
+      "sampleDetections": 6,
+      "sampleDetectionRate": 0.3,
       "perRun": [
         false,
-        true,
-        true,
-        false,
-        true,
         false,
         true,
         false,
         false,
+        true,
         false,
         false,
-        true,
-        true,
+        false,
+        false,
+        false,
         false,
         false,
         true,
         true,
         true,
         true,
-        true
+        false,
+        false,
+        false
       ]
     },
     "photosensitivity": {
       "single": {
-        "method": "General and red flash thresholds of WCAG 2.3.1 (ITU-R BT.1702 family), approximated on 24 × 24 cells of the rendered frames: a stretch fails when more than a quarter of a 10-degree window (a third of the width and height) flashes more than three times in a second. A guide, not a certification.",
+        "method": "General and red flash thresholds of WCAG 2.3.1 (ITU-R BT.1702 family), approximated on 24 × 24 cells of the rendered frames: a stretch fails when more than a quarter of a 10-degree window (a third of the width and height) flashes more than three times in a second. The rate given per stretch is the rate over that failing area; the busiest single cell is given apart. A guide, not a certification.",
         "verdict": "fail",
         "frames": 300,
         "ranges": [
@@ -122,12 +122,17 @@
             },
             "kind": "general",
             "flashesPerSecond": 5,
+            "busiestCellFlashesPerSecond": 5.5,
             "area": 1
           }
-        ]
+        ],
+        "areaPeak": {
+          "general": 5,
+          "red": 0
+        }
       },
       "incremental": {
-        "method": "General and red flash thresholds of WCAG 2.3.1 (ITU-R BT.1702 family), approximated on 24 × 24 cells of the rendered frames: a stretch fails when more than a quarter of a 10-degree window (a third of the width and height) flashes more than three times in a second. A guide, not a certification.",
+        "method": "General and red flash thresholds of WCAG 2.3.1 (ITU-R BT.1702 family), approximated on 24 × 24 cells of the rendered frames: a stretch fails when more than a quarter of a 10-degree window (a third of the width and height) flashes more than three times in a second. The rate given per stretch is the rate over that failing area; the busiest single cell is given apart. A guide, not a certification.",
         "verdict": "fail",
         "frames": 300,
         "ranges": [
@@ -142,9 +147,14 @@
             },
             "kind": "general",
             "flashesPerSecond": 5,
+            "busiestCellFlashesPerSecond": 5.5,
             "area": 1
           }
-        ]
+        ],
+        "areaPeak": {
+          "general": 5,
+          "red": 0
+        }
       }
     },
     "strobe": {
@@ -160,9 +170,9 @@
       "browser": "153.0.8010.12|launch=auto"
     },
     "keyingTenMinutes": {
-      "wallSeconds": 0.47,
-      "keyingMs": 464,
-      "maxEventLoopLagMs": 1.9,
+      "wallSeconds": 0.59,
+      "keyingMs": 582,
+      "maxEventLoopLagMs": 9.3,
       "refreshOnDemand": false
     },
     "ui": [
@@ -189,7 +199,7 @@
         "popoverOk": true,
         "staleItems": 1,
         "lineOk": true,
-        "lineText": "נעשה שימוש חוזר ב-28 מתוך 30 מקטעיםיירנדרו מחדש 2 מקטעים (4 שניות של סרטון)זמן משוער: כ-2 שניות (נמדד בייצואים קודמים במחשב הזה)",
+        "lineText": "נעשה שימוש חוזר ב-28 מתוך 30 מקטעיםיירנדרו מחדש 2 מקטעים (4 שניות של סרטון)זמן משוער: כ-3 שניות (נמדד בייצואים קודמים במחשב הזה)",
         "a11y": {
           "unnamed": [],
           "tabStopsInLane": 1,
@@ -223,7 +233,7 @@
         "popoverOk": true,
         "staleItems": 1,
         "lineOk": true,
-        "lineText": "Reusing 28 of 30 segments2 segments will be rendered again (4 seconds of video)Estimated time: about 2 seconds (measured in earlier exports on this computer)",
+        "lineText": "Reusing 28 of 30 segments2 segments will be rendered again (4 seconds of video)Estimated time: about 3 seconds (measured in earlier exports on this computer)",
         "a11y": {
           "unnamed": [],
           "tabStopsInLane": 1,
@@ -236,10 +246,10 @@
       }
     ],
     "avSync": {
-      "ranAt": "2026-11-26T02:40:08.349Z",
+      "ranAt": "2026-12-03T03:21:56.880Z",
       "machine": {
-        "platform": "Linux 6.18.44-fc-v880 x64",
-        "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+        "platform": "Linux 6.18.44-fc-v1157 x64",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
         "logicalCpus": 4,
         "memoryGiB": 15.7,
         "gpu": "none"
@@ -258,22 +268,22 @@
         "thenTitleAtSeconds": 300
       },
       "times": {
-        "singlePassSeconds": 201.1,
+        "singlePassSeconds": 332.9,
         "singlePassSource": "measured here on the same project, one run",
-        "cleanSegmentedSeconds": 221.5,
-        "incrementalSeconds": 26.1,
-        "cleanOverSingle": 1.101,
-        "incrementalOverClean": 0.118
+        "cleanSegmentedSeconds": 299,
+        "incrementalSeconds": 33.4,
+        "cleanOverSingle": 0.898,
+        "incrementalOverClean": 0.112
       },
       "clean": {
-        "wallSeconds": 221.5,
+        "wallSeconds": 299,
         "frames": 16879,
         "bytes": 8121232,
         "route": "server-segmented-canvas2d",
         "renderStageMs": {
-          "draw": 20539,
-          "readback": 9337,
-          "upload": 175565
+          "draw": 28965,
+          "readback": 10630,
+          "upload": 239344
         },
         "report": {
           "segFrames": 60,
@@ -285,7 +295,7 @@
           "notStored": 0,
           "selfCheck": {
             "mode": "every-segment",
-            "seed": "46072298ee0447f924dbb4918a11493770408fa56a7f24bb5da61e315d7e9337",
+            "seed": "61b5acabc7b55f4a1eab91471177f58a303b09d3d7ac7c879a84f43bf5579478",
             "segmentsChecked": 0,
             "framesChecked": 0,
             "framesPerSegment": 3,
@@ -293,16 +303,16 @@
           },
           "encoderId": "59d7b227390c86cc40ded2ca12bff9c16a08bdce78baff2b4ae0a50b9dd06b26",
           "engine": {
-            "bundle": "944afc4e8d7c20d58739047f441e72155fa43e19dbfd38ef7fe862a03fc35692",
+            "bundle": "a6dc48e5d7ed8bad17ec9f60b38f06bc8e6de657e490468f227b478c52affba4",
             "browser": "153.0.8010.12|launch=auto",
             "schemaVersion": 3
           },
-          "cacheBytesAfter": 17953940,
+          "cacheBytesAfter": 17954032,
           "ms": {
-            "keying": 383,
+            "keying": 739,
             "selfCheck": 0,
-            "render": 205902,
-            "join": 7907
+            "render": 279643,
+            "join": 9651
           }
         },
         "sync": {
@@ -315,14 +325,14 @@
         }
       },
       "incremental": {
-        "wallSeconds": 26.1,
+        "wallSeconds": 33.4,
         "frames": 16879,
         "bytes": 8136127,
         "route": "server-segmented-canvas2d",
         "renderStageMs": {
-          "draw": 5128,
-          "readback": 477,
-          "upload": 4479
+          "draw": 6827,
+          "readback": 546,
+          "upload": 5411
         },
         "report": {
           "segFrames": 60,
@@ -334,7 +344,7 @@
           "notStored": 0,
           "selfCheck": {
             "mode": "every-segment",
-            "seed": "3b752a900fec3a100d3d330724f0e4b4d56e2bbe9fe029cd238269d1f91b82ed",
+            "seed": "bf05242669f4e951e92ab084d2f6ff62d78ad121f2ec533736b360a03d95ef6a",
             "segmentsChecked": 281,
             "framesChecked": 843,
             "framesPerSegment": 3,
@@ -342,16 +352,16 @@
           },
           "encoderId": "59d7b227390c86cc40ded2ca12bff9c16a08bdce78baff2b4ae0a50b9dd06b26",
           "engine": {
-            "bundle": "944afc4e8d7c20d58739047f441e72155fa43e19dbfd38ef7fe862a03fc35692",
+            "bundle": "a6dc48e5d7ed8bad17ec9f60b38f06bc8e6de657e490468f227b478c52affba4",
             "browser": "153.0.8010.12|launch=auto",
             "schemaVersion": 3
           },
-          "cacheBytesAfter": 18038021,
+          "cacheBytesAfter": 18038113,
           "ms": {
-            "keying": 354,
-            "selfCheck": 9691,
-            "render": 899,
-            "join": 7129
+            "keying": 592,
+            "selfCheck": 12576,
+            "render": 994,
+            "join": 9394
           }
         },
         "sync": {
@@ -461,17 +471,17 @@
           "rendered": 0,
           "selfCheck": {
             "mode": "every-segment",
-            "seed": "aee78b5097a3d6699224cf3e7de6519679c2f6ec52032c3e2c092977e610efb5",
+            "seed": "0a4dd2bd02a7ce929de98a992047eab4fbabe613055cd41850d63e91c66cbe03",
             "segmentsChecked": 30,
             "framesChecked": 90,
             "framesPerSegment": 3,
             "mismatches": 0
           },
           "ms": {
-            "keying": 102,
-            "selfCheck": 1795,
-            "render": 19,
-            "join": 881
+            "keying": 319,
+            "selfCheck": 3546,
+            "render": 26,
+            "join": 1117
           }
         },
         "picturesEqual": true,
@@ -501,7 +511,7 @@
           "lengthsEqual": true
         },
         "controlFails": true,
-        "seconds": 4.727
+        "seconds": 8.005
       }
     },
     {
@@ -533,8 +543,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 33.059,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i6b-clean.mp4",
+          "cleanSeconds": 66.453,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i6b-clean.mp4",
           "ok": true
         }
       }
@@ -560,17 +570,17 @@
           "rendered": 2,
           "selfCheck": {
             "mode": "every-segment",
-            "seed": "000c201170a24ba8b3baf94df088be070d11bb2b7f4637c0e654cc99335cb4a6",
+            "seed": "951d2ca92d3b507bf788db39f43eded76c80b3f1721c66a6d9abb72dbad310c1",
             "segmentsChecked": 28,
             "framesChecked": 84,
             "framesPerSegment": 3,
             "mismatches": 0
           },
           "ms": {
-            "keying": 79,
-            "selfCheck": 1924,
-            "render": 1561,
-            "join": 1021
+            "keying": 240,
+            "selfCheck": 3564,
+            "render": 3107,
+            "join": 1316
           }
         },
         "wellFormed": {
@@ -633,8 +643,8 @@
         "rgbaChecked": 30,
         "videoBytesEqual": 30,
         "keys": 30,
-        "cleanSeconds": 32.6,
-        "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i4-clean.mp4",
+        "cleanSeconds": 70.901,
+        "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i4-clean.mp4",
         "ok": true
       }
     },
@@ -657,7 +667,7 @@
           "rendered": 2,
           "selfCheck": {
             "mode": "every-segment",
-            "seed": "6597684b36e554b6ffb8aa3a8b8c845aad7c9196eafaf5ac5582dc12b311268e",
+            "seed": "302609db5923822d47cb8d2723c893c4b5013a0373e9de95bc6ca81ff33d1c1e",
             "segmentsChecked": 28,
             "framesChecked": 84,
             "framesPerSegment": 3,
@@ -696,8 +706,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 33.49,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i4b-clean.mp4",
+          "cleanSeconds": 67.747,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i4b-clean.mp4",
           "ok": true
         }
       }
@@ -721,7 +731,7 @@
           "rendered": 2,
           "selfCheck": {
             "mode": "every-segment",
-            "seed": "7f2f74df96f61c450eabcb935913a4b7aa02a432a1e5ab29c592a8477e645a1c",
+            "seed": "1e7f33918038bd5e739c505ac3327659285fd558a9193b1a5bf9e89977064b54",
             "segmentsChecked": 28,
             "framesChecked": 84,
             "framesPerSegment": 3,
@@ -760,8 +770,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 34.612,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i4c-clean.mp4",
+          "cleanSeconds": 64.057,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i4c-clean.mp4",
           "ok": true
         }
       }
@@ -789,7 +799,7 @@
           "rendered": 4,
           "selfCheck": {
             "mode": "every-segment",
-            "seed": "73460bf21d034cb2519c3e33e5f39df9d351b39b48520990a482329c26b21070",
+            "seed": "751ce5032cb4ffd9cccaa20ed80324a5af6e5a88ddde5011f74eef0308bd62fa",
             "segmentsChecked": 26,
             "framesChecked": 78,
             "framesPerSegment": 3,
@@ -828,8 +838,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 34.042,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i4d-clean.mp4",
+          "cleanSeconds": 42.729,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i4d-clean.mp4",
           "ok": true
         }
       }
@@ -871,8 +881,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 34.591,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i20-clean.mp4",
+          "cleanSeconds": 44.888,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i20-clean.mp4",
           "ok": true
         }
       }
@@ -947,8 +957,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 33.705,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i13-clean.mp4",
+          "cleanSeconds": 58.588,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i13-clean.mp4",
           "ok": true
         }
       }
@@ -958,7 +968,7 @@
       "name": "a flipped byte in one stored video: the integrity check drops it (corruptDropped 1), it is rendered again (rendered 1, reused 29) and the output equals a clean export",
       "pass": true,
       "numbers": {
-        "flippedKey": "4ed9cecd8685",
+        "flippedKey": "38d3505e1356",
         "report": {
           "corruptDropped": 1,
           "reused": 29,
@@ -981,8 +991,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 32.795,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i9-clean.mp4",
+          "cleanSeconds": 56.946,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i9-clean.mp4",
           "ok": true
         }
       }
@@ -1025,8 +1035,8 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 32.197,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i8-clean.mp4",
+          "cleanSeconds": 60.733,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i8-clean.mp4",
           "ok": true
         }
       }
@@ -1041,29 +1051,29 @@
         "everySegmentDetected": true,
         "everySegmentNote": "every-segment checks the first, the last and one seeded frame of each stretch; the last frame is in the stale half, so detection is asserted",
         "sampleRuns": 20,
-        "sampleDetections": 11,
-        "sampleDetectionRate": 0.55,
+        "sampleDetections": 6,
+        "sampleDetectionRate": 0.3,
         "perRun": [
           false,
-          true,
-          true,
-          false,
-          true,
           false,
           true,
           false,
           false,
+          true,
           false,
           false,
-          true,
-          true,
+          false,
+          false,
+          false,
           false,
           false,
           true,
           true,
           true,
           true,
-          true
+          false,
+          false,
+          false
         ]
       }
     },
@@ -1103,21 +1113,21 @@
           "rgbaChecked": 30,
           "videoBytesEqual": 30,
           "keys": 30,
-          "cleanSeconds": 32.179,
-          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/reg5/.artifacts/incremental/i7-clean.mp4",
+          "cleanSeconds": 62.666,
+          "cleanFile": "/home/user/PULSEFRAME/.artifacts/wt/final2/.artifacts/incremental/i7-clean.mp4",
           "ok": true
         }
       }
     },
     {
       "id": "I11",
-      "name": "a cap of 70 % of the full cache (5377038 bytes): the cache stays within the cap after each export and at its high-water mark; the oldest stored stretches are evicted first (every evicted stretch is older than every surviving one of the first range)",
+      "name": "a cap of 70 % of the full cache (5377051 bytes): the cache stays within the cap after each export and at its high-water mark; the oldest stored stretches are evicted first (every evicted stretch is older than every surviving one of the first range)",
       "pass": true,
       "numbers": {
-        "capBytes": 5377038,
-        "fullCacheBytes": 7681483,
-        "used": 5175295,
-        "highWater": 5265802,
+        "capBytes": 5377051,
+        "fullCacheBytes": 7681502,
+        "used": 5175310,
+        "highWater": 5265816,
         "range1Segments": 15,
         "evicted": 8,
         "survivedFromRange1": 7,
@@ -1130,13 +1140,13 @@
     },
     {
       "id": "I11c",
-      "name": "a cap smaller than one export (2304444 bytes): the export succeeds with notStored > 0 and the cache never passes the cap; the file equals the full export",
+      "name": "a cap smaller than one export (2304450 bytes): the export succeeds with notStored > 0 and the cache never passes the cap; the file equals the full export",
       "pass": true,
       "numbers": {
-        "capBytes": 2304444,
+        "capBytes": 2304450,
         "notStored": 16,
-        "used": 2288351,
-        "highWater": 2288351,
+        "used": 2288356,
+        "highWater": 2288356,
         "framesEqual": true,
         "minPsnr": null,
         "soundEqual": true
@@ -1147,10 +1157,10 @@
       "name": "a tight storage ceiling: the data directory never passes it at any 50 ms sample; the export succeeds, or stops with a typed 507 and nothing published; an impossible ceiling gives the typed 507 and nothing published",
       "pass": true,
       "numbers": {
-        "ceiling": 154405916,
-        "startBytes": 125399350,
-        "maxSampledBytes": 125176870,
-        "databaseLogBytesAtThatSample": 123632,
+        "ceiling": 154455157,
+        "startBytes": 125448582,
+        "maxSampledBytes": 125221950,
+        "databaseLogBytesAtThatSample": 127752,
         "tightOutcome": "failed",
         "tightCode": "storage_quota_exceeded",
         "impossibleOutcome": "failed",
@@ -1162,10 +1172,10 @@
       "name": "the cache is full and the data directory is within 100 kB of its ceiling: an upload of a file larger than that succeeds because the cache gives room",
       "pass": true,
       "numbers": {
-        "ceiling": 137494320,
+        "ceiling": 137535298,
         "fileBytes": 337097,
-        "cacheBytesBefore": 7681481,
-        "cacheBytesAfter": 6689638,
+        "cacheBytesBefore": 7681499,
+        "cacheBytesAfter": 6689653,
         "uploadError": ""
       }
     },
@@ -1181,6 +1191,7 @@
           "toSeconds": 6.8,
           "kind": "general",
           "flashesPerSecond": 5,
+          "busiestCellFlashesPerSecond": 5.5,
           "area": 1
         },
         "incrementalReport": {
@@ -1238,9 +1249,9 @@
       "name": "keying a ten-minute project (18000 frames, 300 segments): seconds and the maximum event-loop lag are reported; the lag stays under 100 ms (from 2 s of keying the lane refreshes on demand only; recorded)",
       "pass": true,
       "numbers": {
-        "wallSeconds": 0.47,
-        "keyingMs": 464,
-        "maxEventLoopLagMs": 1.9,
+        "wallSeconds": 0.59,
+        "keyingMs": 582,
+        "maxEventLoopLagMs": 9.3,
         "refreshOnDemand": false,
         "segments": {
           "total": 300,
@@ -1295,7 +1306,7 @@
           "popoverOk": true,
           "staleItems": 1,
           "lineOk": true,
-          "lineText": "נעשה שימוש חוזר ב-28 מתוך 30 מקטעיםיירנדרו מחדש 2 מקטעים (4 שניות של סרטון)זמן משוער: כ-2 שניות (נמדד בייצואים קודמים במחשב הזה)",
+          "lineText": "נעשה שימוש חוזר ב-28 מתוך 30 מקטעיםיירנדרו מחדש 2 מקטעים (4 שניות של סרטון)זמן משוער: כ-3 שניות (נמדד בייצואים קודמים במחשב הזה)",
           "a11y": {
             "unnamed": [],
             "tabStopsInLane": 1,
@@ -1329,7 +1340,7 @@
           "popoverOk": true,
           "staleItems": 1,
           "lineOk": true,
-          "lineText": "Reusing 28 of 30 segments2 segments will be rendered again (4 seconds of video)Estimated time: about 2 seconds (measured in earlier exports on this computer)",
+          "lineText": "Reusing 28 of 30 segments2 segments will be rendered again (4 seconds of video)Estimated time: about 3 seconds (measured in earlier exports on this computer)",
           "a11y": {
             "unnamed": [],
             "tabStopsInLane": 1,
@@ -1382,17 +1393,17 @@
           "frameMs": 33.333
         },
         "times": {
-          "singlePassSeconds": 201.1,
+          "singlePassSeconds": 332.9,
           "singlePassSource": "measured here on the same project, one run",
-          "cleanSegmentedSeconds": 221.5,
-          "incrementalSeconds": 26.1,
-          "cleanOverSingle": 1.101,
-          "incrementalOverClean": 0.118
+          "cleanSegmentedSeconds": 299,
+          "incrementalSeconds": 33.4,
+          "cleanOverSingle": 0.898,
+          "incrementalOverClean": 0.112
         },
-        "cleanOverSingle": 1.101,
-        "incrementalOverClean": 0.118,
+        "cleanOverSingle": 0.898,
+        "incrementalOverClean": 0.112,
         "targetMet": true,
-        "selfCheckSeconds": 9691,
+        "selfCheckSeconds": 12576,
         "reusedRendered": {
           "reused": 281,
           "rendered": 1
